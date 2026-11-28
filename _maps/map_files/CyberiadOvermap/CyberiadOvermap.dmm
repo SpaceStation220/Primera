@@ -6301,7 +6301,7 @@
 	dir = 1
 	},
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "bxT" = (
 /obj/structure/bed/maint,
 /obj/effect/decal/cleanable/dirt,
@@ -7164,7 +7164,7 @@
 	dir = 4
 	},
 /obj/machinery/camera/directional/east{
-	c_tag = Экспедиция склад 1
+	c_tag = "Экспедиция склад север"
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/expedition/storage)
@@ -9176,7 +9176,7 @@
 /area/space/nearstation)
 "ciy" = (
 /obj/machinery/camera/directional/east{
-	c_tag = Офис Вольных секторов
+	c_tag = "Офис Вольных секторов"
 	},
 /turf/open/floor/carpet/lone/star,
 /area/station/command/heads_quarters/representative_Traders)
@@ -12492,7 +12492,7 @@
 	},
 /obj/structure/closet,
 /obj/machinery/camera/directional/east{
-	c_tag = Центр управления полетами МО
+	c_tag = "Центр управления полетами МО"
 	},
 /turf/open/floor/iron,
 /area/station/command/heads_quarters/Jo)
@@ -12734,7 +12734,7 @@
 	dir = 8
 	},
 /obj/machinery/camera/directional/west{
-	c_tag = Центр управления полетами запад
+	c_tag = "Центр управления полетами запад"
 	},
 /turf/open/floor/iron,
 /area/station/command/bridge_low)
@@ -13229,6 +13229,10 @@
 	},
 /turf/open/floor/iron,
 /area/station/security/processing)
+"dcp" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/turf/closed/wall/r_wall,
+/area/station/tcommsat/server/upper)
 "dcs" = (
 /turf/closed/wall,
 /area/station/engineering/atmos)
@@ -14764,7 +14768,7 @@
 /area/station/commons/dorms)
 "dua" = (
 /obj/machinery/camera/directional/west{
-	c_tag = Офис Элизиума
+	c_tag = "Офис Элизиума"
 	},
 /turf/open/floor/carpet/green,
 /area/station/command/heads_quarters/representative_Eliz)
@@ -16311,7 +16315,7 @@
 /obj/item/banner/command/mundane,
 /obj/machinery/camera/directional/west{
 	dir = 1;
-	c_tag = Центр управления полетами восток
+	c_tag = "Центр управления полетами лаундж восток"
 	},
 /turf/open/floor/grass,
 /area/station/command/bridge_low2)
@@ -18476,7 +18480,7 @@
 	},
 /obj/structure/cable,
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "epL" = (
 /obj/structure/ladder,
 /obj/machinery/light/directional/west,
@@ -22413,7 +22417,7 @@
 	},
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "fmo" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -29256,7 +29260,7 @@
 "gPA" = (
 /obj/machinery/camera/directional/north{
 	network = list("ss13","cargo");
-	c_tag = Карго север
+	c_tag = "Карго север"
 	},
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/turf_decal/tile/brown/half/contrasted{
@@ -30834,7 +30838,7 @@
 /obj/item/canvas/twentythree_twentythree,
 /obj/machinery/light/warm/directional/north,
 /obj/machinery/camera/directional/east{
-	c_tag = Дормы нижний уровень тату салон
+	c_tag = "Дормы нижний уровень тату салон"
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/commons/dorms/room4)
@@ -33290,7 +33294,7 @@
 /obj/effect/turf_decal/delivery,
 /obj/structure/extinguisher_cabinet/directional/west,
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "hKw" = (
 /obj/effect/turf_decal/loading_area{
 	dir = 4
@@ -34189,7 +34193,7 @@
 "hUN" = (
 /obj/machinery/photocopier/prebuilt,
 /obj/machinery/camera/directional/west{
-	c_tag = Офис НТР
+	c_tag = "Офис НТР"
 	},
 /turf/open/floor/carpet/royalblack,
 /area/station/command/heads_quarters/nanotrasen_representative)
@@ -34330,7 +34334,7 @@
 	dir = 1
 	},
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "hWn" = (
 /obj/structure/table,
 /obj/item/storage/toolbox/mechanical{
@@ -34400,7 +34404,7 @@
 "hXk" = (
 /obj/item/radio/intercom/directional/east,
 /obj/machinery/camera/directional/east{
-	c_tag = Вакантный офис юг
+	c_tag = "Вакантный офис юг"
 	},
 /turf/open/floor/iron/checker,
 /area/station/commons/dorms/room1)
@@ -34723,7 +34727,7 @@
 	dir = 8
 	},
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "ibc" = (
 /obj/structure/statue/station_map/cyberiad/w,
 /turf/open/floor/iron,
@@ -41112,7 +41116,7 @@
 /obj/structure/cable,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "jEk" = (
 /obj/structure/marker_beacon/indigo,
 /turf/open/floor/plating/airless,
@@ -42281,7 +42285,7 @@
 "jQK" = (
 /obj/item/radio/intercom/directional/east,
 /obj/machinery/camera/directional/east{
-	c_tag = Офис КССП
+	c_tag = "Офис КССП"
 	},
 /turf/open/floor/carpet/red,
 /area/station/command/heads_quarters/representative_KCCP)
@@ -42550,7 +42554,7 @@
 	dir = 8
 	},
 /obj/machinery/camera/directional/west{
-	c_tag = Экспедиция склад 2
+	c_tag = "Экспедиция склад юг"
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/expedition/storage)
@@ -42842,7 +42846,7 @@
 /area/station/hallway/secondary/exit/departure_lounge)
 "jXx" = (
 /obj/machinery/camera/directional/east{
-	c_tag = Офис ИС
+	c_tag = "Офис ИС"
 	},
 /turf/open/floor/wood/tile,
 /area/station/command/heads_quarters/representative_skrell)
@@ -43432,7 +43436,7 @@
 /obj/structure/extinguisher_cabinet/directional/north,
 /obj/machinery/camera/directional/north{
 	network = list("ss13","engineering");
-	c_tag = Коридор инжинерного лобби восток
+	c_tag = "Коридор инжинерного лобби восток"
 	},
 /turf/open/floor/iron,
 /area/station/hallway/primary/aft)
@@ -45900,7 +45904,7 @@
 	dir = 1
 	},
 /turf/open/floor/plating,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "kGU" = (
 /obj/structure/table,
 /obj/effect/spawner/random/maintenance,
@@ -46026,7 +46030,7 @@
 	dir = 1
 	},
 /obj/machinery/camera/directional/west{
-	c_tag = Коридор представителей север
+	c_tag = "Коридор представителей север"
 	},
 /obj/machinery/firealarm/directional/west,
 /turf/open/floor/iron,
@@ -46581,7 +46585,7 @@
 /obj/effect/mapping_helpers/airlock/access/all/engineering/tcoms,
 /obj/effect/turf_decal/tile/neutral/fourcorners,
 /turf/open/floor/iron/dark,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "kOs" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/turf_decal/delivery,
@@ -52729,7 +52733,7 @@
 	dir = 4
 	},
 /obj/machinery/camera/directional/east{
-	c_tag = Коридор представителей юг
+	c_tag = "Коридор представителей юг"
 	},
 /turf/open/floor/iron,
 /area/station/hallway/primary/aft)
@@ -52768,7 +52772,7 @@
 	},
 /obj/machinery/camera/directional/south{
 	network = list("ss13","cargo");
-	c_tag = Карго подсобка
+	c_tag = "Карго подсобка"
 	},
 /turf/open/openspace,
 /area/station/cargo/storage)
@@ -53120,7 +53124,7 @@
 	dir = 4
 	},
 /obj/machinery/camera/directional/east{
-	c_tag = Центр управления полетами восток
+	c_tag = "Центр управления полетами восток"
 	},
 /turf/open/floor/iron,
 /area/station/command/bridge_low)
@@ -54746,7 +54750,7 @@
 	dir = 1
 	},
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "mIh" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/light/small/directional/north,
@@ -55957,7 +55961,7 @@
 	},
 /obj/machinery/camera/directional/north{
 	network = list("ss13","cargo");
-	c_tag = Gargodown
+	c_tag = "Gargo down"
 	},
 /obj/effect/turf_decal/tile/brown/half/contrasted{
 	dir = 1
@@ -58459,7 +58463,7 @@
 	dir = 1
 	},
 /obj/machinery/camera/directional/north{
-	c_tag = Центр управления полетами лестницы
+	c_tag = "Центр управления полетами лестницы"
 	},
 /turf/open/floor/iron,
 /area/station/command/bridge_low)
@@ -61161,6 +61165,7 @@
 	},
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/effect/mapping_helpers/mail_sorting/service/janitor_closet,
 /turf/open/floor/iron,
 /area/station/service/janitor)
 "ojj" = (
@@ -62123,7 +62128,7 @@
 	dir = 9
 	},
 /obj/machinery/camera/directional/north{
-	c_tag = Экспедиция офис ЛЭКа
+	c_tag = "Экспедиция офис ЛЭКа"
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/expedition/office)
@@ -62570,6 +62575,10 @@
 /obj/effect/turf_decal/tile/yellow,
 /turf/open/floor/iron,
 /area/station/engineering/break_room)
+"ozn" = (
+/obj/effect/spawner/structure/window/reinforced,
+/turf/open/floor/plating,
+/area/station/tcommsat/server/upper)
 "ozC" = (
 /obj/effect/turf_decal/tile/red,
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
@@ -63878,9 +63887,9 @@
 /turf/open/floor/plating,
 /area/station/maintenance/starboard/aft)
 "oQk" = (
-/obj/structure/cable,
-/turf/open/floor/iron,
-/area/station/command/bridge_low)
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/turf/closed/wall/r_wall,
+/area/station/tcommsat/server/upper)
 "oQv" = (
 /obj/structure/disposalpipe/segment,
 /turf/open/floor/iron,
@@ -65827,7 +65836,7 @@
 	dir = 4
 	},
 /obj/machinery/camera/directional/east{
-	c_tag = Экспедиция лаундж зона
+	c_tag = "Экспедиция лаундж зона"
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/expedition/common)
@@ -67744,7 +67753,7 @@
 	dir = 5
 	},
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "pJY" = (
 /obj/structure/cable,
 /obj/effect/landmark/start/coroner,
@@ -72933,7 +72942,7 @@
 /obj/machinery/firealarm/directional/south,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "qYx" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/wood,
@@ -73078,7 +73087,7 @@
 	},
 /obj/machinery/camera/directional/north{
 	network = list("ss13","engineering");
-	c_tag = nullКоридор инжинерного лобби запад
+	c_tag = "Коридор инжинерного лобби запад"
 	},
 /turf/open/floor/iron,
 /area/station/hallway/primary/aft)
@@ -74151,7 +74160,7 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "rms" = (
 /obj/structure/chair/sofa/corp/left{
 	dir = 1
@@ -76676,7 +76685,7 @@
 /obj/item/reagent_containers/cup/glass/drinkingglass,
 /obj/item/reagent_containers/cup/glass/drinkingglass,
 /obj/machinery/camera/directional/east{
-	c_tag = Офис БЩ
+	c_tag = ОфисБЩ
 	},
 /turf/open/floor/wood/tile,
 /area/station/command/heads_quarters/blueshield)
@@ -77944,7 +77953,7 @@
 /obj/structure/window/reinforced/spawner/directional/north,
 /obj/structure/window/reinforced/spawner/directional/south,
 /turf/open/floor/plating,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "seZ" = (
 /obj/effect/turf_decal/stripes/line{
 	dir = 10
@@ -78145,7 +78154,7 @@
 /obj/item/banner/command/mundane,
 /obj/machinery/camera/directional/west{
 	dir = 1;
-	c_tag = ы
+	c_tag = "Центр управления полетами лаундж запад"
 	},
 /turf/open/floor/grass,
 /area/station/command/bridge_low2)
@@ -80399,7 +80408,7 @@
 /area/station/engineering/spacepods/hangar)
 "sIi" = (
 /obj/machinery/camera/directional/west{
-	c_tag = Южны основной коридор
+	c_tag = "Южный основной коридор"
 	},
 /obj/machinery/firealarm/directional/west,
 /turf/open/floor/iron,
@@ -84177,7 +84186,7 @@
 	pixel_y = 18
 	},
 /obj/machinery/camera/directional/west{
-	c_tag = Центр управления полетами офис асистента
+	c_tag = "Центр управления полетами офис асистента"
 	},
 /turf/open/floor/iron,
 /area/station/command/heads_quarters/Bs)
@@ -84527,7 +84536,7 @@
 	dir = 4
 	},
 /obj/machinery/camera/directional/east{
-	c_tag = Карго стойка
+	c_tag = "Карго стойка"
 	},
 /turf/open/floor/iron,
 /area/station/cargo/office)
@@ -85696,7 +85705,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/structure/cable,
-/obj/effect/mapping_helpers/mail_sorting/service/janitor_closet,
 /turf/open/floor/iron,
 /area/station/hallway/primary/central/aft)
 "tVB" = (
@@ -85707,6 +85715,17 @@
 	},
 /turf/open/floor/iron/white,
 /area/station/medical/treatment_center)
+"tVD" = (
+/obj/machinery/door/poddoor/preopen{
+	id = "bridge blast 2floor"
+	},
+/obj/effect/turf_decal/delivery,
+/obj/effect/landmark/firealarm_sanity,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/cable,
+/turf/open/floor/iron,
+/area/station/command/bridge_low)
 "tVE" = (
 /turf/closed/wall/r_wall,
 /area/station/command/heads_quarters/hos)
@@ -86199,7 +86218,7 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/camera/directional/west{
 	network = list("ss13","cargo");
-	c_tag = Карго лифт
+	c_tag = "Карго лифт"
 	},
 /obj/structure/cable,
 /obj/effect/turf_decal/tile/brown/half/contrasted{
@@ -89609,7 +89628,7 @@
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
 /obj/machinery/airalarm/directional/west,
 /obj/machinery/camera/directional/west{
-	c_tag = Дормы нижний уровень
+	c_tag = "Дормы нижний уровень"
 	},
 /turf/open/floor/iron,
 /area/station/commons/dorms/room2)
@@ -90177,7 +90196,7 @@
 /obj/machinery/power/apc/auto_name/directional/south,
 /obj/structure/cable,
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "vcf" = (
 /obj/machinery/camera/directional/north{
 	c_tag = "Prison Library";
@@ -93451,13 +93470,8 @@
 /turf/open/floor/iron/checker,
 /area/station/service/bar/atrium/ghetto)
 "vPN" = (
-/obj/machinery/power/apc/auto_name/directional/north,
-/obj/structure/cable,
-/obj/effect/turf_decal/tile/blue/half/contrasted{
-	dir = 1
-	},
-/turf/open/floor/iron,
-/area/station/command/bridge_low)
+/turf/closed/wall/r_wall,
+/area/station/tcommsat/server/upper)
 "vPW" = (
 /obj/machinery/atmospherics/pipe/heat_exchanging/simple{
 	dir = 6
@@ -96867,7 +96881,7 @@
 "wFL" = (
 /obj/item/radio/intercom/directional/west,
 /obj/machinery/camera/directional/west{
-	c_tag = Офис ТСФ
+	c_tag = "Офис ТСФ"
 	},
 /turf/open/floor/carpet/blue,
 /area/station/command/heads_quarters/representative_TCF)
@@ -97992,7 +98006,7 @@
 	dir = 4
 	},
 /turf/open/floor/iron,
-/area/station/tcommsat/server)
+/area/station/tcommsat/server/upper)
 "wUC" = (
 /turf/closed/wall,
 /area/station/medical/virology)
@@ -131687,13 +131701,13 @@ alT
 pma
 llx
 kCh
-vPN
+wrn
 qXS
 rtL
 rtL
 rtL
 rtL
-rtL
+gOU
 ikj
 gah
 gOU
@@ -131944,8 +131958,8 @@ alT
 pma
 alT
 bfp
-oQk
-oQk
+alT
+alT
 alT
 pNz
 oNz
@@ -132202,7 +132216,7 @@ pma
 loG
 kCh
 nBB
-oQk
+alT
 xOB
 kCh
 oNz
@@ -134254,7 +134268,7 @@ ceC
 doz
 doz
 hBI
-mKw
+tVD
 hBI
 isY
 isY
@@ -143607,11 +143621,11 @@ bcx
 gmR
 kLw
 vBg
-mxm
-mxm
-mxm
-phd
-phd
+oQk
+oQk
+oQk
+vPN
+vPN
 doz
 doz
 doz
@@ -143868,7 +143882,7 @@ kGM
 bxP
 fmn
 hKs
-phd
+vPN
 doz
 doz
 doz
@@ -144121,11 +144135,11 @@ pSO
 dgS
 eUx
 eUx
-eUx
+ozn
 rmp
 iaY
 qYk
-phd
+vPN
 oCc
 ceC
 ceC
@@ -144382,7 +144396,7 @@ kOq
 mIe
 jEj
 vbV
-phd
+vPN
 doz
 doz
 doz
@@ -144635,11 +144649,11 @@ pSO
 dgS
 eUx
 eUx
-eUx
+ozn
 pJX
 epK
 wUy
-phd
+vPN
 doz
 doz
 doz
@@ -144896,7 +144910,7 @@ kGM
 hWi
 seL
 qmi
-phd
+vPN
 doz
 doz
 doz
@@ -145149,11 +145163,11 @@ dgS
 jca
 dig
 vBg
-dOJ
-dOJ
-dOJ
-dOJ
-phd
+dcp
+dcp
+dcp
+dcp
+vPN
 doz
 doz
 doz
