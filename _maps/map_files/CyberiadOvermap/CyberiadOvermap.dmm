@@ -1668,6 +1668,10 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/wood,
 /area/station/service/library)
+"auX" = (
+/obj/structure/lattice,
+/turf/open/space/basic,
+/area/space)
 "avf" = (
 /obj/structure/chair/sofa/bench/right,
 /turf/open/floor/plating,
@@ -55329,10 +55333,6 @@
 	},
 /turf/open/floor/mineral/plastitanium/pod,
 /area/station/engineering/spacepods/boathouse)
-"mOR" = (
-/obj/structure/lattice,
-/turf/open/space/basic,
-/area/space)
 "mOT" = (
 /obj/structure/showcase/machinery/tv,
 /obj/effect/decal/cleanable/dirt,
@@ -137547,7 +137547,7 @@ doz
 doz
 doz
 doz
-mOR
+auX
 doz
 doz
 doz
@@ -144440,7 +144440,7 @@ doz
 doz
 "}
 (159,1,1) = {"
-ceC
+tYD
 doz
 doz
 doz
@@ -144697,8 +144697,8 @@ doz
 doz
 "}
 (160,1,1) = {"
-ceC
-ceC
+tYD
+tYD
 doz
 doz
 doz
@@ -144954,8 +144954,8 @@ doz
 doz
 "}
 (161,1,1) = {"
-ceC
-doz
+tYD
+tYD
 doz
 doz
 doz
@@ -145211,7 +145211,7 @@ doz
 doz
 "}
 (162,1,1) = {"
-doz
+tYD
 doz
 doz
 doz
@@ -209976,7 +209976,7 @@ tYD
 tYD
 "}
 (159,1,2) = {"
-ceC
+tYD
 tYD
 tYD
 tYD
@@ -210233,8 +210233,8 @@ tYD
 tYD
 "}
 (160,1,2) = {"
-ceC
-ceC
+tYD
+tYD
 tYD
 tYD
 tYD
@@ -210490,7 +210490,7 @@ tYD
 tYD
 "}
 (161,1,2) = {"
-ceC
+tYD
 tYD
 tYD
 tYD
