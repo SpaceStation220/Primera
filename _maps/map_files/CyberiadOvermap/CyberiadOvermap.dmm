@@ -55329,6 +55329,10 @@
 	},
 /turf/open/floor/mineral/plastitanium/pod,
 /area/station/engineering/spacepods/boathouse)
+"mOR" = (
+/obj/structure/lattice,
+/turf/open/space/basic,
+/area/space)
 "mOT" = (
 /obj/structure/showcase/machinery/tv,
 /obj/effect/decal/cleanable/dirt,
@@ -137543,7 +137547,7 @@ doz
 doz
 doz
 doz
-doz
+mOR
 doz
 doz
 doz
@@ -144436,7 +144440,7 @@ doz
 doz
 "}
 (159,1,1) = {"
-doz
+ceC
 doz
 doz
 doz
@@ -144693,8 +144697,8 @@ doz
 doz
 "}
 (160,1,1) = {"
-doz
-doz
+ceC
+ceC
 doz
 doz
 doz
@@ -144950,7 +144954,7 @@ doz
 doz
 "}
 (161,1,1) = {"
-doz
+ceC
 doz
 doz
 doz
@@ -209972,7 +209976,7 @@ tYD
 tYD
 "}
 (159,1,2) = {"
-tYD
+ceC
 tYD
 tYD
 tYD
@@ -210229,8 +210233,8 @@ tYD
 tYD
 "}
 (160,1,2) = {"
-tYD
-tYD
+ceC
+ceC
 tYD
 tYD
 tYD
@@ -210486,7 +210490,7 @@ tYD
 tYD
 "}
 (161,1,2) = {"
-tYD
+ceC
 tYD
 tYD
 tYD
