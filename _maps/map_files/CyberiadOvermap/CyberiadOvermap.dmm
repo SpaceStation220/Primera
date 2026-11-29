@@ -22509,6 +22509,15 @@
 /obj/effect/spawner/structure/window,
 /turf/open/floor/plating,
 /area/station/maintenance/ghetto/port)
+"fna" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/computer/stationtrauma_space_navigation{
+	use_power = 1;
+	dir = 8
+	},
+/turf/open/floor/iron,
+/area/station/command/bridge_low)
 "fnc" = (
 /obj/effect/turf_decal/bot,
 /obj/effect/decal/cleanable/dirt,
@@ -31604,9 +31613,11 @@
 /turf/open/floor/iron,
 /area/station/engineering/spacepods/hangar)
 "hrW" = (
-/obj/machinery/photocopier/prebuilt,
 /obj/effect/turf_decal/tile/brown/half/contrasted{
 	dir = 4
+	},
+/obj/machinery/computer/sector_trade_monitor{
+	dir = 1
 	},
 /turf/open/floor/iron,
 /area/station/cargo/office)
@@ -35478,8 +35489,8 @@
 /obj/effect/turf_decal/tile/blue/half/contrasted{
 	dir = 1
 	},
-/obj/machinery/computer/stationtrauma_dispatch{
-	site_id = "cyberiad"
+/obj/machinery/computer/stationtrauma_space_navigation{
+	use_power = 1
 	},
 /turf/open/floor/iron,
 /area/station/command/bridge_low)
@@ -42213,8 +42224,8 @@
 /obj/effect/turf_decal/tile/blue/anticorner/contrasted{
 	dir = 4
 	},
-/obj/machinery/computer/stationtrauma_dispatch{
-	site_id = "cyberiad"
+/obj/machinery/computer/stationtrauma_space_navigation{
+	use_power = 1
 	},
 /turf/open/floor/iron,
 /area/station/command/bridge_low)
@@ -49253,6 +49264,11 @@
 /obj/machinery/power/apc/auto_name/directional/south,
 /obj/structure/cable,
 /obj/effect/turf_decal/tile/brown/anticorner/contrasted,
+/obj/structure/table,
+/obj/machinery/fax{
+	fax_name = "Cargo Office";
+	name = "Cargo Office Fax Machine"
+	},
 /turf/open/floor/iron,
 /area/station/cargo/office)
 "lsT" = (
@@ -66903,6 +66919,7 @@
 	c_tag = "Cargo - QM's Office";
 	network = list("ss13","cargo")
 	},
+/obj/machinery/computer/sector_trade_monitor,
 /turf/open/floor/carpet,
 /area/station/command/heads_quarters/qm)
 "pzS" = (
@@ -72689,7 +72706,6 @@
 /obj/effect/turf_decal/siding/wood{
 	dir = 5
 	},
-/obj/machinery/computer/sector_trade_monitor,
 /turf/open/floor/wood/tile,
 /area/station/command/heads_quarters/qm)
 "qWg" = (
@@ -75889,14 +75905,10 @@
 /turf/open/floor/plating,
 /area/station/maintenance/starboard/aft)
 "rIp" = (
-/obj/machinery/fax{
-	fax_name = "Cargo Office";
-	name = "Cargo Office Fax Machine"
-	},
-/obj/structure/table,
 /obj/effect/turf_decal/tile/brown/half/contrasted{
 	dir = 4
 	},
+/obj/machinery/photocopier/prebuilt,
 /turf/open/floor/iron,
 /area/station/cargo/office)
 "rIt" = (
@@ -76596,8 +76608,8 @@
 /obj/effect/turf_decal/tile/blue/anticorner/contrasted{
 	dir = 1
 	},
-/obj/machinery/computer/stationtrauma_dispatch{
-	site_id = "cyberiad"
+/obj/machinery/computer/stationtrauma_space_navigation{
+	use_power = 1
 	},
 /turf/open/floor/iron,
 /area/station/command/bridge_low)
@@ -83906,11 +83918,12 @@
 /turf/open/floor/iron,
 /area/station/science/ordnance)
 "tzS" = (
-/obj/machinery/lift_indicator/directional/south{
-	linked_elevator_id = "cargo_elevator"
+/obj/machinery/computer/stationtrauma_dispatch{
+	site_id = "cyberiad";
+	dir = 4
 	},
-/turf/closed/wall,
-/area/station/cargo/office)
+/turf/open/floor/iron,
+/area/station/command/bridge_low)
 "tzX" = (
 /obj/effect/decal/cleanable/blood/old,
 /obj/effect/decal/cleanable/dirt,
@@ -100599,10 +100612,6 @@
 /turf/open/floor/iron,
 /area/station/engineering/lobby)
 "xAb" = (
-/obj/structure/transmitter/bridge{
-	display_name = "Центр управления полетами";
-	pixel_y = 10
-	},
 /obj/machinery/light/floor,
 /obj/structure/table/reinforced,
 /obj/machinery/button/door{
@@ -100618,6 +100627,11 @@
 	pixel_y = -2;
 	req_access = list("command");
 	pixel_x = 6
+	},
+/obj/structure/transmitter/command{
+	display_name = "Центр управления полетами";
+	pixel_x = 1;
+	pixel_y = 9
 	},
 /turf/open/floor/iron,
 /area/station/command/bridge_low)
@@ -131954,7 +131968,7 @@ ijM
 qvC
 alT
 lWt
-alT
+tzS
 pma
 alT
 bfp
@@ -132468,7 +132482,7 @@ ijM
 cRx
 cRx
 pfz
-cRx
+fna
 pma
 pma
 sjj
@@ -188510,7 +188524,7 @@ lRl
 ctk
 ctk
 ctk
-tzS
+lRl
 iwj
 ckI
 wPD
