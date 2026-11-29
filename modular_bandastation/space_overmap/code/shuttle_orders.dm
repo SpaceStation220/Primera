@@ -8,6 +8,7 @@
 		"cargo" = list("name" = "Грузовой челнок", "price" = 5000, "class" = ST_SHIP_SMALL, "map" = "_maps/map_files/overmap_ships/cargo_s.dmm", "width" = 7, "height" = 15, "dwidth" = 3, "dheight" = 6),
 		"raven" = list("name" = "Raven", "price" = 15000, "class" = ST_SHIP_MEDIUM, "map" = "_maps/map_files/overmap_ships/raven.dmm", "width" = 19, "height" = 25, "dwidth" = 0, "dheight" = 10),
 		"pocketrocket" = list("name" = "Pocket Rocket", "price" = 4500, "class" = ST_SHIP_SMALL, "map" = "_maps/map_files/overmap_ships/pocketrocket.dmm", "width" = 16, "height" = 10, "dwidth" = 0, "dheight" = 2),
+		"pellet" = list("name" = "Pellet", "price" = 7899, "class" = ST_SHIP_MEDIUM, "map" = "_maps/map_files/overmap_ships/pellet.dmm", "width" = 15, "height" = 21, "dwidth" = 15, "dheight" = 15)
 	)
 	return offers
 

@@ -1,5 +1,6 @@
 #include "_overmap_ships.dm"
 #include "code/raven.dm"
+#include "code/pellet.dm"
 #include "code/pocketrocket.dm"
 #include "code/venture.dm"
 #include "code/bubble.dm"
@@ -7,4 +8,16 @@
 #include "code/kilo.dm"
 #include "code/argos.dm"
 #include "code/cargo_s.dm"
+<<<<<<< Updated upstream
 #include "code/syndi.dm"
+=======
+// BEGIN_INTERNALS
+// END_INTERNALS
+// BEGIN_FILE_DIR
+#define FILE_DIR .
+// END_FILE_DIR
+// BEGIN_PREFERENCES
+// END_PREFERENCES
+// BEGIN_INCLUDE
+// END_INCLUDE
+>>>>>>> Stashed changes
