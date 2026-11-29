@@ -76685,7 +76685,7 @@
 /obj/item/reagent_containers/cup/glass/drinkingglass,
 /obj/item/reagent_containers/cup/glass/drinkingglass,
 /obj/machinery/camera/directional/east{
-	c_tag = ОфисБЩ
+	c_tag = "Офис БЩ"
 	},
 /turf/open/floor/wood/tile,
 /area/station/command/heads_quarters/blueshield)
