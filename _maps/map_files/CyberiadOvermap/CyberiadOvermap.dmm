@@ -67745,15 +67745,6 @@
 /obj/machinery/door/firedoor,
 /turf/open/floor/iron,
 /area/station/security/processing)
-"pJJ" = (
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/computer/stationtrauma_space_navigation{
-	use_power = 1;
-	dir = 8
-	},
-/turf/open/floor/iron,
-/area/station/command/bridge_low)
 "pJK" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/spawner/random/maintenance,
@@ -83918,9 +83909,11 @@
 /turf/open/floor/iron,
 /area/station/science/ordnance)
 "tzS" = (
-/obj/machinery/computer/stationtrauma_dispatch{
-	site_id = "cyberiad";
-	dir = 4
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/computer/stationtrauma_space_navigation{
+	use_power = 1;
+	dir = 8
 	},
 /turf/open/floor/iron,
 /area/station/command/bridge_low)
@@ -92741,6 +92734,13 @@
 /obj/structure/cable,
 /turf/open/floor/iron/white,
 /area/station/maintenance/department/medical/ghetto/central)
+"vFs" = (
+/obj/machinery/computer/stationtrauma_dispatch{
+	site_id = "cyberiad";
+	dir = 4
+	},
+/turf/open/floor/iron,
+/area/station/command/bridge_low)
 "vFH" = (
 /obj/structure/cable,
 /obj/structure/extinguisher_cabinet/directional/south,
@@ -131968,7 +131968,7 @@ ijM
 qvC
 alT
 lWt
-tzS
+vFs
 pma
 alT
 bfp
@@ -132482,7 +132482,7 @@ ijM
 cRx
 cRx
 pfz
-pJJ
+tzS
 pma
 pma
 sjj
