@@ -67745,6 +67745,15 @@
 /obj/machinery/door/firedoor,
 /turf/open/floor/iron,
 /area/station/security/processing)
+"pJJ" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/computer/stationtrauma_space_navigation{
+	use_power = 1;
+	dir = 8
+	},
+/turf/open/floor/iron,
+/area/station/command/bridge_low)
 "pJK" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/spawner/random/maintenance,
@@ -90961,15 +90970,6 @@
 /obj/machinery/jukebox,
 /turf/open/floor/wood/parquet,
 /area/station/maintenance/department/security/ghetto)
-"vlS" = (
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/computer/stationtrauma_space_navigation{
-	use_power = 1;
-	dir = 8
-	},
-/turf/open/floor/iron,
-/area/station/command/bridge_low)
 "vlU" = (
 /obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
 	dir = 8
@@ -100627,6 +100627,11 @@
 	pixel_y = -2;
 	req_access = list("command");
 	pixel_x = 6
+	},
+/obj/structure/transmitter/command{
+	display_name = "Центр управления полетами";
+	pixel_x = 1;
+	pixel_y = 9
 	},
 /turf/open/floor/iron,
 /area/station/command/bridge_low)
@@ -132477,7 +132482,7 @@ ijM
 cRx
 cRx
 pfz
-vlS
+pJJ
 pma
 pma
 sjj
