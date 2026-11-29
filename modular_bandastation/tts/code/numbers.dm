@@ -1,5 +1,5 @@
 #define TTS_NUMBER_CACHE_MAX_LEN 18
-#define TTS_NUMBER_CACHE_MAX_ENTRIES 4096
+#define TTS_NUMBER_CACHE_GEN_LIMIT 2048
 
 /proc/num_in_words(n)
 	return get_num_in_words(n)
@@ -14,13 +14,24 @@
 
 	var/key = "[n]"
 	var/can_cache = length_char(key) <= TTS_NUMBER_CACHE_MAX_LEN
-	if(can_cache && num.cache[key])
-		return num.cache[key]
+	if(can_cache)
+		var/cached = num.cache[key]
+		if(!cached && num.cold_cache[key])
+			cached = num.cold_cache[key]
+			if(length(num.cache) >= TTS_NUMBER_CACHE_GEN_LIMIT)
+				num.cold_cache = num.cache
+				num.cache = list()
+			num.cache[key] = cached
+		if(cached)
+			return cached
 
 	var/result = decimal ? num.decimal2words(n) : num.int2words(n)
 
 	result = " [result] "
-	if(can_cache && length(num.cache) < TTS_NUMBER_CACHE_MAX_ENTRIES)
+	if(can_cache)
+		if(length(num.cache) >= TTS_NUMBER_CACHE_GEN_LIMIT)
+			num.cold_cache = num.cache
+			num.cache = list()
 		num.cache[key] = result
 	return result
 
@@ -78,7 +89,8 @@
 
 	var/static/minus = "минус"
 
-	var/static/cache = list()
+	var/static/list/cache = list()
+	var/static/list/cold_cache = list()
 
 /datum/number/proc/thousand(rest, sex)
 //	"""Converts numbers from 19 to 999"""
@@ -169,4 +181,4 @@
 	return result
 
 #undef TTS_NUMBER_CACHE_MAX_LEN
-#undef TTS_NUMBER_CACHE_MAX_ENTRIES
+#undef TTS_NUMBER_CACHE_GEN_LIMIT

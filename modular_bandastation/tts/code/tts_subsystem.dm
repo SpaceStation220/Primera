@@ -9,7 +9,7 @@
 #define TTS_LOCAL_QUEUE_MAX_PENDING 15
 #define TTS_EFFECTS_MAX_CONCURRENT 4
 #define TTS_EFFECTS_QUEUE_LIMIT 64
-#define TTS_SANITIZED_CACHE_MAX_ENTRIES 1024
+#define TTS_SANITIZED_CACHE_GEN_LIMIT 512
 
 SUBSYSTEM_DEF(tts220)
 	name = "Text-to-Speech 220"
@@ -94,6 +94,8 @@ SUBSYSTEM_DEF(tts220)
 	VAR_PRIVATE/sanitized_messages_cache_miss = 0
 	/// List of all messages that were sanitized as: `meesage md5 hash` => `message`
 	VAR_PRIVATE/list/sanitized_messages_cache = list()
+	/// Previous generation of sanitized message cache entries for two-generation eviction.
+	VAR_PRIVATE/list/sanitized_messages_cache_cold = list()
 
 	/// List of all available TTS seed names
 	VAR_PRIVATE/list/tts_seeds_names = list()
@@ -104,6 +106,8 @@ SUBSYSTEM_DEF(tts220)
 	VAR_PRIVATE/list/tts_seeds_by_gender
 	/// Replacement map for acronyms for proper TTS spelling. Not private because `replacetext` can use only global procs
 	var/list/tts_acronym_replacements
+	/// Precompiled targeted regex matching normalized keys in tts_acronym_replacements.
+	VAR_PRIVATE/regex/tts_acronym_regex
 	/// Replacement map for jobs for proper TTS spelling
 	VAR_PRIVATE/list/tts_job_replacements
 	/// Whether the rust-g Aho-Corasick automaton for job replacements is initialized
@@ -237,10 +241,14 @@ SUBSYSTEM_DEF(tts220)
 	tts_request_succeeded = SStts220.tts_request_succeeded
 	tts_reused = SStts220.tts_reused
 	tts_acronym_replacements = SStts220.tts_acronym_replacements
+	tts_acronym_regex = SStts220.tts_acronym_regex
 	tts_job_replacements = SStts220.tts_job_replacements
 	tts_job_replacements_ac_ready = SStts220.tts_job_replacements_ac_ready
 
 /datum/controller/subsystem/tts220/proc/load_replacements()
+	tts_acronym_replacements = null
+	tts_acronym_regex = null
+	tts_job_replacements = null
 	tts_job_replacements_ac_ready = FALSE
 	if(!fexists(TTS_REPLACEMENTS_FILE_PATH))
 		logger.Log(LOG_CATEGORY_DEBUG, "No file for TTS replacements located at: [TTS_REPLACEMENTS_FILE_PATH]. No replacements will be applied for TTS.")
@@ -252,7 +260,18 @@ SUBSYSTEM_DEF(tts220)
 		return
 
 	var/list/replacements = json_decode(tts_replacements_json)
-	tts_acronym_replacements = replacements[TTS_ACRONYM_REPLACEMENTS]
+	var/list/raw_acronyms = replacements[TTS_ACRONYM_REPLACEMENTS]
+	if(LAZYLEN(raw_acronyms))
+		var/list/normalized_acronyms = list()
+		for(var/raw_key in raw_acronyms)
+			var/normalized_key = LOWER_TEXT(raw_key)
+			if(!length_char(normalized_key) || !raw_acronyms[raw_key])
+				continue
+			normalized_acronyms[normalized_key] = raw_acronyms[raw_key]
+		if(length(normalized_acronyms))
+			tts_acronym_replacements = normalized_acronyms
+			tts_acronym_regex = build_acronym_regex(normalized_acronyms)
+
 	tts_job_replacements = replacements[TTS_JOB_REPLACEMENTS]
 	if(LAZYLEN(tts_job_replacements))
 		var/list/job_patterns = list()
@@ -263,6 +282,50 @@ SUBSYSTEM_DEF(tts220)
 		rustg_setup_acreplace_with_options(TTS_JOB_REPLACEMENTS, list("ascii_case_insensitive" = TRUE, "match_kind" = "LeftmostLongest"), job_patterns, job_values)
 		if(rustg_acreplace(TTS_JOB_REPLACEMENTS, job_patterns[1]) == job_values[1])
 			tts_job_replacements_ac_ready = TRUE
+
+/// Compiles a case-insensitive boundary-checked PCRE trie matching only configured acronym keys.
+/datum/controller/subsystem/tts220/proc/build_acronym_regex(list/acronym_map)
+	var/list/root = list()
+	for(var/key in acronym_map)
+		var/key_len = length_char(key)
+		if(!key_len)
+			continue
+		var/list/node = root
+		for(var/i in 1 to key_len)
+			var/ch = copytext_char(key, i, i + 1)
+			if(!node[ch])
+				node[ch] = list()
+			node = node[ch]
+		node[""] = TRUE
+
+	var/body = serialize_acronym_trie_node(root)
+	if(!length(body))
+		return null
+	return new /regex(@"(?<![a-zA-Zа-яёА-ЯЁ0-9])" + body + @"(?![a-zA-Zа-яёА-ЯЁ0-9])", "gm")
+
+/// Serializes a prefix-trie node into a compact PCRE group supporting Cyrillic and ASCII case folding.
+/datum/controller/subsystem/tts220/proc/serialize_acronym_trie_node(list/node)
+	var/static/list/regex_meta = list(".", "+", "*", "?", "(", ")", "\[", "\]", "{", "}", "|", "^", "$", "\\", "-")
+	var/is_end = !!node[""]
+	var/list/branches = list()
+	for(var/ch in node)
+		if(ch == "")
+			continue
+		var/char_pattern
+		if(ch in regex_meta)
+			char_pattern = "\\[ch]"
+		else
+			var/upper_ch = uppertext(ch)
+			char_pattern = upper_ch != ch ? "\[[ch][upper_ch]\]" : ch
+		branches += "[char_pattern][serialize_acronym_trie_node(node[ch])]"
+
+	if(!length(branches))
+		return ""
+	if(length(branches) == 1)
+		var/single_branch = branches[1]
+		return is_end ? "(?:[single_branch])?" : single_branch
+	var/joined_branches = branches.Join("|")
+	return is_end ? "(?:[joined_branches])?" : "(?:[joined_branches])"
 
 /// Queues or dispatches an asynchronous TTS synthesis HTTP request.
 /datum/controller/subsystem/tts220/proc/queue_request(text, datum/tts_seed/seed, datum/callback/proc_callback)
@@ -859,9 +922,16 @@ SUBSYSTEM_DEF(tts220)
 	var/hash
 	if(sanitized_messages_caching)
 		hash = md5(LOWER_TEXT(message))
-		if(sanitized_messages_cache[hash])
+		var/cached = sanitized_messages_cache[hash]
+		if(!cached && sanitized_messages_cache_cold[hash])
+			cached = sanitized_messages_cache_cold[hash]
+			if(length(sanitized_messages_cache) >= TTS_SANITIZED_CACHE_GEN_LIMIT)
+				sanitized_messages_cache_cold = sanitized_messages_cache
+				sanitized_messages_cache = list()
+			sanitized_messages_cache[hash] = cached
+		if(cached)
 			sanitized_messages_cache_hit++
-			return sanitized_messages_cache[hash]
+			return cached
 		sanitized_messages_cache_miss++
 	. = message
 	. = trim(.)
@@ -873,8 +943,8 @@ SUBSYSTEM_DEF(tts220)
 	. = html_decode(.)
 	var/static/regex/forbidden_symbols = new(@"[^a-zA-Z0-9а-яА-ЯёЁ,!?+./ \r\n\t:—()-]", "g")
 	. = forbidden_symbols.Replace(., "")
-	var/static/regex/acronyms = new(@"(?<![a-zA-Zа-яёА-ЯЁ])[a-zA-Zа-яёА-ЯЁ]+?(?![a-zA-Zа-яёА-ЯЁ])", "gm")
-	. = replacetext_char(., acronyms, /proc/tts_acronym_replacer)
+	if(tts_acronym_regex && LAZYLEN(tts_acronym_replacements))
+		. = replacetext_char(., tts_acronym_regex, GLOBAL_PROC_REF(tts_acronym_replacer))
 
 	if(LAZYLEN(tts_job_replacements))
 		if(tts_job_replacements_ac_ready)
@@ -890,8 +960,9 @@ SUBSYSTEM_DEF(tts220)
 	var/static/regex/numbers = new(@"-?\d+", "g")
 	. = replacetext_char(., numbers, GLOBAL_PROC_REF(num_in_words))
 	if(sanitized_messages_caching)
-		if(length(sanitized_messages_cache) >= TTS_SANITIZED_CACHE_MAX_ENTRIES)
-			sanitized_messages_cache.Cut()
+		if(length(sanitized_messages_cache) >= TTS_SANITIZED_CACHE_GEN_LIMIT)
+			sanitized_messages_cache_cold = sanitized_messages_cache
+			sanitized_messages_cache = list()
 		sanitized_messages_cache[hash] = .
 
 /datum/controller/subsystem/tts220/proc/get_tts_by_gender(gender)
@@ -968,4 +1039,4 @@ SUBSYSTEM_DEF(tts220)
 #undef TTS_LOCAL_QUEUE_MAX_PENDING
 #undef TTS_EFFECTS_MAX_CONCURRENT
 #undef TTS_EFFECTS_QUEUE_LIMIT
-#undef TTS_SANITIZED_CACHE_MAX_ENTRIES
+#undef TTS_SANITIZED_CACHE_GEN_LIMIT
