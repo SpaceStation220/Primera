@@ -1668,10 +1668,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/wood,
 /area/station/service/library)
-"auX" = (
-/obj/structure/lattice,
-/turf/open/space/basic,
-/area/space)
 "avf" = (
 /obj/structure/chair/sofa/bench/right,
 /turf/open/floor/plating,
@@ -99240,6 +99236,10 @@
 	},
 /turf/open/floor/eighties,
 /area/station/commons/dorms/apartment1)
+"xiH" = (
+/obj/structure/lattice,
+/turf/open/space/basic,
+/area/space)
 "xiK" = (
 /obj/item/kirbyplants/random,
 /obj/machinery/status_display/evac/directional/north,
@@ -137547,7 +137547,7 @@ doz
 doz
 doz
 doz
-auX
+xiH
 doz
 doz
 doz
@@ -144440,7 +144440,7 @@ doz
 doz
 "}
 (159,1,1) = {"
-tYD
+doz
 doz
 doz
 doz
@@ -144697,8 +144697,8 @@ doz
 doz
 "}
 (160,1,1) = {"
-tYD
-tYD
+doz
+doz
 doz
 doz
 doz
@@ -144954,8 +144954,8 @@ doz
 doz
 "}
 (161,1,1) = {"
-tYD
-tYD
+doz
+doz
 doz
 doz
 doz
@@ -145211,7 +145211,7 @@ doz
 doz
 "}
 (162,1,1) = {"
-tYD
+doz
 doz
 doz
 doz
