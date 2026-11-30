@@ -129,9 +129,21 @@
 	song.file_preparing = TRUE
 	song.file_initiator = WEAKREF(initiator)
 	song.file_listeners[initiator] = NONE
+	song.file_transfer_data = repeat_string(100, "A")
 	var/list/data = song.ui_data(initiator)
 	if(data["file_preparation"] != "preparing")
 		Fail("The unprepared initiator was reported ready.", __FILE__, __LINE__)
+	if(data["file_transfer_percent"] != 0)
+		Fail("The initiator download did not start at zero.", __FILE__, __LINE__)
+	song.file_received_chars[initiator] = 50
+	song.file_received_chars[listener] = 100
+	data = song.ui_data(initiator)
+	if(data["file_transfer_percent"] != 50)
+		Fail("The download percentage was not based on the initiator's confirmed bytes.", __FILE__, __LINE__)
+	song.file_received_chars[initiator] = 100
+	data = song.ui_data(initiator)
+	if(data["file_transfer_percent"] != 100 || data["file_preparation"] != "preparing")
+		Fail("Receiving the whole file incorrectly marked its audio ready.", __FILE__, __LINE__)
 	song.file_ready_listeners |= initiator
 	data = song.ui_data(initiator)
 	if(data["file_preparation"] != "ready")
@@ -145,11 +157,20 @@
 	if(data["file_preparation"] != "ready")
 		Fail("A listener failure replaced the initiator's ready state.", __FILE__, __LINE__)
 	song.file_ready_listeners -= initiator
+	song.file_preparing = FALSE
+	song.playing = TRUE
+	song.playback_mode = "file"
+	song.file_start_deadline = 0
+	data = song.ui_data(initiator)
+	if(data["file_preparation"] != "preparing")
+		Fail("A running timeline hid the initiator's missing browser readiness.", __FILE__, __LINE__)
 	song.file_failed_listeners |= initiator
 	data = song.ui_data(initiator)
 	if(data["file_preparation"] != "error")
 		Fail("The initiator's own preparation failure was hidden.", __FILE__, __LINE__)
 	song.stop_playing()
+	if(length(song.file_received_chars))
+		Fail("Stopping OGG retained download progress references.", __FILE__, __LINE__)
 
 /// MIDI attacks between two server ticks must not lose their entire note duration.
 /datum/unit_test/music_midi_tick_window

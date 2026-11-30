@@ -220,6 +220,13 @@
 		cancel_instrument_transfer(FALSE)
 		instrument_transfer_request = 0
 		instrument_audio_states.Cut()
+		for(var/id in instrument_songs)
+			var/datum/weakref/source_ref = instrument_songs[id]
+			var/datum/song/song = source_ref?.resolve()
+			if(song)
+				song.file_ready_listeners -= client.mob
+				song.file_failed_listeners -= client.mob
+				song.file_received_chars -= client.mob
 		return TRUE
 	if(.)
 		return
@@ -273,6 +280,11 @@
 				return TRUE
 			instrument_transfer["acked"] = received
 			instrument_transfer["deadline"] = world.time + MUSIC_TRANSFER_TIMEOUT
+			for(var/id in instrument_songs)
+				var/datum/weakref/source_ref = instrument_songs[id]
+				var/datum/song/song = source_ref?.resolve()
+				if(song && get_instrument_song(id, song.file_transfer_token, instrument_transfer["hash"]))
+					song.file_received_chars[client.mob] = received
 			if(received == instrument_transfer["size"])
 				cancel_instrument_transfer(FALSE)
 			return TRUE

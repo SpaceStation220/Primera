@@ -17,6 +17,8 @@
 	var/file_preparing = FALSE
 	var/list/file_ready_listeners = list()
 	var/list/file_failed_listeners = list()
+	/// Listener -> confirmed encoded bytes for this performance, independent of decoding.
+	var/list/file_received_chars = list()
 	/// Snapshot of the initial audience; late arrivals do not hold an existing start.
 	var/list/file_start_audience = list()
 	/// REALTIMEOFDAY limit for the initial audience's shared start barrier.
@@ -169,6 +171,7 @@
 		terminate_all_sounds()
 	file_ready_listeners.Cut()
 	file_failed_listeners.Cut()
+	file_received_chars.Cut()
 	file_start_audience.Cut()
 	file_audience_deadline = 0
 	file_start_error_until = 0
@@ -286,6 +289,7 @@
 /datum/song/proc/play_file_to_current_listeners(atom/player)
 	var/static/playback_serial = 0
 	file_transfer_token = "[REF(src)]-[++playback_serial]"
+	file_received_chars.Cut()
 	var/channel = pop_channel()
 	if(isnull(channel))
 		channel_starvation++
@@ -309,6 +313,7 @@
 			file_listeners -= listener
 			file_ready_listeners -= listener
 			file_failed_listeners -= listener
+			file_received_chars -= listener
 			continue
 		var/turf/destination = get_turf(listener)
 		var/turf/loudest
@@ -334,6 +339,7 @@
 				file_listeners -= listener
 				file_ready_listeners -= listener
 				file_failed_listeners -= listener
+				file_received_chars -= listener
 			continue
 		if(!multiplier || HAS_TRAIT(listener, TRAIT_DEAF))
 			if(listener in file_listeners)

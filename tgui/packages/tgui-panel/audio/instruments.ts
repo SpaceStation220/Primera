@@ -82,6 +82,8 @@ function reportVoiceError(
   reason: 'transfer' | 'decode' | 'blocked' | 'playback',
   detail?: string,
 ) {
+  // The server invalidates readiness on this report; a recovery must acknowledge again.
+  voice.readySent = false;
   const { id, token, hash } = voice.packet;
   Byond.sendMessage('audio/instrumentError', { id, token, hash, reason, detail });
 }

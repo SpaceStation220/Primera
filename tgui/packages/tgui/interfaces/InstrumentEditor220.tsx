@@ -8,6 +8,7 @@ import {
   Input,
   Knob,
   NumberInput,
+  ProgressBar,
   Section,
   Stack,
   Tabs,
@@ -83,6 +84,7 @@ export type Data = {
   playback_mode: string;
   file_track_name?: string | null;
   file_preparation?: 'none' | 'not_ready' | 'preparing' | 'ready' | 'error';
+  file_transfer_percent?: number | null;
   file_listeners_ready?: number;
   file_listeners_total?: number;
   file_track_length?: string | null;
@@ -551,11 +553,24 @@ const LibraryPanel = () => {
                   {data.file_preparation === 'ready'
                     ? 'Prepared'
                     : data.file_preparation === 'preparing'
-                      ? 'Preparing audio'
+                      ? data.file_transfer_percent === 100
+                        ? 'Preparing audio'
+                        : typeof data.file_transfer_percent === 'number'
+                          ? 'Receiving audio'
+                          : 'Waiting for browser'
                       : data.file_preparation === 'error'
                         ? 'Preparation failed'
                         : 'Not prepared'}
                 </Box>
+                {typeof data.file_transfer_percent === 'number' && (
+                  <ProgressBar
+                    mt={0.5}
+                    value={data.file_transfer_percent / 100}
+                    color={data.file_preparation === 'ready' ? 'good' : 'average'}
+                  >
+                    Musician download: {data.file_transfer_percent}%
+                  </ProgressBar>
+                )}
                 <Box mt={0.5} color="label">
                   Nearby listeners prepared: {data.file_listeners_ready ?? 0} /{' '}
                   {data.file_listeners_total ?? 0}

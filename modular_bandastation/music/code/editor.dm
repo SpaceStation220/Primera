@@ -12,11 +12,16 @@
 	data["file_track_name"] = file_track_name
 	data["file_preparation"] = file_track ? "not_ready" : "none"
 	var/mob/initiator = file_initiator?.resolve()
+	data["file_transfer_percent"] = null
 	if(file_preparing || (playing && playback_mode == "file"))
+		if(initiator in file_ready_listeners)
+			data["file_transfer_percent"] = 100
+		else if((initiator in file_listeners) && length(file_transfer_data))
+			data["file_transfer_percent"] = clamp(FLOOR(100 * (file_received_chars[initiator] || 0) / length(file_transfer_data), 1), 0, 100)
 		if(initiator in file_failed_listeners)
 			data["file_preparation"] = "error"
 		else
-			data["file_preparation"] = (initiator in file_ready_listeners) || (!file_preparing && !file_start_deadline) ? "ready" : "preparing"
+			data["file_preparation"] = (initiator in file_ready_listeners) ? "ready" : "preparing"
 	var/listeners_ready = 0
 	var/listeners_total = 0
 	for(var/mob/listener as anything in file_listeners)

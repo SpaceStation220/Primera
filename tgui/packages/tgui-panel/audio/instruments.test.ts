@@ -539,6 +539,31 @@ test('blocked autoplay retries at the shared position on a user gesture without 
   expect(play).toHaveBeenCalledTimes(2);
 });
 
+test('reconfirms readiness after playback is blocked following a successful warm-up', async () => {
+  const waiting = { ...packet, waiting: true, prepare: true };
+  playInstrumentMusic(waiting);
+  deliver(begin(recording()));
+  const audio = audios[0];
+  spyOn(audio, 'play')
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new DOMException('Gesture required', 'NotAllowedError'))
+    .mockResolvedValue(undefined);
+  Object.defineProperty(audio, 'readyState', { value: 4 });
+  audio.dispatchEvent(new Event('canplay'));
+  await Promise.resolve();
+  expect(messages.filter((m) => m.type === 'audio/instrumentReady')).toHaveLength(1);
+  playInstrumentMusic({ ...waiting, waiting: false, position: 10 });
+  await Promise.resolve();
+  expect(messages.at(-1)?.payload.reason).toBe('blocked');
+  window.dispatchEvent(new MouseEvent('mousedown'));
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(messages.filter((m) => m.type === 'audio/instrumentReady')).toHaveLength(2);
+  expect(messages.filter((m) => m.type === 'audio/instrumentRequest')).toHaveLength(1);
+  expect(audio.muted).toBe(false);
+  expect(audio.currentTime).toBeGreaterThanOrEqual(10);
+});
+
 test('an interrupted play is retried but a decode failure is not', async () => {
   playInstrumentMusic(packet);
   deliver(begin(recording()));

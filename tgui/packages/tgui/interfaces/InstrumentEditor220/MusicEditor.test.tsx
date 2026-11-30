@@ -1,7 +1,49 @@
 import { expect, it, mock } from 'bun:test';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { gameDataAtom, store } from '../../events/store';
-import { MusicEditor, TopBar } from '../InstrumentEditor220';
+import { InstrumentEditor220, MusicEditor, TopBar } from '../InstrumentEditor220';
+
+it('separates confirmed OGG delivery from audio preparation', () => {
+  const previous = store.get(gameDataAtom);
+  const data = {
+    advanced_music_access: true,
+    playback_mode: 'file',
+    file_track_name: 'test.ogg',
+    file_transfer_percent: 25,
+    file_preparation: 'preparing',
+    file_track_length_seconds: 180,
+    file_listeners_ready: 2,
+    file_listeners_total: 3,
+    multi_tracks: [],
+    cue_document: { version: 1, cues: [], spacing_seconds: 5 },
+    volume: 30,
+    min_volume: 0,
+    max_volume: 100,
+    repeat: 0,
+    max_repeats: 10,
+    cue_spacing: 5,
+  };
+  store.set(gameDataAtom, data);
+  try {
+    const view = render(<InstrumentEditor220 />);
+    expect(screen.getByText('Musician download: 25%')).toBeTruthy();
+    expect(screen.getByText('Receiving audio')).toBeTruthy();
+    store.set(gameDataAtom, { ...data, file_transfer_percent: 100 });
+    view.rerender(<InstrumentEditor220 />);
+    expect(screen.getByText('Musician download: 100%')).toBeTruthy();
+    expect(screen.getByText('Preparing audio')).toBeTruthy();
+    expect(screen.queryByText('Prepared')).toBeNull();
+    store.set(gameDataAtom, {
+      ...data,
+      file_transfer_percent: 100,
+      file_preparation: 'ready',
+    });
+    view.rerender(<InstrumentEditor220 />);
+    expect(screen.getByText('Prepared')).toBeTruthy();
+  } finally {
+    store.set(gameDataAtom, previous);
+  }
+});
 
 it('imports 40000 Notes characters intact and visibly rejects a larger input', () => {
   const previous = store.get(gameDataAtom);
