@@ -68,11 +68,13 @@ SUBSYSTEM_DEF(tts220)
 	VAR_PRIVATE/list/tts_local_channels_by_owner = list()
 	/// Active delayed cache cleanup timers keyed by relative filename.
 	VAR_PRIVATE/list/tts_cleanup_timers = list()
-	/// World time when a persistent local owner channel finishes its queued TTS playback.
+	/// Per-speaker listener queue end times: `speaker` => list(`listener_ref` => `world.time`).
 	VAR_PRIVATE/list/tts_local_channel_busy_until = list()
-	/// Count of delayed local utterances currently pending per persistent owner.
+	/// Per-speaker queued utterance counts: `speaker` => list(`listener_ref` => `count`).
 	VAR_PRIVATE/list/tts_local_pending_by_owner = list()
-	/// Active 3D sound datum weakref keyed by stringified channel number.
+	/// Reverse index of speakers tracked per listener ref for COMSIG_QDELETING cleanup.
+	VAR_PRIVATE/list/tts_local_speakers_by_listener = list()
+	/// Active 3D sound datum weakrefs keyed by stringified channel number then listener ref.
 	VAR_PRIVATE/list/tts_active_threed_by_channel = list()
 	/// Timestamp of the last queue-overflow warning to suppress repeated alerts.
 	VAR_PRIVATE/last_queue_limit_warning = 0
@@ -610,7 +612,7 @@ SUBSYSTEM_DEF(tts220)
 	var/list/valid_listeners = list()
 	var/highest_ping = 0
 	for(var/mob/listener as anything in listeners)
-		var/client/listener_client = listener ? GET_CLIENT(listener) : null
+		var/client/listener_client = (listener && !QDELETED(listener)) ? GET_CLIENT(listener) : null
 		if(!listener_client?.prefs?.read_preference(channel_volume_preference_path))
 			continue
 		valid_listeners += listener
@@ -654,34 +656,63 @@ SUBSYSTEM_DEF(tts220)
 	if(uses_owner_channel)
 		var/owner_channel = get_local_channel_by_owner(speaker)
 		if(owner_channel)
-			var/busy_until = tts_local_channel_busy_until[speaker] || 0
 			var/queue_step = measured_length ? (measured_length + pre_sfx_length + post_sfx_length) : 0
-			if(busy_until > world.time)
-				var/delay = busy_until - world.time
-				var/pending_count = tts_local_pending_by_owner[speaker] || 0
-				if(pending_count < TTS_LOCAL_QUEUE_MAX_PENDING && delay <= TTS_LOCAL_QUEUE_MAX_DELAY)
-					tts_local_pending_by_owner[speaker] = pending_count + 1
-					tts_local_channel_busy_until[speaker] = busy_until + queue_step
-					schedule_file_cleanup(filename2play, delay + FILE_CLEANUP_DELAY)
-					var/list/listener_refs = list()
-					for(var/mob/listener as anything in valid_listeners)
-						listener_refs += WEAKREF(listener)
-					var/datum/callback/dispatch_cb = CALLBACK(src, PROC_REF(dispatch_queued_local_tts), WEAKREF(speaker), listener_refs, filename2play, preSFX, postSFX, channel_override, owner_channel, queue_step)
-					addtimer(dispatch_cb, delay, TIMER_DELETE_ME)
-					return
-			else
-				tts_local_channel_busy_until[speaker] = world.time + queue_step
-				if(queue_step)
-					schedule_file_cleanup(filename2play, queue_step + FILE_CLEANUP_DELAY)
-				dispatch_local_tts(speaker, valid_listeners, filename2play, preSFX, postSFX, channel_override, owner_channel, highest_ping, measured_length, pre_sfx_length, post_sfx_length)
-				return
+			var/list/busy_by_listener = tts_local_channel_busy_until[speaker]
+			if(!busy_by_listener)
+				busy_by_listener = list()
+				tts_local_channel_busy_until[speaker] = busy_by_listener
+			var/list/pending_by_listener = tts_local_pending_by_owner[speaker]
+			var/list/immediate_listeners = list()
+			var/list/queued_by_delay = list()
+			var/list/overflow_listeners = list()
+			var/max_cleanup_delay = 0
+			for(var/mob/listener as anything in valid_listeners)
+				track_local_listener(speaker, listener)
+				var/listener_key = REF(listener)
+				var/busy_until = busy_by_listener[listener_key] || 0
+				if(busy_until > world.time)
+					var/delay = busy_until - world.time
+					var/pending_count = LAZYACCESS(pending_by_listener, listener_key) || 0
+					if(pending_count < TTS_LOCAL_QUEUE_MAX_PENDING && delay <= TTS_LOCAL_QUEUE_MAX_DELAY)
+						if(!pending_by_listener)
+							pending_by_listener = list()
+							tts_local_pending_by_owner[speaker] = pending_by_listener
+						pending_by_listener[listener_key] = pending_count + 1
+						busy_by_listener[listener_key] = busy_until + queue_step
+						max_cleanup_delay = max(max_cleanup_delay, delay + FILE_CLEANUP_DELAY)
+						LAZYADDASSOCLIST(queued_by_delay, "[delay]", listener)
+					else
+						overflow_listeners += listener
+				else
+					busy_by_listener[listener_key] = world.time + queue_step
+					if(queue_step)
+						max_cleanup_delay = max(max_cleanup_delay, queue_step + FILE_CLEANUP_DELAY)
+					immediate_listeners += listener
+
+			if(max_cleanup_delay)
+				schedule_file_cleanup(filename2play, max_cleanup_delay)
+
+			if(length(immediate_listeners))
+				dispatch_local_tts(speaker, immediate_listeners, filename2play, preSFX, postSFX, channel_override, owner_channel, highest_ping, measured_length, pre_sfx_length, post_sfx_length)
+
+			for(var/delay_key in queued_by_delay)
+				var/delay = text2num(delay_key)
+				var/list/listener_entries = list()
+				for(var/mob/queued_listener as anything in queued_by_delay[delay_key])
+					listener_entries[REF(queued_listener)] = WEAKREF(queued_listener)
+				var/datum/callback/dispatch_cb = CALLBACK(src, PROC_REF(dispatch_queued_local_tts), WEAKREF(speaker), listener_entries, filename2play, preSFX, postSFX, channel_override, owner_channel, queue_step)
+				addtimer(dispatch_cb, delay, TIMER_DELETE_ME)
+
+			if(length(overflow_listeners))
+				dispatch_local_tts(speaker, overflow_listeners, filename2play, preSFX, postSFX, channel_override, null, highest_ping, measured_length, pre_sfx_length, post_sfx_length)
+			return
 
 	dispatch_local_tts(speaker, valid_listeners, filename2play, preSFX, postSFX, channel_override, null, highest_ping, measured_length, pre_sfx_length, post_sfx_length)
 
 /// Executes a delayed local TTS utterance once its owner channel turn arrives.
 /datum/controller/subsystem/tts220/proc/dispatch_queued_local_tts(
 	datum/weakref/speaker_ref,
-	list/listener_refs,
+	list/listener_entries,
 	filename2play,
 	preSFX,
 	postSFX,
@@ -692,35 +723,44 @@ SUBSYSTEM_DEF(tts220)
 	var/atom/speaker = speaker_ref?.resolve()
 	if(!speaker)
 		return
-	var/pending_count = (tts_local_pending_by_owner[speaker] || 0) - 1
-	if(pending_count > 0)
-		tts_local_pending_by_owner[speaker] = pending_count
-	else
-		tts_local_pending_by_owner -= speaker
+	var/list/pending_by_listener = tts_local_pending_by_owner[speaker]
+	for(var/listener_key in listener_entries)
+		if(!pending_by_listener)
+			break
+		var/pending_count = (pending_by_listener[listener_key] || 0) - 1
+		if(pending_count > 0)
+			pending_by_listener[listener_key] = pending_count
+		else
+			pending_by_listener -= listener_key
 	if(QDELETED(speaker))
 		return
 	if(tts_local_channels_by_owner[speaker] != owner_channel)
 		return
+
+	var/list/busy_by_listener = tts_local_channel_busy_until[speaker]
 	var/missing_cache_file = istext(filename2play) && findtextEx(filename2play, "data/tts_cache/") == 1 && !fexists(filename2play)
 	if(!get_turf(speaker) || missing_cache_file)
-		if(queue_step)
-			tts_local_channel_busy_until[speaker] = max(world.time, (tts_local_channel_busy_until[speaker] || world.time) - queue_step)
+		if(queue_step && busy_by_listener)
+			for(var/listener_key in listener_entries)
+				if(listener_key in busy_by_listener)
+					busy_by_listener[listener_key] = max(world.time, (busy_by_listener[listener_key] || world.time) - queue_step)
 		return
 
 	var/channel_volume_preference_path = get_volume_preference_for_channel(channel_override)
 	var/list/valid_listeners = list()
 	var/highest_ping = 0
-	for(var/datum/weakref/listener_ref as anything in listener_refs)
+	for(var/listener_key in listener_entries)
+		var/datum/weakref/listener_ref = listener_entries[listener_key]
 		var/mob/listener = listener_ref?.resolve()
 		var/client/listener_client = listener ? GET_CLIENT(listener) : null
 		if(QDELETED(listener) || !listener_client?.prefs?.read_preference(channel_volume_preference_path))
+			if(queue_step && busy_by_listener && (listener_key in busy_by_listener))
+				busy_by_listener[listener_key] = max(world.time, (busy_by_listener[listener_key] || world.time) - queue_step)
 			continue
 		valid_listeners += listener
 		if(listener.client)
 			highest_ping = max(highest_ping, listener.client.avgping || listener.client.lastping)
 	if(!length(valid_listeners))
-		if(queue_step)
-			tts_local_channel_busy_until[speaker] = max(world.time, (tts_local_channel_busy_until[speaker] || world.time) - queue_step)
 		return
 
 	var/measured_length = SSsounds.get_sound_length(filename2play) || 0
@@ -751,13 +791,21 @@ SUBSYSTEM_DEF(tts220)
 	output.status = SOUND_STREAM
 	output.falloff = SOUND_RANGE
 	var/reserved_channel
+	var/list/threed_by_listener
 	if(owner_channel)
 		output.channel = owner_channel
 		output.wait = TRUE
-		var/datum/weakref/previous_threed_ref = tts_active_threed_by_channel["[owner_channel]"]
-		var/datum/threed_sound/previous_threed = previous_threed_ref?.resolve()
-		if(previous_threed && !QDELETED(previous_threed))
-			qdel(previous_threed)
+		threed_by_listener = tts_active_threed_by_channel["[owner_channel]"]
+		if(!threed_by_listener)
+			threed_by_listener = list()
+			tts_active_threed_by_channel["[owner_channel]"] = threed_by_listener
+		for(var/mob/listener as anything in valid_listeners)
+			var/listener_key = REF(listener)
+			var/datum/weakref/previous_threed_ref = threed_by_listener[listener_key]
+			var/datum/threed_sound/previous_threed = previous_threed_ref?.resolve()
+			if(previous_threed && !QDELETED(previous_threed))
+				previous_threed.detach_listener(listener, FALSE)
+			threed_by_listener -= listener_key
 	else
 		reserved_channel = SSsounds.reserve_sound_channel()
 		output.channel = reserved_channel || SSsounds.random_available_channel()
@@ -814,7 +862,8 @@ SUBSYSTEM_DEF(tts220)
 			stop_channel_on_cleanup = FALSE,
 		)
 		if(owner_channel && !QDELETED(created_threed))
-			tts_active_threed_by_channel["[owner_channel]"] = WEAKREF(created_threed)
+			for(var/mob/listener as anything in threed_listeners)
+				threed_by_listener[REF(listener)] = WEAKREF(created_threed)
 	if(reserved_channel)
 		addtimer(CALLBACK(SSsounds, TYPE_PROC_REF(/datum/controller/subsystem/sounds, free_sound_channel), reserved_channel), sound_length + client_playback_offset, TIMER_DELETE_ME)
 
@@ -842,9 +891,18 @@ SUBSYSTEM_DEF(tts220)
 		channel = SSsounds.reserve_sound_channel()
 		if(!channel)
 			return null
+		if(!tts_local_speakers_by_listener[REF(owner)])
+			RegisterSignal(owner, COMSIG_QDELETING, PROC_REF(clear_local_actor))
 		tts_local_channels_by_owner[owner] = channel
-		RegisterSignal(owner, COMSIG_QDELETING, PROC_REF(clear_channel))
 	return channel
+
+/// Releases both owner channel state and listener queue state when a local TTS actor is deleted.
+/datum/controller/subsystem/tts220/proc/clear_local_actor(datum/actor)
+	SIGNAL_HANDLER
+
+	clear_channel(actor)
+	clear_local_listener(actor)
+	UnregisterSignal(actor, COMSIG_QDELETING)
 
 /// Releases the owner's reserved channel and clears active playback state on deletion.
 /datum/controller/subsystem/tts220/proc/clear_channel(owner)
@@ -857,6 +915,40 @@ SUBSYSTEM_DEF(tts220)
 	tts_local_channels_by_owner -= owner
 	tts_local_channel_busy_until -= owner
 	tts_local_pending_by_owner -= owner
+
+/// Subscribes a listener for cleanup of per-speaker local channel queues on deletion.
+/datum/controller/subsystem/tts220/proc/track_local_listener(atom/speaker, mob/listener)
+	var/listener_key = REF(listener)
+	var/list/tracked_speakers = tts_local_speakers_by_listener[listener_key]
+	if(!tracked_speakers)
+		tracked_speakers = list()
+		tts_local_speakers_by_listener[listener_key] = tracked_speakers
+		if(isnull(tts_local_channels_by_owner[listener]))
+			RegisterSignal(listener, COMSIG_QDELETING, PROC_REF(clear_local_actor))
+	tracked_speakers |= WEAKREF(speaker)
+
+/// Drops cached local queue and 3D-tracking entries referencing a deleted listener.
+/datum/controller/subsystem/tts220/proc/clear_local_listener(mob/listener)
+	SIGNAL_HANDLER
+
+	var/listener_key = REF(listener)
+	var/list/speaker_refs = tts_local_speakers_by_listener[listener_key]
+	tts_local_speakers_by_listener -= listener_key
+	for(var/datum/weakref/speaker_ref as anything in speaker_refs)
+		var/atom/speaker = speaker_ref?.resolve()
+		if(!speaker)
+			continue
+		var/list/busy_by_listener = tts_local_channel_busy_until[speaker]
+		if(busy_by_listener)
+			busy_by_listener -= listener_key
+		var/list/pending_by_listener = tts_local_pending_by_owner[speaker]
+		if(pending_by_listener)
+			pending_by_listener -= listener_key
+		var/owner_channel = tts_local_channels_by_owner[speaker]
+		if(owner_channel)
+			var/list/threed_by_listener = tts_active_threed_by_channel["[owner_channel]"]
+			if(threed_by_listener)
+				threed_by_listener -= listener_key
 
 /// Schedules or extends deferred cache deletion for a generated TTS file when caching is disabled.
 /datum/controller/subsystem/tts220/proc/schedule_file_cleanup(filename, delay = FILE_CLEANUP_DELAY)

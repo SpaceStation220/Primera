@@ -200,6 +200,14 @@
 	listeners[listener] &= ~SOUND_MUTE
 	return TRUE
 
+/// Detaches a single listener from 3D tracking without stopping other listeners on the same channel.
+/datum/threed_sound/proc/detach_listener(mob/listener, stop_channel = FALSE)
+	if(!(listener in listeners))
+		return
+	deregister_listener(listener, stop_channel)
+	if(!length(listeners))
+		qdel(src)
+
 /datum/threed_sound/proc/deregister_listener(mob/no_longer_listening, stop_channel = TRUE)
 	PROTECTED_PROC(TRUE)
 
