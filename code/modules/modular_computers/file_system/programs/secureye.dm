@@ -112,13 +112,13 @@
 		return UI_CLOSE
 	return .
 
-/datum/computer_file/program/secureye/ui_data()
+/datum/computer_file/program/secureye/ui_data(mob/user)
 	var/list/data = list()
 	data["activeCamera"] = null
 	var/obj/machinery/camera/active_camera = camera_ref?.resolve()
 	if(active_camera)
 		data["activeCamera"] = list(
-			name = active_camera.c_tag,
+			name = active_camera.get_display_tag(computer, user),
 			ref = REF(active_camera),
 			status = active_camera.camera_enabled,
 		)
@@ -129,7 +129,7 @@
 	data["network"] = network
 	data["mapRef"] = cam_screen.assigned_map
 	data["can_spy"] = !!spying
-	data["cameras"] = SScameras.get_available_cameras_data(network, viewer = computer)
+	data["cameras"] = SScameras.get_available_cameras_data(network, viewer = computer, user = user)
 	return data
 
 /datum/computer_file/program/secureye/ui_act(action, params, datum/tgui/ui, datum/ui_state/state)

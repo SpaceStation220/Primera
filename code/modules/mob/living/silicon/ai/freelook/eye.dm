@@ -220,7 +220,7 @@ GAME_VERB(/mob/living/silicon/ai, toggle_acceleration, "Toggle Camera Accelerati
 
 /mob/eye/camera/ai/Hear(atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods = list(), message_range)
 	. = ..()
-	if(relay_speech && speaker && ai && !radio_freq && speaker != ai && SScameras.is_visible_by_cameras(speaker))
+	if(relay_speech && speaker && ai && !radio_freq && speaker != ai && stationtrauma_comms_local(speaker, ai) && SScameras.is_visible_by_cameras(speaker))
 		ai.relay_speech(speaker, message_language, raw_message, radio_freq, spans, message_mods)
 
 /obj/effect/overlay/ai_detect_hud

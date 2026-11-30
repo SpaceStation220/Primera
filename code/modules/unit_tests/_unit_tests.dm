@@ -322,6 +322,7 @@
 #include "orphaned_genturf.dm"
 #include "outfit_sanity.dm"
 #include "overmap_argos.dm"
+#include "overmap_comms.dm"
 #include "overmap_docking.dm"
 #include "overmap_generator.dm"
 #include "overmap_nt_patrol.dm"

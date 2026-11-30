@@ -6,6 +6,9 @@
 #define STATE_MAIN "main"
 #define STATE_MESSAGES "messages"
 
+/// The last lines posted by a communications console in each local network.
+GLOBAL_LIST_EMPTY(stationtrauma_status_lines)
+
 // The communications computer
 /obj/machinery/computer/communications
 	name = "communications console"
@@ -48,9 +51,6 @@
 
 	/// The timer ID for sending the next cross-comms message
 	var/send_cross_comms_message_timer
-
-	/// The last lines used for changing the status display
-	var/static/last_status_display
 
 	///how many uses the console has done of toggling the emergency access
 	var/toggle_uses = 0
@@ -302,7 +302,7 @@
 			bank_account.adjust_money(-shuttle.credit_cost)
 
 			var/purchaser_name = (obj_flags & EMAGGED) ? scramble_message_replace_chars("AUTHENTICATION FAILURE: CVE-2018-17107", 60) : user.real_name
-			minor_announce("[purchaser_name] купил [shuttle.name] за [shuttle.credit_cost][MONEY_NAME].[shuttle.extra_desc ? " [shuttle.extra_desc]" : ""]" , "Покупка шаттла")
+			minor_announce("[purchaser_name] купил [shuttle.name] за [shuttle.credit_cost][MONEY_NAME].[shuttle.extra_desc ? " [shuttle.extra_desc]" : ""]" , "Покупка шаттла", announcement_source = src)
 
 			message_admins("[ADMIN_LOOKUPFLW(user)] purchased [shuttle.name].")
 			log_shuttle("[key_name(user)] has purchased [shuttle.name].")
@@ -322,7 +322,7 @@
 			nuke_request(reason, user)
 			to_chat(user, span_notice("Request sent."))
 			user.log_message("has requested the nuclear codes from CentCom with reason \"[reason]\"", LOG_SAY)
-			priority_announce("[user] запросил коды для запуска механизма ядерного самоуничтожения станции. В ближайшее время будет отправлено уведомление о подтверждении или отклонении данного запроса.", "Запрос кода самоуничтожения станции", SSstation.announcer.get_rand_report_sound())
+			priority_announce("[user] запросил коды для запуска механизма ядерного самоуничтожения станции. В ближайшее время будет отправлено уведомление о подтверждении или отклонении данного запроса.", "Запрос кода самоуничтожения станции", SSstation.announcer.get_rand_report_sound(), announcement_source = src)
 			playsound(src, 'sound/machines/terminal/terminal_prompt.ogg', 50, FALSE)
 			COOLDOWN_START(src, important_action_cooldown, IMPORTANT_ACTION_COOLDOWN)
 		// BANDASTATION ADDITION - START
@@ -341,7 +341,7 @@
 			ert_request(reason, user)
 			to_chat(user, span_notice("ERT request sent."))
 			user.log_message("has requested an Emergency Response Team from CentCom with reason \"[reason]\"", LOG_SAY)
-			priority_announce("Отправлен запрос ОБР. Инициатор: [user]. Запрос принят к рассмотрению.", "[command_name()]: Служба быстрого реагирования", SSstation.announcer.get_rand_report_sound())
+			priority_announce("Отправлен запрос ОБР. Инициатор: [user]. Запрос принят к рассмотрению.", "[command_name()]: Служба быстрого реагирования", SSstation.announcer.get_rand_report_sound(), announcement_source = src)
 			playsound(src, 'sound/machines/terminal/terminal_prompt.ogg', 50, FALSE)
 			COOLDOWN_START(src, important_action_cooldown, IMPORTANT_ACTION_COOLDOWN)
 		// BANDASTATION ADDITION - END
@@ -413,16 +413,19 @@
 				return
 			var/line_one = reject_bad_text(params["upperText"] || "", MAX_STATUS_LINE_LENGTH)
 			var/line_two = reject_bad_text(params["lowerText"] || "", MAX_STATUS_LINE_LENGTH)
+			var/location = stationtrauma_comms_location(src)
+			if(!location || (isliving(user) && location != stationtrauma_comms_location(user)))
+				return
+			GLOB.stationtrauma_status_lines[location] = list(line_one, line_two)
 			post_status("message", line_one, line_two)
-			last_status_display = list(line_one, line_two)
 		if ("setStatusPicture")
-			if (!authenticated(user))
+			if (!authenticated(user) || (isliving(user) && !stationtrauma_comms_local(src, user)))
 				return
 			var/picture = params["picture"]
 			if (!(picture in GLOB.status_display_approved_pictures))
 				return
 			if(picture in GLOB.status_display_state_pictures)
-				post_status(picture)
+				post_status(picture, manual_selection = TRUE)
 			else
 				if(picture == "currentalert") // You cannot set Code Blue display during Code Red and similiar
 					post_status("alert", SSsecurity_level?.current_security_level?.status_display_icon_state || "greenalert")
@@ -527,7 +530,7 @@
 		payload["is_filtered"] = TRUE
 
 	send2otherserver(html_decode(station_name()), message, "Comms_Console", destination == "all" ? null : list(destination), additional_data = payload)
-	minor_announce(message, title = "Исходящее сообщение на союзную станцию")
+	minor_announce(message, title = "Исходящее сообщение на союзную станцию", announcement_source = src)
 	user.log_talk(message, LOG_SAY, tag = "message to the other server")
 	message_admins("[ADMIN_LOOKUPFLW(user)] has sent a message to the other server\[s].")
 	deadchat_broadcast(" has sent an outgoing message to the other station(s).</span>", "<span class='bold'>[user.real_name]", user, message_type = DEADCHAT_ANNOUNCEMENT)
@@ -685,6 +688,10 @@
 				data["budget"] = bank_account.account_balance
 				data["shuttles"] = shuttles
 			if (STATE_CHANGING_STATUS)
+				var/list/last_status_display
+				var/location = stationtrauma_comms_location(src)
+				if(location && (!isliving(user) || location == stationtrauma_comms_location(user)))
+					last_status_display = GLOB.stationtrauma_status_lines[location]
 				data["upperText"] = last_status_display ? last_status_display[1] : ""
 				data["lowerText"] = last_status_display ? last_status_display[2] : ""
 
@@ -810,7 +817,9 @@
 		to_chat(user, span_alert("Intercomms recharging. Please stand by."))
 		return
 	var/input = tgui_input_text(user, "Message to announce to the station crew", "Announcement", max_length = MAX_MESSAGE_LEN)
-	if(!input || !user.can_perform_action(src, ALLOW_SILICON_REACH))
+	if(!input || !user.can_perform_action(src, ALLOW_SILICON_REACH) || (isliving(user) && !stationtrauma_comms_local(src, user)))
+		return
+	if(!has_communication() || (!authenticated_as_silicon_or_captain(user) && !syndicate))
 		return
 	if(user.try_speak(input))
 		//Adds slurs and so on. Someone should make this use languages too.
@@ -827,13 +836,13 @@
 		)
 
 	var/list/players = get_communication_players()
-	GLOB.communications_controller.make_announcement(user, is_ai, input, syndicate || (obj_flags & EMAGGED), players)
+	GLOB.communications_controller.make_announcement(user, is_ai, input, syndicate || (obj_flags & EMAGGED), players, src)
 	deadchat_broadcast(" made a priority announcement from [span_name("[get_area_name(user, TRUE)]")].", span_name("[user.real_name]"), user, message_type=DEADCHAT_ANNOUNCEMENT)
 
 /obj/machinery/computer/communications/proc/get_communication_players()
 	return GLOB.player_list
 
-/obj/machinery/computer/communications/proc/post_status(command, data1, data2)
+/obj/machinery/computer/communications/proc/post_status(command, data1, data2, manual_selection = FALSE)
 
 	var/datum/radio_frequency/frequency = SSradio.return_frequency(FREQ_STATUS_DISPLAYS)
 
@@ -841,6 +850,9 @@
 		return
 
 	var/datum/signal/status_signal = new(list("command" = command))
+	// A shuttle call updates every display. Selecting the shuttle view from the menu is local.
+	if(command != "shuttle" || manual_selection)
+		status_signal.data["message_location"] = stationtrauma_comms_location(src)
 	switch(command)
 		if("message")
 			status_signal.data["top_text"] = data1

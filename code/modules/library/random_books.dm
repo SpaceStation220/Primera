@@ -85,12 +85,14 @@
 		return
 	if(category == BOOK_CATEGORY_RANDOM)
 		category = null
+	var/list/query_params = list("category" = category, "limit" = amount)
+	var/archive_filter = library_archive_filter(null, query_params)
 	var/datum/db_query/query_get_random_books = SSdbcore.NewQuery({"
 		SELECT title, author, content, pages
 		FROM [format_table_name("library")]
-		WHERE isnull(deleted) AND (:category IS NULL OR category = :category)
+		WHERE isnull(deleted) [archive_filter] AND (:category IS NULL OR category = :category)
 		ORDER BY rand() LIMIT :limit
-	"}, list("category" = category, "limit" = amount))
+	"}, query_params)
 	if(query_get_random_books.Execute())
 		while(query_get_random_books.NextRow())
 			var/list/book_deets = query_get_random_books.item

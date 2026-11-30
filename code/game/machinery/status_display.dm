@@ -139,6 +139,17 @@ GLOBAL_DATUM_INIT(status_font, /datum/font, new /datum/font/tiny_unicode/size_12
 		vis_contents -= active_displays
 		LAZYNULL(active_displays)
 
+/// The active camera overlays available at the receiver's current location.
+/obj/machinery/status_display/proc/local_greenscreens()
+	var/location = stationtrauma_comms_location(src)
+	if(!location)
+		return
+	var/list/local_displays
+	for(var/obj/effect/abstract/greenscreen_display/display as anything in GLOB.greenscreen_displays)
+		if(display.broadcast_location == location)
+			LAZYADD(local_displays, display)
+	return local_displays
+
 // List in the form key -> status display that shows said key
 GLOBAL_LIST_EMPTY(key_to_status_display)
 
@@ -205,9 +216,16 @@ GLOBAL_LIST_EMPTY(key_to_status_display)
 				return
 		if(SD_GREENSCREEN)
 			clear_text()
+			clear_green_screen()
+			active_displays = local_greenscreens()
 			if(LAZYLEN(active_displays))
+				if(!speakers)
+					speakers = new(src)
+					speakers.name = "[name] speakers"
+					speakers.special_channels |= RADIO_SPECIAL_CENTCOM
+					speakers.set_frequency(FREQ_STATUS_DISPLAYS)
 				vis_contents |= active_displays
-				speakers?.set_listening(TRUE)
+				speakers.set_listening(TRUE)
 		else
 			clear_green_screen()
 			var/line1_metric
@@ -407,6 +425,13 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/evac, 32)
 	RegisterSignal(SSsecurity_level, COMSIG_SECURITY_LEVEL_CHANGED, PROC_REF(on_sec_level_change))
 	if(mapload)
 		find_and_mount_on_atom()
+	if(length(GLOB.greenscreen_displays))
+		refresh_greenscreen()
+
+/obj/machinery/status_display/evac/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
+	. = ..()
+	if((current_mode == SD_GREENSCREEN || length(GLOB.greenscreen_displays)) && !stationtrauma_comms_local(old_loc, src))
+		refresh_greenscreen()
 
 /obj/machinery/status_display/evac/Destroy()
 	SSradio.remove_object(src,frequency)
@@ -515,7 +540,22 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/evac, 32)
 
 	return TRUE
 
+/// Retune a live receiver when a camera goes on/off air or the receiver changes networks.
+/obj/machinery/status_display/evac/proc/refresh_greenscreen()
+	if(length(local_greenscreens()))
+		set_display_with_priority(SD_GREENSCREEN, DISPLAY_PRIORITY_MESSAGE, force_override = TRUE)
+		return
+	if(manual_display_state?["mode"] == SD_GREENSCREEN)
+		manual_display_state = null
+	if(current_mode == SD_GREENSCREEN)
+		set_display_with_priority(SD_EMERGENCY, DISPLAY_PRIORITY_SHUTTLE, force_override = TRUE)
+		update_appearance(UPDATE_OVERLAYS)
+
 /obj/machinery/status_display/evac/receive_signal(datum/signal/signal)
+	var/location = signal.data["message_location"]
+	if(SSmapping.current_map?.space_overmap && (("message_location" in signal.data) || signal.data["command"] == "message"))
+		if(!location || stationtrauma_comms_location(src) != location)
+			return
 	switch(signal.data["command"])
 		if("blank")
 			set_display_with_priority(SD_BLANK, DISPLAY_PRIORITY_MESSAGE, force_override = TRUE)
@@ -577,18 +617,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/evac, 32)
 						else
 							update_appearance()
 		if("greenscreen")
-			var/datum/weakref/display_ref = signal.data["display"]
-			var/obj/effect/abstract/greenscreen_display/new_display = display_ref?.resolve()
-			if(istype(new_display))
-				if(isnull(speakers))
-					speakers = new(src)
-					// not seen, primarily for VV
-					speakers.name = "[name] speakers"
-					// to allow centcom cameras to reach the station
-					speakers.special_channels |= RADIO_SPECIAL_CENTCOM
-					speakers.set_frequency(FREQ_STATUS_DISPLAYS)
-				LAZYOR(active_displays, new_display)
-			set_display_with_priority(SD_GREENSCREEN, DISPLAY_PRIORITY_MESSAGE, force_override = TRUE)
+			refresh_greenscreen()
 		if("friendcomputer")
 			// Friend Computer should only affect AI displays, not evac displays
 			return
@@ -750,7 +779,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/ai, 32)
 	return ..()
 
 /obj/machinery/status_display/ai/attack_ai(mob/living/silicon/ai/user)
-	if(!isAI(user))
+	if(!isAI(user) || !stationtrauma_comms_local(src, user))
 		return
 
 	// Open the TGUI interface for selecting status display options
@@ -783,6 +812,8 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/ai, 32)
 /obj/machinery/status_display/ai/receive_signal(datum/signal/signal)
 	switch(signal.data["command"])
 		if("friendcomputer")
+			if(SSmapping.current_map?.space_overmap && (!signal.data["message_location"] || signal.data["message_location"] != stationtrauma_comms_location(src)))
+				return
 			friendc = !friendc
 			if(friendc)
 				last_picture = emotion  // Save current display
@@ -863,7 +894,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/status_display/ai, 32)
 		return
 
 	var/command_value = command_map[command.value]
-	var/datum/signal/status_signal = new(list("command" = command_value))
+	var/datum/signal/status_signal = new(list("command" = command_value, "message_location" = stationtrauma_comms_location(src)))
 	switch(command_value)
 		if("message")
 			status_signal.data["top_text"] = message1.value
@@ -947,11 +978,14 @@ GLOBAL_LIST_EMPTY_TYPED(greenscreen_displays, /obj/effect/abstract/greenscreen_d
 	pixel_y = -8
 	appearance_flags = parent_type::appearance_flags | KEEP_TOGETHER
 	vis_flags = VIS_INHERIT_PLANE|VIS_INHERIT_LAYER
+	/// Physical network of the camera, captured before it can move away.
+	var/broadcast_location
 	/// Tracks who we're displaying
 	VAR_FINAL/list/atom/movable/displaying = list()
 
-/obj/effect/abstract/greenscreen_display/Initialize(mapload)
+/obj/effect/abstract/greenscreen_display/Initialize(mapload, broadcast_location)
 	. = ..()
+	src.broadcast_location = broadcast_location
 	GLOB.greenscreen_displays += src
 	// crops out the bits that don't fit the screen
 	add_filter("display_mask", 1, alpha_mask_filter(x = -1 * pixel_x, y = -1 * pixel_y, icon = icon('icons/obj/machines/status_display.dmi', "outline")))
@@ -1041,6 +1075,8 @@ GLOBAL_LIST_EMPTY_TYPED(greenscreen_displays, /obj/effect/abstract/greenscreen_d
 	. += span_notice("It's currently [isnull(display) ? "not " : ""]broadcasting. <i>Click it to change that.</i>")
 
 /obj/machinery/greenscreen_camera/interact(mob/user)
+	if(isliving(user) && !stationtrauma_comms_local(src, user))
+		return TRUE
 	. = ..()
 	if(.)
 		return TRUE
@@ -1067,7 +1103,8 @@ GLOBAL_LIST_EMPTY_TYPED(greenscreen_displays, /obj/effect/abstract/greenscreen_d
 
 /obj/machinery/greenscreen_camera/proc/activate_feed()
 	greenscreen_turf = find_displayed_turf()
-	if(isnull(greenscreen_turf))
+	if(isnull(greenscreen_turf) || !stationtrauma_comms_local(src, greenscreen_turf))
+		greenscreen_turf = null
 		return
 
 	new /obj/effect/abstract/greenscreen_location_indicator(greenscreen_turf)
@@ -1077,7 +1114,7 @@ GLOBAL_LIST_EMPTY_TYPED(greenscreen_displays, /obj/effect/abstract/greenscreen_d
 	// allows centcom cameras to reach the station + keeps transmission active even if comms are out
 	mic.special_channels |= RADIO_SPECIAL_CENTCOM
 	mic.set_frequency(FREQ_STATUS_DISPLAYS)
-	display = new()
+	display = new(null, stationtrauma_comms_location(src))
 	display.dir = dir
 	RegisterSignal(greenscreen_turf, COMSIG_ATOM_ENTERED, PROC_REF(turf_entered))
 	RegisterSignal(greenscreen_turf, COMSIG_ATOM_EXITED, PROC_REF(turf_exited))
@@ -1087,16 +1124,18 @@ GLOBAL_LIST_EMPTY_TYPED(greenscreen_displays, /obj/effect/abstract/greenscreen_d
 
 	become_hearing_sensitive("active")
 
-	INVOKE_ASYNC(src, PROC_REF(update_status_displays), list("command" = "greenscreen", "display" = WEAKREF(display)))
+	INVOKE_ASYNC(src, PROC_REF(update_status_displays), display.broadcast_location)
 	update_appearance(UPDATE_OVERLAYS)
 
 /// Sends a signal to all relevant status displays to update their greenscreen
-/obj/machinery/greenscreen_camera/proc/update_status_displays(list/signal_args)
-	// update the display on all status displays
+/obj/machinery/greenscreen_camera/proc/update_status_displays(broadcast_location)
 	var/datum/radio_frequency/frequency = SSradio.return_frequency(FREQ_STATUS_DISPLAYS)
-	frequency?.post_signal(src, new /datum/signal(signal_args))
+	frequency?.post_signal(src, new /datum/signal(list("command" = "greenscreen", "message_location" = broadcast_location)))
 
 /obj/machinery/greenscreen_camera/proc/deactivate_feed()
+	if(!display)
+		return
+	var/broadcast_location = display.broadcast_location
 	if(!isnull(greenscreen_turf))
 		for(var/obj/effect/abstract/greenscreen_location_indicator/indicator in greenscreen_turf)
 			qdel(indicator)
@@ -1107,8 +1146,7 @@ GLOBAL_LIST_EMPTY_TYPED(greenscreen_displays, /obj/effect/abstract/greenscreen_d
 
 	lose_hearing_sensitivity("active")
 
-	// there's another green screen to broadcast from, switch to it - otherwise, blank
-	INVOKE_ASYNC(src, PROC_REF(update_status_displays), list("command" = (length(GLOB.greenscreen_displays) ? "greenscreen" : "shuttle")))
+	INVOKE_ASYNC(src, PROC_REF(update_status_displays), broadcast_location)
 	update_appearance(UPDATE_OVERLAYS)
 
 /// Check if the passed atom can be shown on the display

@@ -9,6 +9,7 @@
 #define STATUS_OFFLINE 1
 
 /datum/computer_file/program/chatclient
+	requires_local_operator = TRUE
 	filename = "ntnrc_client"
 	filedesc = "Chat Client"
 	downloader_category = PROGRAM_CATEGORY_DEVICE
@@ -45,8 +46,16 @@
 	conversations.Cut()
 	return ..()
 
+/// Resolves UI-supplied and previously selected channel IDs against the current physical network.
+/datum/computer_file/program/chatclient/proc/local_channel(id)
+	var/datum/ntnet_conversation/channel = SSmodular_computers.get_chat_channel_by_id(id)
+	return channel?.is_local(src) ? channel : null
+
 /datum/computer_file/program/chatclient/proc/create_new_channel(channel_title, strong = FALSE)
-	var/datum/ntnet_conversation/new_converstaion = new /datum/ntnet_conversation(channel_title, strong)
+	var/region = stationtrauma_comms_location(computer)
+	if(isnull(region))
+		return null
+	var/datum/ntnet_conversation/new_converstaion = new /datum/ntnet_conversation(channel_title, strong, region)
 	new_converstaion.add_client(src)
 	new_converstaion.title = channel_title
 	active_channel = new_converstaion.id
@@ -54,7 +63,7 @@
 
 /datum/computer_file/program/chatclient/ui_act(action, params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	var/datum/ntnet_conversation/channel = SSmodular_computers.get_chat_channel_by_id(active_channel)
+	var/datum/ntnet_conversation/channel = local_channel(active_channel)
 	var/authed = FALSE
 	if(channel && ((channel.channel_operator == src) || netadmin_mode))
 		authed = TRUE
@@ -82,12 +91,14 @@
 			if(isnull(new_target) || new_target == active_channel)
 				return
 
+			channel = local_channel(new_target)
+			if(!channel)
+				return
 			if(netadmin_mode)
 				active_channel = new_target // Bypasses normal leave/join and passwords. Technically makes the user invisible to others.
 				return TRUE
 
 			active_channel = new_target
-			channel = SSmodular_computers.get_chat_channel_by_id(new_target)
 			if((!(src in channel.active_clients) && !(src in channel.offline_clients)) && !channel.password)
 				channel.add_client(src)
 			return TRUE
@@ -119,7 +130,7 @@
 			if(!newname || newname == username)
 				return
 			for(var/datum/ntnet_conversation/anychannel as anything in SSmodular_computers.chat_channels)
-				if(src in anychannel.active_clients)
+				if((src in anychannel.active_clients) && anychannel.is_local(src))
 					anychannel.add_status_message("[username] is now known as [newname].")
 			username = newname
 			return TRUE
@@ -174,7 +185,7 @@
 		if("PRG_ping_user")
 			if(!COOLDOWN_FINISHED(src, ping_cooldown))
 				return
-			if(src in channel.muted_clients)
+			if(!channel || (src in channel.muted_clients))
 				return
 			var/datum/computer_file/program/chatclient/pinged = locate(params["ref"]) in channel.active_clients + channel.offline_clients
 			channel.ping_user(src, pinged)
@@ -187,7 +198,7 @@
 	if(!(src in computer.idle_threads))
 		return
 
-	var/datum/ntnet_conversation/watched_channel = SSmodular_computers.get_chat_channel_by_id(active_channel)
+	var/datum/ntnet_conversation/watched_channel = local_channel(active_channel)
 	if(isnull(watched_channel)) // If we're not in a channel, no need for a message notification header.
 		ui_header = null
 		return
@@ -218,7 +229,7 @@
 
 /datum/computer_file/program/chatclient/background_program(mob/user)
 	. = ..()
-	var/datum/ntnet_conversation/open_channel = SSmodular_computers.get_chat_channel_by_id(active_channel)
+	var/datum/ntnet_conversation/open_channel = local_channel(active_channel)
 	if(isnull(open_channel) || !length(open_channel.messages))
 		last_message_id = null
 		ui_header = null
@@ -245,15 +256,15 @@
 
 	var/list/all_channels = list()
 	for(var/datum/ntnet_conversation/conversations as anything in SSmodular_computers.chat_channels)
-		if(conversations.title)
+		if(conversations.title && conversations.is_local(src))
 			all_channels.Add(list(list(
 				"chan" = conversations.title,
 				"id" = conversations.id,
 			)))
 	data["all_channels"] = all_channels
-	data["active_channel"] = active_channel
 
-	var/datum/ntnet_conversation/channel = SSmodular_computers.get_chat_channel_by_id(active_channel)
+	var/datum/ntnet_conversation/channel = local_channel(active_channel)
+	data["active_channel"] = channel?.id
 	var/authed = FALSE
 	data["clients"] = list()
 	data["messages"] = list()
@@ -263,6 +274,8 @@
 			authed = TRUE
 		var/list/clients = list()
 		for(var/datum/computer_file/program/chatclient/channel_client as anything in channel.active_clients + channel.offline_clients)
+			if(!channel.is_local(channel_client))
+				continue
 			if(channel_client == src)
 				authed = TRUE
 			clients.Add(list(list(

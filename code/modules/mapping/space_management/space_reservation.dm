@@ -39,6 +39,24 @@
 	pre_cordon_distance = 7
 
 /datum/turf_reservation/proc/Release()
+	if(local_comms_id)
+		var/datum/feed_network/news = GLOB.regional_news_networks[local_comms_id]
+		if(news)
+			for(var/datum/active_bet/bet as anything in GLOB.active_bets.Copy())
+				if(bet.network == news)
+					bet.finish()
+			if(news.write_roundend_archive())
+				GLOB.regional_news_networks -= local_comms_id
+		GLOB.library_editions_by_region -= local_comms_id
+		GLOB.reta_cooldown -= local_comms_id
+		GLOB.reta_active_grants -= local_comms_id
+		GLOB.reta_recent_calls -= local_comms_id
+		GLOB.pet_updates_by_location -= local_comms_id
+		GLOB.stationtrauma_status_lines -= local_comms_id
+		for(var/datum/ntnet_conversation/room as anything in SSmodular_computers.chat_channels.Copy())
+			if(room.region == local_comms_id)
+				qdel(room)
+		local_comms_id = null
 	bottom_left_turfs.Cut()
 	top_right_turfs.Cut()
 

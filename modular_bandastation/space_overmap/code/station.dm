@@ -119,12 +119,12 @@
 	navigation_notice("Причал станции освобождён для эвакуационного шаттла; корабль переведён на орбитальную стоянку.")
 
 /**
- * Living crew away from the station network miss station-wide announcements: a ship in flight,
- * an expedition sector and a planet all occupy away levels. A ship docked at the station shares its level.
- * Ghosts keep receiving them.
+ * Announcements reach the living crew in their origin's network. Ghosts retain their normal audience.
  */
-/proc/stationtrauma_out_of_station_contact(mob/target)
+/proc/stationtrauma_out_of_station_contact(mob/target, announcement_location = ZTRAIT_STATION)
 	if(!isliving(target))
 		return FALSE
+	if(SSmapping.current_map?.space_overmap)
+		return !announcement_location || stationtrauma_comms_location(target) != announcement_location
 	var/turf/position = get_turf(target)
 	return !!position && SSmapping.level_trait(position.z, ZTRAIT_AWAY)

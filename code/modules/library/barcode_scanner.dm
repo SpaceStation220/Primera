@@ -45,9 +45,14 @@
 		return interact_with_book(interacting_with, user)
 	return NONE
 
+/// Preserve the pairing while the scanner travels and reconnect it on return.
+/obj/item/barcodescanner/proc/local_computer()
+	var/obj/machinery/computer/libraryconsole/bookmanagement/terminal = computer_ref?.resolve()
+	return terminal && stationtrauma_comms_local(src, terminal) ? terminal : null
+
 /obj/item/barcodescanner/proc/interact_with_book(obj/item/book/target_book, mob/living/user)
-	var/obj/machinery/computer/libraryconsole/bookmanagement/linked_computer = computer_ref?.resolve()
-	if(isnull(linked_computer))
+	var/obj/machinery/computer/libraryconsole/bookmanagement/linked_computer = local_computer()
+	if(!linked_computer || !linked_computer.has_local_library_access(user) || !stationtrauma_comms_local(src, target_book))
 		user.balloon_alert(user, "not connected to computer!")
 		return ITEM_INTERACT_BLOCKING
 
@@ -77,7 +82,7 @@
 			for(var/copy_ref in linked_computer.inventory)
 				if(!target_book.book_data.compare(linked_computer.inventory[copy_ref]))
 					continue
-				linked_computer.checking_out_book = target_book.book_data
+				linked_computer.checking_out_book = linked_computer.inventory[copy_ref]
 				balloon_alert(user, "set for check out")
 				playsound(src, 'sound/items/barcodebeep.ogg', 20, FALSE)
 				return ITEM_INTERACT_SUCCESS
@@ -98,7 +103,7 @@
 	. = ..()
 	if(.)
 		return
-	if(!computer_ref?.resolve())
+	if(!local_computer())
 		balloon_alert(user, "connect to computer!")
 		return
 	switch(scan_mode)

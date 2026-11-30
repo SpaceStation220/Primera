@@ -14,11 +14,6 @@
 	if(!GLOB.reta_dept_grants[dept])
 		return FALSE
 
-	// Clear existing timer for this department if any (allows extending/refreshing access)
-	if(reta_timers[dept] && reta_timers[dept] != -1)
-		deltimer(reta_timers[dept])
-		reta_timers[dept] = null
-
 	// Grant access flags for this department
 	var/list/access_flags = GLOB.reta_dept_grants[dept]
 	var/list/new_access = list()
@@ -37,6 +32,11 @@
 
 	if(!LAZYLEN(new_access))
 		return FALSE // No new access granted
+
+	// Reissuing the same grant must not cancel its existing expiry or shorten it.
+	if(reta_timers[dept] && reta_timers[dept] != -1)
+		duration_ds = max(duration_ds, timeleft(reta_timers[dept]))
+		deltimer(reta_timers[dept])
 
 	// Set timer for this specific department
 	reta_timers[dept] = addtimer(CALLBACK(src, PROC_REF(clear_reta_access_for_dept), dept), duration_ds, TIMER_UNIQUE|TIMER_OVERRIDE|TIMER_STOPPABLE)

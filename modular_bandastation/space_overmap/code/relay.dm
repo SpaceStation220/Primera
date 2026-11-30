@@ -366,10 +366,10 @@
 		|| (!can_operate(speaker) && !reaches(speaker)))
 		return
 	var/text = span_robot("<b>Канал реле · [speaker.name]</b>: [html_encode(message)]")
-	if(operator?.client)
+	if(operator?.client && stationtrauma_comms_local(speaker, operator))
 		to_chat(operator, text)
 	for(var/mob/living/basic/relay_droid/unit as anything in droids)
-		if(unit.client && reaches(unit))
+		if(unit.client && reaches(unit) && stationtrauma_comms_local(speaker, unit))
 			to_chat(unit, text)
 	speaker.log_talk(message, LOG_SAY, tag = "droid relay")
 

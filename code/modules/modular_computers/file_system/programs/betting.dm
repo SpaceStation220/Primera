@@ -6,6 +6,7 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 #define MAX_LENGTH_DESCRIPTION 200
 
 /datum/computer_file/program/betting
+	requires_local_operator = TRUE
 	filename = "betting"
 	filedesc = "SpaceBet"
 	downloader_category = PROGRAM_CATEGORY_GAMES
@@ -20,21 +21,23 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 	///The active bet this program made, as we can only have 1 going at a time to prevent flooding/spam.
 	var/datum/active_bet/created_bet
 
-/datum/computer_file/program/betting/New()
-	. = ..()
-	RegisterSignal(src, COMSIG_COMPUTER_FILE_DELETE, PROC_REF(on_delete))
+/datum/computer_file/program/betting/Destroy()
+	created_bet?.finish()
+	created_bet = null
+	return ..()
 
-///Called when we're deleted, we'll be taking the bet with us.
-/datum/computer_file/program/betting/proc/on_delete(datum/source, obj/item/modular_computer/computer_uninstalling)
+/// The room may close the bet while the owner's tablet is elsewhere.
+/datum/computer_file/program/betting/proc/on_bet_closed(datum/source)
 	SIGNAL_HANDLER
-
-	created_bet.payout()
-	QDEL_NULL(created_bet)
+	created_bet = null
 
 /datum/computer_file/program/betting/ui_data(mob/user)
 	var/list/data = list()
 	data["active_bets"] = list()
+	var/location = stationtrauma_comms_location(computer)
 	for(var/datum/active_bet/bets as anything in GLOB.active_bets)
+		if(bets.network?.region != location)
+			continue
 		data["active_bets"] += list(list(
 			"name" = bets.name,
 			"description" = bets.description,
@@ -66,8 +69,20 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 	if(isnull(computer.stored_id))
 		to_chat(user, span_danger("\The [computer] flashes an \"RFID Error - Unable to scan ID\" warning."))
 		return
+	var/location = stationtrauma_comms_location(computer)
+	if(!location)
+		return
+	var/datum/active_bet/selected_bet
+	if(action != "create_bet")
+		for(var/datum/active_bet/bet as anything in GLOB.active_bets)
+			if(bet.network?.region == location && bet.name == params["bet_selected"])
+				selected_bet = bet
+		if(!selected_bet)
+			return
 	switch(action)
 		if("create_bet")
+			if(created_bet)
+				return
 			var/title = reject_bad_name(params["title"], allow_numbers = TRUE, max_length = MAX_LENGTH_TITLE, cap_after_symbols = FALSE)
 			var/description = reject_bad_name(params["description"], allow_numbers = TRUE, max_length = MAX_LENGTH_DESCRIPTION, cap_after_symbols = FALSE)
 			if(isnull(title) || isnull(description))
@@ -83,52 +98,31 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 			if(length(options) < 2)
 				to_chat(user, span_danger("2 options minimum required to start a bet."))
 				return
-			created_bet = new(user, title, description, options)
+			created_bet = new(user, title, description, options, stationtrauma_news_network(computer))
+			RegisterSignal(created_bet, COMSIG_QDELETING, PROC_REF(on_bet_closed))
 			return TRUE
 		if("place_bet")
-			var/datum/active_bet/bet_placed_on
-			for(var/datum/active_bet/bets as anything in GLOB.active_bets)
-				if(bets.name == params["bet_selected"])
-					bet_placed_on = bets
-			//can't bet on your own bet
-			if(isnull(bet_placed_on))
-				return
-			if(bet_placed_on == created_bet)
+			if(selected_bet == created_bet)
 				to_chat(user, span_danger("You can't bet on your own poll!"))
 				return
 			var/money_betting = params["money_betting"]
 			if(!isnum(money_betting))
 				return
 			var/option = params["option_selected"]
-			if(isnull(bet_placed_on))
-				return
-			bet_placed_on.bet_money(computer.stored_id.registered_account, money_betting, option)
+			selected_bet.bet_money(computer.stored_id.registered_account, money_betting, option)
 			return TRUE
 		if("cancel_bet")
-			var/datum/active_bet/bet_cancelling
-			for(var/datum/active_bet/bets as anything in GLOB.active_bets)
-				if(bets.name == params["bet_selected"])
-					bet_cancelling = bets
-			bet_cancelling.cancel_bet(computer.stored_id.registered_account)
+			selected_bet.cancel_bet(computer.stored_id.registered_account)
 			return TRUE
 		if("select_winner")
-			var/datum/active_bet/bets_ending
-			for(var/datum/active_bet/bets as anything in GLOB.active_bets)
-				if(bets.name == params["bet_selected"])
-					bets_ending = bets
-			if(isnull(bets_ending) || bets_ending != created_bet)
+			if(selected_bet != created_bet)
 				return
-			created_bet.payout(params["winning_answer"])
-			QDEL_NULL(created_bet)
+			created_bet.finish(params["winning_answer"])
 			return TRUE
 		if("lock_betting")
-			var/datum/active_bet/bet_locking
-			for(var/datum/active_bet/bets as anything in GLOB.active_bets)
-				if(bets.name == params["bet_selected"])
-					bet_locking = bets
-			if(bet_locking != created_bet)
+			if(selected_bet != created_bet)
 				return
-			bet_locking.locked = TRUE
+			selected_bet.locked = TRUE
 
 /**
  * The active bet that our app will create & use, handles following who owns the bet,
@@ -161,7 +155,11 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 	///The message we sent to the newscaster, which we'll then reply to once the betting is over.
 	var/datum/feed_message/newscaster_message
 
-/datum/active_bet/New(creator, name, description, options)
+	/// The network where the bet was advertised and where its result is published.
+	var/datum/feed_network/network
+
+/datum/active_bet/New(creator, name, description, options, datum/feed_network/network)
+	src.network = network
 	src.bet_owner = creator
 	src.name = name
 	src.description = description
@@ -175,22 +173,23 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 /datum/active_bet/Destroy(force)
 	GLOB.active_bets -= src
 	newscaster_message = null
+	network = null
 	return ..()
 
 /// Place a feed article advertising our bet.
 /datum/active_bet/proc/advertise_bet()
-	var/datum/feed_channel/betting_channel = GLOB.news_network.network_channels_by_name[NEWSCASTER_SPACE_BETTING]
+	var/datum/feed_channel/betting_channel = network.network_channels_by_name[NEWSCASTER_SPACE_BETTING]
 	if(isnull(betting_channel))
 		return
 	// We'll only advertise it on the first bet of the round, as to not make this overly annoying.
 	var/should_alert = !length(betting_channel.messages)
-	newscaster_message = GLOB.news_network.submit_article("The bet [name] has started, place your bets now!", "NtOS Space Betting App", NEWSCASTER_SPACE_BETTING, null, update_alert = should_alert)
+	newscaster_message = network.submit_article("The bet [name] has started, place your bets now!", "NtOS Space Betting App", NEWSCASTER_SPACE_BETTING, null, update_alert = should_alert)
 
 /// Reply to our previously placed advertisement feed article.
 /datum/active_bet/proc/reply_to_feed(winning_option)
 	if(isnull(newscaster_message))
 		return
-	GLOB.news_network.submit_comment(
+	network.submit_comment(
 		comment_text = "The bet [name] has ended, the winner was [winning_option]!",
 		newscaster_username = "NtOS Betting Results",
 		current_message = newscaster_message,
@@ -210,16 +209,26 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 		bets_per_option += list(list("option_name" = option, "amount" = total_amount, "personally_invested" = amount_personally_invested))
 	return bets_per_option
 
-///Pays out the loser's money equally to all the winners, or refunds it all if no winning option was given.
-/datum/active_bet/proc/payout(winning_option)
-	if(isnull(winning_option) || !(winning_option in options))
-		//no winner was selected (likely the host's PDA was destroyed or attempted href exploit), so let's refund everyone.
-		for(var/list/option in options)
-			for(var/list/existing_bets in options[option])
-				var/datum/bank_account/refunded_account = existing_bets[1]
-				refunded_account.adjust_money(text2num(existing_bets[2]), "Refund: [name] gamble cancelled.")
-		return
+/// The account statement travels with the account, including outside this wager's network.
+/datum/active_bet/proc/statement_name()
+	return SSmapping.current_map?.space_overmap ? "SpaceBet" : name
 
+/// Close the bet once, paying its winners or fully refunding each stake on cancellation.
+/datum/active_bet/proc/finish(winning_option)
+	if(!(src in GLOB.active_bets))
+		return
+	GLOB.active_bets -= src
+	if(isnull(winning_option) || !(winning_option in options))
+		for(var/option in options)
+			for(var/list/stake as anything in options[option])
+				var/datum/bank_account/account = stake[1]
+				account.adjust_money(text2num(stake[2]), "Refund: [statement_name()] gamble cancelled.")
+	else
+		pay_winners(winning_option)
+	qdel(src)
+
+/// Distribute the pot using the existing payout rules after the host selects a winner.
+/datum/active_bet/proc/pay_winners(winning_option)
 	reply_to_feed(winning_option)
 	var/list/winners = options[winning_option]
 	if(!length(winners))
@@ -230,11 +239,11 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 	for(var/list/winner in winners)
 		var/datum/bank_account/winner_account = winner[1]
 		var/money_won = text2num(winner[2]) + total_amount_bet / length(winners)
-		winner_account.adjust_money(money_won, "Won gamble: [name]") //give them their money back & whatever they won.
+		winner_account.adjust_money(money_won, "Won gamble: [statement_name()]") //give them their money back & whatever they won.
 		//they only made their money back, don't tell them they won anything.
 		if((money_won - text2num(winner[2])) == 0)
 			continue
-		winner_account.bank_card_talk("You won [money_won][MONEY_SYMBOL] from having a correct guess on [name]!")
+		winner_account.bank_card_talk("You won [money_won][MONEY_SYMBOL] from having a correct guess on [name]!", region = network.region)
 
 ///Puts a bank account's money bet on a given option.
 /datum/active_bet/proc/bet_money(datum/bank_account/better, money_betting, option_betting)
@@ -245,24 +254,24 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 			if(existing_bets[1] == better)
 				//We're already betting, but now we're betting on another one, clear our previous and we'll bet on the new.
 				if(option != option_betting)
-					better.adjust_money(text2num(existing_bets[2]), "Refunded: changed bet for [name].")
+					better.adjust_money(text2num(existing_bets[2]), "Refunded: changed bet for [statement_name()].")
 					options[option] -= list(existing_bets)
 				//We're already betting on the same one, we'll add it together instead of making it a separate bet, or the user is taking money out.
 				else
 					//putting more money in
 					if(text2num(existing_bets[2]) < money_betting)
 						var/money_adding_in = money_betting - text2num(existing_bets[2])
-						if(!better.adjust_money(-money_adding_in, "Gambling on [name]."))
+						if(!better.adjust_money(-money_adding_in, "Gambling on [statement_name()]."))
 							return
 						total_amount_bet += money_adding_in
-						better.bank_card_talk("Additional [money_adding_in][MONEY_SYMBOL] deducted for your bet on [name].")
+						better.bank_card_talk("Additional [money_adding_in][MONEY_SYMBOL] deducted for your bet on [name].", region = network.region)
 						existing_bets[2] = "[money_betting]"
 						return
 					//taking it all out, we remove them from the list so they aren't a winner with bets of 0.
 					if(money_betting == 0)
 						var/money_taking_out = text2num(existing_bets[2])
 						total_amount_bet -= money_taking_out
-						better.adjust_money(money_taking_out, "Refunded: changed bet for [name].")
+						better.adjust_money(money_taking_out, "Refunded: changed bet for [statement_name()].")
 						options[option] -= list(existing_bets)
 						return
 					//taking money out
@@ -271,16 +280,16 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 							return
 						var/money_taking_out = text2num(existing_bets[2]) - money_betting
 						total_amount_bet -= money_taking_out
-						better.bank_card_talk("Refunded [money_taking_out][MONEY_SYMBOL] for taking money out of your bet on [name].")
-						better.adjust_money(money_taking_out, "Refund from gambling on [name].")
+						better.bank_card_talk("Refunded [money_taking_out][MONEY_SYMBOL] for taking money out of your bet on [name].", region = network.region)
+						better.adjust_money(money_taking_out, "Refund from gambling on [statement_name()].")
 						existing_bets[2] = "[money_betting]"
 						return
 
-	if(money_betting <= 0 || !better.adjust_money(-money_betting, "Gambling on [name]"))
+	if(money_betting <= 0 || !better.adjust_money(-money_betting, "Gambling on [statement_name()]"))
 		return
 	total_amount_bet += money_betting
 	options[option_betting] += list(list(better, "[money_betting]"))
-	better.bank_card_talk("Deducted [money_betting][MONEY_SYMBOL] for your bet on [name].")
+	better.bank_card_talk("Deducted [money_betting][MONEY_SYMBOL] for your bet on [name].", region = network.region)
 
 ///Cancels your bet, removing your bet and refunding your money.
 /datum/active_bet/proc/cancel_bet(datum/bank_account/better)
@@ -289,8 +298,8 @@ GLOBAL_LIST_EMPTY_TYPED(active_bets, /datum/active_bet)
 			if(existing_bets[1] == better)
 				var/money_refunding = text2num(existing_bets[2])
 				total_amount_bet -= money_refunding
-				better.bank_card_talk("Refunded [money_refunding][MONEY_SYMBOL] for cancelling your bet on [name].")
-				better.adjust_money(money_refunding, "Refunded: changed bet for [name].")
+				better.bank_card_talk("Refunded [money_refunding][MONEY_SYMBOL] for cancelling your bet on [name].", region = network.region)
+				better.adjust_money(money_refunding, "Refunded: changed bet for [statement_name()].")
 				options[option] -= list(existing_bets)
 
 #undef MAX_LENGTH_TITLE

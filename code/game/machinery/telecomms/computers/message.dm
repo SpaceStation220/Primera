@@ -40,6 +40,8 @@
 	//Is the server isn't linked to a server, and there's a server available, default it to the first one in the list.
 	if(!linked_server)
 		for(var/obj/machinery/telecomms/message_server/message_server in GLOB.telecomm_machines)
+			if(!stationtrauma_comms_local(src, message_server))
+				continue
 			set_linked_server(message_server)
 			break
 
@@ -48,14 +50,20 @@
 	return ..()
 
 /obj/machinery/computer/message_monitor/proc/set_linked_server(obj/machinery/telecomms/message_server/new_server)
+	if(new_server && !stationtrauma_comms_local(src, new_server))
+		return
 	if(linked_server)
 		linked_server.listening_computers -= src
 	linked_server = new_server
 	if(linked_server)
 		linked_server.listening_computers += src
 
+/// A previously linked server can go out of range as either device moves.
+/obj/machinery/computer/message_monitor/proc/has_local_server()
+	return linked_server && stationtrauma_comms_local(src, linked_server)
+
 /obj/machinery/computer/message_monitor/proc/is_server_responsive()
-	return !!(linked_server && !(linked_server.machine_stat & (NOPOWER|BROKEN)))
+	return has_local_server() && !(linked_server.machine_stat & (NOPOWER|BROKEN))
 
 /obj/machinery/computer/message_monitor/screwdriver_act(mob/living/user, obj/item/I)
 	if(obj_flags & EMAGGED)
@@ -67,7 +75,7 @@
 /obj/machinery/computer/message_monitor/emag_act(mob/user, obj/item/card/emag/emag_card)
 	if(obj_flags & EMAGGED)
 		return FALSE
-	if(isnull(linked_server))
+	if(!has_local_server())
 		to_chat(user, span_notice("A no server error appears on the screen."))
 		return FALSE
 
@@ -78,15 +86,17 @@
 	// Will help make emagging the console not so easy to get away with.
 	monitor_key_paper.add_raw_text("<br><br><font color='red'>£%@%(*$%&(£&?*(%&£/{}</font>")
 	var/time = 100 * length(linked_server.decryptkey)
-	addtimer(CALLBACK(src, PROC_REF(unemag_console)), time)
+	addtimer(CALLBACK(src, PROC_REF(unemag_console), WEAKREF(linked_server)), time)
 	error_message = "%$&(£: Critical %$$@ Error // !RestArting! <lOadiNg backUp iNput ouTput> - ?pLeaSe wAit!"
 	linked_server.toggled = FALSE
 	return TRUE
 
 /// Remove the emag effect from the console
-/obj/machinery/computer/message_monitor/proc/unemag_console()
+/obj/machinery/computer/message_monitor/proc/unemag_console(datum/weakref/server_ref)
 	screen = MSG_MON_SCREEN_MAIN
-	linked_server.toggled = TRUE
+	var/obj/machinery/telecomms/message_server/server = server_ref.resolve()
+	if(server)
+		server.toggled = TRUE
 	error_message = ""
 	obj_flags &= ~EMAGGED
 
@@ -99,6 +109,10 @@
 		"auth" = authenticated,
 		"server_status" = is_server_responsive(),
 	)
+
+	if(!has_local_server())
+		data["screen"] = MSG_MON_SCREEN_MAIN
+		return data
 
 	switch(screen)
 		if(MSG_MON_SCREEN_MAIN)
@@ -143,6 +157,10 @@
 	success_message = ""
 	notice_message = ""
 
+	if(action != "link_server" && action != "connect_server" && !has_local_server())
+		error_message = "ALERT: No local server detected."
+		return TRUE
+
 	switch(action)
 		if("auth")
 			var/authPass = params["auth_password"]
@@ -162,12 +180,15 @@
 		if("link_server")
 			var/list/message_servers = list()
 			for (var/obj/machinery/telecomms/message_server/message_server in GLOB.telecomm_machines)
-				message_servers += message_server
+				if(stationtrauma_comms_local(src, message_server))
+					message_servers += message_server
 
 			if(length(message_servers) > 1)
 				var/selected_server = tgui_input_list(usr, "Please select a server", "Server Selection", message_servers)
-				if(QDELETED(src) || !is_operational || !usr.can_interact_with(src))
+				if(QDELETED(src) || !is_operational || !usr.can_interact_with(src) || ui_status(usr, state) != UI_INTERACTIVE)
 					screen = MSG_MON_SCREEN_MAIN
+					return TRUE
+				if(!(selected_server in message_servers) || !stationtrauma_comms_local(src, selected_server))
 					return TRUE
 				set_linked_server(selected_server)
 				if(linked_server)
@@ -205,12 +226,12 @@
 				return TRUE
 
 			var/dkey = tgui_input_text(usr, "Please enter the decryption key", "Telecomms Decryption", max_length = 16)
-			if(QDELETED(src) || !is_operational || !usr.can_interact_with(src))
+			if(QDELETED(src) || !is_operational || !usr.can_interact_with(src) || ui_status(usr, state) != UI_INTERACTIVE || !has_local_server())
 				return TRUE
 			if(dkey && dkey != "")
 				if(linked_server.decryptkey == dkey)
 					var/newkey = tgui_input_text(usr, "Please enter the new key (3 - 16 characters max)", "New Key", max_length = 16)
-					if(QDELETED(src) || !is_operational || !usr.can_interact_with(src))
+					if(QDELETED(src) || !is_operational || !usr.can_interact_with(src) || ui_status(usr, state) != UI_INTERACTIVE || !has_local_server())
 						return TRUE
 					if(length(newkey) <= 3)
 						notice_message = "NOTICE: Decryption key too short!"
@@ -232,22 +253,26 @@
 			success_message = "Log Deleted!"
 			return TRUE
 		if("connect_server")
-			if(linked_server)
+			if(has_local_server())
 				return TRUE
 			for(var/obj/machinery/telecomms/message_server/new_home in GLOB.telecomm_machines)
+				if(!stationtrauma_comms_local(src, new_home))
+					continue
 				set_linked_server(new_home)
 				break
 			return TRUE
 		if("send_fake_message")
 			var/sender = tgui_input_text(usr, "What is the sender's name?", "Sender", max_length = MAX_NAME_LEN)
 			var/job = tgui_input_text(usr, "What is the sender's job?", "Job", max_length = 60)
+			if(QDELETED(src) || QDELETED(ui) || ui_status(usr, state) != UI_INTERACTIVE || !has_local_server())
+				return TRUE
 
-			var/recipient
+			var/obj/item/modular_computer/recipient
 			var/list/tablet_to_messenger = list()
 			var/list/viewable_tablets = list()
 			for (var/messenger_ref in GLOB.pda_messengers)
 				var/datum/computer_file/program/messenger/message_app = GLOB.pda_messengers[messenger_ref]
-				if(!message_app || message_app.invisible)
+				if(!message_app || message_app.invisible || !stationtrauma_comms_local(src, message_app.computer))
 					continue
 				if(!message_app.computer.saved_identification)
 					continue
@@ -268,7 +293,7 @@
 			if(isnull(message) || message == "")
 				notice_message = "NOTICE: No message entered!"
 				return TRUE
-			if(QDELETED(src) || !is_operational || !usr.can_interact_with(src))
+			if(QDELETED(src) || !is_operational || !usr.can_interact_with(src) || ui_status(usr, state) != UI_INTERACTIVE || !has_local_server() || QDELETED(recipient) || !stationtrauma_comms_local(src, recipient))
 				return TRUE
 
 			var/datum/signal/subspace/messaging/tablet_message/signal = new(src, list(
@@ -284,13 +309,18 @@
 		// Malfunction AI and cyborgs can hack console. This will authenticate the console, but you need to wait password selection
 		if("hack")
 			var/time = 10 SECONDS * length(linked_server.decryptkey)
-			addtimer(CALLBACK(src, PROC_REF(unemag_console)), time)
+			addtimer(CALLBACK(src, PROC_REF(unemag_console), WEAKREF(linked_server)), time)
 			screen = MSG_MON_SCREEN_HACKED
 			error_message = "%$&(£: Critical %$$@ Error // !RestArting! <lOadiNg backUp iNput ouTput> - ?pLeaSe wAit!"
 			linked_server.toggled = FALSE
 			authenticated = TRUE
 			return TRUE
 	return TRUE
+
+/obj/machinery/computer/message_monitor/ui_status(mob/user, datum/ui_state/state)
+	if(isliving(user) && !stationtrauma_comms_local(src, user))
+		return UI_CLOSE
+	return ..()
 
 /obj/machinery/computer/message_monitor/ui_interact(mob/user, datum/tgui/ui)
 	. = ..()
@@ -330,6 +360,6 @@
 
 /obj/item/paper/monitorkey/LateInitialize()
 	for (var/obj/machinery/telecomms/message_server/preset/server in GLOB.telecomm_machines)
-		if (server.decryptkey)
+		if (server.decryptkey && stationtrauma_comms_local(src, server))
 			print(server)
 			break

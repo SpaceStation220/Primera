@@ -244,9 +244,11 @@
 
 		apply_emote_display(emote_choice)
 
-/// Apply an emote to all AI status displays on the station
+/// Apply an emote to AI status displays on this physical network.
 /mob/living/silicon/ai/proc/apply_emote_display(emote)
 	for(var/obj/machinery/status_display/ai/ai_display as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/status_display/ai))
+		if(!stationtrauma_comms_local(src, ai_display))
+			continue
 		ai_display.emotion = emote
 		ai_display.update()
 

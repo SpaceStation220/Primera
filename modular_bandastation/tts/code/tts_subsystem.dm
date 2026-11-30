@@ -261,8 +261,16 @@ SUBSYSTEM_DEF(tts220)
 		return
 	var/list/listeners = islist(listener) ? listener : list(listener)
 	var/list/valid_listeners = list()
+	var/region_bound = SSmapping.current_map?.space_overmap && (channel_override == CHANNEL_TTS_RADIO || channel_override == CHANNEL_TTS_ANNOUNCEMENT)
 	for(var/mob/current_listener as anything in listeners)
-		if(current_listener?.client)
+		if(!current_listener || !GET_CLIENT(current_listener))
+			continue
+		if(region_bound && isliving(current_listener))
+			// Both synthesis and effect rendering may finish after this listener's ship departs.
+			var/region = stationtrauma_comms_location(current_listener)
+			if(region)
+				valid_listeners[current_listener] = region
+		else
 			valid_listeners += current_listener
 	if(!length(valid_listeners))
 		return
@@ -455,11 +463,14 @@ SUBSYSTEM_DEF(tts220)
 	var/list/valid_listeners = list()
 	var/highest_ping = 0
 	for(var/mob/listener as anything in listeners)
-		var/client/listener_client = listener?.client
-		if(!listener_client?.prefs?.read_preference(channel_volume_preference_path))
+		if(!listener || (listeners[listener] && listeners[listener] != stationtrauma_comms_location(listener)))
 			continue
-		valid_listeners += listener
-		highest_ping = max(highest_ping, listener_client.avgping || listener_client.lastping)
+		var/client/listener_client = GET_CLIENT(listener)
+		var/volume = listener_client?.prefs?.read_preference(channel_volume_preference_path)
+		if(!volume)
+			continue
+		valid_listeners[listener] = volume
+		highest_ping = max(highest_ping, listener.client?.avgping || listener.client?.lastping)
 	if(!length(valid_listeners))
 		return
 
@@ -472,7 +483,7 @@ SUBSYSTEM_DEF(tts220)
 		output.environment = SOUND_ENVIRONMENT_NONE
 		output.channel = channel_override
 		for(var/mob/listener as anything in valid_listeners)
-			output.volume = listener.client.prefs.read_preference(channel_volume_preference_path)
+			output.volume = valid_listeners[listener]
 			play_sfx_if_exists(listener, preSFX, output)
 			SEND_SOUND(listener, output)
 			play_sfx_if_exists(listener, postSFX, output)
@@ -482,7 +493,7 @@ SUBSYSTEM_DEF(tts220)
 		return
 
 	for(var/mob/listener as anything in valid_listeners)
-		output.volume = listener.client.prefs.read_preference(channel_volume_preference_path)
+		output.volume = valid_listeners[listener]
 		play_sfx_if_exists(listener, preSFX, output)
 
 	output.volume = 100
@@ -541,7 +552,7 @@ SUBSYSTEM_DEF(tts220)
 
 	if(postSFX)
 		for(var/mob/listener as anything in valid_listeners)
-			play_sfx(listener, postSFX, listener.client.prefs.read_preference(channel_volume_preference_path), output.environment, output.channel)
+			play_sfx(listener, postSFX, valid_listeners[listener], output.environment, output.channel)
 
 /datum/controller/subsystem/tts220/proc/play_sfx_if_exists(mob/listener, sfx, sound/output)
 	if(sfx)

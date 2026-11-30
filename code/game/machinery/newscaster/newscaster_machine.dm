@@ -13,6 +13,10 @@
 	max_integrity = 200
 	integrity_failure = 0.25
 	interaction_flags_machine = INTERACT_MACHINE_ALLOW_SILICON|INTERACT_MACHINE_REQUIRES_LITERACY
+	/// Present only on the virtual terminal owned by a modular computer program.
+	var/datum/weakref/news_app
+	/// Last network viewed, so a travelling terminal drops its old selections.
+	var/datum/feed_network/viewed_network
 	///Reference to the currently logged in user.
 	var/datum/bank_account/current_user
 	///Name of the logged in user.
@@ -83,12 +87,33 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 /obj/machinery/newscaster/Destroy()
 	GLOB.allCasters -= src
 	GLOB.allbountyboards -= src
+	viewed_network = null
 	current_channel = null
+	current_message = null
 	current_image = null
 	active_request = null
 	current_user = null
 	newscaster_username = null
 	return ..()
+
+/// A software terminal lives in nullspace and uses the computer holding its program.
+/obj/machinery/newscaster/proc/news_source()
+	if(!news_app)
+		return src
+	var/datum/computer_file/program/newscaster/program = news_app.resolve()
+	return program?.computer
+
+/// Selections belong to the network that supplied them.
+/obj/machinery/newscaster/proc/current_network()
+	var/datum/feed_network/network = stationtrauma_news_network(news_source())
+	if(network != viewed_network)
+		current_channel = null
+		current_message = null
+		active_request = null
+		creating_comment = FALSE
+		alert = FALSE
+		viewed_network = network
+	return network
 
 /obj/machinery/newscaster/update_appearance(updates=ALL)
 	. = ..()
@@ -102,11 +127,12 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 
 
 	if(!(machine_stat & (NOPOWER|BROKEN)))
-		var/state = "[base_icon_state]_[GLOB.news_network.wanted_issue.active ? "wanted" : "normal"]"
+		var/datum/feed_network/network = current_network()
+		var/state = "[base_icon_state]_[network?.wanted_issue.active ? "wanted" : "normal"]"
 		. += mutable_appearance(icon, state)
 		. += emissive_appearance(icon, state, src, alpha = src.alpha)
 
-		if(GLOB.news_network.wanted_issue.active && alert)
+		if(network?.wanted_issue.active && alert)
 			. += mutable_appearance(icon, "[base_icon_state]_alert")
 			. += emissive_appearance(icon, "[base_icon_state]_alert", src, alpha = src.alpha,)
 
@@ -124,6 +150,21 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 			. += "crack3"
 			. += emissive_blocker(icon, "crack3", src, alpha = src.alpha)
 
+/obj/machinery/newscaster/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
+	. = ..()
+	if((flags_1 & INITIALIZED_1) && viewed_network?.region != stationtrauma_comms_location(news_source()))
+		current_network()
+		update_appearance()
+
+/// Living operators must be on a network served by the terminal they are using.
+/obj/machinery/newscaster/proc/has_local_news_access(mob/user)
+	return !isliving(user) || stationtrauma_comms_local(user, news_source())
+
+/obj/machinery/newscaster/ui_status(mob/user, datum/ui_state/state)
+	if(!has_local_news_access(user))
+		return UI_CLOSE
+	return ..()
+
 /obj/machinery/newscaster/ui_interact(mob/user, datum/tgui/ui)
 	. = ..()
 	ui = SStgui.try_update_ui(user, src, ui)
@@ -140,6 +181,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 /obj/machinery/newscaster/ui_data(mob/user)
 	var/list/data = list()
 	var/list/message_list = list()
+	var/datum/feed_network/network = current_network()
 
 	//Code displaying name and Job Information, taken from the player mob's ID card if one exists.
 	var/obj/item/card/id/card
@@ -181,19 +223,19 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 	data["viewing_wanted"] = viewing_wanted
 
 	//Here is all the UI_data sent about the current wanted issue, as well as making a new one in the UI.
-	data["making_wanted_issue"] = !(GLOB.news_network.wanted_issue?.active)
+	data["making_wanted_issue"] = !(network?.wanted_issue?.active)
 	data["criminal_name"] = criminal_name
 	data["crime_description"] = crime_description
 	var/list/wanted_info = list()
-	if(GLOB.news_network.wanted_issue)
-		var/has_wanted_issue = !isnull(GLOB.news_network.wanted_issue.img)
+	if(network?.wanted_issue)
+		var/has_wanted_issue = !isnull(network.wanted_issue.img)
 		if(has_wanted_issue)
-			user << browse_rsc(GLOB.news_network.wanted_issue.img, "wanted_photo.png")
+			user << browse_rsc(network.wanted_issue.img, "wanted_photo.png")
 		wanted_info = list(list(
-			"active" = GLOB.news_network.wanted_issue.active,
-			"criminal" = GLOB.news_network.wanted_issue.criminal,
-			"crime" = GLOB.news_network.wanted_issue.body,
-			"author" = GLOB.news_network.wanted_issue.scanned_user,
+			"active" = network.wanted_issue.active,
+			"criminal" = network.wanted_issue.criminal,
+			"crime" = network.wanted_issue.body,
+			"author" = network.wanted_issue.scanned_user,
 			"image" = (has_wanted_issue ? "wanted_photo.png" : null)
 		))
 
@@ -248,7 +290,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 
 	var/list/formatted_requests = list()
 	var/list/formatted_applicants = list()
-	for (var/datum/station_request/request as anything in GLOB.request_list)
+	for (var/datum/station_request/request as anything in network?.requests)
 		formatted_requests += list(list("owner" = request.owner, "value" = request.value, "description" = request.description, "acc_number" = request.req_number))
 		if(request.applicants)
 			for(var/datum/bank_account/applicant_bank_account as anything in request.applicants)
@@ -258,12 +300,8 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 	data["bountyValue"] = bounty_value
 	data["bountyText"] = bounty_text
 
-	return data
-
-/obj/machinery/newscaster/ui_static_data(mob/user)
-	var/list/data = list()
 	var/list/channel_list = list()
-	for(var/datum/feed_channel/channel as anything in GLOB.news_network.network_channels)
+	for(var/datum/feed_channel/channel as anything in network?.network_channels)
 		channel_list += list(list(
 			"name" = channel.channel_name,
 			"author" = channel.author,
@@ -281,12 +319,16 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 	if(.)
 		return
 
+	var/datum/feed_network/network = current_network()
 	var/mob/user = ui.user
+	if(!network || !has_local_news_access(user))
+		return
 	var/current_ref_num = params["request"]
 	var/current_app_num = params["applicant"]
 	var/datum/bank_account/request_target
+	active_request = null
 	if(current_ref_num)
-		for(var/datum/station_request/iterated_station_request as anything in GLOB.request_list)
+		for(var/datum/station_request/iterated_station_request as anything in network.requests)
 			if(iterated_station_request.req_number == current_ref_num)
 				active_request = iterated_station_request
 				break
@@ -301,7 +343,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 			var/selected_channel_id = params["channel"]
 			if(isnull(selected_channel_id))
 				return TRUE
-			var/datum/feed_channel/potential_channel = GLOB.news_network.network_channels_by_id["[selected_channel_id]"]
+			var/datum/feed_channel/potential_channel = network.network_channels_by_id["[selected_channel_id]"]
 			if(isnull(potential_channel))
 				return TRUE
 			current_channel = potential_channel
@@ -357,7 +399,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 				say("Clearance not found.")
 				return TRUE
 			var/questionable_message = params["messageID"]
-			for(var/datum/feed_message/iterated_feed_message as anything in current_channel.messages)
+			for(var/datum/feed_message/iterated_feed_message as anything in current_channel?.messages)
 				if(iterated_feed_message.message_id == questionable_message)
 					iterated_feed_message.toggle_censor_body()
 					break
@@ -371,7 +413,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 				say("Clearance not found.")
 				return TRUE
 			var/questionable_message = params["messageID"]
-			for(var/datum/feed_message/iterated_feed_message in current_channel.messages)
+			for(var/datum/feed_message/iterated_feed_message in current_channel?.messages)
 				if(iterated_feed_message.message_id == questionable_message)
 					iterated_feed_message.toggle_censor_author()
 					break
@@ -387,7 +429,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 			var/selected_channel_id = (params["channel"])
 			if(isnull(selected_channel_id))
 				return TRUE
-			var/datum/feed_channel/potential_channel = GLOB.news_network.network_channels_by_id["[selected_channel_id]"]
+			var/datum/feed_channel/potential_channel = network.network_channels_by_id["[selected_channel_id]"]
 			if(isnull(potential_channel))
 				return TRUE
 			current_channel = potential_channel
@@ -401,7 +443,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 			var/commentable_message = params["messageID"]
 			if(!commentable_message)
 				return TRUE
-			for(var/datum/feed_message/iterated_feed_message as anything in current_channel.messages)
+			for(var/datum/feed_message/iterated_feed_message as anything in current_channel?.messages)
 				if(iterated_feed_message.message_id == commentable_message)
 					current_message = iterated_feed_message
 			return TRUE
@@ -425,14 +467,14 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 
 		if("setCriminalName")
 			var/temp_name = tgui_input_text(user, "Write the Criminal's Name", "Warrent Alert Handler", "John Doe", max_length = MAX_NAME_LEN, multiline = FALSE)
-			if(!temp_name)
+			if(!temp_name || current_network() != network || !has_local_news_access(user))
 				return TRUE
 			criminal_name = temp_name
 			return TRUE
 
 		if("setCrimeData")
 			var/temp_desc = tgui_input_text(user, "Write the Criminal's Crimes", "Warrent Alert Handler", "Unknown", max_length = MAX_BROADCAST_LEN, multiline = TRUE)
-			if(!temp_desc)
+			if(!temp_desc || current_network() != network || !has_local_news_access(user))
 				return TRUE
 			crime_description = temp_desc
 			return TRUE
@@ -440,22 +482,20 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 		if("submitWantedIssue")
 			if(!crime_description || !criminal_name)
 				return TRUE
-			GLOB.news_network.submit_wanted(criminal_name, crime_description, newscaster_username, current_image, adminMsg = FALSE, newMessage = TRUE)
+			network.submit_wanted(criminal_name, crime_description, newscaster_username, current_image, adminMsg = FALSE, newMessage = TRUE)
 			current_image = null
 			return TRUE
 
 		if("clearWantedIssue")
-			clear_wanted_issue(user)
-			for(var/obj/machinery/newscaster/other_newscaster as anything in GLOB.allCasters)
-				other_newscaster.update_appearance()
-				return TRUE
+			clear_wanted_issue(user, network)
+			return TRUE
 
 		if("printNewspaper")
 			print_paper(user)
 			return TRUE
 
 		if("createBounty")
-			create_bounty()
+			create_bounty(network)
 			return TRUE
 
 		if("apply")
@@ -463,7 +503,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 			return TRUE
 
 		if("payApplicant")
-			pay_applicant(payment_target = request_target)
+			pay_applicant(network, payment_target = request_target)
 			return TRUE
 
 		if("clear")
@@ -474,7 +514,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 				return TRUE
 
 		if("deleteRequest")
-			delete_bounty_request()
+			delete_bounty_request(network)
 			return TRUE
 
 		if("bountyVal")
@@ -639,6 +679,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
  * When a new feed message is made that will alert all newscasters, this causes the newscasters to sent out a spoken message as well as create a sound.
  */
 /obj/machinery/newscaster/proc/news_alert(channel)
+	current_network()
 	if(channel)
 		alert = TRUE
 		say("Срочные новости от: [channel]!")
@@ -656,7 +697,8 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
  *
  */
 /obj/machinery/newscaster/proc/create_channel(mob/user, channel_locked, cross_sector)
-	if(!channel_name)
+	var/datum/feed_network/network = current_network()
+	if(!network || !channel_name || (cross_sector && network.region != ZTRAIT_STATION))
 		return
 	if(cross_sector)
 		channel_locked = TRUE
@@ -667,7 +709,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 	if(isnull(channel_locked))
 		return TRUE
 
-	var/datum/feed_channel/potential_channel = GLOB.news_network.network_channels_by_name[channel_name]
+	var/datum/feed_channel/potential_channel = network.network_channels_by_name[channel_name]
 	if(potential_channel)
 		tgui_alert(user, "ERROR: Feed channel with that name already exists on the Network.", list("Okay"))
 		return TRUE
@@ -694,8 +736,10 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 			They may be using a disallowed term for a cross-station newscaster channel. Increasing delay time to reject.\n\n Channel name: \"[channel_name]\"")
 		approval_time = EXTENDED_CROSS_SECTOR_CANCEL_TIME
 
+	if(current_network() != network || !has_local_news_access(user))
+		return
 	if(!cross_sector)
-		finish_channel_creation(user, channel_locked, FALSE)
+		finish_channel_creation(user, channel_locked, FALSE, null, network)
 		return
 
 	awaiting_approval = TRUE
@@ -709,12 +753,14 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 			<b><a href='byond://?src=[REF(src)];reject_channel_creation=1'>REJECT</a></b>"\
 		)
 	)
-	channel_approval_timer = addtimer(CALLBACK(src, PROC_REF(finish_channel_creation), user, channel_locked, TRUE, approval_time), approval_time, TIMER_STOPPABLE)
+	channel_approval_timer = addtimer(CALLBACK(src, PROC_REF(finish_channel_creation), user, channel_locked, TRUE, approval_time, network), approval_time, TIMER_STOPPABLE)
 
-/obj/machinery/newscaster/proc/finish_channel_creation(mob/user, channel_locked, cross_sector, cross_sector_delay)
+/obj/machinery/newscaster/proc/finish_channel_creation(mob/user, channel_locked, cross_sector, cross_sector_delay, datum/feed_network/network)
 	channel_approval_timer = null
 	awaiting_approval = FALSE
-	GLOB.news_network.create_feed_channel(channel_name, newscaster_username, channel_desc, locked = channel_locked, author_ckey = user.ckey, cross_sector = cross_sector, cross_sector_delay = cross_sector_delay)
+	if(current_network() != network || network.network_channels_by_name[channel_name])
+		return
+	network.create_feed_channel(channel_name, newscaster_username, channel_desc, locked = channel_locked, author_ckey = user.ckey, cross_sector = cross_sector, cross_sector_delay = cross_sector_delay)
 	SSblackbox.record_feedback("text", "newscaster_channels", 1, "[channel_name]")
 	update_static_data(user)
 
@@ -742,13 +788,14 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
  * Constructs a comment to attach to the currently selected feed_message of choice, assuming that a user can be found and that a message body has been written.
  */
 /obj/machinery/newscaster/proc/create_comment(mob/user)
-	if(!comment_text)
+	var/datum/feed_network/network = current_network()
+	if(!comment_text || !current_message || !(current_message in current_channel?.messages))
 		creating_comment = FALSE
 		return TRUE
 	if(!newscaster_username)
 		creating_comment = FALSE
 		return TRUE
-	GLOB.news_network.submit_comment(user, comment_text, newscaster_username, current_message)
+	network.submit_comment(user, comment_text, newscaster_username, current_message)
 	creating_comment = FALSE
 
 /**
@@ -757,11 +804,12 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
  * Otherwise, sets creating_channel to TRUE.
  */
 /obj/machinery/newscaster/proc/start_create_channel(mob/user)
+	var/datum/feed_network/network = current_network()
 	//This first block checks for pre-existing reasons to prevent you from making a new channel, like being censored, or if you have a channel already.
 	var/list/existing_authors = list()
-	for(var/datum/feed_channel/iterated_feed_channel as anything in GLOB.news_network.network_channels)
+	for(var/datum/feed_channel/iterated_feed_channel as anything in network.network_channels)
 		if(iterated_feed_channel.author_censor)
-			existing_authors += GLOB.news_network.redacted_text
+			existing_authors += network.redacted_text
 		else
 			existing_authors += iterated_feed_channel.author
 	if(!newscaster_username || (newscaster_username in existing_authors))
@@ -777,7 +825,8 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
  * Finally, it submits the message to the network, is logged globally, and clears all message-specific variables from the machine.
  */
 /obj/machinery/newscaster/proc/create_story(mob/user, channel_id)
-	var/datum/feed_channel/potential_channel = GLOB.news_network.network_channels_by_id["[channel_id]"]
+	var/datum/feed_network/network = current_network()
+	var/datum/feed_channel/potential_channel = network.network_channels_by_id["[channel_id]"]
 	if(isnull(potential_channel))
 		return
 	current_channel = potential_channel
@@ -786,13 +835,13 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 		return
 
 	var/temp_message = tgui_input_text(user, "Write your Feed story", "Network Channel Handler", feed_channel_message, max_length = MAX_MESSAGE_LEN, multiline = TRUE)
-	if(length(temp_message) <= 1)
+	if(length(temp_message) <= 1 || current_network() != network || current_channel != potential_channel || !has_local_news_access(user))
 		return TRUE
 
 	if(temp_message)
 		feed_channel_message = temp_message
 
-	GLOB.news_network.submit_article("<font face=\"[PEN_FONT]\">[parsemarkdown(feed_channel_message, user)]</font>", newscaster_username, current_channel.channel_name, send_photo_data(), adminMessage = FALSE, allow_comments = TRUE, author_mob = user)
+	network.submit_article("<font face=\"[PEN_FONT]\">[parsemarkdown(feed_channel_message, user)]</font>", newscaster_username, current_channel.channel_name, send_photo_data(), adminMessage = FALSE, allow_comments = TRUE, author_mob = user)
 	SSblackbox.record_feedback("amount", "newscaster_stories", 1)
 	feed_channel_message = ""
 	current_image = null
@@ -813,7 +862,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 	else
 		balloon_alert(user, "no photo identified.")
 
-/obj/machinery/newscaster/proc/clear_wanted_issue(mob/user)
+/obj/machinery/newscaster/proc/clear_wanted_issue(mob/user, datum/feed_network/network)
 	var/obj/item/card/id/id_card
 	if(isliving(user))
 		var/mob/living/living_user = user
@@ -821,13 +870,13 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 	if(!(security_access in id_card?.GetAccess()))
 		say("Clearance not found.")
 		return TRUE
-	GLOB.news_network.wanted_issue.active = FALSE
+	network.delete_wanted()
 	return TRUE
 
 /**
  * This proc removes a station_request from the global list of requests, after checking that the owner of that request is the one who is trying to remove it.
  */
-/obj/machinery/newscaster/proc/delete_bounty_request()
+/obj/machinery/newscaster/proc/delete_bounty_request(datum/feed_network/network)
 	if(!active_request || !current_user)
 		playsound(src, 'sound/machines/buzz/buzz-sigh.ogg', 20, TRUE)
 		return TRUE
@@ -835,23 +884,25 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 		playsound(src, 'sound/machines/buzz/buzz-sigh.ogg', 20, TRUE)
 		return TRUE
 	say("Deleted current request.")
-	GLOB.request_list.Remove(active_request)
+	network.requests.Remove(active_request)
 
 /**
  * This creates a new bounty to the global list of bounty requests, alongisde the provided value of the request, and the owner of the request.
  * For more info, see datum/station_request.
  */
-/obj/machinery/newscaster/proc/create_bounty()
+/obj/machinery/newscaster/proc/create_bounty(datum/feed_network/network)
 	if(!current_user || !bounty_text)
 		playsound(src, 'sound/machines/buzz/buzz-sigh.ogg', 20, TRUE)
 		return TRUE
-	for(var/datum/station_request/iterated_station_request as anything in GLOB.request_list)
+	for(var/datum/station_request/iterated_station_request as anything in network.requests)
 		if(iterated_station_request.req_number == current_user.account_id)
 			say("Account already has active bounty.")
 			return TRUE
 	var/datum/station_request/curr_request = new /datum/station_request(current_user.account_holder, bounty_value,bounty_text,current_user.account_id, current_user)
-	GLOB.request_list += list(curr_request)
+	network.requests += list(curr_request)
 	for(var/obj/iterated_bounty_board as anything in GLOB.allbountyboards)
+		if(!stationtrauma_comms_local(news_source(), iterated_bounty_board))
+			continue
 		iterated_bounty_board.say("New bounty added!")
 		playsound(iterated_bounty_board.loc, 'sound/effects/cashregister.ogg', 30, TRUE)
 /**
@@ -859,7 +910,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
  * Then, adds the current user to the list of applicants to that bounty.
  */
 /obj/machinery/newscaster/proc/apply_to_bounty()
-	if(!current_user)
+	if(!current_user || !active_request)
 		say("No ID detected.")
 		return TRUE
 	if(current_user.account_holder == active_request.owner)
@@ -874,15 +925,15 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 /**
  * This pays out the current request_target the amount held by the active request's assigned value, and then clears the active request from the global list.
  */
-/obj/machinery/newscaster/proc/pay_applicant(datum/bank_account/payment_target)
-	if(!current_user)
+/obj/machinery/newscaster/proc/pay_applicant(datum/feed_network/network, datum/bank_account/payment_target)
+	if(!current_user || !active_request || !payment_target)
 		return TRUE
 	if(!current_user.has_money(active_request.value) || (current_user.account_holder != active_request.owner))
 		playsound(src, 'sound/machines/buzz/buzz-sigh.ogg', 30, TRUE)
 		return TRUE
 	payment_target.transfer_money(current_user, active_request.value, "Bounty Request")
 	say("Paid out [active_request.value][MONEY_NAME].")
-	GLOB.request_list.Remove(active_request)
+	network.requests.Remove(active_request)
 	qdel(active_request)
 
 /obj/item/wallframe/newscaster

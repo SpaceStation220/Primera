@@ -103,7 +103,14 @@ GLOBAL_LIST_EMPTY(announcement_systems)
 		ui = new(user, src, "AutomatedAnnouncement")
 		ui.open()
 
-/obj/machinery/announcement_system/ui_data()
+/obj/machinery/announcement_system/ui_status(mob/user, datum/ui_state/state)
+	if(isliving(user) && !stationtrauma_comms_local(src, user))
+		return UI_CLOSE
+	return ..()
+
+/obj/machinery/announcement_system/ui_data(mob/user)
+	if(isliving(user) && !stationtrauma_comms_local(src, user))
+		return list("config_entries" = list())
 	var/list/configs = list()
 	for(var/datum/aas_config_entry/config in config_entries)
 		configs += list(list(
@@ -128,7 +135,7 @@ GLOBAL_LIST_EMPTY(announcement_systems)
 	. = ..()
 	if(.)
 		return
-	if(!usr.can_perform_action(src, ALLOW_SILICON_REACH))
+	if(!usr.can_perform_action(src, ALLOW_SILICON_REACH) || (isliving(ui.user) && !stationtrauma_comms_local(src, ui.user)))
 		return
 	if(machine_stat & EMPED)
 		visible_message(span_warning("[src] buzzes."), span_hear("You hear a faint buzz."))
@@ -177,16 +184,14 @@ GLOBAL_LIST_EMPTY(announcement_systems)
 			return TRUE
 	return FALSE
 
-/// Can AAS receive request for broadcast from you? Null source means yes.
+/// System announcements without a physical sender originate on the station.
 /obj/machinery/announcement_system/proc/can_be_reached_from(atom/source)
 	if(!source || !istype(source))
-		return TRUE
+		return !SSmapping.current_map?.space_overmap || stationtrauma_comms_location(src) == ZTRAIT_STATION
 	var/turf/source_turf = get_turf(source)
-	if (!source_turf)
-		return TRUE
-	// Keep updated with broadcasting.dm (/datum/signal/subspace/vocal/New)
-	// FFF (For Future Feature): think about adding radio relay support. Maybe implementing /datum/signal/subspace/aas_event or something similar.
-	return z in SSmapping.get_connected_levels(source_turf)
+	if(SSmapping.current_map?.space_overmap)
+		return stationtrauma_comms_local(source_turf, src)
+	return !source_turf || (z in SSmapping.get_connected_levels(source_turf))
 
 /// Compiles the announcement message with the provided variables. Announcement line is optional.
 /obj/machinery/announcement_system/proc/compile_config_message(aas_config_entry_type, list/variables_map, announcement_line, fail_if_disabled=FALSE)

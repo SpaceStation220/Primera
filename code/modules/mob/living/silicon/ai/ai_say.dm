@@ -187,7 +187,7 @@ GAME_VERB_DESC(/mob/living/silicon/ai, announcement_help, "Announcement Help", "
 		var/turf/player_turf = get_turf(player_mob)
 		if(is_valid_z_level(ai_turf, player_turf))
 			players += player_mob
-	minor_announce(capitalize(message), "[name] объявляет", players = players, should_play_sound = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(does_target_have_vox_off)))
+	minor_announce(capitalize(message), "[name] объявляет", players = players, should_play_sound = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(does_target_have_vox_off)), announcement_source = src)
 
 	for(var/word in words)
 		play_vox_word(word, ai_turf, null)
@@ -242,7 +242,7 @@ GAME_VERB_DESC(/mob/living/silicon/ai, announcement_help, "Announcement Help", "
 					continue
 
 				var/turf/player_turf = get_turf(player_mob)
-				if(!is_valid_z_level(ai_turf, player_turf))
+				if(!is_valid_z_level(ai_turf, player_turf) || !stationtrauma_comms_local(ai_turf_as_turf, player_turf))
 					continue
 
 				var/sound/voice = sound(sound_file, wait = 1, channel = CHANNEL_VOX, volume = pref_volume)

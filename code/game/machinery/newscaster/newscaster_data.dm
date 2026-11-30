@@ -2,7 +2,20 @@ GLOBAL_DATUM_INIT(news_network, /datum/feed_network, new)
 GLOBAL_LIST_EMPTY(allCasters)
 
 GLOBAL_LIST_EMPTY(allbountyboards)
-GLOBAL_LIST_EMPTY(request_list)
+GLOBAL_LIST_EMPTY(regional_news_networks)
+
+/// Resolves the feed available at a terminal, including a PDA's physical host.
+/proc/stationtrauma_news_network(atom/source)
+	var/region = stationtrauma_comms_location(source)
+	if(isnull(region))
+		return null
+	if(region == ZTRAIT_STATION)
+		return GLOB.news_network
+	var/datum/feed_network/network = GLOB.regional_news_networks[region]
+	if(isnull(network))
+		network = new(region)
+		GLOB.regional_news_networks[region] = network
+	return network
 
 /datum/feed_comment
 	///The author of the comment, as seen on a newscaster feed.
@@ -153,18 +166,23 @@ GLOBAL_LIST_EMPTY(request_list)
 	var/list/datum/feed_channel/network_channels_by_id = list()
 	/// Associative list of all the feed channels that have been made on the feed network, from channel name to channel.
 	var/list/datum/feed_channel/network_channels_by_name = list()
+	/// Physical region owning articles and bounty requests.
+	var/region = ZTRAIT_STATION
+	/// Requests posted to bounty boards in this region.
+	var/list/datum/station_request/requests = list()
 	/// What is the wanted issue being sent out to all newscasters.
 	var/datum/wanted_message/wanted_issue
-	/// What time was the last action taken on the feed_network?
-	var/last_action
+	/// Shared print/censorship sequence so an edition keeps its print-time state after transport.
+	var/static/last_action
 	/// What does this feed network say when a message/author is redacted?
 	var/redacted_text = "\[REDACTED\]"
 	/// Channel ID to use when next making a new channel, to maintain unique IDs.
-	var/next_channel_id = 1
-	/// How many messages currently exist on this feed_network? Increments as new messages are written.
-	var/message_count = 0
+	var/static/next_channel_id = 1
+	/// Article IDs remain unique when a terminal travels with a cached image or UI action.
+	var/static/message_count = 0
 
-/datum/feed_network/New()
+/datum/feed_network/New(region = ZTRAIT_STATION)
+	src.region = region
 	create_feed_channel(NEWSCASTER_STATION_ANNOUNCEMENTS, "SS13", "Company news, staff announcements, and all the latest information. Have a secure shift!", locked = TRUE)
 	create_feed_channel(NEWSCASTER_SPACE_BETTING, "NtOS", "News from the SpaceBet PDA App! Download now and make your own bets!", locked = TRUE)
 	wanted_issue = new /datum/wanted_message
@@ -187,7 +205,7 @@ GLOBAL_LIST_EMPTY(request_list)
 
 	add_feed_channel(new_channel)
 
-	if(!cross_sector)
+	if(!cross_sector || region != ZTRAIT_STATION)
 		return
 	new_channel.cross_sector = TRUE
 	var/list/payload = list(
@@ -212,8 +230,7 @@ GLOBAL_LIST_EMPTY(request_list)
 	new_article.locked = !allow_comments
 
 	message_count++
-	last_action++
-	new_article.creation_time = last_action
+	new_article.creation_time = ++last_action
 	new_article.message_id = message_count
 
 	if(picture)
@@ -236,11 +253,15 @@ GLOBAL_LIST_EMPTY(request_list)
 
 	if(update_alert)
 		for(var/obj/machinery/newscaster/caster as anything in GLOB.allCasters)
-			caster.news_alert(channel_name)
+			if(stationtrauma_comms_location(caster.news_source()) == region)
+				caster.news_alert(channel_name)
 	return new_article
 
 ///Submits a comment on the news network
 /datum/feed_network/proc/submit_comment(mob/user, comment_text, newscaster_username, datum/feed_message/current_message)
+	var/datum/feed_channel/channel = network_channels_by_id["[current_message?.parent_id]"]
+	if(!channel || !(current_message in channel.messages))
+		return
 	var/datum/feed_comment/new_feed_comment = new/datum/feed_comment
 	new_feed_comment.author = newscaster_username
 	new_feed_comment.body = comment_text
@@ -261,7 +282,8 @@ GLOBAL_LIST_EMPTY(request_list)
 		wanted_issue.photo_file = save_photo(picture.picture_image)
 	if(newMessage)
 		for(var/obj/machinery/newscaster/N as anything in GLOB.allCasters)
-			N.news_alert()
+			if(stationtrauma_comms_location(N.news_source()) == region)
+				N.news_alert()
 
 /datum/feed_network/proc/delete_wanted()
 	wanted_issue.active = FALSE
@@ -270,7 +292,8 @@ GLOBAL_LIST_EMPTY(request_list)
 	wanted_issue.scanned_user = null
 	wanted_issue.img = null
 	for(var/obj/machinery/newscaster/updated_newscaster as anything in GLOB.allCasters)
-		updated_newscaster.update_appearance()
+		if(stationtrauma_comms_location(updated_newscaster.news_source()) == region)
+			updated_newscaster.update_appearance()
 
 /datum/feed_network/proc/save_photo(icon/photo)
 	var/photo_file = copytext_char(md5("\icon[photo]"), 1, 6)

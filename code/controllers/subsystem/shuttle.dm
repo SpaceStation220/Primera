@@ -375,8 +375,9 @@ SUBSYSTEM_DEF(shuttle)
  * Arguments:
  * * user - The mob that called the shuttle.
  * * call_reason - The reason the shuttle was called, which should be non-html-encoded text.
+ * * automated - Whether a system supplied the reason instead of the player.
  */
-/datum/controller/subsystem/shuttle/proc/requestEvac(mob/user, call_reason)
+/datum/controller/subsystem/shuttle/proc/requestEvac(mob/user, call_reason, automated = FALSE)
 	if (!check_backup_emergency_shuttle())
 		return
 
@@ -390,7 +391,10 @@ SUBSYSTEM_DEF(shuttle)
 		return
 
 	var/area/signal_origin = get_area(user)
-	call_evac_shuttle(call_reason, signal_origin)
+	var/announce_reason = automated || stationtrauma_comms_location(user) == ZTRAIT_STATION
+	call_evac_shuttle(announce_reason ? call_reason : null, signal_origin)
+	if(call_reason && !announce_reason)
+		to_chat(user, span_notice("Причина вызова шаттла записана: [html_encode(call_reason)]"))
 
 	log_shuttle("[key_name(user)] has called the emergency shuttle.")
 	deadchat_broadcast(" has called the shuttle at [span_name("[signal_origin.name]")].", span_name("[user.real_name]"), user, message_type=DEADCHAT_ANNOUNCEMENT)
@@ -409,7 +413,7 @@ SUBSYSTEM_DEF(shuttle)
 
 	call_reason = trim(html_encode(call_reason))
 
-	var/emergency_reason = "\n\nХарактер происшествия:\n[call_reason]"
+	var/emergency_reason = call_reason ? "\n\nХарактер происшествия:\n[call_reason]" : null
 
 	emergency.request(
 		signal_origin = signal_origin,

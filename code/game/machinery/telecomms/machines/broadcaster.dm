@@ -28,7 +28,17 @@ GLOBAL_VAR_INIT(message_delay, FALSE)
 	if(!signal.data["message"])
 		return
 
-	var/signal_message = "[signal.frequency]:[signal.data["message"]]:[signal.data["name"]]"
+	var/turf/current_turf = get_turf(src)
+	if (current_turf)
+		signal.levels |= SSmapping.get_connected_levels(current_turf)
+
+	var/datum/signal/subspace/vocal/voice = signal
+	if(istype(voice) && SSmapping.current_map?.space_overmap)
+		// A receive-only relay can feed this network without providing a return path to the ship.
+		if(!(voice.origin_z in signal.levels) && !(RADIO_NO_Z_LEVEL_RESTRICTION in signal.levels) && !voice.is_local_to(src))
+			return
+
+	var/signal_message = "[signal.origin_location]:[signal.frequency]:[signal.data["message"]]:[signal.data["name"]]"
 	if(signal_message in GLOB.recent_messages)
 		return
 
@@ -37,10 +47,6 @@ GLOBAL_VAR_INIT(message_delay, FALSE)
 	var/datum/signal/subspace/original = signal.original
 	if(original && ("compression" in signal.data))
 		original.data["compression"] = signal.data["compression"]
-
-	var/turf/current_turf = get_turf(src)
-	if (current_turf)
-		signal.levels |= SSmapping.get_connected_levels(current_turf)
 
 	GLOB.recent_messages.Add(signal_message)
 

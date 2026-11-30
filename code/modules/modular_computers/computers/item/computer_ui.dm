@@ -32,6 +32,15 @@
 	update_static_data_for_all_viewers()
 
 
+/// A remote operator must not use another network's terminal as a communications bridge.
+/obj/item/modular_computer/proc/has_local_program_access(mob/user)
+	return !active_program?.requires_local_operator || !isliving(user) || stationtrauma_comms_local(src, user)
+
+/obj/item/modular_computer/ui_status(mob/user, datum/ui_state/state)
+	if(!has_local_program_access(user))
+		return UI_CLOSE
+	return ..()
+
 /obj/item/modular_computer/ui_state(mob/user)
 	if(inserted_pai && (user == inserted_pai.pai))
 		return GLOB.contained_state
@@ -73,6 +82,8 @@
 
 /obj/item/modular_computer/ui_static_data(mob/user)
 	var/list/data = list()
+	if(!has_local_program_access(user))
+		return data
 	if(active_program)
 		data += active_program.ui_static_data(user)
 		return data
@@ -81,6 +92,8 @@
 	return data
 
 /obj/item/modular_computer/ui_data(mob/user)
+	if(!has_local_program_access(user))
+		return list()
 	var/list/data = get_header_data()
 	if(active_program)
 		data += active_program.ui_data(user)
@@ -129,7 +142,7 @@
 // Handles user's GUI input
 /obj/item/modular_computer/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	if(.)
+	if(. || !has_local_program_access(ui.user))
 		return
 
 	if(ishuman(usr) && !allow_chunky)

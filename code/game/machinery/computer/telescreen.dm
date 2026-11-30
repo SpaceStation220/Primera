@@ -156,7 +156,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/computer/security/telescreen/entertai
 		say(announcement)
 
 /// Adds a camera network ID to the entertainment monitor, and turns off the monitor if network list is empty
-/obj/machinery/computer/security/telescreen/entertainment/proc/on_network_broadcast_updated(datum/source, tv_show_id, is_show_active, announcement)
+/obj/machinery/computer/security/telescreen/entertainment/proc/on_network_broadcast_updated(datum/source, tv_show_id, is_show_active, announcement, atom/announcement_source)
 	SIGNAL_HANDLER
 	if(!network)
 		return
@@ -167,6 +167,8 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/computer/security/telescreen/entertai
 		network -= tv_show_id
 
 	INVOKE_ASYNC(src, TYPE_PROC_REF(/datum, update_static_data_for_all_viewers))
+	if(announcement_source && !stationtrauma_comms_local(src, announcement_source))
+		announcement = null
 	notify(length(network), announcement)
 
 /**
@@ -174,9 +176,10 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/computer/security/telescreen/entertai
  *
  * * camera_net - The camera network ID to add to the monitors.
  * * announcement - Optional, what announcement to make when the show starts.
+ * * announcement_source - Limits a broadcaster's announcement to local monitors.
  */
-/proc/start_broadcasting_network(camera_net, announcement)
-	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_NETWORK_BROADCAST_UPDATED, camera_net, TRUE, announcement)
+/proc/start_broadcasting_network(camera_net, announcement, atom/announcement_source)
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_NETWORK_BROADCAST_UPDATED, camera_net, TRUE, announcement, announcement_source)
 
 /**
  * Removes a camera network from all entertainment monitors.
@@ -198,8 +201,8 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/computer/security/telescreen/entertai
  * This means if it's currently on and you set it to on, the announcement will still be made.
  * Likewise, there's no way to differentiate off -> on and on -> off, unless you handle that yourself.
  */
-/proc/set_network_broadcast_status(camera_net, is_show_active, announcement)
-	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_NETWORK_BROADCAST_UPDATED, camera_net, is_show_active, announcement)
+/proc/set_network_broadcast_status(camera_net, is_show_active, announcement, atom/announcement_source)
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_NETWORK_BROADCAST_UPDATED, camera_net, is_show_active, announcement, announcement_source)
 
 /obj/machinery/computer/security/telescreen/rd
 	name = "\improper Research Director's telescreen"
@@ -556,7 +559,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/computer/security/telescreen/deep_sto
 	is_show_active = !is_show_active
 	say("The [tv_show_name] show has [is_show_active ? "begun" : "ended"]")
 	var/announcement = is_show_active ? pick(tv_starters) : pick(tv_enders)
-	set_network_broadcast_status(tv_network_id, is_show_active, announcement)
+	set_network_broadcast_status(tv_network_id, is_show_active, announcement, src)
 
 /obj/machinery/computer/security/telescreen/monastery
 	name = "monastery monitor"

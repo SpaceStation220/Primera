@@ -10,6 +10,8 @@
 	/// Program-specific bitflags that tells the ModPC what the app is able to do special.
 	/// (PROGRAM_REQUIRES_NTNET|PROGRAM_ON_NTNET_STORE|PROGRAM_ON_SYNDINET_STORE|PROGRAM_UNIQUE_COPY|PROGRAM_HEADER)
 	var/program_flags = PROGRAM_ON_NTNET_STORE
+	/// Whether crew must share a physical communications network with this program's host.
+	var/requires_local_operator = FALSE
 	///How much power running this program costs.
 	var/power_cell_use = PROGRAM_BASIC_CELL_USE
 	///List of required accesses to *run* the program. Any match will do.

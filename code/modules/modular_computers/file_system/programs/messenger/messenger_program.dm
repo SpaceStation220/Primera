@@ -6,6 +6,7 @@
 #define PDA_MESSAGE_TIMESTAMP_FORMAT "hh:mm"
 
 /datum/computer_file/program/messenger
+	requires_local_operator = TRUE
 	filename = "nt_messenger"
 	filedesc = "Direct Messenger"
 	downloader_category = PROGRAM_CATEGORY_DEVICE
@@ -93,7 +94,7 @@
 	for(var/datum/computer_file/program/messenger/messenger as anything in messengers_sorted)
 		if(!istype(messenger) || !istype(messenger.computer))
 			continue
-		if(messenger == src || messenger.invisible)
+		if(messenger == src || messenger.invisible || !stationtrauma_comms_local(computer, messenger.computer))
 			continue
 
 		var/list/data = list()
@@ -136,7 +137,7 @@
 		return
 
 	for(var/datum/tgui/window as anything in computer.open_uis)
-		SSassets.transport.send_assets(window.user, data)
+		send_picture_assets(window.user, data)
 
 /// Set the ringtone if possible. Also handles encoding.
 /datum/computer_file/program/messenger/proc/set_ringtone(new_ringtone, mob/user)
@@ -150,9 +151,13 @@
 	ringtone = new_ringtone
 	return TRUE
 
+/// Asset delivery can also run for a different program's open UI, before tgui checks this app.
+/datum/computer_file/program/messenger/proc/send_picture_assets(mob/user, list/assets)
+	if(!isliving(user) || stationtrauma_comms_local(computer, user))
+		SSassets.transport.send_assets(user, assets)
+
 /datum/computer_file/program/messenger/ui_interact(mob/user, datum/tgui/ui)
-	var/list/data = get_picture_assets()
-	SSassets.transport.send_assets(user, data)
+	send_picture_assets(user, get_picture_assets())
 
 /datum/computer_file/program/messenger/ui_state(mob/user)
 	if(issilicon(user))
@@ -291,6 +296,9 @@
 				else if(istype(target, /datum/computer_file/program/messenger))
 					target_messenger = target
 
+				if(!stationtrauma_comms_local(computer, target_messenger.computer))
+					to_chat(usr, span_notice("ERROR: Recipient is out of messaging range."))
+					return FALSE
 				if(action == "PDA_detonate")
 					var/obj/item/disk/computer/virus/detomatix/detonator = disk
 					if(!istype(detonator))
@@ -352,7 +360,7 @@
 	var/list/chats_data = list()
 	for(var/chat_ref in saved_chats)
 		var/datum/pda_chat/chat = saved_chats[chat_ref]
-		var/list/chat_data = chat.get_ui_data(user)
+		var/list/chat_data = chat.get_ui_data(user, computer)
 		chats_data[chat_ref] = chat_data
 
 	var/list/messengers = get_messengers()
@@ -405,6 +413,9 @@
 		to_chat(user, span_notice("ERROR: Recipient no longer exists."))
 		chat.recipient = null
 		chat.can_reply = FALSE
+		return
+	if(!stationtrauma_comms_local(computer, target.computer))
+		to_chat(user, span_notice("ERROR: Recipient is out of messaging range."))
 		return
 	var/target_name = target.computer.saved_identification
 	var/input_message = tgui_input_text(user, "Enter [mime_mode ? "emojis":"a message"]", "NT Messaging[target_name ? " ([target_name])" : ""]", max_length = MAX_MESSAGE_LEN, encode = FALSE)
@@ -538,7 +549,7 @@
 			stack_trace("invalid target [target]")
 			continue
 
-		if(!stationtrauma_comms_in_range(computer, target_messenger.computer))
+		if(!stationtrauma_comms_local(computer, target_messenger.computer))
 			if(should_alert)
 				to_chat(sender, span_notice("ERROR: Recipient is out of messaging range."))
 			continue
@@ -604,7 +615,7 @@
 	if(rigged)
 		var/list/datum/computer_file/program/messenger/local_targets = list()
 		for(var/datum/computer_file/program/messenger/messenger as anything in targets)
-			if(!stationtrauma_comms_in_range(computer, messenger.computer))
+			if(!stationtrauma_comms_local(computer, messenger.computer))
 				continue
 			local_targets += messenger
 			stringified_targets += get_messenger_name(messenger)

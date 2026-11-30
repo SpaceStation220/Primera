@@ -83,13 +83,15 @@ GLOBAL_LIST_EMPTY_TYPED(pda_messengers_by_name, /datum/computer_file/program/mes
 	return message
 
 /// Returns this datum as an associative list, used for ui_data calls.
-/datum/pda_chat/proc/get_ui_data(mob/user)
+/datum/pda_chat/proc/get_ui_data(mob/user, obj/item/modular_computer/computer)
 	var/list/data = list()
 
 	var/list/recipient_data = list()
 
-	recipient_data["name"] = get_recipient_name()
-	recipient_data["job"] = get_recipient_job()
+	var/datum/computer_file/program/messenger/contact = recipient?.resolve()
+	var/contact_reachable = contact && stationtrauma_comms_local(computer, contact.computer)
+	recipient_data["name"] = contact_reachable ? get_recipient_name() : cached_name
+	recipient_data["job"] = contact_reachable ? get_recipient_job() : cached_job
 	recipient_data["ref"] = recipient?.reference
 
 	data["ref"] = REF(src)
@@ -102,7 +104,7 @@ GLOBAL_LIST_EMPTY_TYPED(pda_messengers_by_name, /datum/computer_file/program/mes
 	data["message_draft"] = message_draft
 
 	data["visible"] = visible_in_recents
-	data["can_reply"] = can_reply
+	data["can_reply"] = can_reply && contact_reachable
 	data["unread_messages"] = unread_messages
 
 	return data

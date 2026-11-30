@@ -426,3 +426,108 @@
 	navigation.update_parallax()
 	TEST_ASSERT_NULL(hull_area.space_parallax_planet, "Leaving orbital range must clear the cached world")
 	TEST_ASSERT_NULL(exterior.space_parallax_planet, "The empty flight level must clear the same orbital profile")
+
+/** Even a relay covering both endpoints must respect a planet's radio boundary. */
+/datum/unit_test/overmap_planet_radio
+	/// Receivers that delivered this test's current transmission.
+	var/list/received = list()
+	/// Map configuration restored after exercising overmap routing on the unit-test map.
+	var/list/original_overmap
+
+/datum/unit_test/overmap_planet_radio/New()
+	. = ..()
+	original_overmap = SSmapping.current_map.space_overmap
+
+/datum/unit_test/overmap_planet_radio/Destroy()
+	SSmapping.current_map.space_overmap = original_overmap
+	received.Cut()
+	return ..()
+
+/datum/unit_test/overmap_planet_radio/Run()
+	SSmapping.current_map.space_overmap = original_overmap || list("station_id" = "unit_test")
+	var/list/station_levels = SSmapping.levels_by_trait(ZTRAIT_STATION)
+	var/turf/station = locate(run_loc_floor_bottom_left.x, run_loc_floor_bottom_left.y, station_levels[1])
+	var/turf/surface = run_loc_floor_bottom_left
+	TEST_ASSERT(station && !(station.z in SSmapping.get_connected_levels(surface)), "The station endpoint needs a different physical stack from the test planet.")
+	var/list/reserved_levels = SSmapping.levels_by_trait(ZTRAIT_RESERVED)
+	var/turf/other_planet = locate(surface.x, surface.y, reserved_levels[1])
+	TEST_ASSERT(other_planet && !(other_planet.z in SSmapping.get_connected_levels(surface)) && !(other_planet.z in SSmapping.get_connected_levels(station)), "The second planet needs an independent stack.")
+
+	var/obj/item/radio/station_radio = allocate(/obj/item/radio, station)
+	var/obj/item/radio/surface_radio = allocate(/obj/item/radio, surface)
+	var/mob/living/carbon/human/crew = allocate(/mob/living/carbon/human/consistent, surface)
+	var/obj/item/radio/headset/syndicate/interceptor = allocate(/obj/item/radio/headset/syndicate, crew)
+	interceptor.set_frequency(FREQ_SYNDICATE)
+	var/obj/item/radio/distant_radio = allocate(/obj/item/radio, other_planet)
+	var/mob/living/carbon/human/distant_crew = allocate(/mob/living/carbon/human/consistent, other_planet)
+	var/obj/item/radio/headset/syndicate/distant_interceptor = allocate(/obj/item/radio/headset/syndicate, distant_crew)
+	distant_interceptor.set_frequency(FREQ_SYNDICATE)
+	for(var/obj/item/radio/receiver as anything in list(station_radio, surface_radio, interceptor, distant_radio, distant_interceptor))
+		RegisterSignal(receiver, COMSIG_RADIO_RECEIVE_MESSAGE, PROC_REF(on_delivery))
+	var/obj/machinery/telecomms/relay/relay = allocate(/obj/machinery/telecomms/relay, surface)
+	relay.use_power = NO_POWER_USE
+	relay.set_machine_stat(relay.machine_stat & ~NOPOWER)
+	relay.update_power()
+
+	broadcast_with_relay(station_radio, crew, relay)
+	TEST_ASSERT(station_radio in received, "Common must still reach a local station radio.")
+	TEST_ASSERT(!(surface_radio in received), "A station relay must not deliver Common to the planet.")
+	TEST_ASSERT(!(interceptor in received), "Intercepting Common off-frequency must not bypass the planet boundary.")
+
+	relay.forceMove(station)
+	broadcast_with_relay(surface_radio, crew, relay)
+	TEST_ASSERT(surface_radio in received, "Local Common must work while the relay also covers the station.")
+	TEST_ASSERT(interceptor in received, "A local Syndicate key must still intercept Common.")
+	TEST_ASSERT(!(station_radio in received), "A planet transmission must not reach a station radio through a relay.")
+
+	relay.forceMove(other_planet)
+	broadcast_with_relay(surface_radio, crew, relay)
+	TEST_ASSERT(!(distant_radio in received) && !(distant_interceptor in received), "An independent physical network must not receive or intercept the first network's Common.")
+	relay.forceMove(surface)
+	broadcast_with_relay(distant_radio, distant_crew, relay, surface)
+	TEST_ASSERT((distant_interceptor in received) && !(surface_radio in received) && !(interceptor in received), "A packet sent from the second planet must stay local even if its transmitter moves to the first planet before forwarding.")
+
+	// Move a handheld during the delay before its ordinary radio fallback.
+	received.Cut()
+	distant_radio.talk_into_impl(crew, "Planet radio test", null, list(), /datum/language/common, list())
+	TEST_ASSERT(!length(received), "The handheld must start outside working subspace coverage.")
+	distant_radio.forceMove(station)
+	var/deadline = world.time + 4 SECONDS
+	UNTIL((surface_radio in received) || world.time >= deadline)
+	TEST_ASSERT((surface_radio in received) && !(station_radio in received), "The delayed fallback must reach the deck where the handheld originally transmitted.")
+
+	// A station receiver can accept the signal without its relay carrying the return transmission.
+	var/obj/machinery/telecomms/allinone/ship/ship_node = allocate(/obj/machinery/telecomms/allinone/ship, surface)
+	TEST_ASSERT(ship_node.on, "The local ship node must be operational.")
+	relay.broadcasting = FALSE
+	var/obj/machinery/telecomms/hub/station_hub
+	for(var/obj/machinery/telecomms/hub/hub in GLOB.telecomm_machines)
+		if(hub.network == "tcommsat" && hub.on)
+			station_hub = hub
+			station_hub.add_new_link(relay)
+	TEST_ASSERT_NOTNULL(station_hub, "The station must have an operational hub for the one-way link.")
+	received.Cut()
+	distant_radio.forceMove(surface)
+	distant_radio.talk_into_impl(crew, "Planet radio test", null, list(), /datum/language/common, list())
+	TEST_ASSERT((surface_radio in received) && !(station_radio in received), "The ship node must deliver locally even when a linked station receiver hears the packet first.")
+
+/** Deliver a copied voice signal through a real relay that adds the remote stack to its coverage. */
+/datum/unit_test/overmap_planet_radio/proc/broadcast_with_relay(obj/item/radio/transmitter, mob/living/speaker, obj/machinery/telecomms/relay/relay, turf/move_before_forwarding)
+	received.Cut()
+	var/atom/movable/virtualspeaker/voice = allocate(/atom/movable/virtualspeaker, null, speaker, transmitter)
+	var/datum/signal/subspace/vocal/signal = allocate(/datum/signal/subspace/vocal, transmitter, FREQ_COMMON, voice, /datum/language/common, "Planet radio test", list(), list())
+	if(move_before_forwarding)
+		transmitter.forceMove(move_before_forwarding)
+	var/datum/signal/subspace/vocal/relayed = signal.copy()
+	allocated += relayed
+	// The receiver normally supplies a fresh list before the hub and broadcaster collect covered levels.
+	relayed.levels = signal.levels.Copy()
+	relay.receive_information(relayed)
+	TEST_ASSERT(relay.z in relayed.levels, "The real relay must cover the far endpoint before delivery.")
+	relayed.data["compression"] = 0
+	relayed.broadcast()
+
+/datum/unit_test/overmap_planet_radio/proc/on_delivery(obj/item/radio/receiver, list/data)
+	SIGNAL_HANDLER
+	if(data["message"] == "Planet radio test")
+		received |= receiver

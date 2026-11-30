@@ -289,6 +289,11 @@ GLOBAL_VAR_INIT(fax_autoprinting, TRUE) /// BANDASTATION EDIT
 			return FALSE
 	return TRUE
 
+/obj/machinery/fax/ui_status(mob/user, datum/ui_state/state)
+	if(isliving(user) && !stationtrauma_comms_local(src, user))
+		return UI_CLOSE
+	return ..()
+
 /obj/machinery/fax/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
@@ -299,7 +304,7 @@ GLOBAL_VAR_INIT(fax_autoprinting, TRUE) /// BANDASTATION EDIT
 	var/list/data = list()
 	//Record a list of all existing faxes.
 	for(var/obj/machinery/fax/FAX as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/fax))
-		if(FAX.fax_id == fax_id) //skip yourself
+		if(FAX.fax_id == fax_id || !stationtrauma_comms_local(src, FAX))
 			continue
 		var/list/fax_data = list()
 		fax_data["fax_name"] = FAX.fax_name
@@ -405,7 +410,7 @@ GLOBAL_VAR_INIT(fax_autoprinting, TRUE) /// BANDASTATION EDIT
 			if(GLOB.fax_autoprinting)
 				var/original_sent = FALSE /// BANDASTATION EDIT
 				for(var/obj/machinery/fax/admin/FAX as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/fax/admin))
-					if(FAX.fax_id != params["id"])
+					if(FAX.fax_id != params["id"] || !stationtrauma_comms_local(src, FAX))
 						continue
 					/// BANDASTATION EDIT START
 					if(!original_sent)
@@ -450,7 +455,7 @@ GLOBAL_VAR_INIT(fax_autoprinting, TRUE) /// BANDASTATION EDIT
  */
 /obj/machinery/fax/proc/send(obj/item/loaded, id)
 	for(var/obj/machinery/fax/FAX as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/fax))
-		if (FAX.fax_id != id)
+		if (FAX.fax_id != id || !stationtrauma_comms_local(src, FAX))
 			continue
 		if (FAX.jammed)
 			do_sparks(5, TRUE, src)
@@ -494,7 +499,7 @@ GLOBAL_VAR_INIT(fax_autoprinting, TRUE) /// BANDASTATION EDIT
 	for(var/refstring, weakref in fax_listeners)
 		var/datum/weakref/app_ref = weakref
 		var/datum/computer_file/program/faxbond/app = app_ref?.resolve()
-		if(!app || app.connected_faxes[fax_id]["muted"])
+		if(!app || app.connected_faxes[fax_id]["muted"] || !stationtrauma_comms_local(src, app.computer))
 			continue
 		var/datum/computer_file/program/messenger/messenger = locate() in app.computer.stored_files
 		if(messenger)

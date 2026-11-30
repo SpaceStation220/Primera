@@ -66,12 +66,14 @@
 /datum/ai_status_display_picker/ui_data(mob/user)
 	var/list/data = list()
 
-	// Find current display emotion from first available AI status display
+	// Find the current emotion on a display reachable by this AI.
 	var/current_emotion = "None"
 	var/current_icon_state
-	var/obj/machinery/status_display/ai/first_display = locate() in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/status_display/ai)
-	if(first_display?.emotion)
-		current_emotion = first_display.emotion
+	for(var/obj/machinery/status_display/ai/display as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/status_display/ai))
+		if(stationtrauma_comms_local(ai_user, display) && display.emotion)
+			current_emotion = display.emotion
+			break
+	if(current_emotion != "None")
 		if(current_emotion in GLOB.ai_status_display_emotes)
 			current_icon_state = GLOB.ai_status_display_emotes[current_emotion]
 		else if(current_emotion in GLOB.ai_core_to_status_display_mapping)

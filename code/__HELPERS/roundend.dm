@@ -155,10 +155,17 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 		disk_count++
 
 /datum/controller/subsystem/ticker/proc/gather_newscaster()
-	var/json_file = file("[GLOB.log_directory]/newscaster.json")
+	GLOB.news_network.write_roundend_archive()
+	for(var/region in GLOB.regional_news_networks)
+		var/datum/feed_network/network = GLOB.regional_news_networks[region]
+		network.write_roundend_archive()
+
+/// The same edition can be saved at shutdown and when its reservation is released.
+/datum/feed_network/proc/write_roundend_archive()
+	var/filename = region == ZTRAIT_STATION ? "newscaster.json" : "newscaster-[region].json"
 	var/list/file_data = list()
 	var/pos = 1
-	for(var/datum/feed_channel/channel as anything in GLOB.news_network.network_channels)
+	for(var/datum/feed_channel/channel as anything in network_channels)
 		if(!istype(channel))
 			stack_trace("Non-channel in newscaster channel list")
 			continue
@@ -177,9 +184,13 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 				comment_data += list(list("author" = "[comment.author]", "time stamp" = "[comment.time_stamp]", "body" = "[comment.body]"))
 			file_data["[pos]"]["messages"] += list(list("author" = "[message.author]", "time stamp" = "[message.time_stamp]", "censored" = message.body_censor ? 1 : 0, "author censored" = message.author_censor ? 1 : 0, "photo file" = "[message.photo_file]", "photo caption" = "[message.caption]", "body" = "[message.body]", "comments" = comment_data))
 		pos++
-	if(GLOB.news_network.wanted_issue.active)
-		file_data["wanted"] = list("author" = "[GLOB.news_network.wanted_issue.scanned_user]", "criminal" = "[GLOB.news_network.wanted_issue.criminal]", "description" = "[GLOB.news_network.wanted_issue.body]", "photo file" = "[GLOB.news_network.wanted_issue.photo_file]")
-	WRITE_FILE(json_file, json_encode(file_data))
+	if(wanted_issue.active)
+		file_data["wanted"] = list("author" = "[wanted_issue.scanned_user]", "criminal" = "[wanted_issue.criminal]", "description" = "[wanted_issue.body]", "photo file" = "[wanted_issue.photo_file]")
+	var/write_error = rustg_file_write(json_encode(file_data), "[GLOB.log_directory]/[filename]")
+	if(length(write_error))
+		log_world("Failed to archive [filename]: [write_error]")
+		return FALSE
+	return TRUE
 
 ///Handles random hardcore point rewarding if it applies.
 /datum/controller/subsystem/ticker/proc/HandleRandomHardcoreScore(client/player_client)

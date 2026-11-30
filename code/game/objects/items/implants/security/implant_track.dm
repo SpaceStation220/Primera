@@ -53,6 +53,10 @@
 		if(!console.is_operational || !user.can_perform_action(console, NEED_DEXTERITY|ALLOW_SILICON_REACH))
 			return TRUE
 
+		if(!stationtrauma_comms_local(console, imp_in))
+			to_chat(user, span_warning("Имплант вне зоны связи."))
+			return TRUE
+
 		to_chat(imp_in, span_hear("You hear a voice in your head saying: '[warning]'"))
 		log_directed_talk(user, imp_in, warning, LOG_SAY, "implant message")
 		return TRUE

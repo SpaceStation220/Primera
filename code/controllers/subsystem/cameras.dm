@@ -264,11 +264,11 @@ SUBSYSTEM_DEF(cameras)
 
 /// Returns list of available cameras, ready to use for UIs displaying list of them
 /// The format is: list("name" = "camera.c_tag", ref = REF(camera))
-/datum/controller/subsystem/cameras/proc/get_available_cameras_data(list/networks_available, list/z_levels_available, atom/viewer)
+/datum/controller/subsystem/cameras/proc/get_available_cameras_data(list/networks_available, list/z_levels_available, atom/viewer, mob/user)
 	var/list/available_cameras_data = list()
 	for(var/obj/machinery/camera/camera as anything in get_filtered_and_sorted_cameras(networks_available, z_levels_available, viewer))
 		available_cameras_data += list(list(
-			name = camera.c_tag,
+			name = camera.get_display_tag(viewer, user),
 			ref = REF(camera),
 			// BANDASTATION ADDITION START - Nanomap
 			x = camera.x,
@@ -290,10 +290,10 @@ SUBSYSTEM_DEF(cameras)
  *  z_levels_available - List of z levels to filter camera by. If empty, all z levels are considered valid.
  *  viewer - When specified, restrict results to cameras within its communications range.
  */
-/datum/controller/subsystem/cameras/proc/get_available_camera_by_tag_list(list/networks_available, list/z_levels_available, atom/viewer)
+/datum/controller/subsystem/cameras/proc/get_available_camera_by_tag_list(list/networks_available, list/z_levels_available, atom/viewer, mob/user)
 	var/list/available_cameras_by_tag = list()
 	for(var/obj/machinery/camera/camera as anything in get_filtered_and_sorted_cameras(networks_available, z_levels_available, viewer))
-		available_cameras_by_tag["[camera.c_tag][camera.can_use() ? null : " (Deactivated)"]"] = camera
+		available_cameras_by_tag["[camera.get_display_tag(viewer, user)][camera.can_use() ? null : " (Deactivated)"]"] = camera
 
 	return available_cameras_by_tag
 

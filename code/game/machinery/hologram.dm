@@ -594,6 +594,8 @@ For the other part of the code, check silicon say.dm. Particularly robot talk.*/
 				master.relay_speech(speaker, message_language, raw_message, radio_freq, spans, message_mods)
 
 	for(var/datum/holocall/holocall_to_update as anything in holo_calls)
+		if(radio_freq && !stationtrauma_comms_local(src, holocall_to_update.calling_holopad))
+			continue
 		if(holocall_to_update.connected_holopad == src)//if we answered this call originating from another holopad
 			if(speaker == holocall_to_update.hologram && holocall_to_update.user.client?.prefs.read_preference(/datum/preference/toggle/enable_runechat))
 				holocall_to_update.user.create_chat_message(speaker, message_language, raw_message, spans)

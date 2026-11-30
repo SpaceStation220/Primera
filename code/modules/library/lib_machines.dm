@@ -10,6 +10,19 @@
  */
 
 GLOBAL_VAR_INIT(library_table_modified, 0)
+/// Database IDs uploaded in this round, grouped by the physical network that published the edition.
+GLOBAL_LIST_EMPTY(library_editions_by_region)
+
+/// Previous rounds are public. Current editions are visible only where the original upload was made.
+/proc/library_archive_filter(region, list/query_params)
+	if(!SSmapping.current_map?.space_overmap)
+		return ""
+	query_params["archive_round"] = GLOB.round_id
+	var/list/local_editions = region ? GLOB.library_editions_by_region[region] : null
+	if(!length(local_editions))
+		return "AND (round_id_created IS NULL OR round_id_created <> :archive_round)"
+	query_params["local_editions"] = local_editions.Join(",")
+	return "AND (round_id_created IS NULL OR round_id_created <> :archive_round OR FIND_IN_SET(id, :local_editions))"
 
 /// Increments every time WE update the library db table, causes all existing consoles to repull when they next check
 /proc/library_updated()
@@ -36,6 +49,10 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 	var/author = ""
 	///The results of our last query
 	var/list/page_content = list()
+	/// Readers must not receive the old catalog while its replacement query is running.
+	var/archive_cache_region
+	/// Serializes the count and page queries as one refresh.
+	var/archive_query_pending = FALSE
 	///The the total pages last we checked
 	var/page_count = 0
 	///The page of our current query
@@ -58,6 +75,15 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 	category = DEFAULT_SEARCH_CATAGORY
 	INVOKE_ASYNC(src, PROC_REF(update_db_info))
 
+/// Shared by visitor and inventory terminals, including manual UI updates after a shuttle moves.
+/obj/machinery/computer/libraryconsole/proc/has_local_library_access(mob/user)
+	return !isliving(user) || istype(src, /obj/machinery/computer/libraryconsole/admin_only_do_not_map_in_you_fucker) || stationtrauma_comms_local(src, user)
+
+/obj/machinery/computer/libraryconsole/ui_status(mob/user, datum/ui_state/state)
+	if(!has_local_library_access(user))
+		return UI_CLOSE
+	return ..()
+
 /obj/machinery/computer/libraryconsole/ui_interact(mob/user, datum/tgui/ui)
 	. = ..()
 	ui = SStgui.try_update_ui(user, src, ui)
@@ -67,23 +93,28 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 
 /obj/machinery/computer/libraryconsole/ui_data(mob/user)
 	var/list/data = list()
+	if(!has_local_library_access(user))
+		return data
 	data["can_db_request"] = can_db_request()
 	data["search_categories"] = SSlibrary.search_categories
 	data["category"] = category
 	data["author"] = author
 	data["title"] = title
 	data["book_id"] = book_id
-	data["page_count"] = page_count + 1 //Increase these by one so it looks like we're not indexing at 0
-	data["our_page"] = search_page + 1
-	data["pages"] = page_content
+	var/local_catalog = archive_cache_region == stationtrauma_comms_location(src)
+	if(!local_catalog && !archive_query_pending)
+		INVOKE_ASYNC(src, PROC_REF(update_db_info))
+	data["page_count"] = local_catalog ? page_count + 1 : 1
+	data["our_page"] = local_catalog ? search_page + 1 : 1
+	data["pages"] = local_catalog ? page_content : list()
 	data["can_connect"] = can_connect
 	data["params_changed"] = params_changed
 	return data
 
 /obj/machinery/computer/libraryconsole/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	if(.)
-		return
+	if(. || !has_local_library_access(ui.user))
+		return TRUE
 	switch(action)
 		if("set_search_id")
 			var/newid = text2num(params["id"])
@@ -168,24 +199,35 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 	return hidden_number
 
 /obj/machinery/computer/libraryconsole/proc/update_db_info()
-	if(!has_anything_changed()) //You're not allowed to make the same search twice, waste of resources
+	if(archive_query_pending || !has_anything_changed())
 		return
+	archive_query_pending = TRUE
+	var/region = stationtrauma_comms_location(src)
+	if(archive_cache_region != region)
+		page_count = 0
+		search_page = 0
+		page_content = list()
+	archive_cache_region = region
 	if (!SSdbcore.Connect())
 		can_connect = FALSE
 		page_count = 0
 		page_content = list()
+		archive_query_pending = FALSE
 		return
 	can_connect = TRUE
 	params_changed = FALSE
 	last_search_hash = hash_search_info()
 
-	update_page_count()
-	update_page_contents()
+	if(region == stationtrauma_comms_location(src))
+		update_page_count()
+	if(region == stationtrauma_comms_location(src))
+		update_page_contents()
+	archive_query_pending = FALSE
 	SStgui.update_uis(src) //We need to do this because we sleep here, so we've gotta update manually
 
 //Returns true if there's been an update worth refreshing our pages for, false otherwise
 /obj/machinery/computer/libraryconsole/proc/has_anything_changed()
-	if(last_search_hash == hash_search_info())
+	if(archive_cache_region == stationtrauma_comms_location(src) && last_search_hash == hash_search_info())
 		return FALSE
 	return TRUE
 
@@ -197,22 +239,25 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 		return
 	sending_request = TRUE
 	search_page = clamp(search_page, 0, page_count)
+	var/region = stationtrauma_comms_location(src)
+	var/list/query_params = list("author" = author, "title" = title, "book_id" = book_id, "category" = category, "skip" = BOOKS_PER_PAGE * search_page, "take" = BOOKS_PER_PAGE)
+	var/archive_filter = library_archive_filter(region, query_params)
 	var/datum/db_query/query_library_list_books = SSdbcore.NewQuery({"
 		SELECT author, title, category, id
 		FROM [format_table_name("library")]
-		WHERE isnull(deleted)
+		WHERE isnull(deleted) [archive_filter]
 			AND author LIKE CONCAT('%',:author,'%')
 			AND title LIKE CONCAT('%',:title,'%')
 			AND (:category = 'Any' OR category = :category)
 			[book_id ? "AND id LIKE CONCAT('%', :book_id, '%')" : ""]
 		ORDER BY id DESC
 		LIMIT :skip, :take
-	"}, list("author" = author, "title" = title, "book_id" = book_id, "category" = category, "skip" = BOOKS_PER_PAGE * search_page, "take" = BOOKS_PER_PAGE))
+	"}, query_params)
 
 	var/query_succeeded = query_library_list_books.Execute()
 	sending_request = FALSE
 	page_content.Cut()
-	if(!query_succeeded)
+	if(!query_succeeded || QDELETED(src) || region != stationtrauma_comms_location(src))
 		qdel(query_library_list_books)
 		return
 	while(query_library_list_books.NextRow())
@@ -226,16 +271,19 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 
 /obj/machinery/computer/libraryconsole/proc/update_page_count()
 	var/bookcount = 0
+	var/region = stationtrauma_comms_location(src)
+	var/list/query_params = list("author" = author, "title" = title, "book_id" = book_id, "category" = category)
+	var/archive_filter = library_archive_filter(region, query_params)
 	var/datum/db_query/query_library_count_books = SSdbcore.NewQuery({"
 		SELECT COUNT(id) FROM [format_table_name("library")]
-		WHERE isnull(deleted)
+		WHERE isnull(deleted) [archive_filter]
 			AND author LIKE CONCAT('%',:author,'%')
 			AND title LIKE CONCAT('%',:title,'%')
 			AND (:category = 'Any' OR category = :category)
 			[book_id ? "AND id LIKE CONCAT('%', :book_id, '%')" : ""]
-	"}, list("author" = author, "title" = title, "book_id" = book_id, "category" = category))
+	"}, query_params)
 
-	if(!query_library_count_books.warn_execute())
+	if(!query_library_count_books.warn_execute() || QDELETED(src) || region != stationtrauma_comms_location(src))
 		qdel(query_library_count_books)
 		return
 	if(query_library_count_books.NextRow())
@@ -324,6 +372,8 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 
 /obj/machinery/computer/libraryconsole/bookmanagement/ui_static_data(mob/user)
 	var/list/data = list()
+	if(!has_local_library_access(user))
+		return data
 	data["max_print_run"] = MAX_LIBRARY_PRINT_RUN
 	data["inventory"] = list()
 	var/inventory_len = length(inventory)
@@ -344,6 +394,8 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 
 /obj/machinery/computer/libraryconsole/bookmanagement/ui_data(mob/user)
 	var/list/data = list()
+	if(!has_local_library_access(user))
+		return data
 	data["can_db_request"] = can_db_request()
 	data["screen_state"] = screen_state
 	data["show_dropdown"] = show_dropdown
@@ -421,11 +473,13 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 /obj/machinery/computer/libraryconsole/bookmanagement/proc/get_scanner(viewrange)
 	if(scanner)
 		var/obj/machinery/libraryscanner/potential_scanner = scanner.resolve()
-		if(potential_scanner)
+		if(potential_scanner && stationtrauma_comms_local(src, potential_scanner))
 			return potential_scanner
 		scanner = null
 
 	for(var/obj/machinery/libraryscanner/foundya in range(viewrange, get_turf(src)))
+		if(!stationtrauma_comms_local(src, foundya))
+			continue
 		scanner = WEAKREF(foundya)
 		return foundya
 
@@ -506,24 +560,26 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 			if(!(upload_category in SSlibrary.upload_categories)) //Nice try
 				upload_category = DEFAULT_UPLOAD_CATAGORY
 
-			INVOKE_ASYNC(src, PROC_REF(upload_from_scanner), upload_category, ui.user.ckey, key_name(ui.user))
+			INVOKE_ASYNC(src, PROC_REF(upload_from_scanner), upload_category, ui.user.ckey, key_name(ui.user), stationtrauma_comms_location(src))
 			return TRUE
 		if("news_post")
 			// We grey out the button UI-side, but let's just be safe to guard against spammy spammers.
 			if(!COOLDOWN_FINISHED(src, newscaster_cooldown))
 				say("Not enough time has passed since the last news post. Please wait.")
 				return
-			if(!GLOB.news_network)
-				say("No news network found on station. Aborting.")
-			var/datum/feed_channel/library_channel = GLOB.news_network.network_channels_by_name[LIBRARY_NEWSFEED]
+			var/datum/feed_network/network = stationtrauma_news_network(src)
+			if(!network)
+				say("No news network available. Aborting.")
+				return
+			var/datum/feed_channel/library_channel = network.network_channels_by_name[LIBRARY_NEWSFEED]
 			if(isnull(library_channel))
-				GLOB.news_network.create_feed_channel(LIBRARY_NEWSFEED, "Library", "The official station book club!", null)
+				network.create_feed_channel(LIBRARY_NEWSFEED, "Library", "The official station book club!", null)
 
 			var/obj/machinery/libraryscanner/scan = get_scanner()
-			if(!scan)
-				say("No nearby scanner detected. Aborting.")
+			if(!scan?.cache)
+				say("No scanned book available. Aborting.")
 				return
-			GLOB.news_network.submit_article(scan.cache.content, "[scan.cache.author]: [scan.cache.title]", LIBRARY_NEWSFEED, null)
+			network.submit_article(scan.cache.content, "[scan.cache.author]: [scan.cache.title]", LIBRARY_NEWSFEED, null)
 			say("Upload complete. Your uploaded title is now available on station newscasters.")
 			COOLDOWN_START(src, newscaster_cooldown, NEWSCASTER_COOLDOWN)
 			return TRUE
@@ -537,10 +593,10 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 					say("В памяти сканера нет книги для печати.")
 					return TRUE
 				// The scanner can be cleared or reused while the printer warms up.
-				attempt_print(CALLBACK(src, PROC_REF(print_edition), scan.cache.return_copy(), copies), copies)
+				attempt_print(CALLBACK(src, PROC_REF(print_edition), scan.cache.return_copy(), copies, stationtrauma_comms_location(src)), copies)
 				return TRUE
 			var/id = params["book_id"]
-			attempt_print(CALLBACK(src, PROC_REF(print_book), id, copies, key_name(ui.user)), copies)
+			attempt_print(CALLBACK(src, PROC_REF(print_book), id, copies, key_name(ui.user), stationtrauma_comms_location(src)), copies)
 			return TRUE
 		if("print_bible")
 			attempt_print(CALLBACK(src, PROC_REF(print_bible)))
@@ -565,6 +621,8 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 		return NONE
 
 	var/obj/item/barcodescanner/scanner = tool
+	if(!has_local_library_access(user) || !stationtrauma_comms_local(src, scanner))
+		return ITEM_INTERACT_BLOCKING
 	if(scanner.computer_ref?.resolve() == src)
 		balloon_alert(user, "already connected!")
 		return ITEM_INTERACT_BLOCKING
@@ -605,7 +663,9 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 	can_spawn_lore = FALSE
 	to_chat(user, span_warning("You click off the page in a rush, and the machine hums back to normal, the tab gone..."))
 
-/obj/machinery/computer/libraryconsole/bookmanagement/proc/upload_from_scanner(upload_category, uploader_ckey, uploader_name)
+/obj/machinery/computer/libraryconsole/bookmanagement/proc/upload_from_scanner(upload_category, uploader_ckey, uploader_name, region)
+	if(!region || region != stationtrauma_comms_location(src))
+		return
 	var/obj/machinery/libraryscanner/scan = get_scanner()
 	if(!scan)
 		say("No nearby scanner detected.")
@@ -616,6 +676,9 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 	var/datum/book_info/book = scan.cache.return_copy()
 	if (!SSdbcore.Connect())
 		say("Connection to Archive has been severed. Aborting.")
+		return
+	if(SSmapping.current_map?.space_overmap && !GLOB.round_id)
+		say("The current round is not registered in the archive.")
 		return
 	if(!book.title)
 		say("No title detected. Aborting")
@@ -634,6 +697,8 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 		qdel(query_library_upload)
 		say("Database error encountered uploading to Archive")
 		return
+	if(SSmapping.current_map?.space_overmap)
+		LAZYADD(GLOB.library_editions_by_region[region], "[query_library_upload.last_insert_id]")
 	log_game("[uploader_name] uploaded the book titled [book.title], [length(book.content)] signs.")
 	qdel(query_library_upload)
 	library_updated()
@@ -666,15 +731,17 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 		return
 	new /obj/item/poster(loc, new poster_type)
 
-/obj/machinery/computer/libraryconsole/bookmanagement/proc/print_book(id, copies = 1, printed_by)
+/obj/machinery/computer/libraryconsole/bookmanagement/proc/print_book(id, copies = 1, printed_by, region)
 	if (!SSdbcore.Connect())
 		say("Connection to Archive has been severed. Aborting.")
 		can_connect = FALSE
 		return
 
+	var/list/query_params = list("id" = id)
+	var/archive_filter = library_archive_filter(region, query_params)
 	var/datum/db_query/query_library_print = SSdbcore.NewQuery(
-		"SELECT title, author, content, pages FROM [format_table_name("library")] WHERE id=:id AND isnull(deleted)",
-		list("id" = id)
+		"SELECT title, author, content, pages, round_id_created FROM [format_table_name("library")] WHERE id=:id AND isnull(deleted) [archive_filter]",
+		query_params,
 	)
 	if(!query_library_print.Execute())
 		qdel(query_library_print)
@@ -682,6 +749,10 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 		return
 
 	if(!QDELETED(src) && query_library_print.NextRow())
+		var/publication_round = query_library_print.item[5]
+		if(SSmapping.current_map?.space_overmap && !isnull(publication_round) && "[publication_round]" == "[GLOB.round_id]" && region != stationtrauma_comms_location(src))
+			qdel(query_library_print)
+			return
 		var/datum/book_info/edition = new(query_library_print.item[1], query_library_print.item[2], query_library_print.item[3])
 		if(edition.load_pages(query_library_print.item[4]))
 			print_edition(edition, copies)
@@ -691,7 +762,9 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 	qdel(query_library_print)
 
 /// Each physical copy can subsequently be annotated without changing its edition or its siblings.
-/obj/machinery/computer/libraryconsole/bookmanagement/proc/print_edition(datum/book_info/edition, copies)
+/obj/machinery/computer/libraryconsole/bookmanagement/proc/print_edition(datum/book_info/edition, copies, scan_region)
+	if(scan_region && scan_region != stationtrauma_comms_location(src))
+		return
 	var/turf/output = get_turf(src)
 	if(!output || !is_operational)
 		return
@@ -749,14 +822,21 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 	if(gone == held_book)
 		held_book = null
 
+/obj/machinery/libraryscanner/ui_status(mob/user, datum/ui_state/state)
+	if(isliving(user) && !stationtrauma_comms_local(src, user))
+		return UI_CLOSE
+	return ..()
+
 /obj/machinery/libraryscanner/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "LibraryScanner")
 		ui.open()
 
-/obj/machinery/libraryscanner/ui_data()
+/obj/machinery/libraryscanner/ui_data(mob/user)
 	var/list/data = list()
+	if(isliving(user) && !stationtrauma_comms_local(src, user))
+		return data
 	var/list/cached_info = list()
 	data["has_book"] = !!held_book
 	data["has_cache"] = !!cache
@@ -769,8 +849,8 @@ GLOBAL_VAR_INIT(library_table_modified, 0)
 
 /obj/machinery/libraryscanner/ui_act(action, params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	if(.)
-		return
+	if(. || (isliving(ui.user) && !stationtrauma_comms_local(src, ui.user)))
+		return TRUE
 	switch(action)
 		if("scan")
 			if(!held_book || held_book.unique || held_book.carved)

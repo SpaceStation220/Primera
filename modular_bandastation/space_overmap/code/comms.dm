@@ -106,6 +106,32 @@
 				return sector
 	return null
 
+/// A reservation can be replaced on the same tiles while messages from its previous occupant still exist.
+/datum/turf_reservation/var/local_comms_id
+
+/// The physical network at an endpoint. A ship joins the network of the turf it actually docks on.
+/proc/stationtrauma_comms_location(atom/endpoint)
+	if(!SSmapping.current_map?.space_overmap)
+		return ZTRAIT_STATION
+	var/turf/position = get_turf(endpoint)
+	if(!position)
+		return null
+	var/datum/turf_reservation/reservation = SSmapping.get_reservation_from_turf(position)
+	if(reservation)
+		if(!reservation.local_comms_id)
+			var/static/next_reservation_id = 0
+			reservation.local_comms_id = "reservation-[++next_reservation_id]"
+		return reservation.local_comms_id
+	if(is_station_level(position.z))
+		return ZTRAIT_STATION
+	var/list/stack = SSmapping.get_connected_levels(position)
+	return "[stack[1]]"
+
+/// Whether two devices currently share a physical communications network.
+/proc/stationtrauma_comms_local(atom/first, atom/second)
+	var/location = stationtrauma_comms_location(first)
+	return location && location == stationtrauma_comms_location(second)
+
 /** Checks system range for ordinary communications. Native station levels outside the plot belong to the home system. */
 /proc/stationtrauma_comms_in_range(atom/origin, atom/destination)
 	if(!SSmapping.current_map?.space_overmap)

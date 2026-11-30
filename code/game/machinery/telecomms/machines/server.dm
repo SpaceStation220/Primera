@@ -42,7 +42,7 @@
 		log_entries.Cut(1, 2)
 
 	// Don't create a log if the frequency is banned from being logged
-	if(!(signal.frequency in banned_frequencies))
+	if(!(signal.frequency in banned_frequencies) && signal.is_local_to(src))
 		var/datum/comm_log_entry/log = new
 		log.parameters["mobtype"] = signal.virt.source.type
 		log.parameters["name"] = signal.data["name"]

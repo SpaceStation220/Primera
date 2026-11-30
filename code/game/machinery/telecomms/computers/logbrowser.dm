@@ -24,6 +24,11 @@
 	req_access = list(ACCESS_TCOMMS)
 	circuit = /obj/item/circuitboard/computer/comm_server
 
+/obj/machinery/computer/telecomms/server/ui_status(mob/user, datum/ui_state/state)
+	if(isliving(user) && !stationtrauma_comms_local(user, src))
+		return UI_CLOSE
+	return ..()
+
 /obj/machinery/computer/telecomms/server/ui_data(mob/user)
 	var/list/data = list(
 		"screen" = screen,
@@ -31,11 +36,17 @@
 		"error" = error_message
 	)
 
+	if(screen == SERVER_VIEW && (!SelectedServer || !stationtrauma_comms_local(src, SelectedServer)))
+		SelectedServer = null
+		screen = MAIN_VIEW
+		data["screen"] = screen
 	switch(screen)
 		if(MAIN_VIEW)
 			// If there are servers in the buffer, send them
 			var/list/found_servers = list()
 			for (var/obj/machinery/telecomms/server/server in servers)
+				if(!stationtrauma_comms_local(src, server))
+					continue
 				found_servers += list(list("ref"=REF(server), "name"=server.name, "id"=server.id))
 			data["servers"] = found_servers
 		if(SERVER_VIEW)
@@ -120,7 +131,7 @@
 			network = new_network
 
 			for(var/obj/machinery/telecomms/server/server in urange(25, src))
-				if(server.network == network)
+				if(server.network == network && stationtrauma_comms_local(src, server))
 					servers.Add(server)
 			if(servers.len == 0)
 				error_message = "OPERATION FAILED: UNABLE TO LOCATE ANY SERVERS IN NETWORK [network]."
@@ -131,8 +142,8 @@
 			network = ""
 			return
 		if("view_server")
-			SelectedServer = locate(params["server"])
-			if(!SelectedServer)
+			SelectedServer = locate(params["server"]) in servers
+			if(!SelectedServer || !stationtrauma_comms_local(src, SelectedServer))
 				error_message = "OPERATION FAILED: UNABLE TO LOCATE SERVER."
 				return
 			screen = SERVER_VIEW
@@ -142,7 +153,7 @@
 			screen = MAIN_VIEW
 			return
 		if("delete_packet")
-			if(!SelectedServer)
+			if(!SelectedServer || !stationtrauma_comms_local(src, SelectedServer))
 				return
 			// Delete a packet from server logs
 			var/datum/comm_log_entry/packet = locate(params["ref"])

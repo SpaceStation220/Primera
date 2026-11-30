@@ -113,6 +113,10 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/camera/xray, 0)
 	fire = 90
 	acid = 50
 
+/// Camera label visible to this device and its operator. Broadcast cameras have a local programme title.
+/obj/machinery/camera/proc/get_display_tag(atom/viewer, mob/user)
+	return c_tag
+
 /obj/machinery/camera/Initialize(mapload)
 	. = ..()
 

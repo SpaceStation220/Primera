@@ -170,7 +170,7 @@ GLOBAL_LIST_EMPTY(security_officer_distribution)
 	department,
 	distribution,
 )
-	var/obj/machinery/announcement_system/announcement_system = get_announcement_system(/datum/aas_config_entry/announce_officer, null, list(RADIO_CHANNEL_SECURITY))
+	var/obj/machinery/announcement_system/announcement_system = get_announcement_system(/datum/aas_config_entry/announce_officer, SSmapping.current_map?.space_overmap ? officer : null, list(RADIO_CHANNEL_SECURITY))
 	if (isnull(announcement_system))
 		return
 

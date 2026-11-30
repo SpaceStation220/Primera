@@ -1,6 +1,8 @@
 #define MAX_CHANNELS 1000
 
 /datum/ntnet_conversation
+	/// Physical network where this conversation was opened.
+	var/region
 	///The title of the conversation, seen in the UI.
 	var/title = "Untitled Conversation"
 	//If a channel is strong, it cannot be renamed or deleted.
@@ -27,7 +29,8 @@
 	///Chat clients currently muted by the operator, rendering them unable to ping other people.
 	var/list/datum/computer_file/program/chatclient/muted_clients = list()
 
-/datum/ntnet_conversation/New(title, strong = FALSE)
+/datum/ntnet_conversation/New(title, strong = FALSE, region = ZTRAIT_STATION)
+	src.region = region
 	src.title = title
 	src.strong = strong
 
@@ -44,6 +47,10 @@
 	for(var/datum/computer_file/program/chatclient/chatterbox as anything in (active_clients | offline_clients))
 		purge_client(chatterbox)
 	return ..()
+
+/// Membership can survive a flight, but access and notifications require a local computer.
+/datum/ntnet_conversation/proc/is_local(datum/computer_file/program/chatclient/client_program)
+	return client_program?.computer && !isnull(region) && stationtrauma_comms_location(client_program.computer) == region
 
 /datum/ntnet_conversation/proc/add_message(message, username)
 	message = "[round_timestamp(format = "hh:mm")] [username]: [message]"
@@ -63,7 +70,7 @@
 	messages = messages.Copy(messages.len-50 ,0)
 
 /datum/ntnet_conversation/proc/add_client(datum/computer_file/program/chatclient/new_user, silent = FALSE)
-	if(!istype(new_user))
+	if(!is_local(new_user))
 		return
 	new_user.conversations |= src
 	active_clients.Add(new_user)
@@ -83,7 +90,8 @@
 		return
 	if(leaving in active_clients)
 		active_clients.Remove(leaving)
-		add_status_message("[leaving.username] has left the channel.")
+		if(is_local(leaving))
+			add_status_message("[leaving.username] has left the channel.")
 	muted_clients -= leaving
 	offline_clients -= leaving
 
@@ -101,6 +109,8 @@
 	offline_clients.Add(offline)
 
 /datum/ntnet_conversation/proc/mute_user(datum/computer_file/program/chatclient/op, datum/computer_file/program/chatclient/muted)
+	if(!is_local(op) || !is_local(muted))
+		return
 	if(!op.netadmin_mode && (channel_operator != op)) //sanity even if the person shouldn't be able to see the mute button
 		return
 	if(muted in muted_clients)
@@ -111,6 +121,8 @@
 		muted.computer.alert_call(muted, "You have been muted from [title]!")
 
 /datum/ntnet_conversation/proc/ping_user(datum/computer_file/program/chatclient/pinger, datum/computer_file/program/chatclient/pinged)
+	if(!is_local(pinger) || !is_local(pinged))
+		return
 	if(pinger in muted_clients) //oh my god fuck off
 		return
 	add_status_message("[pinger.username] pinged [pinged.username].")
@@ -120,7 +132,7 @@
 	if(!istype(newop))
 		CRASH("[src] is attempting to add [newop] as the operator, but it isn't a chat client.")
 	channel_operator = newop
-	if(!silent)
+	if(!silent && is_local(newop))
 		add_status_message("Channel operator status transferred to [newop.username].")
 
 /datum/ntnet_conversation/proc/change_title(newtitle, datum/computer_file/program/chatclient/renamer)

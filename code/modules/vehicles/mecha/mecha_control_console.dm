@@ -56,12 +56,19 @@
 			var/obj/item/mecha_parts/mecha_tracking/our_mecha_tracker = locate(params["tracker_ref"])
 			if(!istype(our_mecha_tracker))
 				return
-			var/message = tgui_input_text(usr, "Input message", "Transmit message", max_length = MAX_MESSAGE_LEN)
+			var/mob/user = ui.user
+			var/message = tgui_input_text(user, "Input message", "Transmit message", max_length = MAX_MESSAGE_LEN)
+			if(!trim(message) || QDELETED(src) || QDELETED(our_mecha_tracker) || QDELETED(ui) || ui_status(user, state) != UI_INTERACTIVE)
+				return
 			var/obj/vehicle/sealed/mecha/our_mecha = our_mecha_tracker.chassis
-			if(trim(message) && our_mecha)
-				to_chat(our_mecha.occupants, message)
-				to_chat(usr, span_notice("Message sent."))
-				. = TRUE
+			if(!our_mecha || !(our_mecha_tracker in our_mecha.trackers))
+				return
+			if((isliving(user) && !stationtrauma_comms_local(src, user)) || !stationtrauma_comms_local(src, our_mecha))
+				to_chat(user, span_warning("Unable to reach this exosuit."))
+				return
+			to_chat(our_mecha.occupants, message)
+			to_chat(user, span_notice("Message sent."))
+			return TRUE
 		if("shock")
 			var/obj/item/mecha_parts/mecha_tracking/our_mecha_tracker = locate(params["tracker_ref"])
 			if(!istype(our_mecha_tracker))

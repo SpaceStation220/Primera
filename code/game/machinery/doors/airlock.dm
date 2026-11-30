@@ -500,6 +500,11 @@
 	addtimer(TRAIT_CALLBACK_REMOVE(shocking, TRAIT_AIRLOCK_SHOCKIMMUNE, REF(src)), 1 SECONDS)
 	return TRUE
 
+/obj/machinery/door/airlock/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
+	. = ..()
+	if(length(GLOB.reta_active_grants) && (flags_1 & INITIALIZED_1) && !stationtrauma_comms_local(old_loc, src))
+		update_appearance(UPDATE_OVERLAYS)
+
 /obj/machinery/door/airlock/proc/is_secure()
 	return (security_level > 0)
 
@@ -515,8 +520,9 @@
 		return FALSE
 
 	// Check if this door belongs to a department providing access via RETA
-	for(var/target_dept in GLOB.reta_active_grants)
-		var/list/active_origins = GLOB.reta_active_grants[target_dept]
+	var/list/grants = reta_grants_for(src)
+	for(var/target_dept in grants)
+		var/list/active_origins = grants[target_dept]
 		for(var/origin_dept in active_origins)
 			var/list/origin_dept_access = GLOB.reta_dept_grants[origin_dept]
 			if(!origin_dept_access)

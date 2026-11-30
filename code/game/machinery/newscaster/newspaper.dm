@@ -46,16 +46,19 @@
 	)
 	AddElement(/datum/element/burn_on_item_ignition)
 	RegisterSignal(src, COMSIG_ATOM_IGNITED_BY_ITEM, PROC_REF(close_paper_ui))
+	var/datum/feed_network/network = stationtrauma_news_network(src)
+	if(!network)
+		return
 	creation_time = GLOB.news_network.last_action
-	for(var/datum/feed_channel/iterated_feed_channel in GLOB.news_network.network_channels)
+	for(var/datum/feed_channel/iterated_feed_channel in network.network_channels)
 		news_content += iterated_feed_channel
 
-	if(!GLOB.news_network.wanted_issue.active)
+	if(!network.wanted_issue.active)
 		return
-	saved_wanted_criminal = GLOB.news_network.wanted_issue.criminal
-	saved_wanted_body = GLOB.news_network.wanted_issue.body
-	if(GLOB.news_network.wanted_issue.img)
-		saved_wanted_icon = GLOB.news_network.wanted_issue.img
+	saved_wanted_criminal = network.wanted_issue.criminal
+	saved_wanted_body = network.wanted_issue.body
+	if(network.wanted_issue.img)
+		saved_wanted_icon = network.wanted_issue.img
 
 /obj/item/newspaper/add_context(atom/source, list/context, obj/item/held_item, mob/living/user)
 	if(held_item)

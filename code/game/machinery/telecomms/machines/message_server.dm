@@ -137,11 +137,11 @@
 		return
 
 	// log the signal
-	if(istype(signal, /datum/signal/subspace/messaging/tablet_message))
+	if(istype(signal, /datum/signal/subspace/messaging/tablet_message) && signal.can_reach(src))
 		var/datum/signal/subspace/messaging/tablet_message/PDAsignal = signal
 		var/datum/data_tablet_msg/log_message = new(PDAsignal.format_target(), PDAsignal.format_sender(), PDAsignal.format_message(), PDAsignal.format_photo_path())
 		pda_msgs += log_message
-	else if(istype(signal, /datum/signal/subspace/messaging/rc))
+	else if(istype(signal, /datum/signal/subspace/messaging/rc) && signal.can_reach(src))
 		var/datum/data_rc_msg/msg = new(signal.data["receiving_department"], signal.data["sender_department"], signal.data["message"], signal.data["stamped"], signal.data["verified"], signal.data["priority"])
 		if(signal.data["sender_department"]) // don't log messages not from a department but allow them to work
 			rc_msgs += msg
@@ -185,18 +185,28 @@ GLOBAL_VAR(preset_station_message_server_key)
 /datum/signal/subspace/messaging
 	frequency = FREQ_COMMON
 	server_type = /obj/machinery/telecomms/message_server
+	/// Admin messages created without a physical transmitter can reach any recipient.
+	var/without_transmitter = FALSE
 
 /datum/signal/subspace/messaging/New(init_source, init_data)
 	source = init_source
+	without_transmitter = isnull(init_source)
+	origin_location = stationtrauma_comms_location(source)
 	data = init_data
 	var/turf/origin_turf = get_turf(source)
 	levels = SSmapping.get_connected_levels(origin_turf)
 	if(!("reject" in data))
 		data["reject"] = TRUE
 
+/// Check the receiving endpoint against the original transmission, including after a relay delay.
+/datum/signal/subspace/messaging/proc/can_reach(atom/receiver)
+	return without_transmitter || is_local_to(receiver)
+
 /datum/signal/subspace/messaging/copy()
 	var/datum/signal/subspace/messaging/copy = new type(source, data.Copy())
 	copy.original = src
+	copy.origin_location = origin_location
+	copy.without_transmitter = without_transmitter
 	copy.levels = levels
 	return copy
 
@@ -226,14 +236,14 @@ GLOBAL_VAR(preset_station_message_server_key)
 
 /datum/signal/subspace/messaging/tablet_message/broadcast()
 	for (var/datum/computer_file/program/messenger/app in data["targets"])
-		if(!QDELETED(app) && (!source || stationtrauma_comms_in_range(source, app.computer)))
+		if(!QDELETED(app) && can_reach(app.computer))
 			app.receive_message(src)
 
 // Request Console signal datum
 /datum/signal/subspace/messaging/rc/broadcast()
 	var/recipient_department = ckey(data["recipient_department"])
 	for (var/obj/machinery/requests_console/console in GLOB.req_console_all)
-		if(ckey(console.department) == recipient_department || (data["ore_update"] && console.receive_ore_updates))
+		if((ckey(console.department) == recipient_department || (data["ore_update"] && console.receive_ore_updates)) && can_reach(console))
 			console.create_message(data)
 
 /// Log datums stored by the message server.

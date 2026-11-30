@@ -3,6 +3,9 @@
  * Provides temporary department access when Requests Console emergency calls are made.
  */
 
+/// Explicit administrative grants apply to all physical regions.
+#define RETA_GLOBAL_REGION "global"
+
 /// Helper function for RETA-specific logging
 /proc/log_reta(text)
 	WRITE_LOG(GLOB.reta_log, "[server_timestamp()] RETA: [text]")
@@ -22,43 +25,49 @@
 	)
 
 /// Checks if an origin department is on cooldown for calling a target department
-/proc/reta_on_cooldown(origin, target)
-	var/list/by_target = GLOB.reta_cooldown[origin]
+/proc/reta_on_cooldown(origin, target, region = ZTRAIT_STATION)
+	var/list/by_target = GLOB.reta_cooldown[region]?[origin]
 	if(!by_target)
 		return FALSE
 	var/next_ok = by_target[target] || 0
 	return world.time < next_ok
 
 /// Sets a cooldown for an origin department calling a target department
-/proc/reta_set_cooldown(origin, target, cd_ds)
-	if(!GLOB.reta_cooldown[origin])
-		GLOB.reta_cooldown[origin] = list()
-	GLOB.reta_cooldown[origin][target] = world.time + cd_ds
+/proc/reta_set_cooldown(origin, target, cd_ds, region = ZTRAIT_STATION)
+	var/list/cooldowns = LAZYACCESS(GLOB.reta_cooldown, region)
+	if(!cooldowns)
+		cooldowns = list()
+		GLOB.reta_cooldown[region] = cooldowns
+	LAZYSET(cooldowns[origin], target, world.time + cd_ds)
 
 /// Tracks recent emergency calls for multiple department analysis
-/proc/reta_track_call(origin, target)
+/proc/reta_track_call(origin, target, region = ZTRAIT_STATION)
+	var/list/recent = GLOB.reta_recent_calls[region]
+	if(!recent)
+		recent = list()
+		GLOB.reta_recent_calls[region] = recent
 	var/list/call_info = list(
 		"time" = world.time,
 		"origin" = origin
 	)
 
-	if(!GLOB.reta_recent_calls[target])
-		GLOB.reta_recent_calls[target] = list()
-	GLOB.reta_recent_calls[target] += list(call_info)
+	if(!recent[target])
+		recent[target] = list()
+	recent[target] += list(call_info)
 
 	// Clean old calls (older than 10 minutes)
 	var/cutoff_time = world.time - 6000 // 10 minutes
-	if(GLOB.reta_recent_calls[target])
-		var/list/recent_calls = GLOB.reta_recent_calls[target]
-		GLOB.reta_recent_calls[target] = recent_calls.Copy()
-		for(var/list/old_call in GLOB.reta_recent_calls[target])
+	if(recent[target])
+		var/list/recent_calls = recent[target]
+		recent[target] = recent_calls.Copy()
+		for(var/list/old_call in recent[target])
 			if(old_call["time"] < cutoff_time)
-				GLOB.reta_recent_calls[target] -= list(old_call)
+				recent[target] -= list(old_call)
 
 	// Check for multiple calls scenario
-	if(LAZYLEN(GLOB.reta_recent_calls[target]) >= 3)
+	if(LAZYLEN(recent[target]) >= 3)
 		var/list/origins = list()
-		for(var/list/call_data in GLOB.reta_recent_calls[target])
+		for(var/list/call_data in recent[target])
 			origins |= call_data["origin"]
 
 		if(LAZYLEN(origins) >= 3)
@@ -66,7 +75,7 @@
 			log_game("RETA: Multiple department emergency - [target] called by [english_list(origins)]")
 
 /// Finds eligible responders and grants them temporary access
-/proc/reta_find_and_grant_access(target_dept, origin_dept, duration_ds)
+/proc/reta_find_and_grant_access(target_dept, origin_dept, duration_ds, region = RETA_GLOBAL_REGION)
 	. = 0
 
 	var/list/job_trims = GLOB.reta_job_trims[target_dept]
@@ -81,7 +90,7 @@
 	// Check ID cards being carried by living players (fast and efficient)
 	for(var/mob/living/carbon/human/human_player as anything in GLOB.human_list)
 		// Only check players who are alive and have clients (actively playing)
-		if(!human_player.client || human_player.stat == DEAD)
+		if(!GET_CLIENT(human_player) || human_player.stat == DEAD || (region != RETA_GLOBAL_REGION && stationtrauma_comms_location(human_player) != region))
 			continue
 
 		total_players_checked++
@@ -102,15 +111,17 @@
 
 	if(granted_count > 0)
 		// Register this as an active RETA grant for new cards
-		if(!GLOB.reta_active_grants[target_dept])
-			GLOB.reta_active_grants[target_dept] = list()
-		GLOB.reta_active_grants[target_dept][origin_dept] = world.time + duration_ds
+		var/list/grants = GLOB.reta_active_grants[region]
+		if(!grants)
+			grants = list()
+			GLOB.reta_active_grants[region] = grants
+		LAZYSET(grants[target_dept], origin_dept, world.time + duration_ds)
 
 		// Set up automatic cleanup when the grant expires
-		addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(cleanup_expired_reta_grant), target_dept, origin_dept), duration_ds)
+		addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(cleanup_expired_reta_grant), target_dept, origin_dept, region), duration_ds)
 
 		// Update all doors to show RETA lights for newly activated grants
-		update_all_doors_reta_lights()
+		update_all_doors_reta_lights(region)
 
 		log_reta("Granted temporary [origin_dept] access to [granted_count] [target_dept] department ID cards from a call by [origin_dept].")
 		. = TRUE
@@ -164,9 +175,10 @@
 	log_game("RETA: Processed [total_trims] trims. Final counts: Medical=[LAZYLEN(GLOB.reta_job_trims["Medical"])], Security=[LAZYLEN(GLOB.reta_job_trims["Security"])], Engineering=[LAZYLEN(GLOB.reta_job_trims["Engineering"])], Science=[LAZYLEN(GLOB.reta_job_trims["Science"])], Service=[LAZYLEN(GLOB.reta_job_trims["Service"])], Command=[LAZYLEN(GLOB.reta_job_trims["Command"])], Cargo=[LAZYLEN(GLOB.reta_job_trims["Cargo"])], Mining=[LAZYLEN(GLOB.reta_job_trims["Mining"])]")
 
 /// Pushes UI updates to all consoles in the same origin department
-/proc/reta_push_ui_updates(origin, target)
+/proc/reta_push_ui_updates(origin, region)
 	for(var/obj/machinery/requests_console/console in GLOB.reta_consoles_by_origin[origin])
-		console.ui_update()
+		if(stationtrauma_comms_location(console) == region)
+			console.ui_update()
 
 /// Gets the department string for a user based on their job
 /proc/reta_get_user_department(mob/user)
@@ -258,22 +270,45 @@
 
 	return null
 
+/// Active departments in this region, plus any grants explicitly issued by an administrator.
+/proc/reta_grants_for(atom/endpoint)
+	if(!length(GLOB.reta_active_grants))
+		return null
+	var/list/local = GLOB.reta_active_grants[stationtrauma_comms_location(endpoint)]
+	var/list/universal = GLOB.reta_active_grants[RETA_GLOBAL_REGION]
+	if(!length(local) || !length(universal))
+		return local || universal
+	var/list/combined = local.Copy()
+	for(var/target in universal)
+		var/list/incoming = universal[target]
+		var/list/local_expirations = local[target]
+		var/list/expirations = local_expirations?.Copy() || list()
+		for(var/origin in incoming)
+			expirations[origin] = max(expirations[origin], incoming[origin])
+		combined[target] = expirations
+	return combined
+
 /// Cleans up an expired RETA grant from the active grants registry
-/proc/cleanup_expired_reta_grant(target_dept, origin_dept)
-	if(!GLOB.reta_active_grants[target_dept])
+/proc/cleanup_expired_reta_grant(target_dept, origin_dept, region)
+	var/list/grants = GLOB.reta_active_grants[region]
+	var/expiry = grants?[target_dept]?[origin_dept]
+	if(isnull(expiry) || world.time < expiry)
 		return
-	GLOB.reta_active_grants[target_dept] -= origin_dept
-	if(!length(GLOB.reta_active_grants[target_dept]))
-		GLOB.reta_active_grants -= target_dept
+	grants[target_dept] -= origin_dept
+	if(!length(grants[target_dept]))
+		grants -= target_dept
+	if(!length(grants))
+		GLOB.reta_active_grants -= region
 	log_reta("Cleaned up expired [origin_dept] grant for [target_dept] department")
 
 	// Update all doors to remove RETA lights for expired grants
-	update_all_doors_reta_lights()
+	update_all_doors_reta_lights(region)
 
 /// Updates RETA lighting for all doors in the game
-/proc/update_all_doors_reta_lights()
+/proc/update_all_doors_reta_lights(region)
 	for(var/obj/machinery/door/airlock/door as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/door/airlock))
-		door.update_appearance(UPDATE_OVERLAYS)
+		if(region == RETA_GLOBAL_REGION || stationtrauma_comms_location(door) == region)
+			door.update_appearance(UPDATE_OVERLAYS)
 
 /// Applies any currently active RETA grants to a newly created/spawned ID card
 /// This should be called when ID cards are created, spawned, or have their trim changed
@@ -282,11 +317,12 @@
 		return
 
 	// If no active grants, nothing to do (prevents spam during round start)
-	if(!LAZYLEN(GLOB.reta_active_grants))
+	var/list/grants = reta_grants_for(id_card)
+	if(!length(grants))
 		return
 
 	// Check if this card's department has any active incoming RETA grants
-	for(var/target_dept in GLOB.reta_active_grants)
+	for(var/target_dept in grants)
 		var/list/job_trims = GLOB.reta_job_trims[target_dept]
 		if(!LAZYLEN(job_trims))
 			continue
@@ -298,8 +334,8 @@
 		log_reta("Card trim [id_card.trim] matches [target_dept] department - applying active grants")
 
 		// Apply all active grants for this department
-		for(var/origin_dept in GLOB.reta_active_grants[target_dept])
-			var/expiry_time = GLOB.reta_active_grants[target_dept][origin_dept]
+		for(var/origin_dept in grants[target_dept])
+			var/expiry_time = grants[target_dept][origin_dept]
 			if(world.time >= expiry_time)
 				continue // Grant expired, skip it
 
@@ -317,3 +353,4 @@
 
 #undef RETA_DEFAULT_DURATION_DS
 #undef RETA_DEFAULT_COOLDOWN_DS
+#undef RETA_GLOBAL_REGION

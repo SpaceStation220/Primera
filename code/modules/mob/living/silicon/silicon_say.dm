@@ -32,7 +32,7 @@
 		namepart = brain.mainframe.name
 		designation = brain.mainframe.job
 	for(var/mob/hearing_mob in GLOB.player_list)
-		if(hearing_mob.binarycheck())
+		if(hearing_mob.binarycheck() && stationtrauma_comms_local(src, hearing_mob))
 			if(isAI(hearing_mob))
 				to_chat(
 					hearing_mob,

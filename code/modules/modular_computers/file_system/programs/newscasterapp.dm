@@ -1,4 +1,5 @@
 /datum/computer_file/program/newscaster
+	requires_local_operator = TRUE
 	filename = "newscasterapp"
 	filedesc = "Newscaster"
 	download_access = list(ACCESS_LIBRARY)
@@ -14,6 +15,7 @@
 
 /datum/computer_file/program/newscaster/New()
 	newscaster_ui = new()
+	newscaster_ui.news_app = WEAKREF(src)
 	return ..()
 
 /datum/computer_file/program/newscaster/Destroy()
@@ -22,9 +24,6 @@
 
 /datum/computer_file/program/newscaster/ui_data(mob/user)
 	return newscaster_ui.ui_data(user)
-
-/datum/computer_file/program/newscaster/ui_static_data(mob/user)
-	return newscaster_ui.ui_static_data(user)
 
 /datum/computer_file/program/newscaster/ui_act(action, params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()

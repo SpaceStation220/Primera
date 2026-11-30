@@ -265,11 +265,14 @@
  * Arguments:
  * * message - text that will be sent to listeners after the id card icon
  * * force - if TRUE ignore checks on client and client prefernces.
+ * * region - optional physical network for notices sent by a local service.
  */
-/datum/bank_account/proc/bank_card_talk(message, force)
+/datum/bank_account/proc/bank_card_talk(message, force, region)
 	if(!message || !LAZYLEN(bank_cards))
 		return
 	for(var/obj/card in bank_cards)
+		if(region && stationtrauma_comms_location(card) != region)
+			continue
 		var/icon_source = card
 		if(isidcard(card))
 			var/obj/item/card/id/id_card = card
@@ -277,7 +280,7 @@
 		var/mob/card_holder = recursive_loc_check(card, /mob)
 		if(ismob(card_holder)) //If on a mob
 			if(!card_holder.client || (!(get_chat_toggles(card_holder.client) & CHAT_BANKCARD) && !force))
-				return
+				continue
 
 			if(!HAS_TRAIT(card_holder, TRAIT_DEAF))
 				card_holder.playsound_local(get_turf(card_holder), 'sound/machines/beep/twobeep_high.ogg', 50, TRUE)
@@ -285,6 +288,8 @@
 		else if(isturf(card.loc)) //If on the ground
 			var/turf/card_location = card.loc
 			for(var/mob/potential_hearer in hearers(1,card_location))
+				if(region && stationtrauma_comms_location(potential_hearer) != region)
+					continue
 				if(!potential_hearer.client || (!(get_chat_toggles(potential_hearer.client) & CHAT_BANKCARD) && !force))
 					continue
 				if(!HAS_TRAIT(potential_hearer, TRAIT_DEAF))

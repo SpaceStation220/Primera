@@ -142,6 +142,11 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 
 	return ..()
 
+/obj/machinery/requests_console/ui_status(mob/user, datum/ui_state/state)
+	if(isliving(user) && !stationtrauma_comms_local(src, user))
+		return UI_CLOSE
+	return ..()
+
 /obj/machinery/requests_console/ui_interact(mob/user, datum/tgui/ui)
 	if(open)
 		return
@@ -160,7 +165,7 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 		if("clear_message_status")
 			has_mail_send_error = FALSE
 			for (var/obj/machinery/requests_console/console in GLOB.req_console_all)
-				if (console.department == department)
+				if (console.department == department && stationtrauma_comms_local(src, console))
 					console.new_message_priority = REQ_NO_NEW_MESSAGE
 					console.update_appearance()
 			return TRUE
@@ -177,6 +182,9 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 				return
 
 			// Check for RETA eligibility
+			var/region = stationtrauma_comms_location(src)
+			if(!region)
+				return
 			var/emergency_type = params["emergency"]
 			var/origin_dept = reta_get_user_department_by_name(department)
 			var/target_dept = null
@@ -196,7 +204,7 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 				return
 
 			// Check cooldown RETA
-			if(origin_dept && target_dept && reta_on_cooldown(origin_dept, target_dept))
+			if(origin_dept && target_dept && reta_on_cooldown(origin_dept, target_dept, region))
 				to_chat(usr, span_alert("Emergency calls to [target_dept] are on cooldown."))
 				return
 
@@ -228,14 +236,14 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 			if(origin_dept && target_dept && CONFIG_GET(flag/reta_enabled))
 				// Set cooldown
 				var/cooldown_ds = CONFIG_GET(number/reta_dept_cooldown_ds) || 150
-				reta_set_cooldown(origin_dept, target_dept, cooldown_ds)
+				reta_set_cooldown(origin_dept, target_dept, cooldown_ds, region)
 
 				// Find responders and grant access to their ID cards
 				var/duration_ds = CONFIG_GET(number/reta_duration_ds) || 3000
-				var/granted_count = reta_find_and_grant_access(target_dept, origin_dept, duration_ds)
+				var/granted_count = reta_find_and_grant_access(target_dept, origin_dept, duration_ds, region)
 
 				// Track this call for multiple department analysis
-				reta_track_call(origin_dept, target_dept)
+				reta_track_call(origin_dept, target_dept, region)
 
 				switch(emergency_type)
 					if(REQ_EMERGENCY_SECURITY)
@@ -272,18 +280,18 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 				log_game("RETA: [origin_dept] called [target_dept] emergency, granted access to [granted_count] responder IDs for [duration_ds/10] seconds")
 
 				// Push UI updates to consoles in the same origin department
-				reta_push_ui_updates(origin_dept, target_dept)
+				reta_push_ui_updates(origin_dept, region)
 				// Making sure our emergency is synced with RETA timers
 				addtimer(CALLBACK(src, PROC_REF(clear_emergency)), duration_ds)
 			else
 				// Normal emergency call without RETA
 				switch(emergency_type)
 					if(REQ_EMERGENCY_SECURITY)
-						aas_config_announce(/datum/aas_config_entry/rc_emergency, list("LOCATION" = department, "CALLER" = caller_info), null, list(RADIO_CHANNEL_SECURITY), "Security")
+						aas_config_announce(/datum/aas_config_entry/rc_emergency, list("LOCATION" = department, "CALLER" = caller_info), src, list(RADIO_CHANNEL_SECURITY), "Security")
 					if(REQ_EMERGENCY_ENGINEERING)
-						aas_config_announce(/datum/aas_config_entry/rc_emergency, list("LOCATION" = department, "CALLER" = caller_info), null, list(RADIO_CHANNEL_ENGINEERING), "Engineering")
+						aas_config_announce(/datum/aas_config_entry/rc_emergency, list("LOCATION" = department, "CALLER" = caller_info), src, list(RADIO_CHANNEL_ENGINEERING), "Engineering")
 					if(REQ_EMERGENCY_MEDICAL)
-						aas_config_announce(/datum/aas_config_entry/rc_emergency, list("LOCATION" = department, "CALLER" = caller_info), null, list(RADIO_CHANNEL_MEDICAL), "Medical")
+						aas_config_announce(/datum/aas_config_entry/rc_emergency, list("LOCATION" = department, "CALLER" = caller_info), src, list(RADIO_CHANNEL_MEDICAL), "Medical")
 				addtimer(CALLBACK(src, PROC_REF(clear_emergency)), 5 MINUTES)
 
 			update_appearance()
@@ -305,8 +313,9 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 				var/mob/living/L = usr
 				message = L.treat_message(message)["message"]
 
-			minor_announce(message, "[department] объявляет", html_encode = FALSE, sound_override = 'sound/announcer/announcement/announce_dig.ogg', tts_override = usr.GetComponent(/datum/component/tts_component)) // BANDASTATION ADDITION: "tts_override"
-			GLOB.news_network.submit_article(message, department, NEWSCASTER_STATION_ANNOUNCEMENTS, null)
+			minor_announce(message, "[department] объявляет", html_encode = FALSE, sound_override = 'sound/announcer/announcement/announce_dig.ogg', tts_override = usr.GetComponent(/datum/component/tts_component), announcement_source = src)
+			var/datum/feed_network/news_network = stationtrauma_news_network(src)
+			news_network?.submit_article(message, department, NEWSCASTER_STATION_ANNOUNCEMENTS, null)
 			usr.log_talk(message, LOG_SAY, tag="station announcement from [src]")
 			message_admins("[ADMIN_LOOKUPFLW(usr)] has made a station announcement from [src] at [AREACOORD(usr)].")
 			deadchat_broadcast(" made a station announcement from [span_name("[get_area_name(usr, TRUE)]")].", span_name("[usr.real_name]"), usr, message_type=DEADCHAT_ANNOUNCEMENT)
@@ -318,7 +327,7 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 			var/recipient = params["reply_recipient"]
 
 			var/reply_message = reject_bad_text(tgui_input_text(usr, "Write a quick reply to [recipient]", "Awaiting Input"), ascii_only = FALSE)
-			if(QDELETED(ui) || ui.status != UI_INTERACTIVE)
+			if(QDELETED(src) || QDELETED(ui) || ui_status(usr, state) != UI_INTERACTIVE)
 				return
 			if(!reply_message)
 				has_mail_send_error = TRUE
@@ -413,9 +422,10 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 
 	data["reta_cooldowns"] = list()
 	if(origin_dept)
-		data["reta_cooldowns"]["Security"] = reta_on_cooldown(origin_dept, "Security")
-		data["reta_cooldowns"]["Engineering"] = reta_on_cooldown(origin_dept, "Engineering")
-		data["reta_cooldowns"]["Medical"] = reta_on_cooldown(origin_dept, "Medical")
+		var/region = stationtrauma_comms_location(src)
+		data["reta_cooldowns"]["Security"] = reta_on_cooldown(origin_dept, "Security", region)
+		data["reta_cooldowns"]["Engineering"] = reta_on_cooldown(origin_dept, "Engineering", region)
+		data["reta_cooldowns"]["Medical"] = reta_on_cooldown(origin_dept, "Medical", region)
 
 	data["reta_user_dept"] = user_dept
 
@@ -491,7 +501,7 @@ GLOBAL_LIST_EMPTY(req_console_ckey_departments)
 			"SENDER" = new_message.sender_department,
 			"RECEIVER" = department,
 			"MESSAGE" = new_message.content
-			), null, list(new_message.radio_channel), announcement_line, new_message.priority == REQ_EXTREME_MESSAGE_PRIORITY)
+			), src, list(new_message.radio_channel), announcement_line, new_message.priority == REQ_EXTREME_MESSAGE_PRIORITY)
 
 /obj/machinery/requests_console/crowbar_act(mob/living/user, obj/item/tool)
 	tool.play_tool_sound(src, 50)

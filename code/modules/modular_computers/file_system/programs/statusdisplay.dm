@@ -1,5 +1,6 @@
 /datum/computer_file/program/status
 	filename = "statusdisplay"
+	requires_local_operator = TRUE
 	filedesc = "Status Display"
 	program_icon = "signal"
 	program_open_overlay = "generic"
@@ -28,7 +29,7 @@
 	if(!frequency)
 		return
 
-	var/datum/signal/status_signal = new(list("command" = command))
+	var/datum/signal/status_signal = new(list("command" = command, "message_location" = stationtrauma_comms_location(computer)))
 	switch(command)
 		if("message")
 			status_signal.data["top_text"] = data1
@@ -36,7 +37,7 @@
 		if("alert")
 			status_signal.data["picture_state"] = data1
 
-	frequency.post_signal(src, status_signal)
+	frequency.post_signal(computer, status_signal)
 
 /**
  * Post a message to status displays

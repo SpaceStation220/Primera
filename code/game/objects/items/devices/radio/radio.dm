@@ -395,14 +395,15 @@
 	addtimer(CALLBACK(src, PROC_REF(backup_transmission), signal), 2 SECONDS)
 
 /obj/item/radio/proc/backup_transmission(datum/signal/subspace/vocal/signal)
-	var/turf/T = get_turf(src)
-	if (signal.data["done"] && (T.z in signal.levels))
+	var/turf/current_turf = get_turf(src)
+	var/transmission_z = SSmapping.current_map?.space_overmap ? signal.origin_z : current_turf?.z
+	if(!transmission_z || (signal.data["done"] && (transmission_z in signal.levels)))
 		return
 
 	// Okay, the signal was never processed, send a mundane broadcast.
 	signal.data["compression"] = 0
 	signal.transmission_method = TRANSMISSION_RADIO
-	signal.levels = SSmapping.get_connected_levels(T)
+	signal.levels = SSmapping.get_connected_levels(transmission_z)
 	signal.broadcast()
 
 /obj/item/radio/Hear(atom/movable/speaker, message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods = list(), message_range)

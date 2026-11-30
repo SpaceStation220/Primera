@@ -33,6 +33,8 @@
 	var/obj/machinery/power/singularity_beacon/syndicate/no_escape/beacon
 
 /datum/shuttle_event/simple_spawner/black_hole/no_escape/proc/announcement()
+	if(QDELETED(port))
+		return
 	priority_announce(
 		text = "Sensors indicate that a black hole's gravitational field is affecting the region of space we are heading through.",
 		title = "The Orion Trail",
@@ -40,6 +42,7 @@
 		has_important_message = TRUE,
 		sender_override = "Emergency Shuttle",
 		color_override = "red",
+		announcement_source = port,
 	)
 
 /datum/shuttle_event/simple_spawner/black_hole/no_escape/activate()

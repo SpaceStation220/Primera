@@ -13,6 +13,8 @@
 	/// If this list contains `0`, then it will be receivable on every single
 	/// z-level.
 	var/list/levels
+	/// Physical network at transmission, retained across forwarding delays and shuttle moves.
+	var/origin_location
 	/// Blacklisted spans we don't want being put into comms by anything, ever - a place to put any new spans we want to make without letting them annoy people on comms
 	var/list/blacklisted_spans = list(
 		SPAN_SOAPBOX,
@@ -29,6 +31,7 @@
 	var/datum/signal/subspace/copy = new
 	copy.original = src
 	copy.source = source
+	copy.origin_location = origin_location
 	copy.levels = levels
 	copy.frequency = frequency
 	copy.server_type = server_type
@@ -55,6 +58,10 @@
 	for(var/obj/machinery/telecomms/allinone/all_in_one_receiver in GLOB.telecomm_machines)
 		all_in_one_receiver.receive_signal(src)
 
+/// Whether a device can receive this packet at its current location.
+/datum/signal/subspace/proc/is_local_to(atom/endpoint)
+	return origin_location && origin_location == stationtrauma_comms_location(endpoint)
+
 /// Handles broadcasting this signal out, to be implemented by subtypes.
 /datum/signal/subspace/proc/broadcast()
 	set waitfor = FALSE
@@ -65,6 +72,8 @@
 /datum/signal/subspace/vocal
 	/// The virtualspeaker associated with this vocal transmission.
 	var/atom/movable/virtualspeaker/virt
+	/// Deck where the transmitter emitted this message, even if it moves before delivery.
+	var/origin_z
 	/// The language this vocal transmission was sent in.
 	var/datum/language/language
 
@@ -94,7 +103,10 @@
 		"spans" = spans,
 		"mods" = message_mods,
 	)
-	levels = SSmapping.get_connected_levels(get_turf(source))
+	var/turf/origin = get_turf(source)
+	origin_z = origin?.z
+	origin_location = stationtrauma_comms_location(origin)
+	levels = SSmapping.get_connected_levels(origin)
 
 #undef COMPRESSION_VOCAL_SIGNAL_MIN
 #undef COMPRESSION_VOCAL_SIGNAL_MAX
@@ -102,6 +114,8 @@
 /datum/signal/subspace/vocal/copy()
 	var/datum/signal/subspace/vocal/copy = new(source, frequency, virt, language)
 	copy.original = src
+	copy.origin_location = origin_location
+	copy.origin_z = origin_z
 	copy.data = data.Copy()
 	copy.levels = levels
 	return copy
@@ -141,18 +155,15 @@
 			if(LAZYLEN(all_radios_of_our_frequency))
 				radios = all_radios_of_our_frequency.Copy()
 
-			var/obj/item/radio/transmitter = source
-			var/syndicate_transmission = frequency == FREQ_SYNDICATE || (istype(transmitter) && (transmitter.special_channels & RADIO_SPECIAL_SYNDIE))
 			for(var/obj/item/radio/subspace_radio in radios)
-				var/syndicate_reception = syndicate_transmission || (subspace_radio.special_channels & RADIO_SPECIAL_SYNDIE)
-				if(!subspace_radio.can_receive(frequency, signal_reaches_every_z_level) || (syndicate_reception && !stationtrauma_comms_in_range(source, subspace_radio)))
+				if(!subspace_radio.can_receive(frequency, signal_reaches_every_z_level))
 					radios -= subspace_radio
 
 			// Syndicate radios can hear all well-known radio channels
 			for(var/channel in GLOB.default_radio_channels)
 				if (GLOB.default_radio_channels[channel] == frequency)
 					for(var/obj/item/radio/syndicate_radios in GLOB.all_radios["[FREQ_SYNDICATE]"])
-						if(syndicate_radios.can_receive(FREQ_SYNDICATE, RADIO_NO_Z_LEVEL_RESTRICTION) && stationtrauma_comms_in_range(source, syndicate_radios))
+						if(syndicate_radios.can_receive(FREQ_SYNDICATE, RADIO_NO_Z_LEVEL_RESTRICTION))
 							radios |= syndicate_radios
 
 		if (TRANSMISSION_RADIO)
@@ -169,6 +180,9 @@
 					radios += independent_radio
 
 	for(var/obj/item/radio/called_radio as anything in radios)
+		if(!is_local_to(called_radio))
+			radios -= called_radio
+			continue
 		called_radio.on_receive_message(data)
 		if(called_radio.runechat_on_receive) // show runechat above this radio
 			for(var/mob/radio_hearer as anything in mob_only_listeners(get_hearers_in_LOS(called_radio.canhear_range, called_radio)))

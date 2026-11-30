@@ -167,8 +167,10 @@
 	chatprogram.username = "cargo_requests_operator"
 
 	var/datum/ntnet_conversation/cargochat = chatprogram.create_new_channel("#cargobus", strong = TRUE)
+	if(!cargochat)
+		return
 	for(var/obj/machinery/modular_computer/preset/cargochat/cargochat_console as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/modular_computer/preset/cargochat))
-		if(cargochat_console == src)
+		if(cargochat_console == src || !stationtrauma_comms_local(src, cargochat_console))
 			continue
 		var/datum/computer_file/program/chatclient/other_chatprograms = cargochat_console.cpu.find_file_by_name("ntnrc_client")
 		other_chatprograms.active_channel = chatprogram.active_channel

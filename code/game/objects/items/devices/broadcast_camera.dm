@@ -32,7 +32,7 @@
 	/// Range of the camera
 	var/camera_range = 7
 	/// The "virtual" security camera inside of the physical camera
-	var/obj/machinery/camera/internal_camera
+	var/obj/machinery/camera/broadcast/internal_camera
 	/// The "virtual" radio inside of the the physical camera, a la microphone
 	var/obj/item/radio/entertainment/microphone/internal_radio
 
@@ -92,8 +92,10 @@
 	internal_camera.internal_light = FALSE
 	internal_camera.view_range = camera_range
 	internal_camera.network = camera_networks
-	internal_camera.c_tag = "LIVE: [broadcast_name]"
-	start_broadcasting_network(camera_networks, "[broadcast_name] is now LIVE!")
+	internal_camera.live_title = "LIVE: [broadcast_name]"
+	// Technical camera lists can be shared across locations on the overmap.
+	internal_camera.c_tag = SSmapping.current_map?.space_overmap ? "LIVE: [initial(broadcast_name)]" : internal_camera.live_title
+	start_broadcasting_network(camera_networks, "[broadcast_name] is now LIVE!", src)
 
 	// INTERNAL RADIO
 	internal_radio = new(src)
@@ -131,6 +133,15 @@
 
 /obj/item/broadcast_camera/proc/set_microphone_state()
 	internal_radio.set_broadcasting(active_microphone)
+
+/obj/machinery/camera/broadcast
+	/// The player-written title captured when this broadcast started.
+	var/live_title
+
+/obj/machinery/camera/broadcast/get_display_tag(atom/viewer, mob/user)
+	if(stationtrauma_comms_local(src, viewer) && (!isliving(user) || stationtrauma_comms_local(src, user)))
+		return live_title
+	return ..()
 
 // Orderable from cargo
 /obj/item/broadcast_camera/cargo

@@ -120,7 +120,7 @@
 
 /obj/item/mod/control/Hear(atom/movable/speaker, message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods, message_range)
 	. = ..()
-	if(speaker != wearer && speaker != ai_assistant)
+	if((speaker != wearer && speaker != ai_assistant) || !mod_link.link_call?.can_continue_call())
 		return
 	mod_link.visual.say(raw_message, spans = spans, sanitize = FALSE, language = message_language, message_range = 2, message_mods = message_mods)
 
@@ -303,7 +303,7 @@
 
 /obj/item/clothing/neck/link_scryer/Hear(atom/movable/speaker, message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods, message_range)
 	. = ..()
-	if(speaker != loc)
+	if(speaker != loc || !mod_link.link_call?.can_continue_call())
 		return
 	mod_link.visual.say(raw_message, spans = spans, sanitize = FALSE, language = message_language, message_range = 3, message_mods = message_mods)
 
@@ -408,10 +408,14 @@
 		return
 	return link_call.link_caller == src ? link_call.link_receiver : link_call.link_caller
 
+/// Whether another device shares this MODlink's frequency and physical network.
+/datum/mod_link/proc/can_reach(datum/mod_link/other)
+	return !QDELETED(other) && other != src && frequency && other.frequency == frequency && stationtrauma_comms_local(holder, other.holder)
+
 /datum/mod_link/proc/call_link(datum/mod_link/called, mob/user)
-	if(!frequency)
+	if(isliving(user) && !stationtrauma_comms_local(user, holder))
 		return
-	if(!istype(called))
+	if(!can_reach(called))
 		holder.balloon_alert(user, "invalid target!")
 		return
 	var/mob/living/link_user = get_user_callback.Invoke()
@@ -490,17 +494,15 @@
 	qdel(src)
 
 /datum/mod_link_call/proc/can_continue_call()
-	return link_caller.frequency == link_receiver.frequency && link_caller.can_call_callback.Invoke() && link_receiver.can_call_callback.Invoke()
+	return link_caller.can_reach(link_receiver) && link_caller.can_call_callback.Invoke() && link_receiver.can_call_callback.Invoke()
 
 /proc/call_link(mob/user, datum/mod_link/calling_link)
-	if(!calling_link.frequency)
+	if(!calling_link.frequency || (isliving(user) && !stationtrauma_comms_local(user, calling_link.holder)))
 		return
 	var/list/callers = list()
 	for(var/id in GLOB.mod_link_ids)
 		var/datum/mod_link/link = GLOB.mod_link_ids[id]
-		if(link.frequency != calling_link.frequency)
-			continue
-		if(link == calling_link)
+		if(!calling_link.can_reach(link))
 			continue
 		if(!link.can_call_callback.Invoke())
 			continue
@@ -540,6 +542,13 @@
 	var/list/modifiers = params2list(params)
 	if(LAZYACCESS(modifiers, RIGHT_CLICK))
 		end_message = "call denied!"
+		owner.clear_alert("[REF(link_caller)]_modlink")
+		return
+	var/mob/living/calling_wearer = link_caller.get_user_callback.Invoke()
+	if(!link_caller.can_reach(link_receiver) || !calling_wearer || link_receiver.get_user_callback.Invoke() != owner \
+		|| !link_caller.can_call_callback.Invoke() || !link_receiver.can_call_callback.Invoke() \
+		|| HAS_TRAIT(calling_wearer, TRAIT_IN_CALL) || HAS_TRAIT(owner, TRAIT_IN_CALL))
+		end_message = "call unavailable!"
 		owner.clear_alert("[REF(link_caller)]_modlink")
 		return
 	end_message = "call accepted"

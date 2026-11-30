@@ -19,7 +19,7 @@
 		var/mob/living/basic/drone/drone = global_drone
 		if(!istype(drone))
 			continue
-		if(drone.stat == DEAD)
+		if(drone.stat == DEAD || !stationtrauma_comms_local(source, drone))
 			continue
 		if(faction_checked_mob && !drone.faction_check_atom(faction_checked_mob, exact_faction_match))
 			continue

@@ -80,7 +80,7 @@
 	if(!frequency)
 		return
 
-	var/datum/signal/status_signal = new(list("command" = "friendcomputer"))
+	var/datum/signal/status_signal = new(list("command" = "friendcomputer", "message_location" = stationtrauma_comms_location(user)))
 	frequency.post_signal(src, status_signal)
 
 /datum/emote/ai/emotion_display/blue_glow

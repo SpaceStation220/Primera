@@ -1,4 +1,5 @@
-GLOBAL_LIST_EMPTY(global_pet_updates)
+/// Recent social feed updates, keyed by physical network.
+GLOBAL_LIST_EMPTY(pet_updates_by_location)
 GLOBAL_LIST_EMPTY(virtual_pets_list)
 
 #define MAX_UPDATE_LENGTH 50
@@ -13,6 +14,7 @@ GLOBAL_LIST_EMPTY(virtual_pets_list)
 #define PET_STATE_NEUTRAL "neutral"
 
 /datum/computer_file/program/virtual_pet
+	requires_local_operator = TRUE
 	filename = "virtualpet"
 	filedesc = "Virtual Pet"
 	downloader_category = PROGRAM_CATEGORY_GAMES
@@ -335,16 +337,21 @@ GLOBAL_LIST_EMPTY(virtual_pets_list)
 /datum/computer_file/program/virtual_pet/proc/announce_global_updates(message)
 	if(isnull(message))
 		return
+	var/location = stationtrauma_comms_location(computer)
+	if(!location)
+		return
+	LAZYINITLIST(GLOB.pet_updates_by_location[location])
+	var/list/updates = GLOB.pet_updates_by_location[location]
 	var/list/message_to_announce = list(
 		"name" = pet.name,
 		"pet_picture" =  icon2base64(profile_picture),
 		"message" = message,
 		"likers" = list(REF(src))
 	)
-	if(length(GLOB.global_pet_updates) >= MAX_UPDATE_LENGTH)
-		GLOB.global_pet_updates.Cut(1,2)
+	if(length(updates) >= MAX_UPDATE_LENGTH)
+		updates.Cut(1,2)
 
-	GLOB.global_pet_updates += list(message_to_announce)
+	updates += list(message_to_announce)
 	playsound(computer.loc, 'sound/mobs/non-humanoids/orbie/orbie_notification_sound.ogg', 50)
 
 /datum/computer_file/program/virtual_pet/proc/remove_pet(datum/source)
@@ -408,8 +415,9 @@ GLOBAL_LIST_EMPTY(virtual_pets_list)
 
 	data["pet_updates"] = list()
 
-	for(var/i in length(GLOB.global_pet_updates) to 1 step -1)
-		var/list/update = GLOB.global_pet_updates[i]
+	var/list/updates = GLOB.pet_updates_by_location[stationtrauma_comms_location(computer)]
+	for(var/i in length(updates) to 1 step -1)
+		var/list/update = updates[i]
 
 		if(isnull(update))
 			continue
@@ -425,6 +433,8 @@ GLOBAL_LIST_EMPTY(virtual_pets_list)
 
 	data["all_pets"] = list()
 	for(var/datum/computer_file/program/virtual_pet/program as anything in GLOB.virtual_pets_list)
+		if(!stationtrauma_comms_local(computer, program.computer))
+			continue
 		data["all_pets"] += list(list(
 			"other_pet_name" = program.pet.name,
 			"other_pet_picture" = icon2base64(program.profile_picture),
@@ -547,7 +557,10 @@ GLOBAL_LIST_EMPTY(virtual_pets_list)
 
 		if("like_update")
 			var/index = params["update_reference"]
-			var/list/update_message = GLOB.global_pet_updates[index]
+			var/list/updates = GLOB.pet_updates_by_location[stationtrauma_comms_location(computer)]
+			if(!isnum(index) || !ISINTEGER(index) || index < 1 || index > length(updates))
+				return TRUE
+			var/list/update_message = updates[index]
 			if(isnull(update_message))
 				return TRUE
 			var/our_reference = REF(src)

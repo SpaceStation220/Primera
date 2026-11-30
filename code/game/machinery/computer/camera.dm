@@ -76,22 +76,22 @@
 		return UI_CLOSE
 	return .
 
-/obj/machinery/computer/security/ui_data()
+/obj/machinery/computer/security/ui_data(mob/user)
 	var/list/data = list()
 	data["activeCamera"] = null
 	if(active_camera)
 		data["activeCamera"] = list(
-			name = active_camera.c_tag,
+			name = active_camera.get_display_tag(src, user),
 			ref = REF(active_camera),
 			status = active_camera.camera_enabled,
 		)
 	return data
 
-/obj/machinery/computer/security/ui_static_data()
+/obj/machinery/computer/security/ui_static_data(mob/user)
 	var/list/data = list()
 	data["network"] = network
 	data["mapRef"] = cam_screen.assigned_map
-	data["cameras"] = SScameras.get_available_cameras_data(network, viewer = src)
+	data["cameras"] = SScameras.get_available_cameras_data(network, viewer = src, user = user)
 	return data
 
 /obj/machinery/computer/security/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)

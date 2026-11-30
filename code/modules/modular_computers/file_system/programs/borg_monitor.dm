@@ -28,7 +28,7 @@
 
 /datum/computer_file/program/borg_monitor/tap(atom/tapped_atom, mob/living/user, list/modifiers)
 	var/mob/living/silicon/robot/borgo = tapped_atom
-	if(!istype(borgo) || !borgo.modularInterface)
+	if(!istype(borgo) || !borgo.modularInterface || !stationtrauma_comms_local(computer, borgo) || (isliving(user) && !stationtrauma_comms_local(user, computer)))
 		return FALSE
 	DL_source = borgo
 	DL_progress = 0
@@ -49,8 +49,10 @@
 
 	var/turf/here = get_turf(computer)
 	var/turf/there = get_turf(DL_source)
-	if(!here.Adjacent(there))//If someone walked away, cancel the download
-		to_chat(DL_source, span_danger("Log upload failed: general connection error."))//Let the borg know the upload stopped
+	var/local = here && there && stationtrauma_comms_local(here, there)
+	if(!local || !here.Adjacent(there))
+		if(local)
+			to_chat(DL_source, span_danger("Log upload failed: general connection error."))
 		DL_source = null
 		DL_progress = -1
 		return
@@ -102,7 +104,7 @@
 		data["cyborgs"] += list(cyborg_data)
 		data["DL_progress"] = DL_progress
 
-	data["borglog"] = loglist
+	data["borglog"] = (!isliving(user) || stationtrauma_comms_local(computer, user)) ? loglist : list()
 
 	return data
 
@@ -132,16 +134,16 @@
 	var/ID = checkID()
 	if(!ID)
 		return FALSE
-	if(robot.stat == DEAD) //Dead borgs will listen to you no longer
+	if(QDELETED(robot) || robot.stat == DEAD || (isliving(user) && !stationtrauma_comms_local(user, computer)) || !stationtrauma_comms_local(computer, robot))
 		if(user)
 			to_chat(user, span_warning("Error -- Could not open a connection to unit:[robot]"))
-			return FALSE
+		return FALSE
 	to_chat(robot, "<br><br>[span_notice("Message from [ID] -- \"[message]\"")]<br>")
 	if(user)
 		to_chat(user, "Message sent to [robot]: [message]")
 	robot.logevent("Message from [ID] -- \"[message]\"")
 	SEND_SOUND(robot, 'sound/machines/beep/twobeep_high.ogg')
-	if(robot.connected_ai)
+	if(robot.connected_ai && stationtrauma_comms_local(robot, robot.connected_ai))
 		to_chat(robot.connected_ai, "<br><br>[span_notice("Message from [ID] to [robot] -- \"[message]\"")]<br>")
 		SEND_SOUND(robot.connected_ai, 'sound/machines/beep/twobeep_high.ogg')
 	user?.log_talk(message, LOG_PDA, tag = "Cyborg Monitor Program: ID name \"[ID]\" to [robot]")
