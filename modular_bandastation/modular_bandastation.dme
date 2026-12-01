@@ -55,6 +55,7 @@
 #include "hydroponics/_hydroponics.dme"
 #include "id_stickers/_id_stickers.dme"
 #include "implants/_implants.dme"
+#include "interaction_panel/_interaction_panel.dme"
 #include "job_restrictions/_job_restrictions.dme"
 #include "job_slots_preferences/_job_slots_preferences.dme"
 #include "jobs/_jobs.dme"
