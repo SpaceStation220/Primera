@@ -74259,7 +74259,6 @@
 /turf/open/floor/plating,
 /area/station/engineering/atmos/project)
 "rjX" = (
-/obj/structure/disposalpipe/segment,
 /obj/effect/spawner/random/structure/grille,
 /obj/structure/disposalpipe/segment{
 	dir = 5
