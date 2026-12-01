@@ -1,7 +1,49 @@
 import { Button, Dropdown, Section, Stack } from 'tgui-core/components';
 
 import { useBackend, useSharedState } from '../backend';
+import { JOBS_RU } from '../bandastation/ru_jobs';
 import { Window } from '../layouts';
+
+const PDA_LABELS = {
+  'assistant PDA': JOBS_RU.Assistant,
+  'atmospherics PDA': JOBS_RU['Atmospheric Technician'],
+  'bartender PDA': JOBS_RU.Bartender,
+  'bit runner PDA': JOBS_RU.Bitrunner,
+  'blueshield PDA': JOBS_RU.Blueshield,
+  'botanist PDA': JOBS_RU.Botanist,
+  'captain PDA': JOBS_RU.Captain,
+  'cargo technician PDA': JOBS_RU['Cargo Technician'],
+  'chaplain PDA': JOBS_RU.Chaplain,
+  'chemist PDA': JOBS_RU.Chemist,
+  'chief engineer PDA': JOBS_RU['Chief Engineer'],
+  'chief medical officer PDA': JOBS_RU['Chief Medical Officer'],
+  'clown PDA': JOBS_RU.Clown,
+  'cook PDA': JOBS_RU.Cook,
+  'coroner PDA': JOBS_RU.Coroner,
+  'curator PDA': JOBS_RU.Curator,
+  'detective PDA': JOBS_RU.Detective,
+  'engineering PDA': JOBS_RU['Station Engineer'],
+  'explorer PDA': JOBS_RU.Explorer,
+  'head of personnel PDA': JOBS_RU['Head of Personnel'],
+  'head of security PDA': JOBS_RU['Head of Security'],
+  'janitor PDA': JOBS_RU.Janitor,
+  'lawyer PDA': JOBS_RU.Lawyer,
+  'magistrate PDA': JOBS_RU.Magistrate,
+  'medical PDA': JOBS_RU['Medical Doctor'],
+  'mime PDA': JOBS_RU.Mime,
+  'nanotrasen representative PDA': JOBS_RU['Nanotrasen Representative'],
+  'paramedic PDA': JOBS_RU.Paramedic,
+  'psychologist PDA': JOBS_RU.Psychologist,
+  'quartermaster PDA': JOBS_RU.Quartermaster,
+  'research director PDA': JOBS_RU['Research Director'],
+  'roboticist PDA': JOBS_RU.Roboticist,
+  'scientist PDA': JOBS_RU.Scientist,
+  'security PDA': JOBS_RU['Security Officer'],
+  'shaft miner PDA': JOBS_RU['Shaft Miner'],
+  'warden PDA': JOBS_RU.Warden,
+};
+
+const getPainterLabel = (name) => PDA_LABELS[name] || JOBS_RU[name] || name;
 
 export const PaintingMachine = (props) => {
   const { act, data } = useBackend();
@@ -19,16 +61,16 @@ export const PaintingMachine = (props) => {
   );
 
   return (
-    <Window width={500} height={620}>
+    <Window title="Покрасчик КПК и ID-карт" width={500} height={620}>
       <Window.Content scrollable>
         <Section
-          title="PDA Painter"
+          title="КПК"
           buttons={
             <>
               <Button.Confirm
                 disabled={!hasPDA}
-                content="Paint PDA"
-                confirmContent="Confirm?"
+                content="Покрасить"
+                confirmContent="Подтвердить?"
                 onClick={() =>
                   act('trim_pda', {
                     selection: selectedPDA,
@@ -37,8 +79,8 @@ export const PaintingMachine = (props) => {
               />
               <Button.Confirm
                 disabled={!hasPDA}
-                content="Reset Imprint"
-                confirmContent="Confirm?"
+                content="Сбросить владельца"
+                confirmContent="Подтвердить?"
                 onClick={() => {
                   act('reset_pda');
                 }}
@@ -59,19 +101,19 @@ export const PaintingMachine = (props) => {
           </Stack>
         </Section>
         <Section
-          title="ID Trim Imprinter"
+          title="ID-карта"
           buttons={
             <>
               <Button.Confirm
                 disabled={!hasID}
-                content="Reset ID Account"
-                confirmContent="Confirm?"
+                content="Сбросить счёт"
+                confirmContent="Подтвердить?"
                 onClick={() => act('reset_card')}
               />
               <Button.Confirm
                 disabled={!hasID}
-                content="Imprint ID Trim"
-                confirmContent="Confirm?"
+                content="Нанести оформление"
+                confirmContent="Подтвердить?"
                 onClick={(sel) =>
                   act('trim_card', {
                     selection: selectedTrim,
@@ -81,8 +123,7 @@ export const PaintingMachine = (props) => {
               <Button
                 icon="question-circle"
                 tooltip={
-                  'WARNING: This is destructive' +
-                  ' and will wipe ALL access on the card.'
+                  'Внимание: нанесение оформления удалит ВСЕ доступы с карты.'
                 }
                 tooltipPosition="left"
               />
@@ -132,9 +173,15 @@ export const PainterDropdown = (props) => {
     <Dropdown
       width="100%"
       selected={selectedOption}
-      options={Object.keys(options).map((path) => {
-        return options[path];
-      })}
+      displayText={getPainterLabel(selectedOption)}
+      disabled={!Object.keys(options).length}
+      placeholder="Нет доступных оформлений"
+      options={Object.values(options)
+        .map((value) => ({
+          value,
+          displayText: getPainterLabel(value),
+        }))
+        .sort((a, b) => a.displayText.localeCompare(b.displayText, 'ru'))}
       onSelected={(sel) => setSelectedOption(sel)}
     />
   );
