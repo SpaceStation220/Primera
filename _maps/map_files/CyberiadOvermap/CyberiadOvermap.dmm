@@ -2789,8 +2789,11 @@
 /area/station/science/xenobiology)
 "aHD" = (
 /obj/structure/rack,
-/obj/effect/spawner/random/techstorage/medical_all,
-/obj/structure/cable,
+/obj/effect/spawner/random/techstorage/rnd_secure_all,
+/obj/machinery/camera/directional/north{
+	c_tag = "Secure Tech Storage";
+	network = list("ss13","engineering")
+	},
 /turf/open/floor/plating,
 /area/station/engineering/storage/tech)
 "aHE" = (
@@ -8009,6 +8012,12 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/carpet/black,
 /area/station/commons/lounge)
+"bSz" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
+	},
+/turf/open/floor/plating,
+/area/station/engineering/storage/tech)
 "bSC" = (
 /obj/item/kirbyplants/random,
 /obj/effect/decal/cleanable/cobweb,
@@ -8826,25 +8835,7 @@
 /area/station/maintenance/starboard/aft)
 "cda" = (
 /obj/structure/rack,
-/obj/item/analyzer{
-	pixel_x = 2;
-	pixel_y = 12
-	},
-/obj/item/stack/cable_coil{
-	pixel_y = 2
-	},
-/obj/item/screwdriver{
-	pixel_y = 10
-	},
-/obj/item/electronics/apc,
-/obj/item/flashlight{
-	pixel_y = 10
-	},
-/obj/structure/cable,
-/obj/item/storage/toolbox/electrical{
-	pixel_x = 1;
-	pixel_y = -1
-	},
+/obj/effect/spawner/random/techstorage/command_all,
 /turf/open/floor/plating,
 /area/station/engineering/storage/tech)
 "cdb" = (
@@ -13443,30 +13434,7 @@
 /area/station/maintenance/ghetto/fore/starboard)
 "dfK" = (
 /obj/structure/rack,
-/obj/item/stack/cable_coil{
-	pixel_y = 6
-	},
-/obj/item/assembly/flash/handheld{
-	pixel_x = 7
-	},
-/obj/item/assembly/flash/handheld{
-	pixel_x = -5
-	},
-/obj/item/wirecutters,
-/obj/item/assembly/control/crematorium{
-	id = "crematoriumChapel";
-	pixel_y = 10
-	},
-/obj/item/assembly/control/crematorium{
-	id = "crematoriumChapel";
-	pixel_y = 10;
-	pixel_x = -5
-	},
-/obj/item/clothing/glasses/meson,
-/obj/item/flashlight{
-	pixel_y = 4
-	},
-/obj/item/electronics/airlock,
+/obj/effect/spawner/random/techstorage/medical_all,
 /obj/structure/cable,
 /turf/open/floor/plating,
 /area/station/engineering/storage/tech)
@@ -14479,6 +14447,11 @@
 /obj/machinery/atmospherics/pipe/heat_exchanging/simple,
 /turf/open/floor/circuit/green/telecomms/mainframe,
 /area/station/tcommsat/server)
+"dpU" = (
+/obj/structure/rack,
+/obj/effect/spawner/random/techstorage/service_all,
+/turf/open/floor/plating,
+/area/station/engineering/storage/tech)
 "dpX" = (
 /obj/machinery/door/firedoor,
 /obj/machinery/door/poddoor/shutters{
@@ -14539,6 +14512,10 @@
 	},
 /turf/open/floor/plating,
 /area/station/security/checkpoint/engineering)
+"drj" = (
+/obj/structure/cable,
+/turf/closed/wall/r_wall,
+/area/station/engineering/break_room)
 "drv" = (
 /obj/machinery/airalarm/directional/south,
 /turf/open/floor/iron,
@@ -16340,6 +16317,12 @@
 	},
 /turf/open/floor/plating,
 /area/station/maintenance/department/engine/atmos)
+"dMy" = (
+/obj/structure/rack,
+/obj/effect/spawner/random/techstorage/security_all,
+/obj/structure/cable,
+/turf/open/floor/plating,
+/area/station/engineering/storage/tech)
 "dMJ" = (
 /obj/structure/window/reinforced/spawner/directional/east,
 /obj/structure/flora/bush/fullgrass/style_random,
@@ -17486,9 +17469,10 @@
 /turf/open/floor/plating,
 /area/station/maintenance/ghetto/aft)
 "ebP" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 8
-	},
+/obj/structure/rack,
+/obj/effect/spawner/random/techstorage/custom_shuttle,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/plating,
 /area/station/engineering/storage/tech)
 "ebQ" = (
@@ -26942,11 +26926,6 @@
 /obj/effect/turf_decal/stripes/red/line,
 /turf/open/floor/iron/dark,
 /area/station/security/armory)
-"glR" = (
-/obj/structure/cable,
-/obj/machinery/light/small/directional/west,
-/turf/open/floor/plating,
-/area/station/engineering/storage/tech)
 "gmg" = (
 /obj/machinery/camera/directional/west{
 	c_tag = "Cargo - Entrance";
@@ -27947,15 +27926,6 @@
 /obj/effect/spawner/random/trash/graffiti,
 /turf/open/floor/plating,
 /area/station/maintenance/ghetto/port)
-"gzt" = (
-/obj/structure/rack,
-/obj/effect/spawner/random/techstorage/rnd_secure_all,
-/obj/machinery/camera/directional/north{
-	c_tag = "Secure Tech Storage";
-	network = list("ss13","engineering")
-	},
-/turf/open/floor/plating,
-/area/station/engineering/storage/tech)
 "gzw" = (
 /obj/structure/rack,
 /obj/effect/spawner/random/trash,
@@ -28348,6 +28318,11 @@
 	},
 /turf/open/floor/plating,
 /area/station/maintenance/starboard/aft)
+"gEW" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/spawner/random/maintenance,
+/turf/open/floor/iron,
+/area/station/maintenance/aft)
 "gEZ" = (
 /obj/effect/spawner/structure/window/reinforced,
 /obj/structure/barricade/wooden/crude,
@@ -30535,6 +30510,29 @@
 /obj/machinery/light/small/directional/north,
 /turf/open/floor/plating,
 /area/station/maintenance/port/greater)
+"heI" = (
+/obj/structure/rack,
+/obj/item/analyzer{
+	pixel_x = 2;
+	pixel_y = 12
+	},
+/obj/item/stack/cable_coil{
+	pixel_y = 2
+	},
+/obj/item/screwdriver{
+	pixel_y = 10
+	},
+/obj/item/electronics/apc,
+/obj/item/flashlight{
+	pixel_y = 10
+	},
+/obj/structure/cable,
+/obj/item/storage/toolbox/electrical{
+	pixel_x = 1;
+	pixel_y = -1
+	},
+/turf/open/floor/plating,
+/area/station/engineering/storage/tech)
 "heK" = (
 /obj/structure/chair/comfy/black{
 	dir = 4
@@ -32140,13 +32138,6 @@
 /obj/effect/turf_decal/siding/wood,
 /turf/open/floor/wood,
 /area/station/command/heads_quarters/hop)
-"hwJ" = (
-/obj/structure/rack,
-/obj/effect/spawner/random/techstorage/custom_shuttle,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/turf/open/floor/plating,
-/area/station/engineering/storage/tech)
 "hwN" = (
 /obj/effect/turf_decal/siding/wood{
 	dir = 8
@@ -32472,8 +32463,7 @@
 /area/station/expedition/storage)
 "hAp" = (
 /obj/structure/rack,
-/obj/effect/spawner/random/techstorage/security_all,
-/obj/structure/cable,
+/obj/effect/spawner/random/techstorage/engineering_all,
 /turf/open/floor/plating,
 /area/station/engineering/storage/tech)
 "hAE" = (
@@ -35484,14 +35474,6 @@
 /obj/structure/closet/radiation,
 /turf/open/floor/iron,
 /area/station/maintenance/disposal/incinerator)
-"iiA" = (
-/obj/structure/cable,
-/obj/item/aicard{
-	pixel_y = 4
-	},
-/obj/structure/table,
-/turf/open/floor/plating,
-/area/station/engineering/storage/tech)
 "iiE" = (
 /obj/machinery/light/directional/east,
 /turf/open/floor/iron/dark,
@@ -38509,11 +38491,6 @@
 /obj/structure/railing,
 /turf/open/openspace,
 /area/station/command/bridge)
-"iVk" = (
-/obj/effect/decal/cleanable/dirt,
-/obj/effect/spawner/random/maintenance,
-/turf/open/floor/iron,
-/area/station/maintenance/aft)
 "iVr" = (
 /obj/effect/turf_decal/stripes/white/line,
 /obj/effect/decal/cleanable/dirt,
@@ -38536,9 +38513,34 @@
 /turf/open/floor/iron,
 /area/station/cargo/lobby)
 "iVN" = (
+/obj/structure/rack,
+/obj/item/stack/cable_coil{
+	pixel_y = 6
+	},
+/obj/item/assembly/flash/handheld{
+	pixel_x = 7
+	},
+/obj/item/assembly/flash/handheld{
+	pixel_x = -5
+	},
+/obj/item/wirecutters,
+/obj/item/assembly/control/crematorium{
+	id = "crematoriumChapel";
+	pixel_y = 10
+	},
+/obj/item/assembly/control/crematorium{
+	id = "crematoriumChapel";
+	pixel_y = 10;
+	pixel_x = -5
+	},
+/obj/item/clothing/glasses/meson,
+/obj/item/flashlight{
+	pixel_y = 4
+	},
+/obj/item/electronics/airlock,
 /obj/structure/cable,
-/turf/closed/wall/r_wall,
-/area/station/engineering/break_room)
+/turf/open/floor/plating,
+/area/station/engineering/storage/tech)
 "iVT" = (
 /obj/structure/cable,
 /obj/effect/turf_decal/stripes/line{
@@ -38590,6 +38592,11 @@
 /obj/machinery/airalarm/directional/east,
 /turf/open/floor/iron,
 /area/station/cargo/storage/ghetto/depot)
+"iWB" = (
+/obj/effect/spawner/random/maintenance,
+/obj/structure/closet/firecloset,
+/turf/open/floor/plating,
+/area/station/maintenance/aft)
 "iWC" = (
 /obj/machinery/light/directional/south,
 /obj/effect/turf_decal/tile/blue/half/contrasted,
@@ -38905,11 +38912,27 @@
 /turf/open/floor/plating/airless,
 /area/station/service/bar/atrium/ghetto)
 "iZB" = (
-/obj/effect/spawner/structure/window/reinforced,
-/obj/structure/cable,
-/obj/structure/cable,
+/obj/structure/table,
+/obj/item/clothing/gloves/color/yellow{
+	pixel_x = -6;
+	pixel_y = 8
+	},
+/obj/item/storage/toolbox/electrical{
+	pixel_y = 8
+	},
+/obj/item/multitool{
+	pixel_x = 6;
+	pixel_y = -4
+	},
+/obj/item/clothing/glasses/meson{
+	pixel_y = -4
+	},
+/obj/item/t_scanner{
+	pixel_x = -6;
+	pixel_y = -2
+	},
 /turf/open/floor/plating,
-/area/station/engineering/hallway)
+/area/station/engineering/storage/tech)
 "iZF" = (
 /obj/machinery/camera/directional/east{
 	c_tag = "Research - Secure Lab Test Chamber";
@@ -51627,11 +51650,6 @@
 	},
 /turf/open/openspace,
 /area/station/service/kitchen/kitchen_backroom)
-"lVk" = (
-/obj/structure/rack,
-/obj/effect/spawner/random/techstorage/command_all,
-/turf/open/floor/plating,
-/area/station/engineering/storage/tech)
 "lVn" = (
 /obj/machinery/module_duplicator,
 /obj/effect/turf_decal/tile/purple/half{
@@ -60111,8 +60129,8 @@
 /turf/open/floor/iron,
 /area/station/maintenance/aft)
 "nTW" = (
-/obj/structure/rack,
-/obj/effect/spawner/random/techstorage/engineering_all,
+/obj/structure/cable,
+/obj/machinery/light/small/directional/west,
 /turf/open/floor/plating,
 /area/station/engineering/storage/tech)
 "nUa" = (
@@ -61747,6 +61765,12 @@
 	},
 /turf/open/floor/wood/large,
 /area/station/commons/lounge)
+"ooj" = (
+/obj/structure/rack,
+/obj/effect/spawner/random/techstorage/rnd_all,
+/obj/machinery/light/directional/east,
+/turf/open/floor/plating,
+/area/station/engineering/storage/tech)
 "ooo" = (
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
 	dir = 1
@@ -79936,12 +79960,6 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron,
 /area/station/cargo/miningoffice)
-"sAT" = (
-/obj/structure/rack,
-/obj/effect/spawner/random/techstorage/rnd_all,
-/obj/machinery/light/directional/east,
-/turf/open/floor/plating,
-/area/station/engineering/storage/tech)
 "sBa" = (
 /obj/structure/disposalpipe/segment{
 	dir = 5
@@ -80931,11 +80949,11 @@
 /turf/open/floor/wood/guaiacum,
 /area/station/maintenance/ghetto/fore/starboard)
 "sNC" = (
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 4
-	},
+/obj/effect/spawner/structure/window/reinforced,
+/obj/structure/cable,
+/obj/structure/cable,
 /turf/open/floor/plating,
-/area/station/engineering/storage/tech)
+/area/station/engineering/hallway)
 "sNP" = (
 /turf/closed/wall/r_wall,
 /area/station/medical/surgery/fore)
@@ -81572,6 +81590,10 @@
 /obj/structure/sign/departments/cargo/directional/south,
 /turf/open/floor/plating,
 /area/station/maintenance/ghetto/port)
+"sVq" = (
+/obj/machinery/newscaster/directional/north,
+/turf/open/floor/iron,
+/area/station/engineering/break_room)
 "sVs" = (
 /obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
 	dir = 1
@@ -83793,9 +83815,13 @@
 /turf/open/floor/iron,
 /area/station/science/lab)
 "tvE" = (
-/obj/machinery/newscaster/directional/north,
-/turf/open/floor/iron,
-/area/station/engineering/break_room)
+/obj/structure/cable,
+/obj/item/aicard{
+	pixel_y = 4
+	},
+/obj/structure/table,
+/turf/open/floor/plating,
+/area/station/engineering/storage/tech)
 "tvP" = (
 /obj/machinery/light/small/directional/north,
 /obj/structure/rack,
@@ -87067,28 +87093,6 @@
 /obj/machinery/duct,
 /turf/open/floor/iron/dark/smooth_edge,
 /area/station/service/bar/backroom/ghetto)
-"uiJ" = (
-/obj/structure/table,
-/obj/item/clothing/gloves/color/yellow{
-	pixel_x = -6;
-	pixel_y = 8
-	},
-/obj/item/storage/toolbox/electrical{
-	pixel_y = 8
-	},
-/obj/item/multitool{
-	pixel_x = 6;
-	pixel_y = -4
-	},
-/obj/item/clothing/glasses/meson{
-	pixel_y = -4
-	},
-/obj/item/t_scanner{
-	pixel_x = -6;
-	pixel_y = -2
-	},
-/turf/open/floor/plating,
-/area/station/engineering/storage/tech)
 "uiL" = (
 /obj/effect/turf_decal/trimline/blue/filled/line,
 /turf/open/floor/iron,
@@ -97231,8 +97235,11 @@
 /turf/open/floor/wood/parquet,
 /area/station/security/courtroom)
 "wHB" = (
-/turf/open/space/basic,
-/area/station/hallway/secondary/entry)
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 4
+	},
+/turf/open/floor/plating,
+/area/station/engineering/storage/tech)
 "wId" = (
 /obj/effect/turf_decal/tile/blue/anticorner/contrasted{
 	dir = 1
@@ -97644,11 +97651,6 @@
 /obj/structure/cable,
 /turf/open/floor/plating,
 /area/station/maintenance/ghetto/central/fore)
-"wNT" = (
-/obj/effect/spawner/random/maintenance,
-/obj/structure/closet/firecloset,
-/turf/open/floor/plating,
-/area/station/maintenance/aft)
 "wOb" = (
 /obj/structure/chair/comfy/brown{
 	dir = 4
@@ -98707,11 +98709,6 @@
 	},
 /turf/closed/wall,
 /area/station/commons/toilet/restrooms)
-"xaP" = (
-/obj/structure/rack,
-/obj/effect/spawner/random/techstorage/service_all,
-/turf/open/floor/plating,
-/area/station/engineering/storage/tech)
 "xaT" = (
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
 	dir = 4
@@ -176949,7 +176946,7 @@ oIu
 oIu
 oIu
 pop
-wHB
+tYD
 tYD
 tYD
 tYD
@@ -177206,7 +177203,7 @@ xmL
 nKr
 xmL
 pop
-wHB
+tYD
 tYD
 tYD
 tYD
@@ -177463,7 +177460,7 @@ urx
 kKr
 qxZ
 pop
-wHB
+tYD
 tYD
 tYD
 tYD
@@ -177720,7 +177717,7 @@ xmL
 xGO
 xmL
 pop
-wHB
+tYD
 tYD
 tYD
 tYD
@@ -177977,7 +177974,7 @@ odO
 odO
 odO
 pop
-wHB
+tYD
 tYD
 tYD
 tYD
@@ -199828,7 +199825,7 @@ kzc
 kzc
 pee
 cnU
-iZB
+sNC
 cnU
 kzp
 cnU
@@ -200082,13 +200079,13 @@ vwE
 tFb
 kYJ
 kzc
-iiA
+tvE
 eFN
-aHD
-uUX
-hAp
-uUX
 dfK
+uUX
+dMy
+uUX
+iVN
 cnU
 swg
 gCE
@@ -200341,11 +200338,11 @@ kYJ
 kzc
 uUX
 kRh
-sNC
+wHB
 kRh
-nTW
+hAp
 kRh
-cda
+heI
 kzp
 xWH
 gCE
@@ -200598,7 +200595,7 @@ kYJ
 rUO
 lHn
 sDD
-hwJ
+ebP
 aHN
 aHN
 aHN
@@ -200855,11 +200852,11 @@ wiR
 bQi
 oVs
 hEA
-sAT
+ooj
 kRh
 fHF
-ebP
-xaP
+bSz
+dpU
 cnU
 nSn
 iJg
@@ -201117,8 +201114,8 @@ wwy
 wwy
 wwy
 wwy
-iVN
-tvE
+drj
+sVq
 kmI
 ozm
 ouZ
@@ -201371,7 +201368,7 @@ uUX
 uUX
 dJF
 uUX
-glR
+nTW
 uUX
 uUX
 lvF
@@ -201627,10 +201624,10 @@ kzc
 gQu
 nWu
 wwy
-gzt
-lVk
+aHD
+cda
 oPw
-uiJ
+iZB
 lvF
 whu
 umu
@@ -202138,7 +202135,7 @@ tFb
 kDe
 kYJ
 kzc
-wNT
+iWB
 hXT
 vTH
 hXT
@@ -205224,7 +205221,7 @@ dRA
 lXF
 hXT
 jct
-iVk
+gEW
 hpN
 doz
 qCU
