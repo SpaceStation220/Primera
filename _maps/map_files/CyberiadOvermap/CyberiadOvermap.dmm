@@ -7713,9 +7713,8 @@
 /turf/open/floor/iron,
 /area/station/security/prison/visit)
 "bOR" = (
-/obj/structure/lattice,
-/turf/open/space/basic,
-/area/space)
+/turf/open/floor/iron/smooth_large/airless,
+/area/space/nearstation)
 "bPa" = (
 /obj/effect/spawner/structure/window/reinforced,
 /obj/structure/cable,
@@ -9985,9 +9984,9 @@
 /turf/open/floor/engine/n2o,
 /area/station/engineering/atmos)
 "cqM" = (
-/obj/machinery/light/directional/north,
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/sign/poster/random/directional/north,
+/obj/machinery/light/small/directional/north,
 /turf/open/floor/plating,
 /area/station/maintenance/aft)
 "cqN" = (
@@ -46857,7 +46856,6 @@
 /turf/open/floor/wood/large,
 /area/station/service/hydroponics/ghetto)
 "kPp" = (
-/mob/living/basic/bot/mulebot,
 /obj/machinery/navbeacon{
 	codes_txt = "delivery;dir=4";
 	location = "QM #2"
@@ -46865,6 +46863,7 @@
 /obj/machinery/status_display/supply{
 	pixel_y = 32
 	},
+/mob/living/basic/bot/mulebot,
 /turf/open/floor/catwalk_floor/iron,
 /area/station/cargo/storage)
 "kPq" = (
@@ -50835,9 +50834,6 @@
 "lLj" = (
 /obj/structure/marker_beacon/burgundy,
 /turf/open/floor/plating/airless,
-/area/space/nearstation)
-"lLl" = (
-/turf/open/floor/iron/smooth_large/airless,
 /area/space/nearstation)
 "lLm" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -58369,6 +58365,16 @@
 /obj/effect/spawner/random/engineering/flashlight,
 /turf/open/floor/plating,
 /area/station/maintenance/ghetto/starboard)
+"nyj" = (
+/obj/machinery/door/airlock/maintenance,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/effect/mapping_helpers/airlock/access/all/engineering/maintenance,
+/obj/effect/mapping_helpers/airlock/unres{
+	dir = 8
+	},
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/plating,
+/area/station/engineering/spacepods/hangar)
 "nys" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/structure/cable,
@@ -81689,11 +81695,11 @@
 /turf/open/floor/iron/dark,
 /area/station/command/gateway)
 "sWW" = (
-/mob/living/basic/bot/mulebot,
 /obj/machinery/navbeacon{
 	codes_txt = "delivery;dir=4";
 	location = "QM #2"
 	},
+/mob/living/basic/bot/mulebot,
 /turf/open/floor/catwalk_floor/iron,
 /area/station/cargo/storage)
 "sWX" = (
@@ -99400,6 +99406,11 @@
 	},
 /turf/open/floor/iron/dark,
 /area/station/science/robotics/mechbay)
+"xhq" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/spawner/random/structure/girder,
+/turf/open/floor/plating,
+/area/station/maintenance/aft)
 "xhv" = (
 /obj/machinery/light/directional/south,
 /turf/open/floor/iron,
@@ -130950,7 +130961,7 @@ vWi
 vWi
 vWi
 vWi
-vWi
+hph
 vWi
 vWi
 vWi
@@ -131206,9 +131217,9 @@ doz
 doz
 vbK
 vbK
-vbK
-vbK
-ceC
+vWi
+hph
+vWi
 doz
 vbK
 vbK
@@ -131464,7 +131475,7 @@ ceC
 vTs
 vTs
 vTs
-vTs
+nyj
 vTs
 doz
 doz
@@ -137767,7 +137778,7 @@ doz
 doz
 doz
 doz
-bOR
+doz
 doz
 doz
 doz
@@ -181818,11 +181829,11 @@ tYD
 tYD
 tYD
 tYD
-lLl
-lLl
-lLl
-lLl
-lLl
+bOR
+bOR
+bOR
+bOR
+bOR
 tYD
 tYD
 tYD
@@ -182075,11 +182086,11 @@ tYD
 tYD
 tYD
 tYD
-lLl
-lLl
-lLl
-lLl
-lLl
+bOR
+bOR
+bOR
+bOR
+bOR
 tYD
 tYD
 tYD
@@ -182332,11 +182343,11 @@ tYD
 tYD
 tYD
 tYD
-lLl
-lLl
-lLl
-lLl
-lLl
+bOR
+bOR
+bOR
+bOR
+bOR
 tYD
 tYD
 tYD
@@ -182589,11 +182600,11 @@ tYD
 tYD
 tYD
 tYD
-lLl
-lLl
-lLl
-lLl
-lLl
+bOR
+bOR
+bOR
+bOR
+bOR
 tYD
 tYD
 tYD
@@ -182846,11 +182857,11 @@ tYD
 tYD
 tYD
 tYD
-lLl
-lLl
-lLl
-lLl
-lLl
+bOR
+bOR
+bOR
+bOR
+bOR
 tYD
 tYD
 tYD
@@ -183103,11 +183114,11 @@ tYD
 tYD
 tYD
 tYD
-lLl
-lLl
-lLl
-lLl
-lLl
+bOR
+bOR
+bOR
+bOR
+bOR
 tYD
 tYD
 tYD
@@ -203425,7 +203436,7 @@ dRA
 dRA
 hXT
 jct
-qyb
+hXT
 hpN
 doz
 doz
@@ -204194,7 +204205,7 @@ dRA
 dRA
 dRA
 dRA
-htZ
+xhq
 jct
 ezU
 alC
@@ -204452,7 +204463,7 @@ hXT
 htZ
 hZw
 htZ
-xRY
+jct
 hXT
 hpN
 ceC
