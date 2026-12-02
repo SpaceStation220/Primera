@@ -56,7 +56,7 @@ All ShuttleMove procs go here
 				qdel(thing)
 
 // Called on the old turf to move the turf data
-/turf/proc/onShuttleMove(turf/new_turf, list/movement_force, move_dir, ignore_area_change = FALSE, selected_depth)
+/turf/proc/onShuttleMove(turf/new_turf, list/movement_force, move_dir, ignore_area_change = FALSE, selected_depth, rotation)
 	if(new_turf == src) // In case of in place shuttle rotation shenanigans.
 		return
 	// Destination turf changes.
@@ -65,7 +65,10 @@ All ShuttleMove procs go here
 
 	if(!shuttle_depth)
 		CRASH("A turf queued to move via shuttle somehow had no skipover in baseturfs. [src]([type]):[loc]")
-	new_turf.CopyOnTop(src, 1, shuttle_depth, TRUE, ignore_area_change ? CHANGETURF_NO_AREA_CHANGE : NONE) // Don't automatically change space area to nearspace if we'll override it later
+	new_turf = new_turf.CopyOnTop(src, 1, shuttle_depth, TRUE, ignore_area_change ? CHANGETURF_NO_AREA_CHANGE : NONE) // Don't automatically change space area to nearspace if we'll override it later
+	if(rotation && istype(src, /turf/closed/wall))
+		var/turf/closed/wall/source_wall = src
+		source_wall.rotate_copied_wall_icon(new_turf, rotation)
 	new_turf.blocks_air = TRUE
 	new_turf.air_update_turf(TRUE, FALSE)
 	blocks_air = TRUE
@@ -193,6 +196,25 @@ All ShuttleMove procs go here
 	return
 
 /************************************Turf move procs************************************/
+
+/// Rotate the copied wall sprite while the destination's neighbors are still being moved.
+/turf/closed/wall/proc/rotate_copied_wall_icon(turf/destination, rotation)
+	if(!(smoothing_flags & USES_SMOOTHING) || !base_icon_state)
+		return
+
+	// The visible junction can already reflect an earlier move whose smoothing is still queued.
+	var/junction_start = length(base_icon_state) + 2
+	var/corner_start = findtextEx(icon_state, "-diagonal", junction_start)
+	var/corner_suffix = corner_start ? "-diagonal" : ""
+	var/junction = text2num(copytext(icon_state, junction_start, corner_start))
+	if(!ISINRANGE(junction, 1, ALL_SMOOTHING_JUNCTIONS) || icon_state != "[base_icon_state]-[junction][corner_suffix]")
+		return
+
+	var/rotated_junction = NONE
+	for(var/direction in GLOB.alldirs)
+		if(junction & dir_to_junction(direction))
+			rotated_junction |= dir_to_junction(turn(direction, -rotation))
+	destination.icon_state = "[base_icon_state]-[rotated_junction][corner_suffix]"
 
 /************************************Area move procs************************************/
 

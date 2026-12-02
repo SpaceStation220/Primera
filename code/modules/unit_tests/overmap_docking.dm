@@ -151,6 +151,32 @@
 	space = null
 	return ..()
 
+/// A rotated hull must display the new wall states before the smoothing subsystem runs.
+/datum/unit_test/overmap_docking/immediate_wall_rotation
+	/// Wall sprites observed as each turf is copied.
+	var/list/copied_wall_states = list()
+
+/datum/unit_test/overmap_docking/immediate_wall_rotation/Run()
+	var/turf/south_wall = get_step(ship, NORTH)
+	var/turf/corner = get_step(south_wall, NORTH)
+	var/turf/east_wall = get_step(corner, EAST)
+	corner = corner.ChangeTurf(/turf/closed/wall/mineral/titanium)
+	east_wall = east_wall.ChangeTurf(/turf/closed/wall/mineral/titanium/nodiagonal)
+	south_wall.ChangeTurf(/turf/closed/wall/mineral/titanium/nodiagonal)
+	corner.smooth_icon()
+	east_wall.smooth_icon()
+	TEST_ASSERT_EQUAL(corner.icon_state, "shuttle_wall-6-diagonal", "The source wall must connect south and east")
+	TEST_ASSERT_EQUAL(east_wall.icon_state, "shuttle_wall-8", "The east wall must connect west to the corner")
+	RegisterSignal(corner, COMSIG_TURF_ON_SHUTTLE_MOVE, PROC_REF(record_copied_wall))
+	RegisterSignal(east_wall, COMSIG_TURF_ON_SHUTTLE_MOVE, PROC_REF(record_copied_wall))
+	TEST_ASSERT(navigation.relocate(bay), "The shuttle must complete its real relocation to the east-facing berth")
+	TEST_ASSERT_EQUAL(copied_wall_states[corner], "shuttle_wall-10-diagonal", "The copied corner must already connect west and south")
+	TEST_ASSERT_EQUAL(copied_wall_states[east_wall], "shuttle_wall-1", "The copied end wall must already connect north")
+
+/datum/unit_test/overmap_docking/immediate_wall_rotation/proc/record_copied_wall(turf/source, turf/destination)
+	SIGNAL_HANDLER
+	copied_wall_states[source] = destination.icon_state
+
 /// An S/M hull moors at a free corner pad of a ruin through the ordinary docking order, leaving the ruin itself free.
 /datum/unit_test/overmap_docking/ruin_pads
 	/// The two corner pad slots, cleared before the fixture deletes the hull.

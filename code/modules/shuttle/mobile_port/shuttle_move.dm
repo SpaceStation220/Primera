@@ -160,7 +160,7 @@
 			var/source_depth = shuttle_layer_depth(oldT)
 			if(!isnull(source_depth))
 				shuttle_depths[oldT] = source_depth
-			oldT.onShuttleMove(newT, movement_force, movement_direction, move_mode & MOVE_AREA, source_depth) //turfs
+			oldT.onShuttleMove(newT, movement_force, movement_direction, move_mode & MOVE_AREA, source_depth, rotation) //turfs
 
 		if(move_mode & MOVE_AREA)
 			var/area/shuttle_area = oldT.loc

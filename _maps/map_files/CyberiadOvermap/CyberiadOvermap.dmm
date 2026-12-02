@@ -46322,17 +46322,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/plating,
 /area/station/maintenance/department/security/ghetto/aft)
-"kKr" = (
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/computer/overmap_dock_controller/medium{
-	dock_name = "Кибериада прибытие М 2";
-	site_id = "cyberiadm2";
-	dir = 1;
-	name = "контроллер причала M 2"
-	},
-/turf/open/floor/iron,
-/area/station/hallway/secondary/entry)
 "kKv" = (
 /turf/open/floor/iron/dark,
 /area/station/security/holding_cell)
@@ -59122,8 +59111,15 @@
 /turf/open/floor/iron,
 /area/station/maintenance/starboard/aft)
 "nKr" = (
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 4
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
+	},
+/obj/machinery/computer/overmap_dock_controller/medium{
+	dock_name = "Кибериада прибытие М 2";
+	site_id = "cyberiadm2";
+	dir = 1;
+	name = "контроллер причала M 2";
+	row_offset = 24
 	},
 /turf/open/floor/iron,
 /area/station/hallway/secondary/entry)
@@ -69571,12 +69567,8 @@
 /turf/open/floor/iron/cafeteria,
 /area/station/maintenance/ghetto/fore/starboard)
 "qgZ" = (
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/computer/overmap_dock_controller/medium{
-	dock_name = "Кибериада прибытие М 1";
-	site_id = "cyberiad";
-	name = "контроллер причала M 1"
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 8
 	},
 /turf/open/floor/iron,
 /area/station/hallway/secondary/entry)
@@ -70887,6 +70879,12 @@
 /area/station/medical/virology)
 "qxZ" = (
 /obj/machinery/light/floor,
+/obj/machinery/computer/overmap_dock_controller/medium{
+	dock_name = "Кибериада прибытие М 1";
+	site_id = "cyberiad";
+	name = "контроллер причала M 1";
+	row_offset = 24
+	},
 /turf/open/floor/iron,
 /area/station/hallway/secondary/entry)
 "qya" = (
@@ -97035,9 +97033,6 @@
 /obj/machinery/door/firedoor,
 /turf/open/floor/wood/parquet,
 /area/station/security/courtroom)
-"wHB" = (
-/turf/open/space/basic,
-/area/station/hallway/secondary/entry)
 "wId" = (
 /obj/effect/turf_decal/tile/blue/anticorner/contrasted{
 	dir = 1
@@ -176706,35 +176701,35 @@ hbD
 ljZ
 otq
 pop
-pop
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-oIu
-pop
-wHB
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
+tYD
 tYD
 tYD
 tYD
@@ -176962,36 +176957,36 @@ kJd
 hbD
 ciU
 otq
-xmL
-xmL
-xmL
-nKr
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-nKr
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-nKr
-xmL
 pop
-wHB
+pop
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+oIu
+pop
+pop
 tYD
 tYD
 tYD
@@ -177222,18 +177217,11 @@ otq
 otq
 otq
 otq
-qgZ
-urx
-otq
 otq
 urx
 otq
 otq
-otq
-otq
-otq
 urx
-otq
 otq
 otq
 otq
@@ -177244,11 +177232,18 @@ otq
 otq
 otq
 otq
+otq
+otq
 urx
-kKr
+otq
+otq
+otq
+otq
+urx
+otq
 qxZ
+xmL
 pop
-wHB
 tYD
 tYD
 tYD
@@ -177478,34 +177473,34 @@ xyJ
 qkc
 xmL
 xmL
-xGO
+nKr
 xmL
 xmL
 xmL
 xmL
 xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xGO
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
-xmL
+qgZ
 xmL
 xmL
 xmL
 xmL
 xGO
+xmL
+xmL
+xmL
+xmL
+xmL
+xmL
+qgZ
+xmL
+xmL
+xmL
+xmL
+xmL
+xGO
+xmL
 xmL
 pop
-wHB
 tYD
 tYD
 tYD
@@ -177762,7 +177757,7 @@ odO
 odO
 odO
 pop
-wHB
+pop
 tYD
 tYD
 tYD
