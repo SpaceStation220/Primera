@@ -9,89 +9,99 @@
 /turf/open/floor/plating,
 /area/overmap_trade_outpost/service)
 "ac" = (
-/turf/open/floor/iron,
+/obj/effect/turf_decal/delivery,
+/obj/structure/closet/crate/large,
+/turf/open/floor/iron/dark/textured_large,
 /area/overmap_trade_outpost/service)
 "ad" = (
-/turf/closed/wall,
+/turf/closed/wall/r_wall,
 /area/overmap_trade_outpost/service)
 "ae" = (
-/obj/effect/turf_decal/tile/brown/full,
-/turf/open/floor/iron,
+/obj/effect/turf_decal/stripes/line{
+	dir = 5
+	},
+/turf/open/floor/iron/dark/textured_large,
 /area/overmap_trade_outpost/service)
 "af" = (
-/obj/structure/window/reinforced/fulltile,
-/turf/open/floor/plating,
-/area/overmap_trade_outpost/service)
+/obj/structure/lattice/catwalk,
+/obj/structure/cable,
+/turf/open/space/basic,
+/area/space/nearstation)
 "ag" = (
-/obj/machinery/light/directional/south,
-/turf/open/floor/iron,
+/obj/effect/turf_decal/stripes/line{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
 /area/overmap_trade_outpost/service)
 "ah" = (
-/obj/machinery/light/directional/north,
-/turf/open/floor/iron,
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
 /area/overmap_trade_outpost/service)
 "ai" = (
-/obj/structure/rack,
-/turf/open/floor/iron,
-/area/overmap_trade_outpost/service)
+/obj/machinery/power/solar{
+	id = "donk_trade_outpost_south";
+	name = "Outpost Solar South"
+	},
+/obj/structure/cable,
+/turf/open/floor/iron/solarpanel/airless,
+/area/space/nearstation)
 "aj" = (
-/turf/open/floor/iron/dark/smooth_large,
+/turf/open/floor/catwalk_floor/iron_dark,
 /area/overmap_trade_outpost/service)
 "ak" = (
-/obj/machinery/trade_hub_pad/input{
-	hub_id = "service"
-	},
-/turf/open/floor/iron/dark/smooth_large,
+/obj/machinery/door/airlock/highsecurity,
+/obj/effect/mapping_helpers/airlock/access/all/supply/qm,
+/turf/open/floor/iron/dark,
 /area/overmap_trade_outpost/service)
 "al" = (
-/obj/machinery/power/apc/auto_name/directional/north,
 /obj/structure/cable,
-/turf/open/floor/iron,
+/turf/open/floor/iron/dark/diagonal,
 /area/overmap_trade_outpost/service)
 "am" = (
-/obj/structure/cable,
-/turf/closed/wall,
-/area/overmap_trade_outpost/service)
-"an" = (
-/obj/structure/cable,
-/turf/open/floor/iron,
-/area/overmap_trade_outpost/service)
-"ao" = (
-/obj/structure/cable,
-/turf/open/floor/iron/dark/smooth_large,
-/area/overmap_trade_outpost/service)
-"ap" = (
-/obj/effect/turf_decal/tile/brown/full,
-/obj/structure/cable,
-/turf/open/floor/iron,
-/area/overmap_trade_outpost/service)
-"aq" = (
-/obj/machinery/trade_hub_core/service{
-	hub_id = "service"
-	},
-/obj/structure/cable,
-/turf/open/floor/iron,
-/area/overmap_trade_outpost/service)
-"ar" = (
-/obj/machinery/power/solar_control{
-	dir = 1;
-	track = 2
-	},
-/obj/structure/cable,
-/turf/open/floor/iron,
-/area/overmap_trade_outpost/service)
-"as" = (
-/obj/machinery/computer/trade_hub{
-	hub_id = "service"
-	},
-/turf/open/floor/iron,
-/area/overmap_trade_outpost/service)
-"at" = (
 /obj/machinery/trade_hub_pad/output{
 	hub_id = "service"
 	},
-/turf/open/floor/iron/dark/smooth_large,
+/obj/effect/turf_decal/stripes/end,
+/obj/structure/railing{
+	dir = 6
+	},
+/obj/structure/railing{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured_large,
 /area/overmap_trade_outpost/service)
+"an" = (
+/obj/machinery/door/airlock/hatch,
+/obj/structure/cable,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"ao" = (
+/obj/machinery/power/smes,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"ap" = (
+/obj/effect/spawner/structure/window/reinforced,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"aq" = (
+/obj/structure/cable,
+/turf/open/floor/catwalk_floor/iron_dark,
+/area/overmap_trade_outpost/service)
+"ar" = (
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 4
+	},
+/area/overmap_trade_outpost/service)
+"as" = (
+/obj/structure/closet/firecloset/full,
+/obj/effect/turf_decal/stripes/box,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"at" = (
+/obj/structure/grille/broken,
+/turf/open/space/basic,
+/area/space/nearstation)
 "au" = (
 /obj/machinery/door/airlock/overmap_docking/wall{
 	dir = 4
@@ -99,43 +109,1450 @@
 /turf/open/floor/plating,
 /area/overmap_trade_outpost/service)
 "ax" = (
-/obj/structure/cable,
-/turf/open/floor/plating/airless,
-/area/space)
+/turf/open/floor/iron/dark/textured_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
 "ay" = (
-/turf/open/floor/plating/airless,
-/area/space)
+/obj/structure/shipping_container/donk_co,
+/obj/effect/turf_decal/stripes/line{
+	dir = 10
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
 "az" = (
-/obj/machinery/power/solar,
-/obj/structure/cable,
-/turf/open/floor/plating/airless,
-/area/space)
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/turf_decal/arrows{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
 "aA" = (
-/obj/machinery/power/tracker,
 /obj/structure/cable,
-/turf/open/floor/plating/airless,
-/area/space)
+/obj/machinery/light/small/directional/west,
+/turf/open/floor/catwalk_floor/iron_dark,
+/area/overmap_trade_outpost/service)
 "aB" = (
-/obj/machinery/computer/overmap_dock_controller/medium{
+/obj/structure/lattice,
+/turf/open/space/basic,
+/area/space/nearstation)
+"aC" = (
+/obj/structure/railing/corner/end{
+	dir = 4
+	},
+/obj/machinery/light/directional/north,
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"aQ" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/light/small/directional/south,
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 4
+	},
+/area/overmap_trade_outpost/service)
+"aR" = (
+/obj/effect/turf_decal/siding/wood,
+/obj/effect/turf_decal/siding/wood{
+	dir = 1
+	},
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"ba" = (
+/obj/effect/mapping_helpers/broken_floor,
+/obj/machinery/light/small/directional/east,
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"bh" = (
+/obj/machinery/door/poddoor/shutters{
+	name = "Hangar Shutters";
+	id = "donk_out_n4"
+	},
+/obj/effect/turf_decal/stripes/end{
+	dir = 1
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"bp" = (
+/obj/machinery/door/airlock/hatch,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"bs" = (
+/obj/machinery/suit_storage_unit/standard_unit,
+/obj/structure/sign/warning/vacuum/directional/south,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"bB" = (
+/obj/structure/railing{
+	dir = 1
+	},
+/obj/effect/turf_decal/tile/dark_red/half,
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"bN" = (
+/obj/structure/chair/comfy/black{
+	dir = 1
+	},
+/turf/open/floor/carpet/donk,
+/area/overmap_trade_outpost/service)
+"cc" = (
+/obj/structure/cable,
+/obj/machinery/power/terminal{
+	dir = 1
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"cd" = (
+/obj/machinery/door/poddoor/shutters{
+	id = "donk_out_n1";
+	name = "Hangar Shutters"
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"co" = (
+/obj/structure/cable,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"cs" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/obj/effect/turf_decal/tile/dark_red/opposingcorners{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"cz" = (
+/obj/machinery/door/poddoor/shutters{
+	name = "Hangar Shutters";
+	id = "donk_out_n3"
+	},
+/obj/effect/turf_decal/stripes/end{
+	dir = 1
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"cC" = (
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"cD" = (
+/obj/structure/chair/comfy/black{
+	dir = 1
+	},
+/obj/machinery/light/directional/east,
+/turf/open/floor/carpet,
+/area/overmap_trade_outpost/service)
+"cQ" = (
+/obj/machinery/door/airlock/external/glass,
+/obj/structure/cable,
+/obj/effect/mapping_helpers/airlock/access/all/supply/general,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"dd" = (
+/obj/structure/closet/crate/bin,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/light/directional/east,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"dp" = (
+/obj/effect/turf_decal/caution{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"dW" = (
+/obj/effect/turf_decal/siding/dark{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"eb" = (
+/obj/item/kirbyplants/organic/plant2,
+/obj/structure/railing{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/smooth_large,
+/area/overmap_trade_outpost/service)
+"eF" = (
+/obj/structure/filingcabinet{
+	pixel_x = -10;
+	pixel_y = 0
+	},
+/obj/structure/filingcabinet{
+	pixel_x = 1;
+	pixel_y = 0
+	},
+/obj/structure/filingcabinet{
+	pixel_x = 12;
+	pixel_y = 0
+	},
+/obj/structure/sign/clock/directional/north,
+/obj/item/radio{
+	pixel_x = 11;
+	pixel_y = 19
+	},
+/turf/open/floor/carpet/donk,
+/area/overmap_trade_outpost/service)
+"eL" = (
+/obj/machinery/power/solar_control{
 	dir = 1;
-	dock_name = "Donk Co. (M)";
-	site_id = "trade_service_m";
-	row_offset = 8;
-	sector_x = 1420;
-	sector_y = 380
+	id = "donk_trade_outpost_south";
+	name = "Outpost South Solar Control"
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"eM" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/obj/machinery/light/directional/west,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"fy" = (
+/obj/machinery/door/airlock/external,
+/obj/structure/fans/tiny,
+/obj/structure/cable,
+/obj/effect/mapping_helpers/airlock/access/all/supply/general,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"fD" = (
+/obj/machinery/computer/trade_hub{
+	hub_id = "service"
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"fQ" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 4
+	},
+/obj/machinery/light/small/directional/east,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"fR" = (
+/obj/item/kirbyplants/organic/plant2{
+	pixel_x = -6;
+	pixel_y = 15
+	},
+/obj/item/kirbyplants/organic/plant17{
+	pixel_x = 7;
+	pixel_y = 12
+	},
+/obj/item/kirbyplants/organic/plant22{
+	pixel_x = -4;
+	pixel_y = 1
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"fU" = (
+/turf/open/floor/iron/dark/smooth_corner{
+	dir = 8
+	},
+/area/overmap_trade_outpost/service)
+"gv" = (
+/obj/machinery/door/poddoor/shutters{
+	name = "Hangar Shutters";
+	id = "donk_out_s3"
+	},
+/obj/effect/turf_decal/stripes/end,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"gG" = (
+/obj/effect/turf_decal/siding/dark{
+	dir = 6
+	},
+/turf/open/floor/carpet,
+/area/overmap_trade_outpost/service)
+"hl" = (
+/obj/machinery/door/poddoor/shutters{
+	name = "Hangar Shutters";
+	id = "donk_out_s4"
+	},
+/obj/effect/turf_decal/stripes/end{
+	dir = 1
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"ho" = (
+/obj/machinery/light/directional/west,
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"hp" = (
+/obj/structure/table/reinforced,
+/obj/item/paper_bin{
+	pixel_x = -7;
+	pixel_y = 3
+	},
+/obj/item/folder/red{
+	pixel_x = 7;
+	pixel_y = 6
+	},
+/obj/item/folder/red{
+	pixel_x = 6;
+	pixel_y = -1
+	},
+/obj/item/pen{
+	pixel_x = 7;
+	pixel_y = -2
+	},
+/obj/effect/turf_decal/siding/wood/corner,
+/obj/effect/turf_decal/siding/wood{
+	dir = 9
+	},
+/obj/structure/sign/clock/directional/north,
+/obj/machinery/light/small/directional/west,
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"hA" = (
+/obj/structure/railing/corner/end{
+	dir = 8
+	},
+/obj/machinery/light/directional/south,
+/obj/effect/turf_decal/tile/dark_red/half,
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"hL" = (
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"in" = (
+/obj/structure/table/reinforced,
+/obj/item/storage/box/donkpockets/donkpocketberry{
+	pixel_x = 6;
+	pixel_y = 5
+	},
+/obj/effect/turf_decal/siding/wood/end{
+	dir = 4
+	},
+/obj/structure/closet/wall/emergency/directional/south,
+/obj/item/storage/box/donkpockets/donkpocketteriyaki{
+	pixel_x = -6;
+	pixel_y = 0
+	},
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"iU" = (
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"iV" = (
+/obj/machinery/light/directional/south,
+/obj/effect/turf_decal/tile/dark_red/half,
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"iW" = (
+/obj/machinery/door/poddoor/shutters{
+	id = "donk_out_s1";
+	name = "Hangar Shutters"
+	},
+/obj/machinery/button/door/directional/west{
+	id = "donk_out_s1";
+	name = "Hangar Shutters Control"
+	},
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"ja" = (
+/obj/structure/railing/corner/end{
+	dir = 8;
+	pixel_x = 0;
+	pixel_y = 4
+	},
+/obj/effect/turf_decal/tile/dark_red/full,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"je" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 5
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"jf" = (
+/obj/effect/turf_decal/delivery/red,
+/obj/machinery/light/small/directional/west,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"kp" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"kI" = (
+/obj/effect/turf_decal/siding/dark,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"kX" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 9
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"kY" = (
+/obj/machinery/door/poddoor/shutters{
+	name = "Hangar Shutters";
+	id = "donk_out_n4"
+	},
+/obj/effect/turf_decal/stripes/end,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"lc" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"lp" = (
+/obj/effect/turf_decal/delivery/red,
+/obj/effect/decal/cleanable/glass,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"ls" = (
+/obj/structure/sign/poster/contraband/donut_corp/directional/west,
+/turf/open/floor/iron/dark/textured_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"ly" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/obj/effect/turf_decal/tile/dark_red/opposingcorners{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"lF" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 6
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"mw" = (
+/obj/effect/turf_decal/siding/wood{
+	dir = 5
+	},
+/obj/structure/sign/flag/trade_hub/donk_co/directional/north,
+/obj/structure/aquarium/donkfish,
+/turf/open/floor/carpet/donk,
+/area/overmap_trade_outpost/service)
+"mL" = (
+/obj/item/kirbyplants/organic/plant18,
+/obj/structure/railing{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/smooth_large,
+/area/overmap_trade_outpost/service)
+"ng" = (
+/obj/machinery/suit_storage_unit/standard_unit,
+/obj/structure/sign/warning/vacuum/directional/north,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"ni" = (
+/turf/open/floor/iron/dark/smooth_corner{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"nr" = (
+/obj/structure/table/reinforced,
+/obj/machinery/door/window/brigdoor/left/directional/north{
+	req_access = list("qm")
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"nE" = (
+/obj/effect/turf_decal/delivery,
+/obj/effect/spawner/random/structure/crate,
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/decal/cleanable/cobweb/cobweb2,
+/obj/machinery/light/small/directional/north,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"of" = (
+/obj/machinery/door/airlock/hatch,
+/obj/structure/cable,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"oh" = (
+/obj/structure/cable,
+/obj/machinery/light/small/directional/south,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"om" = (
+/obj/machinery/light/directional/west,
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"oz" = (
+/obj/structure/cable,
+/turf/closed/wall/r_wall,
+/area/overmap_trade_outpost/service)
+"oB" = (
+/obj/machinery/power/apc/auto_name/directional/north,
+/obj/structure/cable,
+/turf/open/floor/catwalk_floor/iron_dark,
+/area/overmap_trade_outpost/service)
+"oJ" = (
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 8
+	},
+/obj/structure/sign/poster/contraband/eistee/directional/west,
+/turf/open/floor/iron/dark/textured_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"ph" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 4
+	},
+/area/overmap_trade_outpost/service)
+"ps" = (
+/obj/effect/turf_decal/tile/dark_red/opposingcorners,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"pC" = (
+/obj/machinery/digital_clock/directional/south,
+/obj/effect/turf_decal/tile/dark_red/opposingcorners{
+	dir = 4
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"pK" = (
+/obj/machinery/door/poddoor/shutters{
+	name = "Hangar Shutters";
+	id = "donk_out_n3"
+	},
+/obj/effect/turf_decal/stripes/end,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"pP" = (
+/obj/structure/closet/wall/emergency/directional/south,
+/obj/structure/cable,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"qg" = (
+/obj/structure/lattice/catwalk,
+/obj/structure/marker_beacon/burgundy,
+/turf/open/space/basic,
+/area/space/nearstation)
+"qE" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"rd" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 9
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"rC" = (
+/obj/effect/turf_decal/tile/dark_red/half/contrasted{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"rG" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/obj/structure/closet/wall/emergency/directional/east,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"se" = (
+/obj/effect/turf_decal/siding/wood{
+	dir = 1
+	},
+/obj/effect/turf_decal/siding/wood/corner{
+	dir = 8
+	},
+/obj/machinery/light/directional/east,
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"sp" = (
+/obj/effect/turf_decal/tile/dark_red/opposingcorners{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"sq" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/button/door/directional/west{
+	id = "donk_out_n2";
+	name = "Hangar Shutters Control"
+	},
+/obj/machinery/light/small/directional/south,
+/turf/open/floor/iron/dark/smooth_corner{
+	dir = 4
+	},
+/area/overmap_trade_outpost/service)
+"st" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"sx" = (
+/obj/machinery/button/door/directional{
+	name = "Hangar Shutters Control";
+	id = "donk_out_s4"
+	},
+/turf/closed/wall/r_wall,
+/area/overmap_trade_outpost/service)
+"sA" = (
+/obj/structure/cable,
+/obj/machinery/light/small/directional/north,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"sH" = (
+/obj/effect/turf_decal/tile/dark_red/opposingcorners{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"ti" = (
+/obj/machinery/door/poddoor/shutters{
+	name = "Hangar Shutters";
+	id = "donk_out_s3"
+	},
+/obj/effect/turf_decal/stripes/end{
+	dir = 1
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"to" = (
+/obj/structure/railing/corner/end{
+	pixel_x = -5;
+	pixel_y = 0
+	},
+/obj/structure/cable,
+/turf/open/floor/iron/dark/diagonal,
+/area/overmap_trade_outpost/service)
+"tu" = (
+/obj/effect/turf_decal/delivery,
+/obj/effect/spawner/random/engineering/tank,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"tI" = (
+/obj/effect/turf_decal/tile/dark_red/anticorner{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/smooth_corner{
+	dir = 4
+	},
+/area/overmap_trade_outpost/service)
+"tS" = (
+/obj/structure/table/reinforced,
+/obj/machinery/door/window/brigdoor/left/directional/west{
+	req_access = list("qm")
 	},
 /turf/open/floor/iron,
 /area/overmap_trade_outpost/service)
-"aC" = (
+"uw" = (
+/obj/effect/turf_decal/arrows{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"va" = (
+/obj/effect/turf_decal/tile/dark_red/full,
+/obj/effect/decal/trade_hub/donk_co{
+	pixel_x = -16;
+	pixel_y = -15
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"vm" = (
+/obj/effect/turf_decal/tile/dark_red/full,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"vE" = (
+/obj/structure/grille,
+/turf/open/space/basic,
+/area/space/nearstation)
+"vS" = (
+/obj/effect/turf_decal/delivery,
+/obj/effect/decal/cleanable/cobweb/cobweb2,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"vU" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/obj/effect/turf_decal/tile/dark_red/fourcorners,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"wL" = (
+/obj/structure/broken_flooring/plating/directional,
+/obj/machinery/light/small/directional/east,
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"xc" = (
+/obj/machinery/trade_hub_core/service{
+	hub_id = "service"
+	},
+/turf/open/floor/carpet/donk,
+/area/overmap_trade_outpost/service)
+"xl" = (
+/obj/effect/turf_decal/stripes/line,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"xp" = (
+/obj/effect/turf_decal/siding/wood{
+	dir = 4
+	},
+/obj/effect/turf_decal/siding/wood/corner{
+	dir = 8
+	},
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"xG" = (
+/obj/effect/turf_decal/loading_area{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"xJ" = (
+/obj/effect/turf_decal/siding/wood{
+	dir = 4
+	},
+/obj/effect/turf_decal/siding/wood{
+	dir = 8
+	},
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"yi" = (
+/obj/structure/sign/logo/trade_hub/donk_co/directional/east,
+/turf/open/space/basic,
+/area/space)
+"yu" = (
 /obj/machinery/computer/overmap_dock_controller{
 	dir = 2;
 	dock_name = "Donk Co. (S)";
 	site_id = "trade_service_s";
-	row_offset = 1;
+	row_offset = 6;
 	sector_x = 1420;
-	sector_y = 380
+	sector_y = 380;
+	depth_offset = 3
 	},
-/turf/open/floor/iron,
+/obj/effect/turf_decal/siding/wood/end{
+	dir = 4
+	},
+/obj/machinery/digital_clock/directional/north,
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"yA" = (
+/obj/effect/turf_decal/tile/dark_red{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"yC" = (
+/obj/effect/turf_decal/delivery/red,
+/obj/effect/spawner/random/structure/tank_holder,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"yL" = (
+/obj/structure/sign/calendar/directional/north,
+/obj/machinery/computer/overmap_dock_controller/medium{
+	dock_name = "Donk Co. (M)";
+	site_id = "trade_service_m";
+	row_offset = 7;
+	sector_x = 1420;
+	sector_y = 380;
+	depth_offset = 4
+	},
+/turf/open/floor/carpet/donk,
+/area/overmap_trade_outpost/service)
+"zl" = (
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 4
+	},
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"zw" = (
+/obj/effect/turf_decal/delivery,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"zM" = (
+/obj/structure/closet/wall/emergency/directional/north,
+/obj/structure/cable,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"Ai" = (
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"Au" = (
+/obj/structure/ore_box,
+/obj/effect/turf_decal/delivery,
+/obj/machinery/light/directional/south,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Ax" = (
+/obj/machinery/door/airlock/hatch,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"AG" = (
+/obj/effect/turf_decal/tile/dark_red/half,
+/obj/effect/turf_decal/tile/dark_red{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"AM" = (
+/obj/effect/turf_decal/delivery,
+/obj/effect/spawner/random/structure/crate,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/light/small/directional/south,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"AU" = (
+/obj/structure/chair/comfy/black{
+	dir = 1
+	},
+/obj/structure/sign/poster/contraband/fun_police/directional/south,
+/turf/open/floor/carpet,
+/area/overmap_trade_outpost/service)
+"Bn" = (
+/obj/effect/turf_decal/tile/dark_red/half,
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"Bz" = (
+/obj/structure/table/reinforced,
+/obj/machinery/microwave{
+	pixel_x = 0;
+	pixel_y = 6
+	},
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"BD" = (
+/obj/effect/turf_decal/siding/wood{
+	dir = 8
+	},
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"BH" = (
+/obj/machinery/light/directional/north,
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"BK" = (
+/obj/effect/turf_decal/arrows{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"BL" = (
+/obj/machinery/light/small/directional/north,
+/turf/open/floor/iron/dark/smooth_corner,
+/area/overmap_trade_outpost/service)
+"BO" = (
+/obj/machinery/door/poddoor/shutters{
+	id = "donk_out_n2";
+	name = "Hangar Shutters"
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"BP" = (
+/obj/machinery/door/airlock/mining,
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"BQ" = (
+/obj/structure/sign/poster/contraband/donk_co/directional/south,
+/obj/effect/turf_decal/siding/wood{
+	dir = 4
+	},
+/obj/effect/turf_decal/siding/wood{
+	dir = 8
+	},
+/obj/effect/mapping_helpers/broken_floor,
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"BU" = (
+/obj/structure/sign/logo/trade_hub/donk_co/directional/east,
+/obj/effect/turf_decal/tile/dark_red/opposingcorners,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"Co" = (
+/obj/machinery/light/floor,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"CE" = (
+/obj/structure/chair/office,
+/turf/open/floor/carpet/donk,
+/area/overmap_trade_outpost/service)
+"CN" = (
+/obj/structure/shipping_container/donk_co{
+	pixel_x = -5;
+	pixel_y = 7
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 10
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"En" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 10
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"EP" = (
+/obj/effect/turf_decal/delivery,
+/obj/structure/closet/crate/large,
+/obj/machinery/light/small/directional/south,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Fj" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/light/directional/west,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"Fu" = (
+/obj/structure/rack,
+/obj/item/storage/toolbox/electrical,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"FP" = (
+/obj/structure/fans/tiny,
+/obj/machinery/door/airlock/external,
+/obj/structure/cable,
+/obj/effect/mapping_helpers/airlock/access/all/supply/general,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"Gh" = (
+/obj/structure/cable,
+/obj/machinery/power/terminal,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"GA" = (
+/obj/effect/turf_decal/tile/dark_red{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"GG" = (
+/obj/structure/fish_mount{
+	pixel_y = 32
+	},
+/obj/item/fish/donkfish,
+/obj/structure/table/reinforced,
+/obj/item/storage/box/donkpockets/donkpocketspicy{
+	pixel_x = 7;
+	pixel_y = 8
+	},
+/obj/item/storage/box/donkpockets/donkpocketpizza{
+	pixel_x = -5;
+	pixel_y = 1
+	},
+/turf/open/floor/carpet/donk,
+/area/overmap_trade_outpost/service)
+"GO" = (
+/obj/effect/turf_decal/siding/dark,
+/turf/open/floor/carpet,
+/area/overmap_trade_outpost/service)
+"Hk" = (
+/obj/effect/turf_decal/tile/dark_red/anticorner{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/smooth_corner,
+/area/overmap_trade_outpost/service)
+"HR" = (
+/obj/machinery/door/poddoor/shutters{
+	id = "donk_out_n1";
+	name = "Hangar Shutters"
+	},
+/obj/machinery/button/door/directional/west{
+	id = "donk_out_n1";
+	name = "Hangar Shutters Control"
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"HU" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/structure/closet/wall/emergency/directional/east,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"It" = (
+/obj/machinery/light/floor,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"IA" = (
+/obj/structure/closet/wall/fire/directional/east,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"IO" = (
+/obj/machinery/light/small/directional/north,
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"IS" = (
+/obj/machinery/power/solar{
+	id = "donk_trade_outpost_north";
+	name = "Outpost Solar North"
+	},
+/obj/structure/cable,
+/turf/open/floor/iron/solarpanel/airless,
+/area/space/nearstation)
+"Je" = (
+/obj/machinery/light/directional/west,
+/turf/open/floor/iron/dark/textured_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"Jz" = (
+/obj/structure/closet/crate/large,
+/obj/effect/turf_decal/delivery,
+/obj/machinery/light/directional/north,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"JR" = (
+/obj/structure/railing/corner/end{
+	dir = 4;
+	pixel_x = 0;
+	pixel_y = -4
+	},
+/obj/effect/turf_decal/tile/dark_red/full,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"JV" = (
+/obj/structure/ore_box,
+/obj/effect/turf_decal/delivery,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Kc" = (
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"Kg" = (
+/obj/structure/table/reinforced,
+/turf/open/floor/carpet,
+/area/overmap_trade_outpost/service)
+"Kj" = (
+/obj/structure/cable,
+/obj/machinery/light/directional/east,
+/turf/open/floor/iron/dark/diagonal,
+/area/overmap_trade_outpost/service)
+"KP" = (
+/obj/structure/shipping_container/donk_co{
+	pixel_x = 2;
+	pixel_y = 11
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 10
+	},
+/obj/structure/broken_flooring/plating/directional/east,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Le" = (
+/obj/item/kirbyplants/random,
+/obj/effect/turf_decal/siding/dark/inner_corner{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/textured_corner{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"Lu" = (
+/obj/structure/lattice/catwalk,
+/turf/open/space/basic,
+/area/space/nearstation)
+"Lx" = (
+/obj/effect/turf_decal/siding/dark/corner,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"LE" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/structure/broken_flooring/plating/directional/east,
+/obj/structure/broken_flooring/pile/always_floorplane/directional/south,
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"LJ" = (
+/obj/structure/sign/poster/contraband/donk_co/directional/east,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"LN" = (
+/obj/effect/turf_decal/delivery,
+/obj/structure/closet/crate/large,
+/obj/machinery/light/small/directional/east,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"LQ" = (
+/obj/machinery/button/door/directional{
+	name = "Hangar Shutters Control";
+	id = "donk_out_s3"
+	},
+/turf/closed/wall/r_wall,
+/area/overmap_trade_outpost/service)
+"LT" = (
+/obj/machinery/light/small/directional/south,
+/turf/open/floor/iron/dark/smooth_corner{
+	dir = 4
+	},
+/area/overmap_trade_outpost/service)
+"LZ" = (
+/obj/machinery/vending/cigarette,
+/obj/effect/turf_decal/siding/dark{
+	dir = 4
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Me" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/turf_decal/arrows{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"Mi" = (
+/obj/structure/table/reinforced,
+/obj/item/paper_bin{
+	pixel_x = -7;
+	pixel_y = 3
+	},
+/obj/item/folder/red{
+	pixel_x = 7;
+	pixel_y = 6
+	},
+/obj/item/folder/red{
+	pixel_x = 6;
+	pixel_y = -1
+	},
+/obj/item/pen{
+	pixel_x = 7;
+	pixel_y = -2
+	},
+/turf/open/floor/carpet/donk,
+/area/overmap_trade_outpost/service)
+"MN" = (
+/obj/machinery/digital_clock/directional/north,
+/obj/effect/turf_decal/tile/dark_red/opposingcorners{
+	dir = 4
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Nd" = (
+/obj/machinery/button/door/directional{
+	name = "Hangar Shutters Control";
+	id = "donk_out_n4"
+	},
+/turf/closed/wall/r_wall,
+/area/overmap_trade_outpost/service)
+"Ng" = (
+/obj/machinery/vending/donksnack,
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"Nr" = (
+/obj/item/kirbyplants/random,
+/obj/effect/turf_decal/siding/dark/inner_corner{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured_corner{
+	dir = 8
+	},
+/area/overmap_trade_outpost/service)
+"Nv" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Nz" = (
+/obj/effect/turf_decal/delivery,
+/obj/effect/spawner/random/structure/crate,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"NA" = (
+/obj/structure/broken_flooring/plating/directional/west,
+/obj/machinery/button/door/directional/west{
+	id = "donk_out_s2";
+	name = "Hangar Shutters Control"
+	},
+/turf/open/floor/iron/dark/smooth_corner,
+/area/overmap_trade_outpost/service)
+"NG" = (
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 1
+	},
+/obj/effect/turf_decal/tile/dark_red,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Ob" = (
+/obj/machinery/door/poddoor/shutters{
+	name = "Hangar Shutters";
+	id = "donk_out_s4"
+	},
+/obj/effect/turf_decal/stripes/end,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"Od" = (
+/obj/machinery/button/door/directional{
+	name = "Hangar Shutters Control";
+	id = "donk_out_n3"
+	},
+/turf/closed/wall/r_wall,
+/area/overmap_trade_outpost/service)
+"Ox" = (
+/obj/structure/chair/comfy/black,
+/turf/open/floor/carpet,
+/area/overmap_trade_outpost/service)
+"OF" = (
+/obj/machinery/door/poddoor/shutters{
+	id = "donk_out_s1"
+	},
+/turf/open/floor/iron/dark/smooth_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"Ph" = (
+/obj/structure/cable,
+/obj/machinery/power/tracker,
+/turf/open/floor/iron/solarpanel/airless,
+/area/space/nearstation)
+"PA" = (
+/obj/effect/turf_decal/tile/dark_red/opposingcorners,
+/obj/machinery/light/directional/east,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"QG" = (
+/obj/structure/sign/logo/trade_hub/donk_co/directional/west,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"Rq" = (
+/obj/machinery/door/poddoor/shutters{
+	id = "donk_out_s2";
+	name = "Hangar Shutters"
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"Rt" = (
+/obj/effect/turf_decal/tile/dark_red/opposingcorners{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"RN" = (
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"RW" = (
+/obj/machinery/power/solar_control{
+	id = "donk_trade_outpost_north";
+	name = "Outpost North Solar Control"
+	},
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"St" = (
+/obj/effect/turf_decal/siding/wood,
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"SQ" = (
+/obj/effect/spawner/random/vending/colavend,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Tb" = (
+/obj/effect/turf_decal/caution{
+	dir = 8
+	},
+/obj/machinery/light/directional/east,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"Tc" = (
+/obj/machinery/trade_hub_pad/input{
+	hub_id = "service"
+	},
+/obj/effect/turf_decal/stripes/end{
+	dir = 1
+	},
+/obj/structure/railing{
+	dir = 9
+	},
+/obj/structure/railing{
+	dir = 4
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"TH" = (
+/obj/machinery/door/airlock/hatch,
+/obj/structure/barricade/wooden/crude,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"UT" = (
+/obj/structure/aquarium/donkfish,
+/obj/effect/turf_decal/siding/wood/corner{
+	dir = 4
+	},
+/obj/effect/turf_decal/siding/wood{
+	dir = 10
+	},
+/obj/machinery/light/small/directional/west,
+/turf/open/floor/wood/cold,
+/area/overmap_trade_outpost/service)
+"Vz" = (
+/obj/effect/turf_decal/stripes/line,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Wi" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 4
+	},
+/obj/effect/turf_decal/tile/dark_red/half/contrasted{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"Wk" = (
+/obj/effect/turf_decal/delivery,
+/obj/effect/spawner/random/engineering/tank,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"WC" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"WF" = (
+/obj/machinery/light/small/directional/south,
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"WI" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 6
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Xj" = (
+/obj/structure/chair/comfy/black{
+	dir = 1
+	},
+/turf/open/floor/carpet,
+/area/overmap_trade_outpost/service)
+"Xl" = (
+/obj/structure/railing,
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/smooth_half,
+/area/overmap_trade_outpost/service)
+"Xs" = (
+/obj/machinery/power/smes,
+/obj/structure/cable,
+/turf/open/floor/plating,
+/area/overmap_trade_outpost/service)
+"Xt" = (
+/obj/effect/turf_decal/tile/dark_red/opposingcorners{
+	dir = 1
+	},
+/obj/structure/sign/poster/contraband/donk_co/directional/east,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"XG" = (
+/obj/effect/turf_decal/delivery,
+/obj/effect/spawner/random/structure/crate_abandoned,
+/obj/machinery/light/small/directional/north,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"XX" = (
+/obj/structure/closet/crate/large,
+/obj/effect/turf_decal/delivery,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Yf" = (
+/obj/structure/shipping_container/donk_co{
+	pixel_x = 0;
+	pixel_y = 3
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 9
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"YC" = (
+/obj/structure/sign/logo/trade_hub/donk_co/directional/west,
+/turf/open/space/basic,
+/area/space)
+"YI" = (
+/obj/structure/broken_flooring/plating/directional/south,
+/obj/machinery/light/small/directional/east,
+/turf/open/floor/iron/dark/smooth_corner{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"YK" = (
+/obj/effect/turf_decal/delivery/red,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"YQ" = (
+/obj/machinery/door/airlock/hatch,
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"Zc" = (
+/obj/effect/turf_decal/tile/dark_red/half{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured_half{
+	dir = 1
+	},
+/area/overmap_trade_outpost/service)
+"Zg" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Zl" = (
+/obj/effect/turf_decal/delivery/red,
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/decal/cleanable/cobweb,
+/obj/effect/spawner/random/structure/tank_holder,
+/obj/machinery/light/small/directional/west,
+/turf/open/floor/iron/dark/textured_large,
+/area/overmap_trade_outpost/service)
+"Zt" = (
+/obj/effect/turf_decal/siding/dark{
+	dir = 10
+	},
+/turf/open/floor/carpet,
+/area/overmap_trade_outpost/service)
+"ZD" = (
+/obj/structure/sign/logo/trade_hub/donk_co/directional/east,
+/obj/effect/turf_decal/tile/dark_red/opposingcorners{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/overmap_trade_outpost/service)
+"ZQ" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
 /area/overmap_trade_outpost/service)
 
 (1,1,1) = {"
@@ -151,6 +1568,7 @@ aa
 aa
 aa
 aa
+qg
 aa
 aa
 aa
@@ -163,6 +1581,24 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+qg
 aa
 aa
 aa
@@ -188,6 +1624,7 @@ aa
 aa
 aa
 aa
+aB
 aa
 aa
 aa
@@ -200,6 +1637,24 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
 aa
 aa
 aa
@@ -225,6 +1680,7 @@ aa
 aa
 aa
 aa
+aB
 aa
 aa
 aa
@@ -237,6 +1693,24 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
 aa
 aa
 aa
@@ -262,6 +1736,7 @@ aa
 aa
 aa
 aa
+aB
 aa
 aa
 aa
@@ -274,6 +1749,24 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
 aa
 aa
 aa
@@ -299,6 +1792,7 @@ aa
 aa
 aa
 aa
+aB
 aa
 aa
 aa
@@ -311,6 +1805,24 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
 aa
 aa
 aa
@@ -336,6 +1848,7 @@ aa
 aa
 aa
 aa
+aB
 aa
 aa
 aa
@@ -348,6 +1861,24 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
 aa
 aa
 aa
@@ -373,6 +1904,7 @@ aa
 aa
 aa
 aa
+aB
 aa
 aa
 aa
@@ -385,6 +1917,24 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
 aa
 aa
 aa
@@ -410,6 +1960,7 @@ aa
 aa
 aa
 aa
+aB
 aa
 aa
 aa
@@ -422,6 +1973,24 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
 aa
 aa
 aa
@@ -446,6 +2015,8 @@ aa
 aa
 aa
 aa
+aB
+aB
 aa
 aa
 aa
@@ -460,6 +2031,23 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aB
 aa
 aa
 aa
@@ -482,6 +2070,9 @@ aa
 aa
 aa
 aa
+aB
+aB
+aB
 aa
 aa
 aa
@@ -498,6 +2089,22 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aB
+aB
 aa
 aa
 aa
@@ -517,6 +2124,11 @@ aa
 aa
 aa
 aa
+qg
+aB
+aB
+vE
+aB
 aa
 aa
 aa
@@ -537,6 +2149,20 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+at
+aB
+aB
+qg
 aa
 aa
 aa
@@ -554,6 +2180,13 @@ aa
 aa
 aa
 aa
+aB
+at
+vE
+at
+aB
+aa
+yi
 aa
 aa
 aa
@@ -574,6 +2207,18 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+yi
+aa
+aB
+vE
+vE
+vE
+aB
 aa
 aa
 aa
@@ -589,30 +2234,49 @@ aa
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
+qg
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+ad
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ad
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+qg
 aa
 aa
 aa
@@ -632,18 +2296,37 @@ aa
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
+aB
+aB
+ap
+kX
+lc
+lc
+lc
+lc
+lc
+lc
+lc
+lc
+lc
+cs
+vU
+vU
+vU
+vU
+ly
+lc
+lc
+lc
+lc
+lc
+lc
+lc
+lc
+En
+ap
+aB
+aB
 aa
 aa
 aa
@@ -669,18 +2352,37 @@ aa
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
+aB
+aB
+ap
+ZQ
+vm
+It
+vm
+vm
+It
+vm
+RN
+RN
+RN
+RN
+It
+va
+It
+RN
+RN
+RN
+RN
+vm
+It
+vm
+vm
+It
+vm
+xl
+ap
+aB
+aB
 aa
 aa
 aa
@@ -706,18 +2408,37 @@ aa
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
+vE
+aB
+ap
+rG
+IA
+dp
+xG
+xG
+Tb
+LJ
+ps
+sH
+ps
+ZD
+Kc
+vm
+Kc
+BU
+sH
+PA
+Xt
+Kc
+dp
+xG
+xG
+dp
+IA
+HU
+ap
+aB
+vE
 aa
 aa
 aa
@@ -743,18 +2464,37 @@ aa
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
+vE
+ad
+ad
+ad
+ad
+ad
+BO
+BO
+ad
+ad
+eb
+mL
+eb
+ad
+Kc
+iU
+Kc
+ad
+ad
+ad
+ad
+ad
+ad
+Rq
+Rq
+ad
+ad
+ad
+ad
+ad
+vE
 aa
 aa
 aa
@@ -780,18 +2520,37 @@ aa
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
+vE
+ad
+XG
+Wk
+ad
+BL
+uw
+uw
+sq
+ad
+ap
+ap
+ap
+ad
+fR
+Lx
+dW
+YQ
+St
+Bz
+Ng
+ad
+NA
+Me
+Me
+LT
+ad
+Nz
+EP
+ad
+vE
 aa
 aa
 aa
@@ -817,18 +2576,37 @@ aa
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
+aB
+ad
+ac
+kp
+TH
+qE
+rd
+CN
+qE
+ad
+yL
+aR
+xc
+ap
+Zt
+kI
+SQ
+ad
+xp
+xJ
+BQ
+ad
+ar
+rd
+ay
+ar
+bp
+kp
+ac
+ad
+aB
 aa
 aa
 aa
@@ -851,24 +2629,43 @@ aa
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
+qg
+aB
+aB
+aB
+ad
+zw
+Kc
+TH
+cC
+Zg
+Vz
+qE
+ad
+GG
+aR
+CE
+nr
+GO
+kI
+LZ
+ad
+Ox
+Kg
+Xj
+ad
+ar
+Zg
+Vz
+ar
+bp
+kp
+zw
+ad
+aB
+aB
+aB
+qg
 aa
 aa
 aa
@@ -883,33 +2680,52 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aB
 ad
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
-ab
+nE
+ac
 ad
+cC
+ae
+WI
+cC
+ad
+eF
+aR
+Mi
+ap
+gG
+kI
+AU
+ad
+ad
+ad
+ad
+ad
+ph
+ae
+WI
+ph
+ad
+vS
+AM
+ad
+aB
+aa
+aa
+aB
+aa
+aa
+aa
+aa
 aa
 aa
 aa
@@ -920,117 +2736,180 @@ aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aB
 ad
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
 ad
+ad
+ad
+qE
+Nv
+RN
+cC
+ad
+mw
+se
+BD
+ad
+dd
+kI
+cD
+ad
+Zl
+yC
+lp
+jf
+ar
+BK
+BK
+ph
+ad
+ad
+ad
+ad
+aB
+aa
+aa
+aB
+aa
+aa
+aa
+aa
 aa
 aa
 aa
 aa
 "}
 (23,1,1) = {"
-az
-ax
-ax
-ay
-ad
-ad
-ad
-ad
-ad
-ad
-ad
-ac
-ac
-ac
-ac
-ac
-ae
-ac
-ae
-ac
-ac
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
 aB
-ac
+aa
+aa
+aa
+aa
+aB
+aB
 ad
-ad
-ad
-ad
-ad
-ad
-ad
-ad
-ay
-ax
-ax
+IO
 az
+az
+WF
+ad
+ad
+ad
+ak
+ad
+ad
+Ax
+ad
+ad
+YK
+YK
+YK
+YK
+ar
+rd
+KP
+aQ
+ad
+aB
+aB
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
 "}
 (24,1,1) = {"
-ay
-ay
-ax
-ay
 aa
 aa
 aa
 aa
 aa
 aa
+aa
+vE
+aB
+aB
+aa
+aa
+aa
+aa
+aa
+aB
 ad
+Yf
+WC
+ay
+fU
+cC
+HR
+Ai
 ah
-ac
-ac
-ac
-ac
-ae
-ac
-ae
-ac
-ac
-ac
-ag
-af
+Ai
+om
+RN
+Ai
+iW
+ah
+st
+st
+st
+ar
+Zg
+Vz
+ph
+ad
+aB
+aa
+aa
+aa
+aa
+aa
+aB
+aB
+vE
 aa
 aa
 aa
 aa
 aa
 aa
-aa
-ay
-ax
-ay
-ay
 "}
 (25,1,1) = {"
-ay
-ay
-ax
-ay
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+vE
+aB
+aa
 aa
 aa
 aa
@@ -1038,19 +2917,28 @@ aa
 aa
 aa
 ad
+RN
+RN
+Vz
+RN
+cC
+cd
+zl
+ah
+zl
+ah
+RN
+zl
+OF
+wL
+ah
+tu
 ac
-ac
-ac
-ac
-ac
+ar
 ae
-ac
-ae
-ac
-ac
-ac
-ac
-af
+WI
+ar
+ad
 aa
 aa
 aa
@@ -1058,147 +2946,222 @@ aa
 aa
 aa
 aa
-ay
-ax
-ay
-ay
+aB
+vE
+aa
+aa
+aa
+aa
+aa
+aa
 "}
 (26,1,1) = {"
-ay
-ay
-ax
-ay
 aa
 aa
 aa
 aa
 aa
 aa
+aa
+vE
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aB
 ad
-ac
-ac
-ac
-aj
-aj
 ae
-aj
-ae
-aj
-ac
-ac
-ai
+fQ
+WI
+LE
+YI
 ad
+ad
+ap
+ap
+ad
+Ax
+ad
+ad
+ad
+ad
+vS
+LN
+fU
+st
+ba
+ni
+ad
+aB
 aa
 aa
 aa
 aa
 aa
 aa
+aB
+vE
 aa
-ay
-ax
-ay
-ay
+aa
+aa
+aa
+aa
+qg
 "}
 (27,1,1) = {"
-az
-ax
-ax
-ay
-aa
-aa
-aa
-aa
-aa
-aa
+qg
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+ad
+ad
+ad
+ad
+oz
+ad
+ad
 ad
 al
-ac
-ac
-aj
-aj
-ae
-ak
-ae
-aj
-ac
-ac
-ac
+al
+al
+aq
+al
+al
+al
 ad
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-ay
-ax
-ax
-az
+ad
+ad
+ad
+ad
+ad
+ad
+ad
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
 "}
 (28,1,1) = {"
-ay
-ay
+aa
+aa
+aa
+aa
+aa
+vE
+aB
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aB
+ap
+Xs
+cc
+an
 aA
-ax
-ax
-ax
-ax
-ax
-ax
-ax
+aq
+an
+al
+Tc
+aj
+aq
+aj
 am
-ar
+al
 an
 aq
-ao
+aA
+an
+Gh
 ao
 ap
-ao
-ap
-ao
-an
-an
-an
-am
-ax
-ax
-ax
-ax
-ax
-ax
-ax
-ax
-ax
-ay
-ay
+aB
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aB
+at
+aa
+aa
+aa
+qg
 "}
 (29,1,1) = {"
-ay
-ay
-ax
-ay
+aa
+aa
+aa
+aa
+aa
+vE
+vE
+aB
 aa
 aa
 aa
 aa
 aa
 aa
+aa
+aa
+aa
+ap
+RW
+oh
 ad
-ac
-ac
+oB
+as
+ad
+al
+Kj
+al
+aq
+to
+Kj
+al
+ad
 as
 aj
-aj
-ae
-aj
-ae
-aj
-ac
-ac
-ac
 ad
+sA
+eL
+ap
 aa
 aa
 aa
@@ -1206,36 +3169,56 @@ aa
 aa
 aa
 aa
-ay
-ax
-ay
-ay
+aa
+aa
+aB
+vE
+vE
+aa
+aa
+aa
+aa
 "}
 (30,1,1) = {"
-ay
-ay
-ax
-ay
 aa
 aa
 aa
 aa
 aa
 aa
+vE
+aB
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
 ad
-ac
-ac
-ac
-aj
-aj
-ae
-at
-ae
-aj
-ac
-ac
-ac
 ad
+cQ
+ad
+bp
+ad
+ad
+of
+ad
+ad
+fD
+ad
+ad
+of
+ad
+ad
+bp
+ad
+cQ
+ad
+ad
+aB
 aa
 aa
 aa
@@ -1243,158 +3226,238 @@ aa
 aa
 aa
 aa
-ay
-ax
-ay
-ay
+aB
+aB
+vE
+aa
+aa
+aa
+aa
+aa
 "}
 (31,1,1) = {"
-ay
-ay
-ax
-ay
 aa
 aa
 aa
-aa
-aa
-aa
+qg
+aB
+aB
+aB
+aB
+aB
+IS
+IS
+IS
+IS
+IS
+IS
+IS
+Lu
 ad
-ac
-ac
-ac
-aj
-aj
-ae
-aj
-ae
-aj
-ac
-ac
+ng
+pP
+ad
+ax
+oJ
+ho
+ax
+tI
+ad
+ad
+ad
+Hk
+ax
+Je
+ls
+ax
+ad
+zM
+bs
+ad
+Lu
 ai
-ad
+ai
+ai
+ai
+ai
+ai
+ai
+aB
+aB
+aB
+aB
+aB
+qg
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-ay
-ax
-ay
-ay
 "}
 (32,1,1) = {"
-ay
-ay
-ax
-ay
 aa
 aa
 aa
 aa
 aa
 aa
-ad
-ac
-ac
-ac
-ac
-ac
-ae
-ac
-ae
-ac
-ac
-ac
-ac
+Ph
 af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+fy
+co
+oh
+ad
+RN
+RN
+RN
+RN
+GA
+Zc
+ho
+Zc
+yA
+RN
+RN
+RN
+RN
+ad
+sA
+co
+FP
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+Ph
 aa
 aa
 aa
 aa
 aa
-aa
-aa
-ay
-ax
-ay
-ay
 "}
 (33,1,1) = {"
-ay
-ay
-ax
-ay
 aa
 aa
 aa
 aa
-aa
-aa
-ad
-ah
-ac
-ac
-ac
-ac
-ae
-ac
-ae
-ac
-ac
-ac
-ag
+qg
+aB
+aB
+aB
+aB
+IS
 af
+IS
+aa
+IS
+af
+IS
+Lu
+ad
+Fu
+ad
+ad
+cz
+pK
+Od
+BP
+ad
+Nr
+Kc
+Le
+ad
+BP
+LQ
+ti
+gv
+ad
+ad
+Fu
+ad
+Lu
+ai
+af
+ai
+aa
+ai
+af
+ai
+aB
+aB
+aB
+aB
+qg
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-ay
-ax
-ay
-ay
 "}
 (34,1,1) = {"
-az
-ax
-ax
-ay
 aa
 aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+IS
+af
+IS
+aB
+IS
+af
+IS
+aB
+ad
+ad
+ad
+XX
+hL
+vm
+JR
+iV
+ad
+ad
+ak
 ad
 ad
 aC
-ac
-ac
-ac
-ac
-ae
-ac
-ae
-ac
-ac
-ac
-ac
+vm
+vm
+Bn
+XX
 ad
 ad
 ad
+aB
+ai
+af
+ai
+aB
+ai
+af
+ai
 aa
 aa
 aa
 aa
 aa
-ay
-ax
-ax
-az
+aa
+aa
+aa
 "}
 (35,1,1) = {"
 aa
@@ -1406,24 +3469,43 @@ aa
 aa
 aa
 aa
-ad
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ac
-ad
+IS
+af
+IS
+aB
+IS
+af
+IS
 aa
+aa
+aB
+ad
+Jz
+hL
+XX
+XX
+bB
+ad
+hp
+xJ
+UT
+ad
+Xl
+XX
+XX
+Bn
+Au
+ad
+aB
+aa
+aa
+ai
+af
+ai
+aB
+ai
+af
+ai
 aa
 aa
 aa
@@ -1443,24 +3525,43 @@ aa
 aa
 aa
 aa
-ad
-au
-au
-au
-au
-au
-au
-au
-au
-au
-au
-au
-au
-au
-au
-au
-ad
+IS
+af
+IS
 aa
+IS
+af
+IS
+aa
+aa
+aB
+ad
+XX
+hL
+vm
+vm
+hA
+ad
+yu
+bN
+in
+ad
+BH
+ja
+vm
+Bn
+JV
+ad
+aB
+aa
+aa
+ai
+af
+ai
+aa
+ai
+af
+ai
 aa
 aa
 aa
@@ -1484,16 +3585,35 @@ aa
 aa
 aa
 aa
+IS
+af
+IS
 aa
 aa
+aB
+ad
+ad
+bh
+kY
+Nd
+BP
+ad
+ap
+tS
+ap
+ad
+BP
+sx
+hl
+Ob
+ad
+ad
+aB
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
+ai
+af
+ai
 aa
 aa
 aa
@@ -1521,16 +3641,35 @@ aa
 aa
 aa
 aa
+IS
+af
+IS
 aa
 aa
 aa
+ap
+eM
+Kc
+Kc
+Kc
+Kc
+QG
+Kc
+rC
+Kc
+QG
+Kc
+Kc
+Kc
+Kc
+Fj
+ap
 aa
 aa
 aa
-aa
-aa
-aa
-aa
+ai
+af
+ai
 aa
 aa
 aa
@@ -1558,16 +3697,35 @@ aa
 aa
 aa
 aa
+IS
+af
+IS
 aa
 aa
+aB
+ap
+ZQ
+Co
+ad
+MN
+sp
+AG
+vm
+va
+vm
+NG
+Rt
+pC
+ad
+Co
+xl
+ap
+aB
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
+ai
+af
+ai
 aa
 aa
 aa
@@ -1600,6 +3758,25 @@ aa
 aa
 aa
 aa
+aB
+ap
+je
+ag
+ag
+ag
+ag
+ag
+ag
+Wi
+ag
+ag
+ag
+ag
+ag
+ag
+lF
+ap
+aB
 aa
 aa
 aa
@@ -1625,30 +3802,49 @@ aa
 aa
 aa
 aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
-aa
+qg
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+ad
+au
+au
+au
+au
+au
+au
+au
+au
+au
+au
+au
+au
+au
+au
+au
+ad
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+aB
+qg
 aa
 aa
 aa
@@ -1664,6 +3860,18 @@ aa
 aa
 aa
 aa
+aB
+aa
+aa
+aa
+vE
+aB
+aa
+aa
+aB
+aB
+aa
+YC
 aa
 aa
 aa
@@ -1679,11 +3887,18 @@ aa
 aa
 aa
 aa
+YC
+aa
+aB
+aB
+aa
+aa
+aB
+at
 aa
 aa
 aa
-aa
-aa
+aB
 aa
 aa
 aa
@@ -1701,6 +3916,16 @@ aa
 aa
 aa
 aa
+qg
+aa
+aa
+aa
+vE
+aB
+aB
+aa
+aa
+aB
 aa
 aa
 aa
@@ -1720,7 +3945,16 @@ aa
 aa
 aa
 aa
+aB
 aa
+aa
+aB
+aB
+vE
+aa
+aa
+aa
+qg
 aa
 aa
 aa
@@ -1743,12 +3977,535 @@ aa
 aa
 aa
 aa
+vE
+aB
+aB
+aa
+aB
 aa
 aa
 aa
 aa
 aa
 aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aB
+aB
+vE
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(45,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+at
+aB
+aB
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aB
+aB
+vE
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(46,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+vE
+vE
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+at
+vE
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(47,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(48,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(49,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(50,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(51,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(52,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aB
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(53,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+qg
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+qg
 aa
 aa
 aa
