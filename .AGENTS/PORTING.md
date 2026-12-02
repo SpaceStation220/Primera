@@ -1,17 +1,17 @@
 # Git-защита и перенос
 
-`AGENTS.md`, `.AGENTS/` и `tools/agents/` — общие исходники. Машинный `.codex/`, рабочий `task_state/` и старый `.AGENTS/local/` исключены из Git. Установка добавляет runtime-исключения в `.git/info/exclude` и локальный hook; проверка не откатывает индекс сама.
+`AGENTS.md`, `.AGENTS/` и `tools/agents/` — версионируемые исходники. Машинный `.codex/`, рабочий `task_state/` и старый `.AGENTS/local/` исключаются локально в `.git/info/exclude` и защищаются pre-commit hook'ом (не обходи через `git add -f` / `--no-verify`).
 
 ```powershell
 tools/agents/repo/local-only.ps1 -Action install
 tools/agents/repo/local-only.ps1 -Action check
 ```
 
-Guard разрешает общие исходники и отвергает staged локальные данные. Не обходи его через force-add или no-verify. Custom hook, `core.hooksPath`, конфиг и чужой cache сохраняются; для их совмещения нужна явная интеграция. Hook — локальная защита, не серверная политика.
+Custom hook, `core.hooksPath`, конфиг и чужой cache сохраняются без автоматического слияния. Hook локален и не заменяет серверную политику.
 
-## Другой checkout
+## Перенос в другой checkout
 
-Обычный путь — получить эту ветку через Git и выполнить `tools/agents/setup-tools.ps1`. Для передачи исходников без Git доступен экспорт:
+Основной путь — получить ветку через Git и выполнить `tools/agents/setup-tools.ps1`. Для передачи без Git:
 
 ```powershell
 tools/agents/export-toolkit.ps1 -Destination (Join-Path $env:TEMP 'BandaStation-agent-toolkit')
@@ -20,10 +20,6 @@ py -3 -B payload/tools/agents/lib/toolkit.py verify --bundle .
 ./Install.ps1 -Repository '<путь к BandaStation checkout>'
 ```
 
-Экспорт создаёт новую папку и отказывается заменять существующую. Внутри: `payload/` с общими исходниками, `Install.ps1`, короткий README и SHA256 manifest. Истории задач, машинного конфига, зависимостей, ревью и Git metadata там нет. Незаявленные файлы, редиректы и несовпадающие хеши отвергаются.
-
-Install проверяет BandaStation entrypoints и Git root до записи. Существующие совпадающие файлы допускают повторный запуск, различающиеся не перезаписываются. Новые общие файлы видны в Git как untracked; установщик не индексирует и не коммитит их. Runtime-исключения ставятся до генерации конфига. MCP-пути создаются заново для целевого checkout.
-
-По умолчанию перенос запускает setup с `-ConfigOnly`; `-InstallDependencies` устанавливает закреплённые зависимости. После переноса выполни check и два MCP smoke из [TOOLS](TOOLS.md).
-
-Для другого проекта сначала адаптируй контекст, инструкции, include/build и skill по реальным исходникам. Установщик намеренно требует `tgstation.dme` и `modular_bandastation/modular_bandastation.dme`.
+- Экспорт пишет в новый каталог `payload/` (без истории задач, конфига и зависимостей), `Install.ps1` и SHA256 `manifest.json`.
+- `Install.ps1` проверяет `tgstation.dme`, `modular_bandastation/modular_bandastation.dme` и Git root; существующие различающиеся файлы не перезаписывает, Git-индекс не меняет.
+- По умолчанию перенос запускает `setup-tools.ps1 -ConfigOnly` (`-InstallDependencies` ставит MCP-зависимости). После переноса выполни `tools/agents/check.ps1` и smoke-тесты из [TOOLS](TOOLS.md).

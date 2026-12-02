@@ -1,60 +1,41 @@
 # Инструменты и MCP
 
-Команды выполняются из корня checkout. Требуются Windows, PowerShell 5.1 или 7, Python 3.11+, Node.js 20+ с npm, Git, `rg` и установленный Microsoft Edge. Игровые версии и сборка определяются отдельно через `dependencies.sh` и штатный bootstrap.
+Команды выполняются из корня checkout. Требования: Windows, PowerShell 5.1 или 7, Python 3.11+, Node.js 20+ с npm, Git, `rg` и Microsoft Edge. Карта скриптов — [tools/agents/README](../tools/agents/README.md).
 
-Карта каталогов — [tools/agents/README](../tools/agents/README.md). В корне набора оставлены команды установки, общей проверки и экспорта; реализации, задачи, Git-инструменты, MCP и проверки сгруппированы по назначению.
-
-| Задача | Команда |
+| Задача | Команда / инструмент |
 | --- | --- |
 | Git-аудит | `py -3 -B tools/agents/repo/inspect-repo.py status` |
-| Includes | `py -3 -B tools/agents/repo/inspect-repo.py includes --path modular_bandastation/modular_bandastation.dme --depth 1 --limit 30` |
+| Includes DM | `py -3 -B tools/agents/repo/inspect-repo.py includes --path modular_bandastation/modular_bandastation.dme --depth 1 --limit 30` |
 | Чтение UTF-8 | `py -3 -B tools/agents/repo/inspect-repo.py read --path tgstation.dme --start 1 --count 40` |
-| Поиск | Узкий `rg` или MCP `bandastation-ripgrep` |
-| Веб-страница | MCP `bandastation-browser` |
+| Поиск / браузер | Встроенный `rg`/поиск или проектные MCP (`bandastation-ripgrep`, `bandastation-browser`) |
 | Задачи | [TASK_STATE](TASK_STATE.md) |
 
-## Установка
+## Установка проектных MCP (для локальных CLI вроде Codex)
 
 ```powershell
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools/agents/setup-tools.ps1
-# После перемещения checkout или обновления путей инструментов: локальная защита и новый конфиг.
+# После перемещения checkout или обновления путей:
 tools/agents/setup-tools.ps1 -ConfigOnly
 ```
 
-Установка использует закреплённые package locks, стандартный npm ci с integrity и отключёнными lifecycle scripts. Playwright MCP — `0.0.80`; адаптация mcp-ripgrep — `0.4.0`, SDK — `1.29.0`; [MIT LICENSE](../tools/agents/mcp/ripgrep/LICENSE) сохранена. Зависимости находятся в `%LOCALAPPDATA%/BandaStation/agent-tools/`, вне Git.
+- Зависимости (`@playwright/mcp` `0.0.80`, `mcp-ripgrep` `0.4.0`, SDK `1.29.0`; [MIT LICENSE](../tools/agents/mcp/ripgrep/LICENSE)) ставятся по lock-файлам с SHA256-проверкой в `%LOCALAPPDATA%/BandaStation/agent-tools/` (вне Git).
+- Setup генерирует локальный `.codex/config.toml` из [шаблона](templates/codex.toml) для текущего checkout. Глобальные конфиги, модели, approvals и custom hooks/cache не перезаписываются. `-Repair` чинит управляемый cache; `-BrowserSeed` / `-RipgrepSeed` переиспользуют совместимый runtime.
+- `bandastation-ripgrep` ограничен checkout (без `.git` и симлинков), `bandastation-browser` запускает изолированный headless Edge 1920×1080 (без пользовательских cookies). Останавливай только свои процессы.
 
-Setup генерирует локальный `.codex/config.toml` из [шаблона](templates/codex.toml), подставляя пути текущего checkout и Node. Глобальный config, модели, approvals, sandbox и авторизация не меняются. Custom config/hook/cache не перезаписываются. Runtime проверяется по SHA256; `-Repair` переустанавливает только принадлежащий набору cache. `-BrowserSeed` и `-RipgrepSeed` позволяют использовать уже установленный runtime с совпадающими версиями lock.
+## TGUI в браузере и отладка
 
-Формат конфигурации — в [официальном руководстве MCP](https://learn.chatgpt.com/docs/extend/mcp). Проектная `.codex/config.toml` загружается для доверенного проекта; после установки может потребоваться переоткрыть проект/подключение. Доступные tools проверь в клиенте (`codex mcp list`, `/mcp`, если эти команды доступны в установленной версии).
+- Preview без запуска игры: `bin/tgui-preview.cmd` или `tools/build/build.bat tgui-preview` (`http://127.0.0.1:5173/`, порт задаётся `--port=...`). Формат fixture/JSON — [tgui/docs/preview.md](../tgui/docs/preview.md), компоненты — [каталог tgui-core](https://tgstation.github.io/tgui-core/), токены — `~tgui-core/styles` и `tgui/packages/tgui/styles/`.
+- Live-отладка в клиенте: `bin/tgui-dev.cmd`; DM hot-reload работает под отладчиком `auxtools` (`.vscode/launch.json`).
+- Перед PR: `tools/build/build.bat tgui tgui-lint tgui-test` (или `bin/tgui-build.cmd`), `dreamchecker`, `tools/ci/check_grep.sh`, относящиеся `dm-test`.
 
-## Использование
-
-`bandastation-ripgrep`: указывай узкий путь внутри checkout, literal pattern по умолчанию; regex включается явно. Tools: `search`, `list-files`, `count-matches`, `list-file-types`. Вывод ограничен; `.git`, выход наружу и перенаправленные пути запрещены. Git ignores соблюдаются; локальные документы можно читать через inspect-repo. Сервер не запускает shell.
-
-`bandastation-browser`: изолированный headless Edge 1920×1080, без пользовательских cookies. Для локального интерфейса запусти свой HTTP-сервер и открой его URL. Снимок/DOM и события подтверждают только веб-сценарий, не игровой BYOND runtime. Кадры сохраняй в выделенный TEMP, указанный launcher; штатный shutdown очищает его. Не закрывай пользовательский браузер и чужие серверы.
-
-## TGUI в браузере
-
-Для разработки полного интерфейса без входа в игру используй
-`bin/tgui-preview.cmd` или `tools/build/build.bat tgui-preview` из корня checkout.
-Локальная панель открывается на `http://127.0.0.1:5173/`; другой порт задаётся
-`--port=5173`. Она собирает настоящий TGUI, принимает fixture/JSON и показывает
-исходящие действия. Серверную бизнес-логику preview не исполняет и BYOND cache
-не меняет. Подробный [workflow и формат данных](../tgui/docs/preview.md) применимы
-к любому TGUI с подготовленными данными его DM-контракта.
-
-Проверяй страницу браузерным инструментом, размеры, `ui_scale` (`em`/темы), нужные состояния и action payloads. Для отдельных компонентов используй [каталог tgui-core](https://tgstation.github.io/tgui-core/) и токены из `tgui/packages/tgui/styles/`. Перед PR выполняй `tools/build/build.bat tgui tgui-lint tgui-test` (или `bin/tgui-build.cmd`), `dreamchecker`, правила `tools/ci/check_grep.sh` и относящиеся тесты `tools/build/build.bat dm-test`; браузерное preview не заменяет DM-тесты и игровой сценарий. `bin/tgui-dev.cmd` оставлен для live-отладки JS/TSX/SCSS в игровом клиенте; DM hot-reload работает под отладчиком `auxtools` (VS Code `.vscode/launch.json`) сразу после правок DM-кода. Останавливай только собственные процессы.
-
-## Проверка
+## Проверка набора
 
 ```powershell
-tools/agents/check.ps1
+tools/agents/check.ps1                    # документация, синтаксис, task state, перенос, Git-guard
 node tools/agents/mcp/ripgrep-mcp.cjs --check
 node tools/agents/mcp/playwright-mcp.cjs --check
 node tools/agents/tests/test-ripgrep-mcp.cjs
 node tools/agents/tests/test-mcp.cjs
 ```
 
-`--check` проверяет наличие runtime, но ещё не MCP-вызов. Два smoke-скрипта выполняют initialize → tools/list → tools/call → shutdown: поиск с пограничными входами и браузер с локальной страницей, событием и PNG. `check.ps1` проверяет документацию, синтаксис, task state, перенос и Git-защиту в одноразовых fixtures.
-
-Успешный standalone smoke и подключение MCP именно в вашем чате — разные факты. Не добавляй другие MCP без конкретной задачи. [Ограничения](KNOWN_ISSUES.md), [перенос](PORTING.md).
+`--check` проверяет наличие runtime; `test-*.cjs` выполняют полный цикл `initialize → tools/list → tools/call → shutdown`. Подключение MCP в чате зависит от настроек клиента. Ограничения и перенос — [KNOWN_ISSUES](KNOWN_ISSUES.md), [PORTING](PORTING.md).
