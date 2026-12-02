@@ -10,6 +10,26 @@ import type { NavigationData } from './types';
 
 afterEach(resetStore);
 
+it('shows and clears the navigation radar lock on an open helm chart', () => {
+  const contact = fixture.data.ship_contacts[0];
+  const chart = { ...fixture.data, target_lock: null };
+  store.set(gameDataAtom, chart);
+  const view = render(<SpaceNavigation />);
+
+  const marker = screen.getByRole('button', {
+    name: new RegExp(`^Контакт ${contact.id} ·`),
+  });
+  expect(marker.textContent).not.toContain('ЗАХВАТ');
+  store.set(gameDataAtom, { ...chart, target_lock: contact });
+  view.rerender(<SpaceNavigation />);
+  expect(marker.classList.contains('is-locked')).toBe(true);
+  expect(marker.textContent).toContain('ЗАХВАТ');
+  store.set(gameDataAtom, chart);
+  view.rerender(<SpaceNavigation />);
+  expect(marker.classList.contains('is-locked')).toBe(false);
+  expect(marker.textContent).not.toContain('ЗАХВАТ');
+});
+
 it('distinguishes throttle buttons from the lever and sounds local tabs', () => {
   const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
   try {
@@ -38,6 +58,58 @@ it('distinguishes throttle buttons from the lever and sounds local tabs', () => 
 
     fireEvent.click(screen.getByRole('tab', { name: 'КОНТАКТЫ' }));
     expect(sendAct).toHaveBeenLastCalledWith('interface_click');
+  } finally {
+    sendAct.mockRestore();
+  }
+});
+
+it('approaches the inspected person and docks only to their own rescue site', () => {
+  const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
+  try {
+    const human = { kind: 'human', name: 'Человек', dead: 0 };
+    store.set(gameDataAtom, {
+      ...fixture.data,
+      control_revision: 17,
+      can_approach_biosignature: 1,
+      can_dock: 1,
+      selected: 'rescue-site',
+      selected_biosignature: 8,
+      rescue_bearing: {
+        contact_id: 8,
+        exit: 'Выход с середины восточного борта',
+        route: '12 кл. на восток и 25 кл. на север',
+      },
+      ship_contacts: [
+        { id: 7, x: 805, y: 420, age: 1, mode: 'active', fauna: human },
+        {
+          id: 8,
+          x: 820,
+          y: 400,
+          age: 2,
+          mode: 'active',
+          fauna: { ...human, dead: 1 },
+        },
+      ],
+    });
+    render(<SpaceNavigation />);
+
+    fireEvent.click(screen.getByLabelText('Биосигнатура 7 · Человек · жив'));
+    expect(screen.queryByText('Пеленг на цель')).toBeNull();
+    fireEvent.click(screen.getByText('Подлететь'));
+    expect(sendAct).toHaveBeenLastCalledWith('approach_biosignature', {
+      value: 7,
+      revision: 17,
+    });
+    expect(
+      screen
+        .getByLabelText('Стыковка недоступна')
+        .classList.contains('Button--disabled'),
+    ).toBe(true);
+
+    fireEvent.click(screen.getByLabelText('Биосигнатура 8 · Человек · мёртв'));
+    expect(screen.getByText('12 кл. на восток и 25 кл. на север')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Стыковка с зоной спасения'));
+    expect(sendAct).toHaveBeenLastCalledWith('dock', { value: 'rescue-site' });
   } finally {
     sendAct.mockRestore();
   }

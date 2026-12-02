@@ -5,10 +5,9 @@
 	var/obj/item/dualsaber/legendary_saber/sister/sword = EASY_ALLOCATE()
 	var/list/bond_by_icon = list("sister_dome" = 0, "sister_sting" = 50, "sister_dawn" = 100)
 	TEST_ASSERT_EQUAL(sword.reach, 5, "Light Sister lost its ordinary dash reach.")
-	TEST_ASSERT_EQUAL(sword.get_legendary_bond(45 SECONDS), 25, "First Light Sister meditation stage ended at the wrong time.")
-	TEST_ASSERT_EQUAL(sword.get_legendary_bond(135 SECONDS - 1), 49, "Sting unlocked early.")
-	TEST_ASSERT_EQUAL(sword.get_legendary_bond(135 SECONDS), 50, "Sting did not unlock after the second stage.")
-	TEST_ASSERT_EQUAL(sword.get_legendary_bond(315 SECONDS), 100, "Light Sister did not reach full bond after the final stage.")
+	TEST_ASSERT_EQUAL(sword.get_legendary_bond(22.5 SECONDS - 1), 49, "Sting unlocked early.")
+	TEST_ASSERT_EQUAL(sword.get_legendary_bond(22.5 SECONDS), 50, "Sting did not unlock halfway through meditation.")
+	TEST_ASSERT_EQUAL(sword.get_legendary_bond(45 SECONDS), 100, "Light Sister did not reach full bond in one meditation.")
 	TEST_ASSERT_EQUAL(sword.attack_spin_chance, 0, "Light Sister should not spin its wielder on melee attacks.")
 	TEST_ASSERT_EQUAL(length(sword.actions), length(bond_by_icon), "Light Sister granted the wrong number of actions.")
 	for(var/datum/action/cooldown/legendary_sword/ability in sword.actions)
@@ -210,7 +209,7 @@
 	sword.attack_self(wielder)
 	var/datum/action/cooldown/legendary_sword/sister_dawn/dawn = locate() in sword.actions
 	TEST_ASSERT_NOTNULL(dawn, "Light Sister did not grant Dawn.")
-	var/full_bond = 45 SECONDS + 90 SECONDS + 3 MINUTES
+	var/full_bond = 45 SECONDS
 	sword.bond_meditation_time = full_bond - 1
 	TEST_ASSERT(!dawn.Trigger(wielder), "Dawn activated below 100% bond.")
 	sword.bond_meditation_time = full_bond
@@ -339,7 +338,7 @@
 		participant.mind.centcom_role = SISTER_TEST_OFFICER_ROLE
 	TEST_ASSERT(wielder.put_in_active_hand(sword), "The thrower could not hold Light Sister.")
 	sword.attack_self(wielder)
-	sword.bond_meditation_time = 45 SECONDS + 90 SECONDS
+	sword.bond_meditation_time = 22.5 SECONDS
 	var/datum/action/cooldown/legendary_sword/sister_sting/sting = locate() in sword.actions
 	TEST_ASSERT_NOTNULL(sting, "Light Sister did not grant Silver Sting.")
 	TEST_ASSERT(!sting.Trigger(wielder, target = eight_tiles), "Silver Sting targeted an eighth tile.")

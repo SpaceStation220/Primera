@@ -14,6 +14,7 @@
   "data": {
     "au_scale": 1E-05,
     "status": "Ручное управление. Двигатели в норме.",
+    "rescue_bearing": null,
     "sector": "preview-sector",
     "sector_name": "Система Кибериады",
     "jumping": false,
@@ -67,7 +68,6 @@
     "course": 37,
     "ordered_course": 37,
     "speed": 2.5,
-    "speed_scale": 8,
     "throttle": 35,
     "maneuver_direction": 0,
     "braking": false,

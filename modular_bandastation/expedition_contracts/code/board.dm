@@ -41,14 +41,13 @@ GLOBAL_LIST_EMPTY(expedition_journal_programs)
 /// Destinations of the charted far sectors: the home sector is a short hop, not an expedition.
 /datum/expedition_contract_board/proc/destinations()
 	. = list()
-	for(var/sector_id in SSstationtrauma_space_voyage.sectors)
-		var/datum/stationtrauma_overmap_sector/space/sector = SSstationtrauma_space_voyage.sectors[sector_id]
-		if(!sector.ready || istype(sector, /datum/stationtrauma_overmap_sector/space/home))
+	for(var/datum/overmap/sector/space/sector as anything in SSovermap.get_sectors())
+		if(!sector.ready || istype(sector, /datum/overmap/sector/space/home))
 			continue
-		for(var/site_id in sector.sites)
+		for(var/datum/overmap/site/space/site as anything in sector.get_sites())
 			// a jump point is a waypoint, never anyone's destination
-			if(!istype(sector.sites[site_id], /datum/stationtrauma_overmap_site/space/jump_point))
-				. += sector.sites[site_id]
+			if(!istype(site, /datum/overmap/site/space/jump_point))
+				. += site
 
 /// Offers one new order to the corps. Returns it, or null if no customer has work anywhere.
 /datum/expedition_contract_board/proc/offer()
@@ -58,7 +57,7 @@ GLOBAL_LIST_EMPTY(expedition_journal_programs)
 		if(!contract.parent_id && (contract.state == EXPEDITION_CONTRACT_OFFERED || contract.state == EXPEDITION_CONTRACT_ACTIVE))
 			taken_targets[contract.target_id] = TRUE
 	var/list/free_sites = list()
-	for(var/datum/stationtrauma_overmap_site/space/site as anything in destinations())
+	for(var/datum/overmap/site/space/site as anything in destinations())
 		if(!taken_targets[site.id] && !site.failed)
 			free_sites += site
 	var/list/choices = list()
@@ -70,14 +69,14 @@ GLOBAL_LIST_EMPTY(expedition_journal_programs)
 		var/datum/expedition_contract/contract = new contract_type
 		var/list/suitable = list()
 		var/list/unvisited = list()
-		for(var/datum/stationtrauma_overmap_site/space/site as anything in free_sites)
+		for(var/datum/overmap/site/space/site as anything in free_sites)
 			if(!contract.can_target(site))
 				continue
 			suitable += site
 			if(!site.visited)
 				unvisited += site
 		// New ground first: an order should take the corps somewhere it has not been.
-		var/datum/stationtrauma_overmap_site/space/target = length(unvisited) ? pick(unvisited) : (length(suitable) ? pick(suitable) : null)
+		var/datum/overmap/site/space/target = length(unvisited) ? pick(unvisited) : (length(suitable) ? pick(suitable) : null)
 		if(!target || !contract.setup(choice[1], target))
 			qdel(contract)
 			continue
@@ -91,11 +90,21 @@ GLOBAL_LIST_EMPTY(expedition_journal_programs)
 	return null
 
 /// Attaches a side task in `site`'s ruins to `main`, for the same customer.
-/datum/expedition_contract_board/proc/offer_side(datum/expedition_contract/main, datum/stationtrauma_overmap_site/space/site)
+/datum/expedition_contract_board/proc/offer_side(datum/expedition_contract/main, datum/overmap/site/space/site)
+	var/datum/overmap/site/space/planet/planet = site
+	if(!istype(planet) || main.side_order)
+		return
+	var/datum/overmap/sector/space/sector = SSovermap.sector_for_site(planet)
+	if(!sector)
+		return
 	var/datum/expedition_contract/side/side_task = new
-	if(!side_task.setup(main.customer, site))
+	side_task.sector_id = sector.id
+	side_task.planet_id = planet.id
+	var/datum/overmap/site/space/target = side_task.salvage_target()
+	if(!target || !side_task.setup(main.customer, target))
 		qdel(side_task)
 		return
+	side_task.danger_mult = main.danger_mult
 	side_task.id = "З-[++serial]"
 	side_task.parent_id = main.id
 	main.side_order = side_task
@@ -142,7 +151,7 @@ GLOBAL_LIST_EMPTY(expedition_journal_programs)
 		. += list(contract.journal_data())
 
 // Orders need the charted sectors, so they start with the round on maps that have them.
-/datum/controller/subsystem/stationtrauma_space_voyage/Initialize()
+/datum/controller/subsystem/overmap/Initialize()
 	. = ..()
 	if(. == SS_INIT_SUCCESS)
 		SSticker.OnRoundstart(CALLBACK(GLOB.expedition_contracts, TYPE_PROC_REF(/datum/expedition_contract_board, start)))

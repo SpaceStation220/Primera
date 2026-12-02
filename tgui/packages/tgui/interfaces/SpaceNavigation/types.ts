@@ -1,6 +1,57 @@
 import type { BooleanLike } from 'tgui-core/react';
 
+export type StealthTelemetry = {
+  status:
+    | 'ready'
+    | 'starting'
+    | 'masked'
+    | 'thrust'
+    | 'overdrive'
+    | 'shields'
+    | 'recovering'
+    | 'cooldown'
+    | 'core'
+    | 'unpowered'
+    | 'broken';
+  requested: BooleanLike;
+  seconds: number;
+  watts: number;
+  rated_watts: number;
+} | null;
+
+export function stealthStatusLabel(stealth: StealthTelemetry | undefined) {
+  const seconds = Math.ceil(stealth?.seconds ?? 0);
+  return stealth
+    ? {
+        ready: 'Готова',
+        starting: `Активация · ${seconds} с`,
+        masked: 'Поле эффективно',
+        thrust: 'Поле нарушено · тяга',
+        overdrive: 'Поле нарушено · форсаж',
+        shields: 'Поле нарушено · щиты',
+        recovering: `Восстановление поля · ${seconds} с`,
+        cooldown: `Перезарядка · ${seconds} с`,
+        core: 'Ядро не готово',
+        unpowered: 'Нет питания',
+        broken: 'Неисправна',
+      }[stealth.status]
+    : 'Модуль отсутствует';
+}
+
+export const weaponStatusLabels = {
+  ready: 'Готово',
+  firing: 'Ведёт огонь',
+  charging: 'Накопитель заряжается',
+  reload: 'Перезарядка',
+  empty: 'Нет боеприпасов',
+  low_power: 'Не хватает питания на выстрел',
+  fault: 'Неисправно',
+  moored: 'Вне свободного полёта',
+  obstructed: 'Дуло перекрыто',
+};
+
 export type Position = { x: number; y: number };
+export type HullOutline = ([number, number] | null)[];
 export type Site = Position & {
   id: string;
   name: string;
@@ -15,10 +66,65 @@ export type Contact = Position & {
   id: number;
   age: number;
   mode: string;
+  trackable?: BooleanLike;
   vx?: number;
   vy?: number;
-  identity?: { callsign: string; faction: string };
+  outline?: HullOutline | null;
+  heading?: number;
+  unknown_object?: BooleanLike;
+  fauna?: { kind: string; name: string; dead: BooleanLike };
+  identity?: {
+    callsign: string;
+    faction: string;
+    name?: string;
+    class?: string;
+    registration?: string;
+  } | null;
 };
+export type RadarEmission = Position & {
+  radius: number;
+  pulse?: number;
+  age?: number;
+  duration?: number;
+};
+export type RadarStatus = {
+  online: BooleanLike;
+  active_enabled?: BooleanLike;
+  active_powered?: BooleanLike;
+  active_range: number;
+  cooldown: number;
+};
+
+export function radarStatusLabel(radar?: RadarStatus) {
+  const passive = radar?.online ? 'Пассивный работает' : 'Пассивный отключён';
+  if (!radar?.active_enabled) {
+    return `${passive} · Активный выключен`;
+  }
+  if (!radar.active_powered) {
+    return `${passive} · Активный приостановлен`;
+  }
+  const cooldown = Math.ceil(radar.cooldown);
+  return cooldown > 0
+    ? `${passive} · Следующий импульс через ${cooldown} с`
+    : `${passive} · Активный включён`;
+}
+
+export function contactName(contact: Contact, unknown = 'Неопознанное судно') {
+  if (contact.fauna) {
+    return `${contact.fauna.name} · ${contact.fauna.dead ? 'мёртв' : 'жив'}`;
+  }
+  if (contact.identity?.callsign) {
+    return contact.identity.callsign;
+  }
+  if (contact.unknown_object) {
+    return 'Неопознанный объект';
+  }
+  if (contact.outline?.length) {
+    return 'Неопознанный корабль';
+  }
+  return unknown;
+}
+
 export type CelestialBody = Position & {
   name: string;
   radius: number;
@@ -73,8 +179,11 @@ export type NavigationData = Position & {
   sector: string;
   sector_name: string;
   jumping: BooleanLike;
+  can_cancel_jump?: BooleanLike;
   /** Share of the current bluespace jump flown, 0-1, or null outside one */
   jump_progress: number | null;
+  /** Seconds left in the current jump, or null outside one */
+  jump_eta?: number | null;
   /** How close the hull has to be to a jump point to start a jump */
   jump_point_range?: number;
   star: Position & { name: string | null; radius: number };
@@ -86,8 +195,8 @@ export type NavigationData = Position & {
   ordered_course: number;
   speed: number;
   /** Full scale of the speedometer, shared by every hull. */
-  speed_scale: number;
   throttle: number;
+  throttle_limit?: number;
   maneuver_direction: number;
   braking: BooleanLike;
   braking_distance: number | null;
@@ -105,6 +214,11 @@ export type NavigationData = Position & {
   engine_fault: BooleanLike;
   can_start_engines: BooleanLike;
   helm: BooleanLike;
+  control_revision: number;
+  can_approach_biosignature: BooleanLike;
+  selected_biosignature: number | null;
+  /** Local EVA directions measured for one human contact on this helm. */
+  rescue_bearing: { contact_id: number; exit?: string; route: string } | null;
   autopilot: BooleanLike;
   preparing: BooleanLike;
   planning: BooleanLike;
@@ -141,6 +255,19 @@ export type NavigationData = Position & {
   /** Sensor noise from 0 to 1, as near the star. */
   interference: number;
   sensor_range: number;
+  radar?: RadarStatus;
+  quiet_phase?: 'entering' | 'quiet' | 'recovering';
+  own_stealth?: StealthTelemetry;
+  own_signature?: {
+    total: number;
+    hull: number;
+    thermal: number;
+    electromagnetic: number;
+  };
+  emissions?: RadarEmission[];
+  target_lock?: Contact | null;
+  target_lost?: BooleanLike;
+  target_last_known?: Contact | null;
   dock_range: number;
   can_dock: BooleanLike;
   routes: Site[];
@@ -160,6 +287,7 @@ export type NavigationData = Position & {
     color?: string | null;
   })[];
   shield_up?: BooleanLike;
+  weapon_range?: { min: number; max: number } | null;
   drop_pods?: (Position & { id: number })[];
   impact_waves?: (
     | {
@@ -242,12 +370,17 @@ export type ChartData = Pick<
   | 'shield_up'
   | 'trajectory'
   | 'sensor_range'
+  | 'radar'
+  | 'emissions'
+  | 'target_lock'
+  | 'target_lost'
+  | 'target_last_known'
   | 'dock_range'
   | 'jump_point_range'
   | 'survey'
   | 'interference'
   | 'scan_age'
-> & { selected?: NavigationData['selected'] };
+> & { selected?: NavigationData['selected']; own_outline?: HullOutline | null };
 
 export type FiringSector = {
   heading: number;
@@ -283,10 +416,15 @@ export function distanceLabel(value: number, scale: number) {
   return `${(value * scale).toFixed(Math.abs(value) >= 10 ? 3 : 5)} а.е.`;
 }
 
+const lightSpeedKmPerSecond = 299792.458;
+
+export function speedInLightSpeed(value: number, scale: number) {
+  return (Math.abs(value) * scale * 149597870.7) / lightSpeedKmPerSecond;
+}
+
 export function speedLabel(value: number, scale: number) {
-  const kilometres = Math.abs(value) * scale * 149597870.7;
-  const lightSpeed = kilometres / 299792.458;
+  const lightSpeed = speedInLightSpeed(value, scale);
   return lightSpeed >= 0.01
     ? `${lightSpeed.toFixed(2)} c`
-    : `${Math.round(kilometres)} км/с`;
+    : `${Math.round(lightSpeed * lightSpeedKmPerSecond)} км/с`;
 }

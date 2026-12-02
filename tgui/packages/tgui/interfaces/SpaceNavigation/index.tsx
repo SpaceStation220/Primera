@@ -4,6 +4,7 @@ import { Button, DraggableControl, Icon } from 'tgui-core/components';
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
 import { Annunciator } from './Annunciator';
+import { BluespaceJump } from './BluespaceJump';
 import { Chart } from './Chart';
 import { Compartments } from './Compartments';
 import { Descent } from './Descent';
@@ -11,14 +12,23 @@ import { ZoomKnob } from './DisplayArt';
 import { Docking } from './Docking';
 import { AnalogDial, FuelGauges } from './Fuel';
 import { Scanner } from './Scanner';
-import { SegmentedProgress } from './SegmentedProgress';
-import { distanceLabel, type NavigationData, speedLabel } from './types';
+import {
+  contactName,
+  distanceLabel,
+  type NavigationData,
+  radarStatusLabel,
+  speedInLightSpeed,
+  speedLabel,
+  stealthStatusLabel,
+} from './types';
 import { useHelm } from './useHelm';
+
+const buttonRole = { role: 'button' };
 
 export const SpaceNavigation = () => {
   const { data } = useBackend<NavigationData>();
   return (
-    <Window width={1280} height={800}>
+    <Window width={1320} height={820}>
       <Window.Content>
         {data.sector ? (
           <Navigation key={data.sector} data={data} />
@@ -33,16 +43,31 @@ export const SpaceNavigation = () => {
 function Navigation({ data }: { data: NavigationData }) {
   const { act } = useBackend();
   const helm = useHelm(data);
+  const throttleLimit = data.throttle_limit ?? 100;
+  const [rangeGrid, setRangeGrid] = useState(0);
+  const rangeLabel = [
+    'Боевая сетка: выключена',
+    'Боевая сетка: границы',
+    'Боевая сетка: деления',
+  ][rangeGrid];
   const [chartZoom, setChartZoom] = useState(1);
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
   const [focusedContact, setFocusedContact] = useState<number | null>(null);
   const [panel, setPanel] = useState<'objects' | 'contacts' | 'scanner'>(
     'objects',
   );
+  const [overviewPage, setOverviewPage] = useState(0);
+  const overviewPageSize = 8;
+  const overviewCount =
+    panel === 'objects' ? data.routes.length : data.ship_contacts.length;
+  const overviewPages = Math.ceil(overviewCount / overviewPageSize);
+  const currentPage = Math.max(0, Math.min(overviewPage, overviewPages - 1));
+  const overviewStart = currentPage * overviewPageSize;
   const moored = !!(data.docked || data.coupled);
   const contact = data.ship_contacts.find(
     (record) => record.id === focusedContact,
   );
+  const shipContact = contact?.fauna ? undefined : contact;
   const boarding = data.boarding;
   const siteBoarding =
     focusedContact === null && data.can_board_site != null && !moored;
@@ -53,6 +78,13 @@ function Navigation({ data }: { data: NavigationData }) {
     : boarding
       ? `${boarding.incoming ? 'Входящий абордаж' : 'Подготовка абордажа'} · ${Math.ceil(boarding.eta)} с`
       : '';
+  const boardingLabel = data.boarding_connected
+    ? releasing
+      ? 'Отменить расстыковку'
+      : 'Разомкнуть захват'
+    : boarding
+      ? 'Отменить абордаж'
+      : 'Принудительная стыковка';
   const stationDocking =
     focusedContact === null && data.station_docking?.required
       ? data.station_docking
@@ -62,7 +94,15 @@ function Navigation({ data }: { data: NavigationData }) {
   let dockDisabled = !data.can_dock;
   let dockTooltip = data.landing ? 'Посадка' : 'Стыковка';
   let clearanceStatus = '';
-  if (focusedContact !== null) {
+  if (contact?.fauna) {
+    const rescueTarget =
+      contact.fauna.kind === 'human' &&
+      data.selected_biosignature === contact.id;
+    dockDisabled ||= !rescueTarget;
+    dockTooltip = rescueTarget
+      ? 'Стыковка с зоной спасения'
+      : 'Стыковка недоступна';
+  } else if (focusedContact !== null) {
     dockAction = 'ship_dock';
     dockValue = focusedContact;
     dockDisabled = !contact || !data.dockable_contacts.includes(contact.id);
@@ -104,6 +144,8 @@ function Navigation({ data }: { data: NavigationData }) {
     clearanceStatus += ` (${Math.ceil(stationDocking.expiresIn)} с)`;
   }
   const distance = (value: number) => distanceLabel(value, data.au_scale);
+  const speed = speedInLightSpeed(data.speed, data.au_scale);
+  const speedScale = Math.max(10, Math.ceil(speed / 5) * 5);
   const reverse =
     data.vx * Math.sin((data.course * Math.PI) / 180) +
       data.vy * Math.cos((data.course * Math.PI) / 180) <
@@ -127,6 +169,11 @@ function Navigation({ data }: { data: NavigationData }) {
           : data.speed > 0.05
             ? 'ПОЛЁТ'
             : 'СТОП';
+  const inspectContact = (id: number, showScanner = true) => {
+    act('interface_click');
+    setFocusedContact(id);
+    if (showScanner) setPanel('scanner');
+  };
   const selectSite = (id: string) => {
     setFocusedContact(null);
     act('select', { value: id });
@@ -147,6 +194,17 @@ function Navigation({ data }: { data: NavigationData }) {
           onChange={setChartZoom}
           disabled={!!data.approach}
         />
+        <Button
+          className="SpaceNavigation__utility-key"
+          aria-label={rangeLabel}
+          tooltip={data.weapon_range ? rangeLabel : 'Корабельных орудий нет'}
+          selected={!!rangeGrid && !!data.weapon_range}
+          aria-pressed={!!rangeGrid && !!data.weapon_range}
+          disabled={!data.weapon_range || !!data.approach}
+          onClick={() => setRangeGrid((mode) => (mode + 1) % 3)}
+        >
+          <Icon name="border-all" />
+        </Button>
       </header>
       <div className="SpaceNavigation__body">
         <div className="SpaceNavigation__left-bank">
@@ -171,6 +229,7 @@ function Navigation({ data }: { data: NavigationData }) {
                 onClick={() => {
                   act('interface_click');
                   setPanel(id);
+                  setOverviewPage(0);
                 }}
               >
                 {label}
@@ -180,7 +239,25 @@ function Navigation({ data }: { data: NavigationData }) {
           <aside className="SpaceNavigation__contacts" aria-label="Объекты">
             <div className="SpaceNavigation__screen-label">
               <span>ОБЗОР</span>
-              <span>01</span>
+              {panel !== 'scanner' && overviewPages > 1 && (
+                <div className="SpaceNavigation__overview-pages">
+                  <Button
+                    icon="chevron-left"
+                    aria-label="Предыдущая страница обзора"
+                    disabled={currentPage === 0}
+                    onClick={() => setOverviewPage(currentPage - 1)}
+                  />
+                  <span>
+                    {currentPage + 1}/{overviewPages}
+                  </span>
+                  <Button
+                    icon="chevron-right"
+                    aria-label="Следующая страница обзора"
+                    disabled={currentPage === overviewPages - 1}
+                    onClick={() => setOverviewPage(currentPage + 1)}
+                  />
+                </div>
+              )}
             </div>
 
             {panel === 'scanner' ? (
@@ -188,64 +265,64 @@ function Navigation({ data }: { data: NavigationData }) {
             ) : (
               <div className="SpaceNavigation__routes">
                 {panel === 'objects' &&
-                  data.routes.map((site) => (
-                    <Button
-                      key={site.id}
-                      fluid
-                      color={site.sos ? 'red' : undefined}
-                      tooltip={
-                        site.kind === 'signal' && !site.sos
-                          ? site.type
-                          : site.name
-                      }
-                      selected={
-                        focusedContact === null &&
-                        site.id === (data.inspected || data.selected)
-                      }
-                      disabled={
-                        site.failed || data.preparing || data.relocating
-                      }
-                      onMouseEnter={() => setHoveredTarget(`site:${site.id}`)}
-                      onMouseLeave={() => setHoveredTarget(null)}
-                      onClick={() => selectSite(site.id)}
-                    >
-                      <span>
-                        {site.kind === 'signal' && !site.sos
-                          ? site.type
-                          : site.name}
-                      </span>
-                      <span>{distance(site.distance)}</span>
-                    </Button>
-                  ))}
+                  data.routes
+                    .slice(overviewStart, overviewStart + overviewPageSize)
+                    .map((site) => (
+                      <Button
+                        key={site.id}
+                        fluid
+                        color={site.sos ? 'red' : undefined}
+                        tooltip={
+                          site.kind === 'signal' && !site.sos
+                            ? site.type
+                            : site.name
+                        }
+                        selected={
+                          focusedContact === null &&
+                          site.id === (data.inspected || data.selected)
+                        }
+                        disabled={
+                          site.failed || data.preparing || data.relocating
+                        }
+                        onMouseEnter={() => setHoveredTarget(`site:${site.id}`)}
+                        onMouseLeave={() => setHoveredTarget(null)}
+                        onClick={() => selectSite(site.id)}
+                      >
+                        <span>
+                          {site.kind === 'signal' && !site.sos
+                            ? site.type
+                            : site.name}
+                        </span>
+                        <span>{distance(site.distance)}</span>
+                      </Button>
+                    ))}
                 {panel === 'contacts' &&
-                  data.ship_contacts.map((record) => (
-                    <Button
-                      key={`contact-${record.id}`}
-                      fluid
-                      tooltip={
-                        record.identity?.callsign || 'Неопознанное судно'
-                      }
-                      selected={record.id === focusedContact}
-                      onMouseEnter={() =>
-                        setHoveredTarget(`contact:${record.id}`)
-                      }
-                      onMouseLeave={() => setHoveredTarget(null)}
-                      onClick={() => {
-                        act('interface_click');
-                        setFocusedContact(record.id);
-                      }}
-                    >
-                      <span>
-                        К{record.id} ·{' '}
-                        {record.identity?.callsign || 'Неопознанное судно'}
-                      </span>
-                      <span>
-                        {distance(
-                          Math.hypot(record.x - data.x, record.y - data.y),
-                        )}
-                      </span>
-                    </Button>
-                  ))}
+                  data.ship_contacts
+                    .slice(overviewStart, overviewStart + overviewPageSize)
+                    .map((record) => (
+                      <Button
+                        key={`contact-${record.id}`}
+                        fluid
+                        tooltip={contactName(record)}
+                        selected={record.id === focusedContact}
+                        onMouseEnter={() =>
+                          setHoveredTarget(`contact:${record.id}`)
+                        }
+                        onMouseLeave={() => setHoveredTarget(null)}
+                        onClick={() =>
+                          inspectContact(record.id, !!record.fauna)
+                        }
+                      >
+                        <span>
+                          К{record.id} · {contactName(record)}
+                        </span>
+                        <span>
+                          {distance(
+                            Math.hypot(record.x - data.x, record.y - data.y),
+                          )}
+                        </span>
+                      </Button>
+                    ))}
                 {((panel === 'objects' && !data.routes.length) ||
                   (panel === 'contacts' && !data.ship_contacts.length)) && (
                   <p className="SpaceNavigation__help">Нет отметок</p>
@@ -258,42 +335,40 @@ function Navigation({ data }: { data: NavigationData }) {
           </div>
         </div>
         <section className="SpaceNavigation__plot">
-          <div className="SpaceNavigation__screen-label">
-            <span>ОРБИТАЛЬНАЯ НАВИГАЦИЯ</span>
-          </div>
-          {data.approach?.scene === 'planet' ? (
-            <Descent approach={data.approach} />
-          ) : data.approach ? (
-            <Docking approach={data.approach} />
+          {data.jumping ? (
+            <BluespaceJump data={data} />
           ) : (
-            <Chart
-              zoom={chartZoom}
-              hoveredTarget={hoveredTarget}
-              data={data}
-              focusedContact={focusedContact}
-              onContact={(id) => {
-                act('interface_click');
-                setFocusedContact(id);
-                setPanel('scanner');
-              }}
-              onSite={selectSite}
-              onPad={(number) => act('landing_pad', { value: number })}
-            />
+            <>
+              <div className="SpaceNavigation__screen-label">
+                <span>ОРБИТАЛЬНАЯ НАВИГАЦИЯ</span>
+              </div>
+              {data.approach?.scene === 'planet' ? (
+                <Descent approach={data.approach} />
+              ) : data.approach ? (
+                <Docking approach={data.approach} />
+              ) : (
+                <Chart
+                  zoom={chartZoom}
+                  hoveredTarget={hoveredTarget}
+                  data={data}
+                  rangeGrid={
+                    rangeGrid && data.weapon_range
+                      ? { ...data.weapon_range, detailed: rangeGrid === 2 }
+                      : undefined
+                  }
+                  focusedContact={focusedContact}
+                  onContact={inspectContact}
+                  onSite={selectSite}
+                  onPad={(number) => act('landing_pad', { value: number })}
+                />
+              )}
+              <div className="SpaceNavigation__legend">
+                <span title="При сохранении текущей тяги и команды курса">
+                  <Icon name="location-arrow" /> +20 / 40 / 60 с
+                </span>
+              </div>
+            </>
           )}
-          {typeof data.jump_progress === 'number' && (
-            <div className="SpaceNavigation__jump">
-              <SegmentedProgress
-                title="БЛЮСПЕЙС-ПЕРЕХОД"
-                caption={data.status}
-                value={data.jump_progress}
-              />
-            </div>
-          )}
-          <div className="SpaceNavigation__legend">
-            <span title="При сохранении текущей тяги и команды курса">
-              <Icon name="location-arrow" /> +20 / 40 / 60 с
-            </span>
-          </div>
         </section>
 
         <aside className="SpaceNavigation__telemetry" aria-label="Управление">
@@ -344,9 +419,11 @@ function Navigation({ data }: { data: NavigationData }) {
 
             <Button
               className="SpaceNavigation__scan"
-              selected={data.scan_age !== null && data.scan_age < 1.5}
-              tooltip="Сканирование"
-              aria-label="Сканирование"
+              selected={!!data.radar?.active_enabled}
+              tooltip={radarStatusLabel(data.radar)}
+              {...buttonRole}
+              aria-label="Активный радар"
+              aria-pressed={!!data.radar?.active_enabled}
               disabled={!data.scan_ready}
               onClick={() => act('scan')}
             >
@@ -354,12 +431,8 @@ function Navigation({ data }: { data: NavigationData }) {
               <span className="SpaceNavigation__key-label">СОНАР</span>
               <span
                 role="status"
-                aria-label={
-                  data.scan_ready
-                    ? 'Сканирование доступно'
-                    : 'Сканирование недоступно'
-                }
-                className={`SpaceNavigation__lamp ${data.scan_ready ? 'ready' : ''}`}
+                aria-label={radarStatusLabel(data.radar)}
+                className={`SpaceNavigation__lamp ${data.radar?.active_enabled && data.radar.active_powered ? 'ready' : ''}`}
               />
             </Button>
           </div>
@@ -391,9 +464,11 @@ function Navigation({ data }: { data: NavigationData }) {
           )}
           <div className="SpaceNavigation__gauges">
             <AnalogDial
-              label="СКОРОСТЬ"
-              share={data.speed / data.speed_scale}
-              scaleMax={data.speed_scale}
+              label="СКОРОСТЬ (c)"
+              share={speed / speedScale}
+              scaleMax={speedScale}
+              majorDivisions={5}
+              ticksPerDivision={8}
               readout={`${reverse ? '−' : ''}${speedLabel(data.speed, data.au_scale)}`}
             />
             {!!data.fuel && <FuelGauges gauges={data.fuel} />}
@@ -437,8 +512,8 @@ function Navigation({ data }: { data: NavigationData }) {
               </div>
               <DraggableControl
                 value={data.throttle}
-                minValue={-100}
-                maxValue={100}
+                minValue={-throttleLimit}
+                maxValue={throttleLimit}
                 step={5}
                 stepPixelSize={3.5}
                 dragMatrix={[0, -1]}
@@ -455,8 +530,8 @@ function Navigation({ data }: { data: NavigationData }) {
                       role="slider"
                       tabIndex={helm.blocked ? -1 : 0}
                       aria-label="Тяга, проценты"
-                      aria-valuemin={-100}
-                      aria-valuemax={100}
+                      aria-valuemin={-throttleLimit}
+                      aria-valuemax={throttleLimit}
                       aria-valuenow={displayValue}
                       aria-disabled={helm.blocked}
                       style={{ top: `${12 + (100 - displayValue) * 0.7}px` }}
@@ -583,8 +658,10 @@ function Navigation({ data }: { data: NavigationData }) {
                   icon="pause"
                   aria-label="Торможение"
                   selected={!!data.braking}
-                  tooltip={data.jumping ? 'Отменить прыжок' : 'Торможение'}
-                  disabled={data.relocating}
+                  tooltip={
+                    data.can_cancel_jump ? 'Отменить прыжок' : 'Торможение'
+                  }
+                  disabled={helm.stopBlocked}
                   onClick={() => act('stop')}
                 >
                   <span className="SpaceNavigation__key-label">ТОРМОЗ</span>
@@ -609,11 +686,14 @@ function Navigation({ data }: { data: NavigationData }) {
             </div>
           </div>
 
-          <div className="SpaceNavigation__engraving">
-            <span>СТЫКОВОЧНЫЕ ОПЕРАЦИИ</span>
-            <span>03</span>
-          </div>
-          <div className="SpaceNavigation__dock-bank">
+          <div
+            className="SpaceNavigation__dock-bank"
+            role="group"
+            aria-label="Стыковочные операции"
+          >
+            <div className="SpaceNavigation__dock-plate-label">
+              СТЫКОВОЧНЫЕ ОПЕРАЦИИ
+            </div>
             <section className="SpaceNavigation__docking" aria-label="Стыковка">
               <Button
                 fluid
@@ -643,6 +723,50 @@ function Navigation({ data }: { data: NavigationData }) {
                 <Icon name="right-from-bracket" />
                 <span className="SpaceNavigation__key-label">ОТСТЫК</span>
               </Button>
+              <Button
+                className="SpaceNavigation__boarding-key"
+                aria-label={boardingLabel}
+                disabled={
+                  !!boarding?.incoming ||
+                  (data.boarding_connected
+                    ? !(releasing
+                        ? data.can_cancel_release
+                        : data.boarding_release_ready)
+                    : !boarding &&
+                      !(siteBoarding
+                        ? data.can_board_site
+                        : shipContact &&
+                          data.boardable_contacts?.includes(shipContact.id)))
+                }
+                tooltip={
+                  data.boarding_connected
+                    ? releasing
+                      ? 'Отменить подготовку можно с мостика, который её начал'
+                      : 'Для размыкания удерживайте тягу 90 секунд'
+                    : boarding
+                      ? boardingLabel
+                      : siteBoarding
+                        ? 'Подойдите к свободному причалу со скоростью до 1 км/с. Активный запрос на стыковку нужно отменить.'
+                        : 'Подойдите на дистанцию стыковки. Скорость обоих бортов должна быть не выше 1 км/с'
+                }
+                onClick={() => {
+                  if (data.boarding_connected) {
+                    act(
+                      releasing
+                        ? 'cancel_boarding_release'
+                        : 'release_boarding',
+                    );
+                  } else if (boarding) {
+                    act('cancel_boarding');
+                  } else if (shipContact) {
+                    act('board_ship', { value: shipContact.id });
+                  } else if (siteBoarding) {
+                    act('board_site', { value: data.selected });
+                  }
+                }}
+              >
+                <Icon name={data.boarding_connected ? 'link-slash' : 'link'} />
+              </Button>
             </section>
             <div
               className="SpaceNavigation__request"
@@ -665,7 +789,6 @@ function Navigation({ data }: { data: NavigationData }) {
                 }
               >
                 <Icon name="check" />
-                <span className="SpaceNavigation__key-label">ПРИНЯТЬ</span>
               </Button>
               <Button
                 fluid
@@ -689,7 +812,6 @@ function Navigation({ data }: { data: NavigationData }) {
                 }
               >
                 <Icon name="xmark" />
-                <span className="SpaceNavigation__key-label">ОТКАЗ</span>
               </Button>
             </div>
           </div>
@@ -703,69 +825,35 @@ function Navigation({ data }: { data: NavigationData }) {
         >
           <span className="SpaceNavigation__status-dot" />
           <span>{boardingStatus || clearanceStatus || data.status}</span>
-          {(contact || siteBoarding || boarding || data.boarding_connected) && (
-            <div className="SpaceNavigation__boarding">
-              {boarding?.incoming ? (
-                <div className="SpaceNavigation__boarding-warning" role="alert">
-                  Разгон выше 1 км/с сорвёт захват
-                </div>
-              ) : (
-                <Button
-                  icon={
-                    data.boarding_connected
-                      ? 'link-slash'
-                      : 'triangle-exclamation'
-                  }
-                  disabled={
-                    data.boarding_connected
-                      ? !(releasing
-                          ? data.can_cancel_release
-                          : data.boarding_release_ready)
-                      : !boarding &&
-                        !(siteBoarding
-                          ? data.can_board_site
-                          : contact &&
-                            data.boardable_contacts?.includes(contact.id))
-                  }
-                  tooltip={
-                    data.boarding_connected
-                      ? releasing
-                        ? 'Отменить подготовку можно с мостика, который её начал'
-                        : 'Для размыкания удерживайте тягу 90 секунд'
-                      : boarding
-                        ? undefined
-                        : siteBoarding
-                          ? 'Подойдите к свободному причалу со скоростью до 1 км/с. Активный запрос на стыковку нужно отменить.'
-                          : 'Подойдите на дистанцию стыковки. Скорость обоих бортов должна быть не выше 1 км/с'
-                  }
-                  onClick={() => {
-                    if (data.boarding_connected) {
-                      act(
-                        releasing
-                          ? 'cancel_boarding_release'
-                          : 'release_boarding',
-                      );
-                    } else if (boarding) {
-                      act('cancel_boarding');
-                    } else if (contact) {
-                      act('board_ship', { value: contact.id });
-                    } else if (siteBoarding) {
-                      act('board_site', { value: data.selected });
-                    }
-                  }}
-                >
-                  {data.boarding_connected
-                    ? releasing
-                      ? data.can_cancel_release
-                        ? 'Отменить отстыковку'
-                        : 'Идёт расстыковка'
-                      : 'Разомкнуть захват'
-                    : boarding
-                      ? 'Отменить абордаж'
-                      : 'Принудительная стыковка'}
-                </Button>
-              )}
-            </div>
+          {boarding?.incoming && (
+            <span className="SpaceNavigation__boarding-warning">
+              Разгон выше 1 км/с сорвёт захват
+            </span>
+          )}
+          {data.quiet_phase && (
+            <span title="Тихий режим" aria-label="Тихий режим">
+              <Icon name="volume-mute" />{' '}
+              {data.quiet_phase === 'entering'
+                ? 'Переход'
+                : data.quiet_phase === 'recovering'
+                  ? 'Восстановление'
+                  : 'Тихий ход'}
+            </span>
+          )}
+          {data.own_stealth && (
+            <span title={stealthStatusLabel(data.own_stealth)}>
+              <Icon
+                name={data.own_stealth.status === 'masked' ? 'eye-slash' : 'eye'}
+              />{' '}
+              <span aria-label={stealthStatusLabel(data.own_stealth)}>Стелс</span>
+            </span>
+          )}
+          {data.own_signature && (
+            <span
+              title={`Корпус ${data.own_signature.hull} · тепло ${data.own_signature.thermal} · излучение ${data.own_signature.electromagnetic}`}
+            >
+              СИГ {data.own_signature.total}
+            </span>
           )}
         </footer>
         <div
@@ -776,6 +864,9 @@ function Navigation({ data }: { data: NavigationData }) {
           <strong>{mode}</strong>
           <span>
             ТЯГА <b>{data.throttle}%</b>
+            {throttleLimit < 100 && (
+              <span> · ДО {Math.floor(throttleLimit)}%</span>
+            )}
           </span>
         </div>
       </div>

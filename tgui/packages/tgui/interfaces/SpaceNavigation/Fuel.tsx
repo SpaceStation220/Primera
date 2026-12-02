@@ -6,6 +6,8 @@ export function AnalogDial({
   readout,
   title,
   scaleMax = 100,
+  majorDivisions = 4,
+  ticksPerDivision = 5,
   reserve = false,
 }: {
   label: string;
@@ -13,9 +15,12 @@ export function AnalogDial({
   readout: string;
   title?: string;
   scaleMax?: number;
+  majorDivisions?: number;
+  ticksPerDivision?: number;
   reserve?: boolean;
 }) {
   const value = Math.max(0, Math.min(1, share));
+  const divisions = majorDivisions * ticksPerDivision;
   const point = (fraction: number, radius: number) => {
     const angle = ((140 + fraction * 260) * Math.PI) / 180;
     return {
@@ -38,10 +43,12 @@ export function AnalogDial({
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle className="dial-rim" cx="60" cy="60" r="57" />
         <circle className="dial-face" cx="60" cy="60" r="52" />
-        {Array.from({ length: 21 }, (_, i) => {
-          const from = point(i / 20, i % 5 === 0 ? 38 : 42);
-          const to = point(i / 20, 46);
-          const labelAt = point(i / 20, 29);
+        {Array.from({ length: divisions + 1 }, (_, i) => {
+          const fraction = i / divisions;
+          const major = i % ticksPerDivision === 0;
+          const from = point(fraction, major ? 38 : 42);
+          const to = point(fraction, 46);
+          const labelAt = point(fraction, 29);
           return (
             <g key={i}>
               <line
@@ -51,9 +58,9 @@ export function AnalogDial({
                 x2={to.x}
                 y2={to.y}
               />
-              {i % 5 === 0 && (
+              {major && (
                 <text x={labelAt.x} y={labelAt.y + 2.5} textAnchor="middle">
-                  {(scaleMax * i) / 20}
+                  {(scaleMax * i) / divisions}
                 </text>
               )}
             </g>

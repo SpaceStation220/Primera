@@ -8,13 +8,17 @@ import { Chart, type MuzzleFlash } from './SpaceNavigation/Chart';
 import { ZoomKnob } from './SpaceNavigation/DisplayArt';
 import {
   type ChartData,
-  type Contact,
+  contactName,
   distanceLabel,
   type FiringSector,
   type Position,
+  radarStatusLabel,
+  weaponStatusLabels,
 } from './SpaceNavigation/types';
 
 const zoomLevels = [1, 2, 4, 8] as const;
+const mountsPerPage = 4;
+const contactsPerPage = 3;
 const buttonRole = { role: 'button' };
 const presets = [
   { id: 'all', label: 'Вся батарея' },
@@ -22,18 +26,6 @@ const presets = [
   { id: 'energy', label: 'Энергия' },
 ] as const;
 type Preset = (typeof presets)[number]['id'];
-
-const statusLabels = {
-  ready: 'Готово',
-  firing: 'Ведёт огонь',
-  charging: 'Накопитель заряжается',
-  reload: 'Перезарядка',
-  empty: 'Нет боеприпасов',
-  low_power: 'Не хватает питания на выстрел',
-  fault: 'Неисправно',
-  moored: 'Вне свободного полёта',
-  obstructed: 'Дуло перекрыто',
-};
 
 type Weapon = FiringSector & {
   id: string;
@@ -46,7 +38,7 @@ type Weapon = FiringSector & {
   capacitor_charge: number | null;
   capacitor_capacity: number;
   loader?: { shells: number; capacity: number; online: BooleanLike } | null;
-  status: keyof typeof statusLabels;
+  status: keyof typeof weaponStatusLabels;
   reload: number;
   reload_duration: number;
 };
@@ -61,7 +53,7 @@ type Data = ChartData & {
 export function ShipWeapons() {
   const { data } = useBackend<Data>();
   return (
-    <Window width={1060} height={670}>
+    <Window width={1100} height={740}>
       <Window.Content>
         {data.sector ? (
           <FireControl key={data.sector} data={data} />
@@ -82,8 +74,22 @@ function FireControl({ data }: { data: Data }) {
   const [selection, setSelection] = useState<Preset | string[]>('all');
   const [focusedContact, setFocusedContact] = useState<number | null>(null);
   const [aimPoint, setAimPoint] = useState<Position | null>(null);
+  const chartData = {
+    ...data,
+    celestial_bodies: [],
+    routes: [],
+    zones: [],
+    terrain: [],
+    path: [],
+    trajectory: [],
+    emissions: [],
+    drop_pods: [],
+    radar: undefined,
+  };
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
   const [zoom, setZoom] = useState(4);
+  const [mountPage, setMountPage] = useState(0);
+  const [contactPage, setContactPage] = useState(0);
   const mounts = data.weapons.map((weapon) => ({
     weapon,
     selected: Array.isArray(selection)
@@ -92,6 +98,13 @@ function FireControl({ data }: { data: Data }) {
     problem: aimPoint ? pointProblem(data, weapon, aimPoint) : '',
   }));
   const selected = mounts.filter((mount) => mount.selected);
+  const mountPages = Math.ceil(mounts.length / mountsPerPage);
+  const contactPages = Math.ceil(data.ship_contacts.length / contactsPerPage);
+  const visibleMountPage = Math.max(0, Math.min(mountPage, mountPages - 1));
+  const visibleContactPage = Math.max(
+    0,
+    Math.min(contactPage, contactPages - 1),
+  );
   const selectedIds = selected.map(({ weapon }) => weapon.id);
   const inSector = selected.filter((mount) => !mount.problem);
   const readyCount = aimPoint
@@ -126,7 +139,8 @@ function FireControl({ data }: { data: Data }) {
             КАРТА СЕКТОРА
           </div>
           <Chart
-            data={data}
+            tactical
+            data={chartData}
             zoom={zoom}
             focusedContact={focusedContact}
             hoveredTarget={hoveredTarget}
@@ -171,6 +185,12 @@ function FireControl({ data }: { data: Data }) {
               <span>
                 Выбрано {selected.length} из {mounts.length}
               </span>
+              <ListPages
+                page={visibleMountPage}
+                count={mountPages}
+                onPage={setMountPage}
+                label="Орудия"
+              />
             </div>
             <div className="SpaceNavigation__tabs ShipWeapons__presets">
               {presets.map(({ id, label }) => (
@@ -191,22 +211,27 @@ function FireControl({ data }: { data: Data }) {
               ))}
             </div>
             <div className="ShipWeapons__mount-list">
-              {mounts.map(({ weapon, selected, problem }) => (
-                <WeaponRow
-                  key={weapon.id}
-                  weapon={weapon}
-                  selected={selected}
-                  problem={problem}
-                  onSolo={() => setSelection([weapon.id])}
-                  onToggle={() =>
-                    setSelection(
-                      selected
-                        ? selectedIds.filter((id) => id !== weapon.id)
-                        : [...selectedIds, weapon.id],
-                    )
-                  }
-                />
-              ))}
+              {mounts
+                .slice(
+                  visibleMountPage * mountsPerPage,
+                  (visibleMountPage + 1) * mountsPerPage,
+                )
+                .map(({ weapon, selected, problem }) => (
+                  <WeaponRow
+                    key={weapon.id}
+                    weapon={weapon}
+                    selected={selected}
+                    problem={problem}
+                    onSolo={() => setSelection([weapon.id])}
+                    onToggle={() =>
+                      setSelection(
+                        selected
+                          ? selectedIds.filter((id) => id !== weapon.id)
+                          : [...selectedIds, weapon.id],
+                      )
+                    }
+                  />
+                ))}
               {!data.weapons.length && (
                 <p className="SpaceNavigation__help">
                   Корабельные орудия отсутствуют
@@ -223,37 +248,44 @@ function FireControl({ data }: { data: Data }) {
               className="SpaceNavigation__screen-label"
               id="gunnery-contacts-label"
             >
-              КОНТАКТЫ
+              ЦЕЛИ
+              <ListPages
+                page={visibleContactPage}
+                count={contactPages}
+                onPage={setContactPage}
+                label="Контакты"
+              />
             </div>
             <div className="SpaceNavigation__routes">
-              {data.ship_contacts.map((record) => {
-                const label = `К${record.id} · ${contactName(record)}`;
-                return (
-                  <Button
-                    key={record.id}
-                    {...buttonRole}
-                    selected={record.id === focusedContact}
-                    aria-pressed={record.id === focusedContact}
-                    onClick={() => {
-                      setFocusedContact(record.id);
-                      setAimPoint({ x: record.x, y: record.y });
-                    }}
-                    onMouseEnter={() =>
-                      setHoveredTarget(`contact:${record.id}`)
-                    }
-                    onMouseLeave={() => setHoveredTarget(null)}
-                  >
-                    <span title={label}>{label}</span>
-                    <span>{contactDistance(data, record)}</span>
-                  </Button>
-                );
-              })}
+              {data.ship_contacts
+                .slice(
+                  visibleContactPage * contactsPerPage,
+                  (visibleContactPage + 1) * contactsPerPage,
+                )
+                .map((record) => {
+                  const label = `К${record.id} · ${contactName(record)}`;
+                  return (
+                    <Button
+                      key={record.id}
+                      {...buttonRole}
+                      selected={record.id === focusedContact}
+                      aria-pressed={record.id === focusedContact}
+                      onClick={() => {
+                        setFocusedContact(record.id);
+                        setAimPoint({ x: record.x, y: record.y });
+                      }}
+                      onMouseEnter={() =>
+                        setHoveredTarget(`contact:${record.id}`)
+                      }
+                      onMouseLeave={() => setHoveredTarget(null)}
+                    >
+                      <span title={label}>{label}</span>
+                      <span>{contactDistance(data, record)}</span>
+                    </Button>
+                  );
+                })}
               {!data.ship_contacts.length && (
-                <p className="SpaceNavigation__help">
-                  {data.scan_ready
-                    ? 'Нет отметок. Запустите сонар.'
-                    : 'Нет отметок. Сонар недоступен.'}
-                </p>
+                <p className="SpaceNavigation__help">Нет отметок</p>
               )}
             </div>
           </section>
@@ -283,17 +315,19 @@ function FireControl({ data }: { data: Data }) {
         </div>
         <Button
           className="SpaceNavigation__scan"
-          selected={data.scan_age !== null && data.scan_age < 1.5}
+          selected={!!data.radar?.active_enabled}
           disabled={!data.scan_ready}
           {...buttonRole}
-          aria-label="Сканировать сектор"
+          tooltip={radarStatusLabel(data.radar)}
+          aria-label="Активный радар"
+          aria-pressed={!!data.radar?.active_enabled}
           onClick={() => act('scan')}
         >
           <Icon name="satellite-dish" />
           <span className="SpaceNavigation__key-label">СОНАР</span>
           <span
             aria-hidden="true"
-            className={`SpaceNavigation__lamp ${data.scan_ready ? 'ready' : ''}`}
+            className={`SpaceNavigation__lamp ${data.radar?.active_enabled && data.radar.active_powered ? 'ready' : ''}`}
           />
         </Button>
         <Button
@@ -322,6 +356,39 @@ function FireControl({ data }: { data: Data }) {
         </Button>
       </div>
     </main>
+  );
+}
+
+function ListPages({
+  page,
+  count,
+  onPage,
+  label,
+}: {
+  page: number;
+  count: number;
+  onPage: (page: number) => void;
+  label: string;
+}) {
+  if (count <= 1) return null;
+  return (
+    <div className="ShipWeapons__pages" role="group" aria-label={label}>
+      <Button
+        icon="chevron-left"
+        aria-label="Предыдущая страница"
+        disabled={page === 0}
+        onClick={() => onPage(page - 1)}
+      />
+      <span>
+        {page + 1}/{count}
+      </span>
+      <Button
+        icon="chevron-right"
+        aria-label="Следующая страница"
+        disabled={page === count - 1}
+        onClick={() => onPage(page + 1)}
+      />
+    </div>
   );
 }
 
@@ -354,7 +421,7 @@ function WeaponRow({
         </strong>
         <span className="ShipWeapons__mount-reading">
           <span data-ready={status === 'ready' && !problem}>
-            {(status === 'ready' && problem) || statusLabels[status]}
+            {(status === 'ready' && problem) || weaponStatusLabels[status]}
             {status === 'reload' && ` · ${weapon.reload.toFixed(1)} с`}
           </span>
           {weapon.ammo_name && (
@@ -370,16 +437,12 @@ function WeaponRow({
             </span>
           )}
         </span>
-        <small className="ShipWeapons__specs">
-          {loader && (
-            <span>
-              {loader.online ? 'Лоток' : 'Лоток откл.'} {loader.shells}/
-              {loader.capacity}
-            </span>
-          )}
-          <span>{weapon.energy_per_shot / 1000} кДж/выстр.</span>
-          <span>Цикл {weapon.reload_duration} с</span>
-        </small>
+        {loader && (
+          <small className="ShipWeapons__specs">
+            {loader.online ? 'Лоток' : 'Лоток откл.'} {loader.shells}/
+            {loader.capacity}
+          </small>
+        )}
       </Button>
       <Button
         className="ShipWeapons__solo"
@@ -416,10 +479,6 @@ function pointProblem(origin: Position, sector: FiringSector, aim: Position) {
   const offAxis = Math.abs(((bearing - sector.heading + 540) % 360) - 180);
   if (offAxis > sector.arc) return 'Вне сектора';
   return '';
-}
-
-function contactName(contact: Contact) {
-  return contact.identity?.callsign || 'Неопознанное судно';
 }
 
 function contactDistance(chart: ChartData, contact: Position) {

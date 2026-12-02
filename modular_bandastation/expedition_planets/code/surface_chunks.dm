@@ -29,11 +29,27 @@
 /// What walls laid ground off from unbuilt chunks until they are built
 #define SURFACE_UNBUILT_WALL /turf/closed/indestructible/rock
 
-/// Expedition surfaces still being built, by the z-level of their surface as text
-GLOBAL_LIST_EMPTY(expedition_surfaces)
+/datum/controller/subsystem/overmap
+	/// Active expedition surfaces and caves, indexed by their physical level.
+	VAR_PRIVATE/list/expedition_surfaces_by_z = list()
+
+/// Publish a surface's planned geometry before its first chunks are built.
+/datum/controller/subsystem/overmap/proc/register_expedition_surface(datum/expedition_surface/surface)
+	expedition_surfaces_by_z["[surface.bottom.z]"] = surface
+
+/// A replaced surface can finish teardown after the next surface already owns that level.
+/datum/controller/subsystem/overmap/proc/unregister_expedition_surface(datum/expedition_surface/surface)
+	var/level_key = "[surface.bottom?.z]"
+	if(expedition_surfaces_by_z[level_key] == surface)
+		expedition_surfaces_by_z -= level_key
+
+/// Resolve the generator with the unfinished geometry for a physical level.
+/datum/controller/subsystem/overmap/proc/get_expedition_surface(z_level)
+	RETURN_TYPE(/datum/expedition_surface)
+	return expedition_surfaces_by_z["[z_level]"]
 
 /datum/expedition_surface
-	var/datum/stationtrauma_overmap_site/space/planet/planet
+	var/datum/overmap/site/space/planet/planet
 	var/datum/map_generator/expedition_barren/generator
 	/// The planet's surface area
 	var/area/surface
@@ -60,7 +76,7 @@ GLOBAL_LIST_EMPTY(expedition_surfaces)
 	/// The generator's state for this level, set while a chunk of it is built: see enter_level()
 	var/list/level_state
 	/// Work slice shared with the generator
-	var/datum/stationtrauma_work_budget/budget
+	var/datum/overmap/work_budget/budget
 	/// Whether the background build is running
 	var/building = FALSE
 	/// Chunks in the order the rest of the planet is built in: outwards from the first landing pad
@@ -68,7 +84,7 @@ GLOBAL_LIST_EMPTY(expedition_surfaces)
 	/// Biome of each unbuilt cell, worked out when a picture first needs it
 	var/list/planned_biomes
 
-/datum/expedition_surface/New(datum/stationtrauma_overmap_site/space/planet/planet, area/surface, turf/bottom, datum/space_level/caves, list/ruins, datum/map_generator/expedition_barren/generator = planet.generator)
+/datum/expedition_surface/New(datum/overmap/site/space/planet/planet, area/surface, turf/bottom, datum/space_level/caves, list/ruins, datum/map_generator/expedition_barren/generator = planet.generator)
 	src.planet = planet
 	src.generator = generator
 	budget = generator.budget
@@ -98,15 +114,14 @@ GLOBAL_LIST_EMPTY(expedition_surfaces)
 		for(var/chunk in chunks_around(first, reach))
 			rest_order |= chunk
 	level_state = list(generator.cave_level, generator.level_bottom, generator.plan_taken, generator.dig_anchors, generator.pack_anchors)
-	GLOB.expedition_surfaces["[bottom.z]"] = src
+	SSovermap.register_expedition_surface(src)
 
 /datum/expedition_surface/Destroy()
 	// the cave level shares the surface's generator, which the surface releases
 	if(cave_chunks)
 		cave_chunks.generator = null
 		QDEL_NULL(cave_chunks)
-	if(GLOB.expedition_surfaces["[bottom?.z]"] == src)
-		GLOB.expedition_surfaces -= "[bottom.z]"
+	SSovermap?.unregister_expedition_surface(src)
 	if(planet?.surface_chunks == src)
 		planet.surface_chunks = null
 	if(planet?.generator == generator)
@@ -190,7 +205,7 @@ GLOBAL_LIST_EMPTY(expedition_surfaces)
 
 /// How an unbuilt expedition surface tile at [x], [y], [z] will look; see /datum/expedition_surface/proc/planned_look()
 /proc/expedition_planned_look(x, y, z)
-	var/datum/expedition_surface/surface = GLOB.expedition_surfaces["[z]"]
+	var/datum/expedition_surface/surface = SSovermap?.get_expedition_surface(z)
 	return surface?.planned_look(x - surface.bottom.x + 1, y - surface.bottom.y + 1)
 
 /// Lays [chunk]'s ground and rock, and walls it off from the unbuilt chunks around it
@@ -310,7 +325,7 @@ GLOBAL_LIST_EMPTY(expedition_surfaces)
 			if(stages[chunk] < SURFACE_CHUNK_DONE)
 				return chunk
 		ruins_pending = FALSE
-		SEND_GLOBAL_SIGNAL(COMSIG_GLOB_EXPEDITION_SITE_LOADED, planet)
+		SEND_GLOBAL_SIGNAL(COMSIG_GLOB_EXPEDITION_RUINS_RESOLVED, planet)
 	return null
 
 /// The next chunk of the rest of the planet, outwards from the first pad, or null once it all stands
@@ -338,7 +353,7 @@ GLOBAL_LIST_EMPTY(expedition_surfaces)
 		cave_chunks.finish(cave_chunks.chunk_at(point[1], point[2]))
 	SSmapping.reg_in_areas_in_z(list(caves_area))
 	// Specimens resolve their site per level, so the caves carry the surface's site marker too.
-	var/obj/effect/landmark/stationtrauma_research_site/cave_marker = new(cave_bottom)
+	var/obj/effect/landmark/expedition_research_site/cave_marker = new(cave_bottom)
 	cave_marker.site_id = planet.id
 	cave_marker.name = planet.name
 

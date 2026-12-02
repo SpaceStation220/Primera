@@ -2,8 +2,46 @@
 #define COMPARTMENT_DEPRESSURISED_SHARE 0.25
 /// Silhouette cell codes for compartment floors, by report index; a hull is far below this many compartments.
 #define COMPARTMENT_CELL_CODES "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+/// The physical survey is shared by every refresh within this window, including console input bursts.
+#define COMPARTMENT_SAMPLE_TICKS 5
 
-/area/shuttle/stationtrauma_space
+/obj/docking_port/mobile/overmap_ship
+	/// Mapped hull contour, normalised to a north-facing port.
+	var/list/radar_outline
+
+/** Project all owned decks onto the north-facing radar silhouette. */
+/obj/docking_port/mobile/overmap_ship/proc/radar_hull_outline()
+	if(radar_outline)
+		return radar_outline
+	var/list/bands = list()
+	var/min_y = INFINITY
+	var/max_y = -INFINITY
+	var/list/bounds = return_coords()
+	var/list/decks = length(owned_z_levels) > 1 ? owned_z_levels : list(z)
+	for(var/level in decks)
+		for(var/turf/tile as anything in block(bounds[1], bounds[2], level, bounds[3], bounds[4], level))
+			if(!shuttle_areas[get_area(tile)])
+				continue
+			var/list/offset = rotated_offset(tile, NORTH)
+			var/row_y = offset[2]
+			var/key = "[row_y]"
+			var/list/band = bands[key]
+			if(band)
+				band[1] = min(band[1], offset[1])
+				band[2] = max(band[2], offset[1])
+			else
+				bands[key] = list(offset[1], offset[1])
+			min_y = min(min_y, row_y)
+			max_y = max(max_y, row_y)
+	if(!length(bands))
+		return null
+	radar_outline = list()
+	for(var/row_y = max_y, row_y >= min_y, row_y--)
+		var/list/band = bands["[row_y]"]
+		radar_outline += list(band)
+	return radar_outline
+
+/area/shuttle/overmap_ship
 	/// Exterior equipment and trim still belong to the ship, but are not sealed compartments.
 	var/monitored_compartment = TRUE
 	/// Mapped airless (external airlock chambers): never reported as depressurised.
@@ -11,13 +49,20 @@
 	/// Burner compartments where flame is the working state: never reported as on fire.
 	var/fire_by_design = FALSE
 
+/obj/docking_port/mobile/overmap_ship
+	/// Last physical damage survey, shared read-only by all helm displays on this hull.
+	var/list/last_compartment_report
+	/// Game tick of the last survey.
+	var/compartment_sample_time
+
 /**
  * Per-compartment damage summary for the helm, read from the physical hull: mean pressure, open fire, tiles open to space.
  * Returns `rooms` and the hull silhouette as `rows`, north first: a space for tiles outside the hull, `#` for walls,
  * `!` for breaches, otherwise the [COMPARTMENT_CELL_CODES] character of the compartment's index in `rooms`.
- * shortcut: scans the hull footprint on every UI refresh (~1 ms for Raven's 672 tiles); cache per tick once capital hulls exist.
  */
-/obj/docking_port/mobile/stationtrauma_space/proc/compartment_report()
+/obj/docking_port/mobile/overmap_ship/proc/compartment_report()
+	if(last_compartment_report && world.time - compartment_sample_time < COMPARTMENT_SAMPLE_TICKS)
+		return last_compartment_report
 	var/list/rooms = list()
 	var/list/footprint = return_turfs()
 	var/turf/low = footprint[1]
@@ -29,10 +74,10 @@
 	for(var/turf/tile as anything in footprint)
 		var/cell = (max_y - tile.y) * width + tile.x - min_x + 1
 		cells[cell] = " "
-		var/area/room = get_area(tile)
+		var/area/room = tile.loc
 		if(!shuttle_areas[room])
 			continue
-		var/area/shuttle/stationtrauma_space/ship_room = room
+		var/area/shuttle/overmap_ship/ship_room = room
 		if(istype(ship_room) && !ship_room.monitored_compartment)
 			continue
 		var/list/entry = rooms[room]
@@ -69,8 +114,11 @@
 		))
 	var/list/rows = list()
 	for(var/start in 1 to length(cells) step width)
-		rows += jointext(cells.Copy(start, start + width), "")
-	return list("rooms" = report, "rows" = rows)
+		rows += jointext(cells, "", start, start + width)
+	compartment_sample_time = world.time
+	last_compartment_report = list("rooms" = report, "rows" = rows)
+	return last_compartment_report
 
 #undef COMPARTMENT_CELL_CODES
 #undef COMPARTMENT_DEPRESSURISED_SHARE
+#undef COMPARTMENT_SAMPLE_TICKS

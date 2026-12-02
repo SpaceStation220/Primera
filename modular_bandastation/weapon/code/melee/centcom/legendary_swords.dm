@@ -127,7 +127,6 @@
 /obj/item/dualsaber/legendary_saber/sister
 	name = "Light Sister"
 	attack_spin_chance = 0
-	bond_time_multiplier = 2
 	legendary_abilities = list(
 		/datum/action/cooldown/legendary_sword/sister_dome,
 		/datum/action/cooldown/legendary_sword/sister_sting,
@@ -138,6 +137,7 @@
 	icon_state = "norm_dualsaber0"
 	inhand_icon_state = "norm_dualsaber0"
 	saber_color = "normandy"
+	meditation_color = COLOR_WHITE
 	refusal_text = "Ты не принадлежишь сестре, верни её законному владельцу."
 	light_color = LIGHT_COLOR_HOLY_MAGIC
 	saber_name = "norm"
@@ -191,11 +191,19 @@
 /// Mooniverse's legendary energy sword.
 /obj/item/dualsaber/legendary_saber/dark_star
 	name = "Dark Star"
+	legendary_abilities = list(
+		/datum/action/cooldown/legendary_sword/star_judgment_cut,
+		/datum/action/cooldown/legendary_sword/star_phantom_blades,
+		/datum/action/cooldown/legendary_sword/star_void_slash,
+		/datum/action/cooldown/legendary_sword/star_deep_stinger,
+		/datum/action/cooldown/legendary_sword/star_eclipse_double,
+	)
 	desc = "\"Тёмная Звезда\" - Тёмная звезда - легендарный энергетический меч, цвета ночного неба,  по легенде он был создан из осколков упавшей звезды. Тот кто его носит, обречен на странствия, одиночество и скорбь, ибо звёзды светят лишь в ночи."
 	ckey_whitelist = list("mooniverse")
 	icon_state = "ds_dualsaber0"
 	inhand_icon_state = "ds_dualsaber0"
 	saber_color = "darkstar"
+	meditation_color = "#918cb4"
 	refusal_text = "Тёмная Звезда не признаёт тебя своим хозяином."
 	light_color = COLOR_AMMO_RUBBER
 	saber_name = "ds"
@@ -206,11 +214,17 @@
 /// MiracleSpirit's legendary energy sword.
 /obj/item/dualsaber/legendary_saber/liar
 	name = "Liar"
+	legendary_abilities = list(
+		/datum/action/cooldown/legendary_sword/liar_backstep,
+		/datum/action/cooldown/legendary_sword/liar_last_lie,
+		/datum/action/cooldown/legendary_sword/liar_four_faces,
+	)
 	desc = "\"Лжец \" - один из легендарных энергетических мечей Галактики. Его природа так же обманчива, как и имя: титановая рукоять с багровыми прожилками и особой формой делает удары непредсказуемыми. Жёлтый мерцающий клинок создан был для защиты - отсюда и название. Ведь, как сказано, искусство существует, чтобы люди не умерли от правды. И в этом случае правда буквальна - единственная неизбежная истина мира это смерть."
 	ckey_whitelist = list("miraclespirit")
 	icon_state = "lz_dualsaber0"
 	inhand_icon_state = "lz_dualsaber0"
 	saber_color = "liar"
+	meditation_color = "#ffe269"
 	refusal_text = "Лжец не подчинится лжецу."
 	light_color = LIGHT_COLOR_DIM_YELLOW
 	saber_name = "lz"
