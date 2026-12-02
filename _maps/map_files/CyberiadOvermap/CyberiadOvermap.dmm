@@ -1555,12 +1555,12 @@
 /turf/open/floor/eighties/red,
 /area/station/maintenance/port/aft)
 "atD" = (
-/obj/structure/disposalpipe/junction/yjunction{
-	dir = 4
-	},
 /obj/effect/mapping_helpers/broken_floor,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/duct,
+/obj/structure/disposalpipe/junction/yjunction{
+	dir = 4
+	},
 /turf/open/floor/plating,
 /area/station/maintenance/fore)
 "atE" = (
@@ -23632,6 +23632,19 @@
 	dir = 8
 	},
 /area/station/maintenance/ghetto/central)
+"fAG" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
+	},
+/obj/machinery/computer/overmap_dock_controller/medium{
+	dock_name = "Кибериада прибытие М 2";
+	site_id = "cyberiadm2";
+	dir = 1;
+	name = "контроллер причала M 2";
+	row_offset = 24
+	},
+/turf/open/floor/iron,
+/area/station/hallway/secondary/entry)
 "fAH" = (
 /obj/structure/reagent_dispensers/plumbed{
 	dir = 4
@@ -29053,10 +29066,10 @@
 "gOc" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/structure/disposalpipe/sorting/mail/flip,
 /obj/effect/mapping_helpers/mail_sorting/security/hos_office,
 /obj/structure/cable,
 /obj/effect/turf_decal/tile/red,
+/obj/structure/disposalpipe/sorting/mail/flip,
 /turf/open/floor/iron/dark,
 /area/station/security/brig)
 "gOd" = (
@@ -34809,11 +34822,11 @@
 "icU" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/structure/disposalpipe/segment{
-	dir = 9
-	},
 /obj/structure/cable,
 /obj/machinery/duct,
+/obj/structure/disposalpipe/segment{
+	dir = 4
+	},
 /turf/open/floor/iron/dark,
 /area/station/security/brig)
 "idc" = (
@@ -46178,6 +46191,12 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/plating,
 /area/station/maintenance/department/security/ghetto/aft)
+"kKr" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 8
+	},
+/turf/open/floor/iron,
+/area/station/hallway/secondary/entry)
 "kKv" = (
 /turf/open/floor/iron/dark,
 /area/station/security/holding_cell)
@@ -49549,11 +49568,12 @@
 /turf/open/floor/iron/cafeteria,
 /area/station/service/kitchen)
 "lyb" = (
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 8
+/obj/machinery/computer/overmap_dispatch{
+	site_id = "cyberiad";
+	dir = 4
 	},
 /turf/open/floor/iron,
-/area/station/hallway/secondary/entry)
+/area/station/command/bridge_low)
 "lyd" = (
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -62060,10 +62080,10 @@
 "otu" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/structure/cable,
 /obj/structure/disposalpipe/segment{
 	dir = 6
 	},
-/obj/structure/cable,
 /turf/open/floor/iron/dark,
 /area/station/security/brig)
 "otH" = (
@@ -63227,12 +63247,6 @@
 /obj/effect/mapping_helpers/airlock/access/all/security/general,
 /turf/open/floor/iron/dark,
 /area/station/security/brig)
-"oIu" = (
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/computer/overmap_station_radar,
-/turf/open/floor/iron,
-/area/station/command/bridge_low)
 "oIA" = (
 /obj/structure/table/reinforced,
 /obj/item/stack/sheet/iron/fifty,
@@ -69503,6 +69517,16 @@
 /obj/effect/spawner/random/clothing/costume,
 /turf/open/floor/iron/cafeteria,
 /area/station/maintenance/ghetto/fore/starboard)
+"qgZ" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/structure/cable,
+/obj/machinery/duct,
+/obj/structure/disposalpipe/junction/flip{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/station/security/brig)
 "qhd" = (
 /obj/effect/decal/cleanable/cobweb/cobweb2,
 /obj/structure/bookcase,
@@ -70111,18 +70135,13 @@
 /turf/open/floor/carpet,
 /area/station/medical/psychology)
 "qoG" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/computer/overmap_station_radar{
 	dir = 8
 	},
-/obj/machinery/computer/overmap_dock_controller/medium{
-	dock_name = "Кибериада прибытие М 2";
-	site_id = "cyberiadm2";
-	dir = 1;
-	name = "контроллер причала M 2";
-	row_offset = 24
-	},
 /turf/open/floor/iron,
-/area/station/hallway/secondary/entry)
+/area/station/command/bridge_low)
 "qoM" = (
 /turf/open/floor/iron,
 /area/station/hallway/primary/central)
@@ -103045,11 +103064,11 @@
 "yeI" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/structure/disposalpipe/segment{
-	dir = 6
-	},
 /obj/structure/cable,
 /obj/machinery/duct,
+/obj/structure/disposalpipe/junction/yjunction{
+	dir = 2
+	},
 /turf/open/floor/iron/dark,
 /area/station/security/brig)
 "yeP" = (
@@ -131822,7 +131841,7 @@ wOJ
 qvC
 alT
 lWt
-alT
+lyb
 pma
 alT
 bfp
@@ -132332,11 +132351,11 @@ doz
 ceC
 doz
 xoY
-wrn
-oIu
+wOJ
+cRx
 cRx
 pfz
-cRx
+qoG
 pma
 pma
 sjj
@@ -177323,13 +177342,13 @@ xyJ
 qkc
 xmL
 xmL
-qoG
+fAG
 xmL
 xmL
 xmL
 xmL
 xmL
-lyb
+kKr
 xmL
 xmL
 xmL
@@ -177341,7 +177360,7 @@ xmL
 xmL
 xmL
 xmL
-lyb
+kKr
 xmL
 xmL
 xmL
@@ -204248,7 +204267,7 @@ gAx
 gav
 qlK
 tHp
-hnW
+qgZ
 wyw
 dww
 kJd
