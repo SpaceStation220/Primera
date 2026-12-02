@@ -22,3 +22,7 @@
 /area/station/command/heads_quarters/representative_Traders
 	name = "ОФис представителя Вольных секторов"
 	icon_state = "bridge"
+
+/area/station/command/heads_quarters/representative_hall
+	name = "Коридор офисов представителей"
+	icon_state = "bridge"
