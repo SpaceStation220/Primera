@@ -88,7 +88,7 @@
 		navigation.prepared_site = null
 	var/ready = TRUE
 	if(!instant)
-		ready = fly_clear()
+		ready = fly_clear(physical)
 		if(!is_current())
 			return FALSE
 	navigation.clear_construction_site()
@@ -128,12 +128,20 @@
 	return navigation.control_revision == revision && !QDELETED(navigation.vessel) && navigation.vessel.engines_running && navigation.engine_fraction() > 0
 
 /** Fly the remaining departure with normal physics after physical release, keeping manual orders locked until it finishes. */
-/datum/overmap/operation/berth/departure/proc/fly_clear()
+/datum/overmap/operation/berth/departure/proc/fly_clear(physical)
 	if(!is_current())
 		return FALSE
 	navigation.advance()
-	if(cancelled || revision != navigation.control_revision || !navigation.is_operational() || !navigation.vessel.engines_running || navigation.engine_fraction() <= 0)
-		return FALSE
+	// Cabling is rebuilt during native relocation. Allow a full machine cycle to repower the new network.
+	var/power_deadline = min(started + duration, world.time + 2 * SSmachines.wait)
+	while(TRUE)
+		if(!is_current() || cancelled || revision != navigation.control_revision || !navigation.is_operational() || !navigation.vessel.engines_running)
+			return FALSE
+		if(navigation.engine_fraction() > 0)
+			break
+		if(!physical || world.time >= power_deadline || navigation.engine_fraction(regulated = FALSE) <= 0)
+			return FALSE
+		sleep(1 SECONDS)
 	// Public sail() refuses a preparing or coupled hull; this phase has already committed its physical release.
 	if(!navigation.sector?.start_motion_interval(navigation))
 		return FALSE

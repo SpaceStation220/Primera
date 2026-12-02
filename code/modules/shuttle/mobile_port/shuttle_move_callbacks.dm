@@ -298,7 +298,7 @@ All ShuttleMove procs go here
 		atmos_init()
 		for(var/obj/machinery/atmospherics/A in pipeline_expansion())
 			A.atmos_init()
-			if(A.return_pipenet())
+			if(A.return_pipenet(src))
 				A.add_member(src)
 		SSair.add_to_rebuild_queue(src)
 	else
