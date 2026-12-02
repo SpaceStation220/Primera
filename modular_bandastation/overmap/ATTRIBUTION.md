@@ -6,6 +6,15 @@
 [overmap_ships/ATTRIBUTION.md](../overmap_ships/ATTRIBUTION.md), руины — в
 [overmap_ruins/ATTRIBUTION.md](../overmap_ruins/ATTRIBUTION.md).
 
+## Символика торговых узлов
+
+Плакаты, флаги, выставочные штандарты, настенные знаки и наклейки собраны в `icons/trade_insignia.dmi`, напольные рисунки — в `icons/trade_floor_logos.dmi`, варианты для рук — в `icons/trade_standards_lefthand.dmi` и `icons/trade_standards_righthand.dmi`. Адаптация для BandaStation. [Лицензия CC BY-SA 3.0](LICENSE-ASSETS-CC-BY-SA-3.0.txt)
+
+- Государственные эмблемы перенесены в пиксельную сетку по пяти SVG, добавленным Icy-beep в Primera. Цвета и контраст адаптированы для ткани, эмали и напольной краски. [Исходники и атрибуция Primera](../../tgui/packages/tgui/styles/assets/ATTRIBUTIONS.md)
+- Марки Interdyne и Donk Co. воспроизводят заводскую графику грузовых контейнеров EOBGames и участников /tg/station. Монограмма WitherVit выполнена для этой серии по названию компании из лора Вольных Секторов. [Контейнеры /tg/station](https://github.com/tgstation/tgstation/pull/87995) · [Поставщики Primera](TRADE_HUBS_REVIEW.md)
+- Золотая розетка Каравана взята со знамени ниан roarbark. Штандарты ТСФ, скреллов и ниан в руках используют готовые кадры BandaStation. Основа древка и поз для остальных штандартов адаптирована из тех же наборов. Табличка с мотыльком нарисована для причалов Зувийена. [Знамя ниан в Paradise](https://github.com/ParadiseSS13/Paradise/pull/17533) · [Флаг скреллов ZomgPonies](https://github.com/ParadiseSS13/Paradise/commit/dae3e2d5e8) · [Штандарты BandaStation](../../modular_bandastation/objects/code/items/banners.dm)
+- Анимация разворачивания плаката сохранена из состояния `poster_being_set` участников /tg/station. В [каталоге для мапперов](docs/trade-insignia.png) спрайты показаны на штатной железной плитке и стене /tg/station. [Атлас плакатов](../../icons/obj/poster.dmi) · [Напольные плитки](../../icons/turf/floors.dmi) · [Стена](../../icons/turf/walls/wall.dmi)
+
 ## Закусочная «Хряк Форсаж»
 
 Графика закусочной и её игровые иллюстрации распространяются по CC BY-SA 3.0. Исходные спрайты принадлежат участникам /tg/station, BandaStation и Primera. [Лицензия графики сборки](../../README.md#license) · [Текст CC BY-SA 3.0](LICENSE-ASSETS-CC-BY-SA-3.0.txt)

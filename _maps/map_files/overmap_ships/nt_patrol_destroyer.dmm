@@ -1647,6 +1647,7 @@
 	dir = 4
 	},
 /obj/machinery/light/cold/directional/west,
+/obj/effect/landmark/away_mission/nt_patrol_deputy,
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/bridge)
 "Xj" = (

@@ -219,29 +219,47 @@
 	interrupted = navigation.relocating && navigation.set_engines_running(FALSE)
 	flight_blocker = allocate(/obj/item, old_tile)
 
-/** The twenty-second release spools up while moored, then opens real distance with the helm still locked. */
+/** A helm request and acceptance join both hulls, then the timed cast-off returns the guest to flight. */
 /datum/unit_test/overmap_docking/ship_release_flight
 	parent_type = /datum/unit_test/overmap_docking/ship_pair
-	/// Whether the real asynchronous departure has returned.
-	var/finished = FALSE
-	/// Whether the whole departure completed successfully.
-	var/departed = FALSE
 
 /datum/unit_test/overmap_docking/ship_release_flight/Run()
-	var/datum/overmap/ship_docking/link = allocate(/datum/overmap/ship_docking, navigation, host_navigation)
-	TEST_ASSERT(link.connect() && link.flush, "The fixture must form a real hatch-to-hatch pair")
 	var/obj/machinery/computer/overmap_navigation/console = allocate(/obj/machinery/computer/overmap_navigation, get_turf(ship))
+	var/obj/machinery/computer/overmap_navigation/host_console = allocate(/obj/machinery/computer/overmap_navigation, get_turf(host_ship))
 	console.vessel = ship
+	host_console.vessel = host_ship
+	navigation.observer.record_ship_observation(host_ship.shuttle_id, host_navigation, "signal")
+	var/list/contact = navigation.observer.ship_observations[host_ship.shuttle_id]
+	TEST_ASSERT_NOTNULL(contact, "The guest helm must know a crew-local contact for the host")
+	TEST_ASSERT(console.navigation_command("ship_dock", contact["id"]), "The guest helm must be able to request docking")
+	var/list/host_data = host_console.ui_data(null)
+	var/token = host_data["docking_request"]?["token"]
+	TEST_ASSERT_NOTNULL(token, "The host helm must show a reply token")
+	TEST_ASSERT(!host_console.navigation_command("accept_ship_dock", token + 1), "An invalid reply token must be rejected")
+	TEST_ASSERT(!navigation.ship_docking && !host_navigation.ship_docking, "An invalid reply must leave both hulls free")
+	TEST_ASSERT(host_console.navigation_command("accept_ship_dock", token), "The host must still be able to accept the original request")
+	var/datum/overmap/ship_docking/link = navigation.ship_docking
+	TEST_ASSERT(link && host_navigation.ship_docking == link, "Accepting must reserve both hulls for the same manoeuvre")
+	var/deadline = world.time + 30 SECONDS
+	UNTIL(QDELETED(link) || !navigation.preparing || world.time >= deadline)
+	TEST_ASSERT(!QDELETED(link) && link.flush && !navigation.preparing && !host_navigation.preparing, "The accepted manoeuvre must complete and unlock both helms")
+	var/obj/docking_port/stationary/pair_berth = ship.get_docked()
+	TEST_ASSERT(pair_berth && pair_berth == link.anchor && ship.z == host_ship.z, "The guest must physically reach the temporary berth on the host's level")
+	TEST_ASSERT_EQUAL(length(link.collar?.floors), 1, "The two exterior hatches must gain a connecting gangway")
+	var/turf/gangway = link.collar.floors[1]
+	var/list/gangway_coordinates = list(gangway.x, gangway.y, gangway.z)
+	TEST_ASSERT(isfloorturf(gangway), "The connection must provide a walkable floor")
+
 	var/started = world.time
-	INVOKE_ASYNC(src, PROC_REF(cast_off))
+	TEST_ASSERT(console.navigation_command("depart"), "The guest helm must be able to start casting off")
 	sleep(1 SECONDS)
 	var/early_thrust = navigation.commanded_thrust()
-	var/still_moored = ship.get_docked() == link.anchor && hull_area.parallax_movedir == NONE
+	var/still_moored = ship.get_docked() == pair_berth && hull_area.parallax_movedir == NONE
 	sleep(2 SECONDS)
 	var/thrust_increased = navigation.commanded_thrust() > early_thrust && early_thrust > 0
-	var/deadline = started + 12 SECONDS
-	UNTIL(ship.get_docked() == navigation.flight_berth || finished || world.time >= deadline)
-	var/in_flight = !finished && navigation.preparing && navigation.berth_operation?.departing && ship.get_docked() == navigation.flight_berth
+	deadline = started + 12 SECONDS
+	UNTIL(ship.get_docked() == navigation.flight_berth || QDELETED(link) || world.time >= deadline)
+	var/in_flight = navigation.preparing && navigation.berth_operation?.departing && ship.get_docked() == navigation.flight_berth
 	var/list/data = console.ui_data(null)
 	var/flight_x = navigation.motion.sector_x
 	var/flight_y = navigation.motion.sector_y
@@ -249,8 +267,8 @@
 	var/opening_distance = navigation.motion.sector_x != flight_x || navigation.motion.sector_y != flight_y
 	var/moving_parallax = hull_area.parallax_movedir == ship.preferred_direction
 	deadline = started + 30 SECONDS
-	UNTIL(finished || world.time >= deadline)
-	TEST_ASSERT(finished && departed, "The complete release must finish normally")
+	UNTIL(QDELETED(link) || world.time >= deadline)
+	TEST_ASSERT(QDELETED(link) && navigation.helm_engaged, "The complete release must return the departing hull to pilot control")
 	TEST_ASSERT(still_moored && thrust_increased, "Engine demand must rise while the physically coupled hull and its parallax remain still")
 	TEST_ASSERT(in_flight && opening_distance && moving_parallax, "Physical release must precede the remaining automatic outward flight")
 	TEST_ASSERT_EQUAL(data["approach"]?["duration"], 20, "The paired ship's pilot must see the complete twenty-second manoeuvre")
@@ -258,12 +276,43 @@
 	TEST_ASSERT(world.time - started >= 20 SECONDS, "Early physical release must not shorten the complete departure")
 	TEST_ASSERT_NULL(navigation.ship_docking, "Completion must clear the departing hull's pair")
 	TEST_ASSERT_NULL(host_navigation.ship_docking, "Completion must clear the peer's pair")
-	TEST_ASSERT(!navigation.preparing && !navigation.berth_operation, "Completion must unlock the helm")
+	TEST_ASSERT(!navigation.preparing && !host_navigation.preparing && !navigation.berth_operation, "Completion must unlock both helms and release the departure operation")
+	TEST_ASSERT(QDELETED(pair_berth) && isspaceturf(TURF_FROM_COORDS_LIST(gangway_coordinates)), "Departure must retire the temporary berth and restore vacuum under the gangway")
 
-/** Exercise the player departure path, including the shared link's timed release and final helm handover. */
-/datum/unit_test/overmap_docking/ship_release_flight/proc/cast_off()
-	departed = navigation.depart()
-	finished = TRUE
+/** A late obstacle must preserve the physical pair and let the host retry release. */
+/datum/unit_test/overmap_docking/ship_release_blocked
+	parent_type = /datum/unit_test/overmap_docking/ship_pair
+	/// Object introduced into the guest's flight berth during native preflight.
+	var/obj/item/flight_blocker
+
+/datum/unit_test/overmap_docking/ship_release_blocked/Run()
+	var/turf/host_origin = get_turf(host_ship)
+	var/obj/machinery/power/shuttle_engine/engine = allocate(/obj/machinery/power/shuttle_engine, host_origin)
+	engine.anchored = TRUE
+	engine.engine_state = initial(engine.engine_state)
+	engine.connect_to_shuttle(TRUE, host_ship)
+	TEST_ASSERT(host_navigation.set_engines_running(TRUE), "The host needs working propulsion to initiate release")
+	var/datum/overmap/ship_docking/link = allocate(/datum/overmap/ship_docking, navigation, host_navigation)
+	TEST_ASSERT(link.connect() && link.flush && length(link.collar?.floors) == 1, "The fixture must form a physical pair with a gangway")
+	var/obj/docking_port/stationary/pair_berth = ship.get_docked()
+	var/turf/gangway = link.collar.floors[1]
+	var/turf/flight_anchor = get_turf(navigation.flight_berth)
+	ship.preflight_action = CALLBACK(src, PROC_REF(block_flight_berth), flight_anchor)
+	TEST_ASSERT(!host_navigation.depart(instant = TRUE), "An obstacle appearing during native preflight must reject release")
+	TEST_ASSERT(flight_blocker && get_turf(flight_blocker) == flight_anchor, "Preflight must have placed the obstacle and left it untouched")
+	TEST_ASSERT_EQUAL(ship.get_docked(), pair_berth, "A rejected release must leave the guest physically docked")
+	TEST_ASSERT(navigation.ship_docking == link && host_navigation.ship_docking == link, "A rejected release must preserve the shared pair")
+	TEST_ASSERT(isfloorturf(gangway), "A rejected release must leave the gangway in place")
+	TEST_ASSERT(!navigation.preparing && !host_navigation.preparing && !host_navigation.berth_operation, "A rejected release must clear both preparation locks and its flight operation")
+
+	QDEL_NULL(flight_blocker)
+	TEST_ASSERT(host_navigation.depart(instant = TRUE), "The host must be able to retry once the guest's berth is clear")
+	TEST_ASSERT_EQUAL(ship.get_docked(), navigation.flight_berth, "A host-initiated release must return the guest to its own berth")
+	TEST_ASSERT_EQUAL(get_turf(host_ship), host_origin, "A host-initiated release must leave the host on its own level")
+	TEST_ASSERT(!navigation.ship_docking && !host_navigation.ship_docking, "A successful retry must clear the pair on both helms")
+
+/datum/unit_test/overmap_docking/ship_release_blocked/proc/block_flight_berth(turf/flight_anchor)
+	flight_blocker = allocate(/obj/item/crowbar, flight_anchor)
 
 /** Declining or superseding a docking request cannot bypass the sender's notification cooldown. */
 /datum/unit_test/overmap_docking/ship_request_cooldown

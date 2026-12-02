@@ -92,6 +92,7 @@
 #include "code/navigation/exterior_drift.dm"
 #include "code/trade/trade_hub.dm"
 #include "code/trade/trade_hub_catalog.dm"
+#include "code/trade/trade_insignia.dm"
 #include "code/trade/trade_hub_reputation.dm"
 #include "code/trade/trade_hub_rewards.dm"
 #include "code/trade/sector_trade_monitor.dm"

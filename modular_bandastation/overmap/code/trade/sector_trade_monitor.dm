@@ -138,28 +138,34 @@
 			return sector
 	return null
 
-/obj/machinery/computer/sector_trade_monitor/can_interact(mob/user)
+/** Check the installation requirements for displaying the sector report. */
+/obj/machinery/computer/sector_trade_monitor/proc/is_available()
 	return anchored && is_operational && !panel_open && is_station_level(z) \
-		&& !istype(get_area(src), /area/shuttle) && ..()
+		&& !istype(get_area(src), /area/shuttle)
+
+/obj/machinery/computer/sector_trade_monitor/can_interact(mob/user)
+	return is_available() && ..()
 
 /obj/machinery/computer/sector_trade_monitor/ui_interact(mob/user, datum/tgui/ui)
 	. = ..()
 	open_overmap_console(user, ui, "SectorTradeMonitor")
 
 /obj/machinery/computer/sector_trade_monitor/ui_status(mob/user, datum/ui_state/state)
-	if(!can_interact(user))
+	var/can_view = (isobserver(user) && !isAdminGhostAI(user)) ? is_available() : can_interact(user)
+	if(!can_view)
 		return UI_CLOSE
 	return overmap_console_status(user, ..())
 
 /obj/machinery/computer/sector_trade_monitor/ui_data(mob/user)
-	if(!can_interact(user))
+	var/status = ui_status(user, ui_state(user))
+	if(status < UI_UPDATE)
 		return list()
 	var/datum/overmap/sector/space/sector = resolve_station_sector()
 	var/report_at = sector?.trade_report_at
 	return list(
 		"sector" = sector?.name,
 		"hubs" = sector?.trade_report_for(user),
-		"can_refresh" = allowed(user),
+		"can_refresh" = status == UI_INTERACTIVE && allowed(user),
 		"age_seconds" = isnull(report_at) ? null : floor((world.time - report_at) / (1 SECONDS)),
 		"refresh_seconds" = isnull(report_at) ? 0 : max(0, ceil((report_at + SECTOR_TRADE_REPORT_INTERVAL - world.time) / (1 SECONDS))),
 	)

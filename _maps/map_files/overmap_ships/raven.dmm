@@ -292,10 +292,6 @@
 	},
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
-"aC" = (
-/obj/effect/decal/cleanable/dirt,
-/turf/closed/wall/mineral/plastitanium/nodiagonal,
-/area/shuttle/overmap_ship/raven/combustion)
 "aD" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/turf_decal/bot,
@@ -2556,7 +2552,7 @@ ai
 dJ
 am
 am
-aC
+am
 dl
 ck
 bY
