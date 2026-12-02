@@ -292,7 +292,7 @@
 	if(QDELETED(character))
 		release_latejoin_assignment(job, request_mind, previous_mind_activity)
 		if(client && client == requester)
-			var/spawn_failure = is_away_job && !destination ? "Корабль или точка у криокапсулы сейчас недоступны. Попробуйте присоединиться снова." : "Не удалось создать персонажа. Выберите профессию повторно."
+			var/spawn_failure = is_away_job && !destination ? "Место прибытия сейчас недоступно. Попробуйте присоединиться снова." : "Не удалось создать персонажа. Выберите профессию повторно."
 			to_chat(src, span_warning(get_latejoin_block_message(skip_arrivals_checks = is_away_job) || spawn_failure))
 		return FALSE
 
@@ -418,8 +418,8 @@
 	if(!invalid_body && request_mind?.late_joiner && istype(job, /datum/job/away_mission))
 		var/datum/job/away_mission/away_job = job
 		var/datum/roundstart_away_mission/mission = away_job.get_away_mission()
-		var/obj/docking_port/mobile/stationtrauma_space/vessel = request_mind.away_mission_ship?.resolve()
-		invalid_body = !mission?.get_instance_limit() || !vessel?.is_in_shuttle_bounds(spawning_mob) || !vessel.shuttle_areas[get_area(spawning_mob)]
+		var/obj/docking_port/mobile/overmap_ship/vessel = request_mind.away_mission_ship?.resolve()
+		invalid_body = !mission?.get_instance_limit() || !mission.is_crew_destination(spawning_mob, vessel)
 
 	// AI initialization can already hand the client to the body.
 	var/client/player_client = src.client || spawning_mob?.client
@@ -437,8 +437,12 @@
 		preserved_mind.transfer_to(spawning_mob) //won't transfer key since the mind is not active
 		preserved_mind.set_original_character(spawning_mob)
 
+	var/datum/mind/spawned_mind = spawning_mob.mind
+	var/datum/job/spawned_job = spawned_mind?.assigned_role
+	if(spawned_job)
+		spawned_mind.assigned_job_title = spawned_job.get_alt_title(preferences.alt_job_titles[spawned_job.title])
 	// BANDASTATION ADDITION - Freeze only after job-specific profile selection and the final mind transfer.
-	spawning_mob.mind?.capture_sierra_antagonist_background(player_client.prefs)
+	spawned_mind?.capture_sierra_antagonist_background(preferences)
 
 	LAZYADD(player_client.persistent_client.joined_as_slots, "[player_client.prefs.default_slot]")
 	player_client.init_verbs()

@@ -30,27 +30,24 @@
 	. = list()
 	if(!here)
 		return
-	var/turf/object = stationtrauma_docking_beacon(here)
+	var/turf/object = overmap_docking_beacon(here)
 	if(object)
 		.["Объект стоянки"] = object
-	for(var/sector_id in SSstationtrauma_space_voyage.sectors)
-		var/datum/stationtrauma_overmap_sector/sector = SSstationtrauma_space_voyage.sectors[sector_id]
-		for(var/ship_id in sector.ships)
-			var/datum/stationtrauma_overmap/space/navigation = sector.ships[ship_id]
-			var/turf/ship = expedition_ship_bearing(navigation, here)
-			if(ship)
-				.["Корабль «[navigation.vessel.name]»"] = ship
+	for(var/datum/overmap/ship/ship as anything in SSovermap.get_ships())
+		var/turf/bearing = expedition_ship_bearing(ship.navigation, here)
+		if(bearing)
+			.["Корабль «[ship.port.name]»"] = bearing
 
 /// The turf on `here`'s level to head for to reach the ship of `navigation`, or null: aboard, elsewhere, or out of reach.
-/proc/expedition_ship_bearing(datum/stationtrauma_overmap/space/navigation, turf/here)
-	var/obj/docking_port/mobile/stationtrauma_space/vessel = navigation?.vessel
+/proc/expedition_ship_bearing(datum/overmap/navigation/space/navigation, turf/here)
+	var/obj/docking_port/mobile/overmap_ship/vessel = navigation?.vessel
 	if(QDELETED(vessel) || !here || (get_area(here) in vessel.shuttle_areas))
 		return null
 	var/turf/ship = get_turf(vessel)
 	if(ship?.z == here.z)
 		return ship
 	// Held through a remote seam, the ship lies beyond its berth on the object's level.
-	var/datum/stationtrauma_overmap_site/space/site = navigation.docked
+	var/datum/overmap/site/space/site = navigation.docked
 	if(!istype(site) || site.landing || site.physical_docking || QDELETED(site.berth) || site.berth.z != here.z || !navigation.connection?.active)
 		return null
 	return get_turf(site.berth)

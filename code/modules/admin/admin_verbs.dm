@@ -674,7 +674,7 @@ ADMIN_VERB(debug_spell_requirements, R_DEBUG, "Debug Spell Requirements", "View 
 /** Load or visit ordinary lazy reservations and fully registered overmap ship templates. */
 ADMIN_VERB(load_lazy_template, R_ADMIN, "Load/Jump Lazy Template", "Loads a lazy template or overmap ship and/or jumps to it.", ADMIN_CATEGORY_EVENTS)
 	var/list/choices = LAZY_TEMPLATE_KEY_LIST_ALL()
-	var/list/ship_choices = SSstationtrauma_space_voyage.ship_template_choices()
+	var/list/ship_choices = SSovermap.ship_template_choices()
 	choices += ship_choices
 	var/choice = tgui_input_list(user, "Key?", "Lazy Loader", choices)
 	if(!choice || !check_rights_for(user, R_ADMIN))
@@ -685,9 +685,9 @@ ADMIN_VERB(load_lazy_template, R_ADMIN, "Load/Jump Lazy Template", "Loads a lazy
 	if(ship_choices[choice])
 		var/caller_name = key_name(user)
 		var/caller_admin = key_name_admin(user)
-		var/obj/docking_port/mobile/stationtrauma_space/ship
+		var/obj/docking_port/mobile/overmap_ship/ship
 		try
-			ship = SSstationtrauma_space_voyage.load_ship_template(ship_choices[choice])
+			ship = SSovermap.load_ship_template(ship_choices[choice])
 		catch(var/exception/failure)
 			log_mapping("Admin overmap template load failed: [failure]")
 		if(QDELETED(ship))

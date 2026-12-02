@@ -13,6 +13,8 @@ SUBSYSTEM_DEF(job)
 	var/list/name_occupations = list()
 	/// Dictionary of all jobs, keys are types.
 	var/list/datum/job/type_occupations = list()
+	/// Allowed cosmetic titles by original job title, including jobs unavailable on this map.
+	var/list/alt_job_titles_by_job
 
 	/// Dictionary of jobs indexed by the experience type they grant.
 	var/list/experience_jobs_map = list()
@@ -149,6 +151,7 @@ SUBSYSTEM_DEF(job)
 /datum/controller/subsystem/job/proc/setup_occupations()
 	name_occupations = list()
 	type_occupations = list()
+	alt_job_titles_by_job = list()
 
 	var/list/all_jobs = subtypesof(/datum/job)
 	if(!length(all_jobs))
@@ -169,6 +172,8 @@ SUBSYSTEM_DEF(job)
 
 	for(var/job_type in all_jobs)
 		var/datum/job/job = new job_type()
+		if((job.job_flags & JOB_NEW_PLAYER_JOINABLE) && length(job.alt_titles))
+			alt_job_titles_by_job[job.title] = job.alt_titles
 		if(!job.config_check())
 			continue
 		// Saved playtime must still count when the current map disables a job.
@@ -231,6 +236,12 @@ SUBSYSTEM_DEF(job)
 	if(!length(all_occupations))
 		setup_occupations()
 	return name_occupations[rank]
+
+/// Returns the allowed cosmetic titles for the original job title, even if the job is unavailable.
+/datum/controller/subsystem/job/proc/get_job_alt_titles(job_title)
+	if(isnull(alt_job_titles_by_job))
+		setup_occupations()
+	return alt_job_titles_by_job[job_title]
 
 /datum/controller/subsystem/job/proc/get_job_type(jobtype)
 	RETURN_TYPE(/datum/job)
@@ -573,9 +584,7 @@ SUBSYSTEM_DEF(job)
 			if(!assign_role(player, get_job_type(overflow_role))) //If everything is already filled, make them an assistant
 				job_debug("DO: Forced antagonist could not be assigned any random job or the overflow role. divide_occupations failed.")
 				job_debug("---------------------------------------------------")
-				for(var/datum/map_template/stationtrauma_space/ship/template as anything in pending_away_templates)
-					template.discard_loaded_ship()
-					qdel(template)
+				SSovermap.rollback_ship_templates(pending_away_templates)
 				run_divide_occupation_pure = FALSE
 				return FALSE //Living on the edge, the forced antagonist couldn't be assigned to overflow role (bans, client age) - just reroll
 	job_debug("DO: Ending handle unrejectable unassigned")

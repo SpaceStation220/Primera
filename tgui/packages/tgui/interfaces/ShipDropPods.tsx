@@ -6,9 +6,14 @@ import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import { Chart } from './SpaceNavigation/Chart';
 import { ZoomKnob } from './SpaceNavigation/DisplayArt';
-import { type ChartData, distanceLabel } from './SpaceNavigation/types';
+import {
+  type ChartData,
+  distanceLabel,
+  radarStatusLabel,
+} from './SpaceNavigation/types';
 
 const zoomLevels = [1, 2, 4, 8] as const;
+const buttonRole = { role: 'button' };
 
 const sections = {
   bow: 'Нос',
@@ -89,7 +94,9 @@ function DropControl({ data }: { data: Data }) {
   const launchers = [...data.launchers].sort((a, b) => a.number - b.number);
   const launcher =
     launchers.find((entry) => entry.id === launcherId) ?? launchers[0];
-  const ship = data.ship_contacts.find((entry) => entry.id === targetId);
+  const ship = data.ship_contacts.find(
+    (entry) => entry.id === targetId && !entry.fauna,
+  );
   const site = data.routes.find(
     (entry) => entry.id === targetId && data.drop_sites?.includes(entry.id),
   );
@@ -103,7 +110,7 @@ function DropControl({ data }: { data: Data }) {
     ship?.identity?.callsign ||
     (ship ? `Контакт ${ship.id}` : 'Цель не выбрана');
   const blocker = !data.launch_ready
-    ? 'Пуск доступен в свободном полёте'
+    ? 'Пуск недоступен в текущем режиме полёта'
     : !launcher
       ? 'На борту нет пусковых установок'
       : !launcher.operational
@@ -118,11 +125,13 @@ function DropControl({ data }: { data: Data }) {
               ? 'Загрузите капсулу'
               : !target
                 ? 'Выберите корабль или станцию на карте'
-                : distance !== null && distance > data.launch_range
-                  ? 'Цель вне дальности пуска'
-                  : !landingSection
-                    ? 'Выберите секцию корпуса'
-                    : '';
+                : ship && !ship.trackable
+                  ? 'Нет устойчивого радиолокационного контакта'
+                  : distance !== null && distance > data.launch_range
+                    ? 'Цель вне дальности пуска'
+                    : !landingSection
+                      ? 'Выберите секцию корпуса'
+                      : '';
 
   return (
     <main className="SpaceNavigation ShipWeapons ShipDropPods">
@@ -153,9 +162,13 @@ function DropControl({ data }: { data: Data }) {
             <Button
               icon="satellite-dish"
               disabled={!data.scan_ready}
+              selected={!!data.radar?.active_enabled}
+              {...buttonRole}
+              aria-pressed={!!data.radar?.active_enabled}
+              tooltip={radarStatusLabel(data.radar)}
               onClick={() => act('scan')}
             >
-              Сканировать
+              Активный радар
             </Button>
           </div>
         </section>

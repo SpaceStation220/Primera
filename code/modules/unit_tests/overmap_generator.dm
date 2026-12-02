@@ -110,12 +110,14 @@
 	for(var/obj/item/stock_parts/power_store/cell in battery.component_parts)
 		stored_charge += cell.charge()
 	TEST_ASSERT(stored_charge > 0, "Generated energy must actually charge native SMES cells")
+	TEST_ASSERT_EQUAL(battery.input_used, stored_charge, "Accepted input must equal the energy stored in the cells")
 	for(var/obj/item/stock_parts/power_store/battery_cell in battery.component_parts)
 		battery_cell.give(battery_cell.max_charge())
 	for(var/tick in 1 to 3)
 		generator.process(2)
 		generator.powernet.reset()
 		battery.process(2)
+	TEST_ASSERT_EQUAL(battery.input_used, 0, "A full SMES must report zero accepted input")
 	generator.process(2)
 	TEST_ASSERT_EQUAL(generator.generated_power, 10 KILO WATTS, "A full SMES on an otherwise idle grid must stop requesting nominal output")
 	terminal.add_load(power_to_energy(400 KILO WATTS))
@@ -183,7 +185,7 @@
 	var/obj/structure/frame/machine/frame = locate() in cable.loc
 	TEST_ASSERT(frame, "Dismantling must leave a native machine frame")
 	installation += frame
-	var/obj/item/circuitboard/machine/stationtrauma_ship_generator/board = locate() in cable.loc
+	var/obj/item/circuitboard/machine/overmap_ship_generator/board = locate() in cable.loc
 	TEST_ASSERT(board, "Dismantling must return the ship generator's own board")
 	operator.put_in_hands(board)
 	TEST_ASSERT(frame.install_board(operator, board), "The fixed plasma board must fit the native frame")

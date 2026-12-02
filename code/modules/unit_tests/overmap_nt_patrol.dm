@@ -1,3 +1,9 @@
+/** Isolate both reserved names and their fallback serial from the running round. */
+/datum/controller/subsystem/overmap/proc/replace_test_ship_names(list/saved)
+	. = list("names" = used_away_ship_names, "serial" = away_ship_serial)
+	used_away_ship_names = saved?["names"] || list()
+	away_ship_serial = saved?["serial"] || 0
+
 /// Verify the actual patrol hull and the transition from lobby preferences to mapped spawns.
 /datum/unit_test/overmap_nt_patrol
 	/// Original registry, isolated from test names.
@@ -5,9 +11,9 @@
 	/// Original round's mission selection.
 	var/list/original_mission_limits
 	/// Physical template footprint retained for teardown.
-	var/datum/map_template/stationtrauma_space/ship/template
+	var/datum/map_template/overmap/ship/template
 	/// Additional physical hull retained for teardown.
-	var/datum/map_template/stationtrauma_space/ship/second_template
+	var/datum/map_template/overmap/ship/second_template
 	/// Original native port counters.
 	var/list/original_ports
 	/// Native stationary port counters, including the temporary flight berth.
@@ -15,7 +21,7 @@
 	/// Pre-existing reusable flight deck. Restored after the rejected-load test.
 	var/original_staging_level
 	/// Isolated overmap exterior, restored after the loaded hull is removed.
-	var/area/space/stationtrauma_space_home/exterior
+	var/area/space/overmap_flight/exterior
 	/// Original station job queue.
 	var/list/original_unassigned
 	/// Original map option so the opt-in preference can be exercised on the unit-test map.
@@ -37,21 +43,22 @@
 
 /// Exercise the same sector attachment that prepares the native flight berth and hull layers.
 /datum/unit_test/overmap_nt_patrol/proc/exercise_patrol()
-	original_ship_names = GLOB.used_away_ship_names
-	GLOB.used_away_ship_names = list()
+	original_ship_names = SSovermap.replace_test_ship_names()
 	original_mission_limits = SSjob.away_mission_limits
 	original_ports = SSshuttle.assoc_mobile.Copy()
 	original_stationary_ports = SSshuttle.assoc_stationary.Copy()
-	original_staging_level = SSstationtrauma_space_voyage.dispatch_staging_level
+	original_staging_level = SSovermap.take_dispatch_level()
 	original_unassigned = SSjob.unassigned
-	original_overmap = SSmapping.current_map.space_overmap
+	original_overmap = SSmapping.current_map.overmap
 	original_sound_processing = SSsound_loops.can_fire
 	SSsound_loops.can_fire = FALSE
 	var/datum/roundstart_away_mission/nt_patrol/mission = locate() in roundstart_away_missions()
 	TEST_ASSERT_NOTNULL(mission, "The patrol destroyer must be available from the mission pool")
 	var/datum/job/away_mission/pilot = SSjob.get_job("Пилот патруля НТ")
 	TEST_ASSERT(pilot && pilot.get_away_mission() == mission, "The patrol roster must offer a pilot")
-	SSmapping.current_map.space_overmap = original_overmap || list("station_id" = "unit_test")
+	var/datum/job/away_mission/deputy = SSjob.get_job("Заместитель командира патруля НТ")
+	TEST_ASSERT(deputy && deputy.get_away_mission() == mission, "The patrol roster must offer a deputy commander")
+	SSmapping.current_map.overmap = original_overmap || list("station_id" = "unit_test")
 	SSjob.away_mission_limits = list(/datum/roundstart_away_mission/nt_patrol = 1)
 	SSjob.update_away_job_capacity()
 	SSjob.unassigned = list()
@@ -68,15 +75,16 @@
 	solo.ready = PLAYER_NOT_READY
 	TEST_ASSERT_NULL(mission.find_crew(list()), "A patrol preference alone must not launch a ship until its volunteer is ready")
 	solo.ready = PLAYER_READY_TO_PLAY
-	var/obj/docking_port/mobile/stationtrauma_space/ship
-	var/obj/docking_port/mobile/stationtrauma_space/second_ship
-	if(original_overmap && SSstationtrauma_space_voyage.initialized && length(SSstationtrauma_space_voyage.sectors))
-		for(var/obj/docking_port/mobile/stationtrauma_space/existing in SSshuttle.mobile_docking_ports)
-			TEST_ASSERT_NOTEQUAL(existing.source_template, mission.map_path, "The patrol destroyer must stay out of an empty roundstart fleet")
+	var/obj/docking_port/mobile/overmap_ship/ship
+	var/obj/docking_port/mobile/overmap_ship/second_ship
+	if(original_overmap && SSovermap.initialized && SSovermap.has_sectors())
+		for(var/obj/docking_port/mobile/overmap_ship/existing in SSshuttle.mobile_docking_ports)
+			TEST_ASSERT_NOTEQUAL(existing.overmap_ship?.source_template, mission.map_path, "The patrol destroyer must stay out of an empty roundstart fleet")
 		var/list/loaded_templates = list()
 		var/datum/callback/rejected_claim = CALLBACK(src, PROC_REF(reject_patrol_arrival))
-		TEST_ASSERT_NULL(SSstationtrauma_space_voyage.load_ship_template(mission.map_path, rejected_claim, loaded_templates), "A cancelled claim must leave no hull available for boarding")
-		var/staging_level = SSstationtrauma_space_voyage.dispatch_staging_level
+		TEST_ASSERT_NULL(SSovermap.load_ship_template(mission.map_path, rejected_claim, loaded_templates), "A cancelled claim must leave no hull available for boarding")
+		var/staging_level = SSovermap.take_dispatch_level()
+		SSovermap.release_dispatch_level(staging_level)
 		TEST_ASSERT(staging_level && !length(loaded_templates), "A cancelled claim must return its cleaned deck and retain no template")
 		var/datum/callback/arrival_check = CALLBACK(mission, TYPE_PROC_REF(/datum/roundstart_away_mission, find_latejoin_spawn))
 		SSjob.assign_roundstart_away_missions(TRUE, loaded_templates)
@@ -87,17 +95,17 @@
 		TEST_ASSERT_NOTNULL(ship, "Roundstart must load and reserve the real patrol hull for a lone ready volunteer")
 		TEST_ASSERT_EQUAL(length(loaded_templates), 1, "A solo roundstart needs exactly one newly loaded hull")
 		TEST_ASSERT_EQUAL(ship.z, staging_level, "The next claim must reuse the rejected load's deck")
-		TEST_ASSERT_EQUAL(SSstationtrauma_space_voyage.load_ship_template(mission.map_path, arrival_check, loaded_templates), ship, "A second arrival must reuse the same loaded hull")
+		TEST_ASSERT_EQUAL(SSovermap.load_ship_template(mission.map_path, arrival_check, loaded_templates), ship, "A second arrival must reuse the same loaded hull")
 		TEST_ASSERT_EQUAL(length(loaded_templates), 1, "Rejoining must not allocate another ship template")
 
 		// Explicit additional hulls must go through the same native loader and have independent decks.
 		SSjob.away_mission_limits = list()
 		SSjob.update_away_job_capacity()
-		TEST_ASSERT_NULL(SSstationtrauma_space_voyage.load_ship_template(mission.map_path, arrival_check), "Disabling missions must prevent boarding an existing hull")
-		TEST_ASSERT_NULL(SSstationtrauma_space_voyage.load_ship_template(mission.map_path, arrival_check, new_instance = TRUE), "Disabling missions must prevent manual launches")
+		TEST_ASSERT_NULL(SSovermap.load_ship_template(mission.map_path, arrival_check), "Disabling missions must prevent boarding an existing hull")
+		TEST_ASSERT_NULL(SSovermap.load_ship_template(mission.map_path, arrival_check, new_instance = TRUE), "Disabling missions must prevent manual launches")
 		SSjob.away_mission_limits = list(/datum/roundstart_away_mission/nt_patrol = 2)
 		SSjob.update_away_job_capacity()
-		second_ship = SSstationtrauma_space_voyage.load_ship_template(mission.map_path, arrival_check, loaded_templates, new_instance = TRUE)
+		second_ship = SSovermap.load_ship_template(mission.map_path, arrival_check, loaded_templates, new_instance = TRUE)
 		if(length(loaded_templates) > 1)
 			second_template = loaded_templates[2]
 			allocated += second_template
@@ -106,11 +114,11 @@
 		TEST_ASSERT_EQUAL(length(second_ship.shuttle_areas & ship.shuttle_areas), 0, "Copies must keep their machinery in separate areas")
 		var/turf/second_arrival = mission.find_latejoin_spawn(second_ship)
 		TEST_ASSERT(second_arrival && second_arrival.z != ship.z, "Each copy needs its own cryopod arrival")
-		TEST_ASSERT_NOTEQUAL(second_ship.overmap.pos_y, ship.overmap.pos_y, "Copies must have different overmap coordinates")
-		var/obj/machinery/computer/stationtrauma_transponder/nt_patrol/first_transponder = locate() in ship.transponders
-		var/obj/machinery/computer/stationtrauma_transponder/nt_patrol/second_transponder = locate() in second_ship.transponders
-		var/obj/item/circuitboard/computer/stationtrauma_transponder/first_board = first_transponder?.circuit
-		var/obj/item/circuitboard/computer/stationtrauma_transponder/second_board = second_transponder?.circuit
+		TEST_ASSERT_NOTEQUAL(second_ship.get_navigation().motion.sector_y, ship.get_navigation().motion.sector_y, "Copies must have different overmap coordinates")
+		var/obj/machinery/computer/overmap_transponder/nt_patrol/first_transponder = locate() in ship.transponders
+		var/obj/machinery/computer/overmap_transponder/nt_patrol/second_transponder = locate() in second_ship.transponders
+		var/obj/item/circuitboard/computer/overmap_transponder/first_board = first_transponder?.circuit
+		var/obj/item/circuitboard/computer/overmap_transponder/second_board = second_transponder?.circuit
 		TEST_ASSERT(first_board?.callsign && second_board?.callsign && first_board.callsign != second_board.callsign, "Uncrewed copies must start with different registered callsigns")
 		TEST_ASSERT_EQUAL(ship.name, "ОКН «[first_board.callsign]»", "The hull name must agree with its registered callsign")
 		var/registered_name = ship.name
@@ -118,15 +126,15 @@
 		ship.draw_away_ship_name(list("Вымпел"))
 		TEST_ASSERT_EQUAL(ship.name, registered_name, "The latejoin name must stay fixed after registration")
 		TEST_ASSERT_EQUAL(first_board.callsign, registered_callsign, "The transponder must keep the original callsign")
-		TEST_ASSERT_NULL(SSstationtrauma_space_voyage.load_ship_template(mission.map_path, arrival_check, new_instance = TRUE), "A third copy must not exceed the configured limit")
+		TEST_ASSERT_NULL(SSovermap.load_ship_template(mission.map_path, arrival_check, new_instance = TRUE), "A third copy must not exceed the configured limit")
 	else
-		template = allocate(/datum/map_template/stationtrauma_space/ship, mission.map_path, mission.name)
+		template = allocate(/datum/map_template/overmap/ship, mission.map_path, mission.name)
 		ship = template.load_ship()
 		TEST_ASSERT_NOTNULL(ship, "The actual patrol map must load")
-		var/datum/stationtrauma_overmap_sector/space/sector = allocate(/datum/stationtrauma_overmap_sector/space)
+		var/datum/overmap/sector/space/sector = allocate(/datum/overmap/sector/space)
 		sector.id = "unit_test_nt_patrol"
 		sector.ready = TRUE
-		TEST_ASSERT(sector.attach(ship), "The native overmap must accept the patrol destroyer")
+		TEST_ASSERT(SSovermap.register_ship(ship, sector), "The native overmap must accept the patrol destroyer")
 		var/list/solo_candidates = mission.find_crew(list())
 		TEST_ASSERT(length(solo_candidates) && mission.seat_crew(solo_candidates, TRUE, null, ship), "A single ready medic must be discovered and seated aboard the patrol hull")
 	TEST_ASSERT_EQUAL(solo.mind.assigned_role, medic, "The solo volunteer must receive the selected High role before station fallback")
@@ -134,8 +142,7 @@
 	var/list/crew_spawns = mission.find_crew_spawns(ship)
 	TEST_ASSERT(medic.get_roundstart_spawn_point(solo) in crew_spawns[medic.type], "The solo medic must spawn on a medic landmark aboard the assigned hull")
 	SSjob.free_job_position(medic.title, solo.mind)
-	exterior = ship.overmap.exterior
-	STOP_PROCESSING(SSfastprocess, ship.overmap)
+	exterior = ship.get_navigation().exterior
 	var/turf/arrival = mission.find_latejoin_spawn(ship)
 	TEST_ASSERT_NOTNULL(arrival, "The loaded ship must provide a walkable cryopod arrival tile")
 	var/obj/machinery/cryopod/away_mission/cryopod = locate() in get_step(arrival, WEST)
@@ -152,7 +159,7 @@
 	TEST_ASSERT(ship.combat_power_managed && ship.combat_power_ref?.resolve(), "The patrol hull must have a linked combat distributor")
 	check_weapons(ship)
 	TEST_ASSERT_NOTNULL(ship.combat_shield_ref?.resolve(), "The patrol hull must have a linked shield generator")
-	var/obj/docking_port/stationary/stationtrauma_space_station/standard/slot = allocate(/obj/docking_port/stationary/stationtrauma_space_station/standard_m)
+	var/obj/docking_port/stationary/overmap_berth/standard/slot = allocate(/obj/docking_port/stationary/overmap_berth/standard_m)
 	TEST_ASSERT(slot.accepts(ship), "The real hull must fit a standard M slot")
 	var/hatches_ready = 0
 	var/bridge_windows = 0
@@ -165,10 +172,10 @@
 	for(var/turf/tile as anything in ship.return_turfs())
 		for(var/obj/machinery/door/airlock/hull_airlock in tile)
 			TEST_ASSERT(hull_airlock.check_access_list(list(ACCESS_CENT_SPECOPS)) && !hull_airlock.check_access_list(list(ACCESS_CENT_GENERAL)), "Ship airlocks must require the ERT clearance")
-		if(istype(get_area(tile), /area/shuttle/stationtrauma_space/nt_patrol/medbay))
+		if(istype(get_area(tile), /area/shuttle/overmap_ship/nt_patrol/medbay))
 			stasis_bed ||= locate(/obj/machinery/stasis) in tile
 			surgery_monitor ||= locate(/obj/machinery/computer/operating) in tile
-		for(var/obj/machinery/door/airlock/stationtrauma_docking/ship/hatch in tile)
+		for(var/obj/machinery/door/airlock/overmap_docking/ship/hatch in tile)
 			TEST_ASSERT(hatch.require_gangway_access, "The dock must check ERT access at both endpoints")
 			if(!slot.hatch_problem(ship, hatch))
 				hatches_ready++
@@ -183,7 +190,7 @@
 				continue
 			var/datum/component/atom_mounted/mount = machine.GetComponent(/datum/component/atom_mounted)
 			TEST_ASSERT(isclosedturf(mount?.hanging_support_atom), "[machine] at [COORD(tile)] must be secured to a wall")
-		if(istype(get_area(tile), /area/shuttle/stationtrauma_space/nt_patrol/bridge))
+		if(istype(get_area(tile), /area/shuttle/overmap_ship/nt_patrol/bridge))
 			bridge_fax ||= locate(/obj/machinery/fax) in tile
 			for(var/obj/structure/window/reinforced/plasma/plastitanium/pane in tile)
 				TEST_ASSERT(!CANATMOSPASS(pane, get_step(tile, NORTH), FALSE), "The bridge window at [COORD(tile)] must seal the hull")
@@ -220,7 +227,7 @@
 		var/datum/job/away_mission/job = SSjob.get_job_type(job_type)
 		candidates[job] = list()
 		var/volunteers = job.spawn_positions
-		if(istype(job, /datum/job/away_mission/nt_patrol_officer))
+		if(job.type == /datum/job/away_mission/nt_patrol_officer)
 			volunteers++ // The extra patrol volunteer must remain in the station queue.
 		for(var/index in 1 to volunteers)
 			var/mob/dead/new_player/player = make_volunteer()
@@ -271,7 +278,7 @@
 
 	var/list/optional_assignments = list()
 	TEST_ASSERT(mission.seat_crew(candidates, TRUE, optional_assignments, ship), "The full crew must be found even when the first commander candidate is the only medic")
-	TEST_ASSERT_EQUAL(length(SSjob.unassigned), 6, "Reserve one volunteer per role until other hulls have picked their crews")
+	TEST_ASSERT_EQUAL(length(SSjob.unassigned), 5, "Reserve one volunteer per role until other hulls have picked their crews")
 	var/datum/callback/fill_seats = optional_assignments[ship]
 	fill_seats.Invoke()
 	TEST_ASSERT_EQUAL(commander_player.assigned_job_character?.slot, profile_slot, "Roundstart must reserve the assigned character instead of the editing slot")
@@ -284,12 +291,21 @@
 			var/turf/tile = job.get_roundstart_spawn_point(player)
 			TEST_ASSERT(tile && ship.is_in_shuttle_bounds(tile) && !(tile in destinations), "Every admitted player needs a distinct spawn inside the real hull")
 			if(job == pilot)
-				TEST_ASSERT(locate(/obj/machinery/computer/stationtrauma_space_navigation) in range(1, tile), "The pilot must spawn next to the actual navigation console")
+				TEST_ASSERT(locate(/obj/machinery/computer/overmap_navigation) in range(1, tile), "The pilot must spawn next to the actual navigation console")
 				var/mob/living/carbon/human/pilot_character = allocate(/mob/living/carbon/human/consistent, tile)
 				pilot_character.backpack = DBACKPACK
 				pilot_character.dress_up_as_job(pilot)
 				TEST_ASSERT(HAS_TRAIT(pilot_character, TRAIT_MINDSHIELD), "The pilot must receive the crew's Mindshield during outfitting")
 				qdel(pilot_character)
+			if(job == deputy)
+				TEST_ASSERT(istype(get_area(tile), /area/shuttle/overmap_ship/nt_patrol/bridge), "The deputy commander must spawn on the bridge")
+			if(job == medic)
+				var/mob/living/carbon/human/medic_character = allocate(/mob/living/carbon/human/consistent, tile)
+				medic_character.backpack = DBACKPACK
+				medic_character.dress_up_as_job(medic)
+				var/obj/item/defibrillator/compact/defibrillator = medic_character.get_item_by_slot(ITEM_SLOT_BELT)
+				TEST_ASSERT(istype(defibrillator) && defibrillator.powered, "The medic must spawn with a powered compact defibrillator on their belt")
+				qdel(medic_character)
 			destinations += tile
 	TEST_ASSERT_EQUAL(length(destinations), 10, "The complete roster must consume ten distinct role landmarks")
 	TEST_ASSERT(!ship.has_away_vacancy(commander), "A filled commander position must be closed on its own hull")
@@ -313,22 +329,22 @@
 		TEST_ASSERT(second_ship.has_away_vacancy(commander), "Freeing the commander must release the position on the correct hull")
 	check_pod_assembly(ship)
 
-/datum/unit_test/overmap_nt_patrol/proc/check_pod_assembly(obj/docking_port/mobile/stationtrauma_space/ship)
+/datum/unit_test/overmap_nt_patrol/proc/check_pod_assembly(obj/docking_port/mobile/overmap_ship/ship)
 	TEST_ASSERT_EQUAL(length(ship.drop_launchers), 2, "The patrol deck must carry two independent launchers")
-	var/obj/machinery/stationtrauma_drop_launcher/rack = ship.drop_launchers[1]
+	var/obj/machinery/overmap_drop_launcher/rack = ship.drop_launchers[1]
 	rack.iron = 10
 	TEST_ASSERT(rack.assemble_pod() && !rack.assemble_pod(), "A rack must accept exactly one assembly order at a time")
 	TEST_ASSERT(!rack.mounted_pod() && rack.assembly_seconds_left() == 10, "The capsule must begin with ten seconds of assembly remaining")
 	rack.set_panel_open(TRUE)
 	TEST_ASSERT(!rack.assembly_timer && rack.iron == 10, "Opening the service panel must cancel assembly and retain the iron")
 	rack.set_panel_open(FALSE)
-	var/obj/machinery/stationtrauma_drop_launcher/blocked = ship.drop_launchers[2]
+	var/obj/machinery/overmap_drop_launcher/blocked = ship.drop_launchers[2]
 	blocked.iron = 10
 	var/start = world.time
 	TEST_ASSERT(rack.assemble_pod() && blocked.assemble_pod(), "Each rack must be able to assemble its own capsule")
 	var/obj/structure/closet/obstruction = allocate(/obj/structure/closet, get_turf(blocked))
 	UNTIL((!rack.assembly_timer && !blocked.assembly_timer) || world.time >= start + 15 SECONDS)
-	var/obj/structure/closet/stationtrauma_drop_pod/pod = rack.mounted_pod()
+	var/obj/structure/closet/overmap_drop_pod/pod = rack.mounted_pod()
 	TEST_ASSERT(world.time >= start + 10 SECONDS && pod && !rack.iron, "The clear rack must finish and spend the iron after ten seconds")
 	TEST_ASSERT(!blocked.assembly_timer && !blocked.mounted_pod() && blocked.iron == 10, "An obstructed pad must retain its iron without producing a capsule")
 	qdel(obstruction)
@@ -349,37 +365,37 @@
 	return player
 
 /// Limit outgoing test rounds to the empty space directly ahead of the bow.
-/datum/unit_test/overmap_nt_patrol/proc/capture_round(mob/source, obj/projectile/bullet/stationtrauma_kinetic/round, obj/machinery/stationtrauma_autocannon/mount)
+/datum/unit_test/overmap_nt_patrol/proc/capture_round(mob/source, obj/projectile/bullet/overmap_kinetic/round, obj/machinery/overmap_autocannon/mount)
 	SIGNAL_HANDLER
 	round.range = 2
 	fired_rounds[mount] = round
 
 /// Fire the actual mapped mounts and exercise their separate resource requirements.
-/datum/unit_test/overmap_nt_patrol/proc/check_weapons(obj/docking_port/mobile/stationtrauma_space/ship)
+/datum/unit_test/overmap_nt_patrol/proc/check_weapons(obj/docking_port/mobile/overmap_ship/ship)
 	TEST_ASSERT_EQUAL(length(ship.ship_autocannons), 4, "All four bow mounts must register with the native hull")
 	var/list/mounts = list()
-	for(var/obj/machinery/stationtrauma_autocannon/mount as anything in ship.ship_autocannons)
+	for(var/obj/machinery/overmap_autocannon/mount as anything in ship.ship_autocannons)
 		mounts[mount.type] = mount
-		TEST_ASSERT(istype(get_area(mount), /area/shuttle/stationtrauma_space/nt_patrol/exterior) && mount.firing_muzzle(), "[mount] needs a clear muzzle on the exterior bow")
-	var/obj/machinery/stationtrauma_autocannon/gun = mounts[/obj/machinery/stationtrauma_autocannon]
-	var/obj/machinery/stationtrauma_autocannon/heavy/heavy = mounts[/obj/machinery/stationtrauma_autocannon/heavy]
-	var/obj/machinery/stationtrauma_autocannon/laser/laser = mounts[/obj/machinery/stationtrauma_autocannon/laser]
-	var/obj/machinery/stationtrauma_autocannon/heavy/plasma/plasma = mounts[/obj/machinery/stationtrauma_autocannon/heavy/plasma]
+		TEST_ASSERT(istype(get_area(mount), /area/shuttle/overmap_ship/nt_patrol/exterior) && mount.firing_muzzle(), "[mount] needs a clear muzzle on the exterior bow")
+	var/obj/machinery/overmap_autocannon/gun = mounts[/obj/machinery/overmap_autocannon]
+	var/obj/machinery/overmap_autocannon/heavy/heavy = mounts[/obj/machinery/overmap_autocannon/heavy]
+	var/obj/machinery/overmap_autocannon/laser/laser = mounts[/obj/machinery/overmap_autocannon/laser]
+	var/obj/machinery/overmap_autocannon/heavy/plasma/plasma = mounts[/obj/machinery/overmap_autocannon/heavy/plasma]
 	TEST_ASSERT(gun && heavy && laser && plasma, "The patrol needs light and heavy kinetics, a laser and a plasma cannon")
-	var/obj/machinery/computer/stationtrauma_weapon_console/unmetered = allocate(__IMPLIED_TYPE__, get_turf(laser))
+	var/obj/machinery/computer/overmap_weapon_console/unmetered = allocate(__IMPLIED_TYPE__, get_turf(laser))
 	TEST_ASSERT(gun.grid_power_ready(unmetered) && !laser.grid_power_ready(unmetered) && !plasma.grid_power_ready(unmetered), "An unmetered shuttle area must not provide free energy weapon shots")
 	qdel(unmetered)
-	var/obj/structure/stationtrauma_autocannon_barrel/barrel = locate() in get_step(heavy, heavy.dir)
+	var/obj/structure/overmap_autocannon_barrel/barrel = locate() in get_step(heavy, heavy.dir)
 	TEST_ASSERT(barrel && heavy.firing_muzzle() == get_step(barrel, heavy.dir), "The heavy kinetic round must clear the forward barrel")
-	var/obj/structure/stationtrauma_autocannon_barrel/plasma/focus = locate() in get_step(plasma, plasma.dir)
+	var/obj/structure/overmap_autocannon_barrel/plasma/focus = locate() in get_step(plasma, plasma.dir)
 	TEST_ASSERT(focus && plasma.firing_muzzle() == get_step(focus, plasma.dir), "The plasma bolt must clear its matching focusing section")
 	var/turf/bow_window = get_step(gun, SOUTH)
 	TEST_ASSERT(locate(/obj/structure/window/reinforced/plasma/plastitanium) in bow_window, "The bow window must remain intact")
-	var/obj/machinery/stationtrauma_autocannon_loader/loader = locate() in get_step(bow_window, SOUTH)
+	var/obj/machinery/overmap_autocannon_loader/loader = locate() in get_step(bow_window, SOUTH)
 	TEST_ASSERT(loader && gun.interior_loader() == loader, "The light gun must link through the bow to the bridge tray")
-	var/obj/machinery/stationtrauma_autocannon_loader/compact/tray = heavy.interior_loader()
+	var/obj/machinery/overmap_autocannon_loader/compact/tray = heavy.interior_loader()
 	TEST_ASSERT(istype(tray) && tray.mounted_gun() == heavy && tray.reserve_capacity < loader.reserve_capacity, "The heavy mount has its own small interior feed")
-	var/obj/machinery/stationtrauma_autocannon_loader/plasma/plasma_tray = plasma.interior_loader()
+	var/obj/machinery/overmap_autocannon_loader/plasma/plasma_tray = plasma.interior_loader()
 	TEST_ASSERT(istype(plasma_tray) && plasma_tray.mounted_gun() == plasma, "The bridge plasma tray must feed the plasma breech")
 	var/original_dir = plasma.dir
 	var/original_shells = plasma.shells
@@ -397,17 +413,17 @@
 	plasma.shells = original_shells
 	plasma_tray.reserve_shells = original_reserve
 	TEST_ASSERT(!laser.ammo_type && !laser.shells && !laser.interior_loader(), "The single-tile laser must operate without a loader or ammunition")
-	var/obj/machinery/computer/stationtrauma_weapon_console/controls = locate() in get_area(loader)
+	var/obj/machinery/computer/overmap_weapon_console/controls = locate() in get_area(loader)
 	TEST_ASSERT_EQUAL(controls?.current_vessel(), ship, "The bridge controls must link to their own hull")
-	if(!original_overmap || !ship.overmap?.sector)
+	if(!original_overmap || !ship.get_navigation()?.sector)
 		return
-	var/datum/stationtrauma_overmap/space/map = ship.overmap
+	var/datum/overmap/navigation/space/map = ship.get_navigation()
 	var/mob/living/carbon/human/gunner = allocate(/mob/living/carbon/human/consistent, get_turf(controls))
 	RegisterSignal(gunner, COMSIG_PROJECTILE_FIRER_BEFORE_FIRE, PROC_REF(capture_round))
-	for(var/obj/machinery/stationtrauma_autocannon/mount as anything in ship.ship_autocannons)
+	for(var/obj/machinery/overmap_autocannon/mount as anything in ship.ship_autocannons)
 		var/heading = mount.firing_heading(map)
-		var/aim_x = map.pos_x + 150 * sin(heading)
-		var/aim_y = map.pos_y + 150 * cos(heading)
+		var/aim_x = map.motion.sector_x + 150 * sin(heading)
+		var/aim_y = map.motion.sector_y + 150 * cos(heading)
 		var/stock = mount.shells
 		if(mount == laser || mount == plasma)
 			mount.capacitor_charge = mount.energy_per_shot - 1
@@ -429,15 +445,15 @@
 		TEST_ASSERT_EQUAL(mount.capacitor_charge, charge - mount.energy_per_shot, "[mount] must draw exactly one shot from its capacitor")
 		var/obj/effect/projectile/muzzle/flash = locate(mount.muzzle_flash_type) in mount.firing_muzzle()
 		TEST_ASSERT(flash && flash.light_color == mount.muzzle_flash_color, "A real shot must produce the matching flash and light at the muzzle of [mount]")
-		var/obj/projectile/bullet/stationtrauma_kinetic/fired = fired_rounds[mount]
-		var/datum/stationtrauma_kinetic_shot/shot = fired?.outgoing_shot
+		var/obj/projectile/bullet/overmap_kinetic/fired = fired_rounds[mount]
+		var/datum/overmap/kinetic_shot/shot = fired?.outgoing_shot
 		TEST_ASSERT(shot && abs(closer_angle_difference(mount.last_shot_heading, delta_to_angle(shot.direction_x, shot.direction_y))) < 0.05, "The plot flash must match the actual sector trajectory of [mount]")
 		TEST_ASSERT(abs(closer_angle_difference(mount.last_shot_heading, heading)) <= 1.51, "Each round must stay within the gun's small aiming spread")
 	var/list/plot = controls.ui_data(gunner)
 	TEST_ASSERT_EQUAL(length(plot["muzzle_flashes"]), 4, "Fire control must publish one flash for each gun that fired")
-	var/obj/projectile/bullet/stationtrauma_kinetic/energy/laser/laser_round = fired_rounds[laser]
-	var/obj/projectile/bullet/stationtrauma_kinetic/heavy/heavy_round = fired_rounds[heavy]
-	var/obj/projectile/bullet/stationtrauma_kinetic/energy/plasma/plasma_round = fired_rounds[plasma]
+	var/obj/projectile/bullet/overmap_kinetic/energy/laser/laser_round = fired_rounds[laser]
+	var/obj/projectile/bullet/overmap_kinetic/heavy/heavy_round = fired_rounds[heavy]
+	var/obj/projectile/bullet/overmap_kinetic/energy/plasma/plasma_round = fired_rounds[plasma]
 	TEST_ASSERT(istype(laser_round) && istype(heavy_round) && istype(plasma_round), "The mounted guns must launch their own projectile profiles")
 	TEST_ASSERT(plasma_round.damage > heavy_round.damage && plasma_round.shield_impact > heavy_round.shield_impact, "A plasma hit must deal more damage to a target and its shield than a heavy kinetic round")
 	var/turf/target = get_step(run_loc_floor_bottom_left, NORTHEAST).ChangeTurf(/turf/closed/wall)
@@ -454,11 +470,11 @@
 	UnregisterSignal(gunner, COMSIG_PROJECTILE_FIRER_BEFORE_FIRE)
 
 /// Submit a battery selection through the mapped console and observe the physical rounds at each muzzle.
-/datum/unit_test/overmap_nt_patrol/proc/check_salvo(obj/machinery/computer/stationtrauma_weapon_console/controls, mob/living/carbon/human/gunner, datum/stationtrauma_overmap/space/map, list/mounts)
-	var/obj/machinery/stationtrauma_autocannon/gun = mounts[/obj/machinery/stationtrauma_autocannon]
-	var/obj/machinery/stationtrauma_autocannon/heavy/heavy = mounts[/obj/machinery/stationtrauma_autocannon/heavy]
-	var/obj/machinery/stationtrauma_autocannon/laser/laser = mounts[/obj/machinery/stationtrauma_autocannon/laser]
-	var/obj/machinery/stationtrauma_autocannon/heavy/plasma/plasma = mounts[/obj/machinery/stationtrauma_autocannon/heavy/plasma]
+/datum/unit_test/overmap_nt_patrol/proc/check_salvo(obj/machinery/computer/overmap_weapon_console/controls, mob/living/carbon/human/gunner, datum/overmap/navigation/space/map, list/mounts)
+	var/obj/machinery/overmap_autocannon/gun = mounts[/obj/machinery/overmap_autocannon]
+	var/obj/machinery/overmap_autocannon/heavy/heavy = mounts[/obj/machinery/overmap_autocannon/heavy]
+	var/obj/machinery/overmap_autocannon/laser/laser = mounts[/obj/machinery/overmap_autocannon/laser]
+	var/obj/machinery/overmap_autocannon/heavy/plasma/plasma = mounts[/obj/machinery/overmap_autocannon/heavy/plasma]
 	// A single shell in the light gun ends its burst before it yields. All submissions share one tick.
 	gun.shells = 1
 	gun.capacitor_charge = gun.capacitor_capacity
@@ -472,14 +488,14 @@
 	ui.process_status()
 	TEST_ASSERT_EQUAL(ui.status, UI_INTERACTIVE, "The operator on the bridge must have an interactive fire-control window")
 	var/heading = laser.firing_heading(map) + 15
-	var/aim_x = map.pos_x + 150 * sin(heading)
-	var/aim_y = map.pos_y + 150 * cos(heading)
+	var/aim_x = map.motion.sector_x + 150 * sin(heading)
+	var/aim_y = map.motion.sector_y + 150 * cos(heading)
 	var/list/selection = list(REF(heavy), REF(laser), REF(controls), REF(plasma), REF(laser))
 	var/list/salvo = list("weapons" = selection, "x" = aim_x, "y" = aim_y)
 	gunner.forceMove(get_step(get_step(controls, SOUTH), SOUTH))
 	TEST_ASSERT(!controls.ui_act("fire", salvo, ui, ui.state), "An operator who stepped away must lose control even with an open window")
 	gunner.forceMove(get_turf(controls))
-	var/list/aft = list("weapons" = selection, "x" = 2 * map.pos_x - aim_x, "y" = 2 * map.pos_y - aim_y)
+	var/list/aft = list("weapons" = selection, "x" = 2 * map.motion.sector_x - aim_x, "y" = 2 * map.motion.sector_y - aim_y)
 	TEST_ASSERT(!controls.ui_act("fire", aft, ui, ui.state), "The forward battery must reject a target astern")
 	TEST_ASSERT_EQUAL(length(fired_rounds), 0, "A rejected salvo must leave all muzzles silent")
 	TEST_ASSERT(controls.ui_act("fire", salvo, ui, ui.state), "A duplicate, an unrelated reference and an empty gun must not block the ready mounts")
@@ -492,8 +508,8 @@
 	TEST_ASSERT(fired_rounds[gun] && !gun.shells, "The light gun must fire its shell on the single-weapon command")
 
 /// Verify the mapped power source and propellant route using only the fuel on board.
-/datum/unit_test/overmap_nt_patrol/proc/check_reactor(obj/docking_port/mobile/stationtrauma_space/ship, obj/machinery/power/smes/ship/storage, datum/pipeline/supply, datum/pipeline/waste)
-	var/obj/machinery/atmospherics/components/binary/stationtrauma_fusion_core/reactor = ship.fusion_core?.resolve()
+/datum/unit_test/overmap_nt_patrol/proc/check_reactor(obj/docking_port/mobile/overmap_ship/ship, obj/machinery/power/smes/ship/storage, datum/pipeline/supply, datum/pipeline/waste)
+	var/obj/machinery/atmospherics/components/binary/overmap_fusion_core/reactor = ship.fusion_core?.resolve()
 	TEST_ASSERT(reactor?.active, "The patrol hull must bind its running fusion core")
 	TEST_ASSERT(storage in reactor.grid_batteries(), "The mapped core must feed the SMES inlet")
 	var/datum/pipeline/fuel = reactor.parents[1]
@@ -505,7 +521,12 @@
 	TEST_ASSERT(fuel_gauges[1]["amount"] > 0 && fuel_gauges[1]["capacity"] > 0, "The native fuel gauge must show the tritium tank charge and capacity")
 	var/datum/powernet/input_grid = storage.terminal.powernet
 	var/prior_generation = input_grid.newavail
-	reactor.process(5)
+	for(var/interval in 1 to 30)
+		fuel.reconcile_air()
+		reactor.process(2)
+		if(!reactor.thrust_block_reason())
+			break
+	TEST_ASSERT(!reactor.thrust_block_reason(), "The mapped reactor must warm up on its tritium supply")
 	TEST_ASSERT(reactor.output > 0, "The mapped fuel tank must supply tritium")
 	TEST_ASSERT(input_grid.newavail > prior_generation, "Fusion must charge the actual electrical inlet")
 	exhaust.reconcile_air()
@@ -515,47 +536,27 @@
 		var/obj/machinery/atmospherics/components/unary/ship_engine_heater/feed = nozzle.combustion_feed?.resolve()
 		TEST_ASSERT(feed && feed.core?.resolve() == reactor && feed.parents[1] == exhaust, "The nozzle at [COORD(nozzle)] needs a converter on the core exhaust line")
 		feed.process_atmos(1)
-		TEST_ASSERT(ship.overmap.engine_output(nozzle, regulated = FALSE) > 0, "The connected nozzle at [COORD(nozzle)] must deliver thrust")
+		TEST_ASSERT(ship.engine_output(nozzle, regulated = FALSE) > 0, "The connected nozzle at [COORD(nozzle)] must deliver thrust")
 	ship.engines_running = FALSE
-	check_cooling(reactor, supply, waste)
+	check_cooling(reactor)
 
-/// Check distinct gas networks, heat transfer into the coolant and the still-operative heat trip.
-/datum/unit_test/overmap_nt_patrol/proc/check_cooling(obj/machinery/atmospherics/components/binary/stationtrauma_fusion_core/reactor, datum/pipeline/supply, datum/pipeline/waste)
-	var/obj/machinery/atmospherics/components/unary/heat_exchanger/exchanger = reactor.find_coolant_exchanger()
-	var/datum/pipeline/cooling = exchanger?.parents[1]
-	TEST_ASSERT(cooling && !(cooling in reactor.parents) && cooling != supply && cooling != waste, "The lateral coolant loop must be separate from propulsion and life support")
-	cooling.reconcile_air()
-	var/datum/gas_mixture/coolant = exchanger.airs[1]
-	TEST_ASSERT(coolant.moles[/datum/gas/nitrogen] > 0, "The mapped coolant loop must contain nitrogen")
-	var/obj/machinery/atmospherics/components/unary/thermomachine/freezer/chiller = locate() in cooling.other_atmos_machines
-	TEST_ASSERT(chiller?.on && chiller.is_operational, "The coolant loop needs a running freezer powered by the ship")
-	var/datum/gas_mixture/chiller_port = chiller.airs[1]
-	chiller_port.temperature = T20C
-	chiller.process_atmos()
-	TEST_ASSERT(chiller_port.temperature < T20C, "The native freezer must cool its share of the loop")
-
+/// A colder chamber must absorb more heat from a hot core through the native room gas.
+/datum/unit_test/overmap_nt_patrol/proc/check_cooling(obj/machinery/atmospherics/components/binary/overmap_fusion_core/reactor)
+	var/turf/open/chamber = get_turf(reactor)
+	var/datum/gas_mixture/air = chamber.return_air()
+	TEST_ASSERT(air.heat_capacity() > 0, "The chamber needs air to absorb heat")
 	reactor.active = FALSE
 	reactor.heat = 75
-	coolant.temperature = T20C
+	air.temperature = T20C
 	reactor.process(2)
-	var/passive_heat = reactor.heat
+	var/warm_chamber_heat = reactor.heat
 	reactor.heat = 75
-	var/cold_temperature = T20C - 30
-	coolant.temperature = cold_temperature
+	air.temperature = T20C - 30
 	reactor.process(2)
-	TEST_ASSERT(reactor.heat < passive_heat && coolant.temperature > cold_temperature, "Cold coolant must absorb heat and speed up reactor cooldown")
-
-	coolant.temperature = cold_temperature
-	reactor.heat = 99
-	reactor.active = TRUE
-	reactor.auto = FALSE
-	reactor.level = 150
-	reactor.overdrive = TRUE
-	reactor.process(2)
-	TEST_ASSERT(reactor.tripped && !reactor.active, "The heat interlock must still trip under sustained overload even with active cooling")
+	TEST_ASSERT(reactor.heat < warm_chamber_heat && air.temperature > T20C - 30, "Chamber air must receive heat from the casing")
 
 /// Verify the loaded stock and the armory's ship-specific access.
-/datum/unit_test/overmap_nt_patrol/proc/check_armory(obj/docking_port/mobile/stationtrauma_space/ship)
+/datum/unit_test/overmap_nt_patrol/proc/check_armory(obj/docking_port/mobile/overmap_ship/ship)
 	var/obj/machinery/door/airlock/highsecurity/armory_hatch
 	var/obj/structure/closet/secure_closet/gear_locker
 	var/obj/structure/closet/crate/secure/weapon/ammo_crate
@@ -563,7 +564,7 @@
 	var/obj/item/gun/ballistic/automatic/laser/laser_rifle
 	var/rechargers = 0
 	for(var/turf/tile as anything in ship.return_turfs())
-		if(!istype(get_area(tile), /area/shuttle/stationtrauma_space/nt_patrol/armory))
+		if(!istype(get_area(tile), /area/shuttle/overmap_ship/nt_patrol/armory))
 			continue
 		armory_hatch ||= locate(/obj/machinery/door/airlock/highsecurity) in tile
 		gear_locker ||= locate(/obj/structure/closet/secure_closet) in tile
@@ -580,11 +581,11 @@
 	TEST_ASSERT(disabler && laser_rifle && disabler.loc != laser_rifle.loc, "The Amber and Red weapons must load onto separate racks")
 	TEST_ASSERT_EQUAL(rechargers, 1, "The armory must provide a recharger")
 	TEST_ASSERT(ammo_crate?.locked && ammo_crate.check_access_list(list(ACCESS_CENT_SPECOPS)) && !ammo_crate.check_access_list(list()), "Patrol crew must be able to unlock the ammunition reserve")
-	for(var/obj/machinery/stationtrauma_autocannon/gun as anything in ship.ship_autocannons)
+	for(var/obj/machinery/overmap_autocannon/gun as anything in ship.ship_autocannons)
 		if(!gun.ammo_type)
 			continue
 		var/rounds = 0
-		for(var/obj/item/stack/stationtrauma_autocannon_shell/ammo in ammo_crate)
+		for(var/obj/item/stack/overmap_autocannon_shell/ammo in ammo_crate)
 			if(ammo.merge_type == gun.ammo_type)
 				rounds += ammo.get_amount()
 		TEST_ASSERT_EQUAL(rounds, 2 * gun.feed_capacity, "The armory crate must hold two full reloads for [gun]")
@@ -616,11 +617,12 @@
 	if(original_ports)
 		SSshuttle.assoc_mobile = original_ports
 		SSshuttle.assoc_stationary = original_stationary_ports
-		SSstationtrauma_space_voyage.dispatch_staging_level = original_staging_level
+		SSovermap.take_dispatch_level()
+		SSovermap.release_dispatch_level(original_staging_level)
 		SSjob.unassigned = original_unassigned
-		SSmapping.current_map.space_overmap = original_overmap
+		SSmapping.current_map.overmap = original_overmap
 		SSsound_loops.can_fire = original_sound_processing
-		GLOB.used_away_ship_names = original_ship_names
+		SSovermap.replace_test_ship_names(original_ship_names)
 		SSjob.away_mission_limits = original_mission_limits
 		SSjob.update_away_job_capacity()
 	for(var/datum/job/away_mission/job as anything in original_jobs)

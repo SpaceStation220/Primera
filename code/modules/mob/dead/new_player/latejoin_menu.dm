@@ -131,10 +131,10 @@ GLOBAL_DATUM_INIT(latejoin_menu, /datum/latejoin_menu, new)
 	qdel(selection)
 	return job_data
 
-/// Offer named hulls and, where a new hull is needed, the option to launch it on boarding.
+/// Offer resident sites, existing hulls and the option to launch another hull on boarding.
 /datum/latejoin_menu/proc/get_away_destinations(mob/dead/new_player/owner, client/requester, datum/mind/request_mind, editing_slot)
 	var/list/destinations = list()
-	if(!SSmapping.current_map?.space_overmap || !SSstationtrauma_space_voyage.initialized)
+	if(!SSmapping.current_map?.overmap || !SSovermap.initialized)
 		return destinations
 	for(var/datum/roundstart_away_mission/mission as anything in roundstart_away_missions())
 		if(!mission.get_instance_limit())
@@ -154,27 +154,36 @@ GLOBAL_DATUM_INIT(latejoin_menu, /datum/latejoin_menu, new)
 		if(!limit || !length(role_rows))
 			continue
 		var/list/details = list("color" = /datum/job_department/away_missions::ui_color, "jobs" = role_details)
+		if(mission.fixed_site_area)
+			destinations += list(get_away_destination(mission, null, role_rows, details))
+			continue
 		var/list/vessels = mission.get_loaded_ships()
 		var/list/boardable_roles = list()
-		for(var/obj/docking_port/mobile/stationtrauma_space/vessel as anything in vessels)
+		for(var/obj/docking_port/mobile/overmap_ship/vessel as anything in vessels)
 			destinations += list(get_away_destination(mission, vessel, role_rows, details, boardable_roles))
 		if(length(vessels) < limit && length(boardable_roles) < length(role_rows))
 			destinations += list(get_away_destination(mission, null, role_rows, details, boardable_roles))
 	return destinations
 
-/// Use the same hull roster and cryopod access checks that authorize boarding.
-/datum/latejoin_menu/proc/get_away_destination(datum/roundstart_away_mission/mission, obj/docking_port/mobile/stationtrauma_space/vessel, list/role_rows, list/details, list/boardable_roles)
+/// Show vacancies and arrival availability using the same checks that authorize joining.
+/datum/latejoin_menu/proc/get_away_destination(datum/roundstart_away_mission/mission, obj/docking_port/mobile/overmap_ship/vessel, list/role_rows, list/details, list/boardable_roles)
 	var/list/jobs = list()
 	var/vacancies = 0
-	var/arrival_ready = !vessel || mission.find_latejoin_spawn(vessel)
+	var/arrival_ready = (!(vessel || mission.fixed_site_area) || mission.find_latejoin_spawn(vessel))
 	for(var/datum/job/away_mission/job as anything in role_rows)
 		var/list/base_row = role_rows[job]
 		var/list/job_data = base_row.Copy()
 		var/capacity = initial(job.total_positions)
-		var/occupied = vessel ? vessel.count_away_crew(job) : 0
+		var/occupied = vessel ? vessel.count_away_crew(job) : (mission.fixed_site_area ? job.current_positions : 0)
 		job_data["open_slots"] = capacity
 		job_data["used_slots"] = occupied
-		if(vessel)
+		if(mission.fixed_site_area)
+			if(!job_data["unavailable_reason"])
+				if(occupied >= capacity)
+					job_data["unavailable_reason"] = "Все места этой роли заняты."
+				else if(!arrival_ready)
+					job_data["unavailable_reason"] = "Точка прибытия в закусочной сейчас недоступна."
+		else if(vessel)
 			if(occupied >= capacity)
 				job_data["unavailable_reason"] = "На этом корабле все места этой роли заняты."
 			else if(!arrival_ready)
@@ -188,14 +197,13 @@ GLOBAL_DATUM_INIT(latejoin_menu, /datum/latejoin_menu, new)
 		jobs[job.title] = job_data
 	return list(
 		"id" = vessel ? REF(vessel) : REF(mission),
-		"name" = vessel ? vessel.name : "Новый корпус — [mission.name]",
+		"name" = vessel ? vessel.name : (mission.fixed_site_area ? mission.name : "Новый корпус — [mission.name]"),
 		"jobs" = jobs,
 		"open_slots" = vacancies,
 		"details" = details,
 	)
 
 /datum/latejoin_menu/ui_static_data(mob/user)
-	var/static/list/premium_job_icons = list()
 	var/list/departments = list()
 
 	for(var/datum/job_department/department as anything in SSjob.joinable_departments)
@@ -211,16 +219,10 @@ GLOBAL_DATUM_INIT(latejoin_menu, /datum/latejoin_menu, new)
 			if(LAZYLEN(job_datum.departments_list) > 1 && job_datum.departments_list[1] != department.type && !(department.department_bitflags & DEPARTMENT_BITFLAG_COMMAND))
 				continue
 
-			var/list/job_data = list(
+			department_jobs[job_datum.title] = list(
 				"command" = !!(job_datum.departments_bitflags & DEPARTMENT_BITFLAG_COMMAND),
 				"description" = job_datum.description,
 			)
-			if(job_datum.required_donator_level)
-				if(isnull(premium_job_icons[job_datum.type]))
-					premium_job_icons[job_datum.type] = icon2base64(get_job_hud_icon(job_datum)) || ""
-				job_data["job_icon"] = premium_job_icons[job_datum.type]
-
-			department_jobs[job_datum.title] = job_data
 
 	return list("departments_static" = departments)
 

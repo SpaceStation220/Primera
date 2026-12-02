@@ -126,9 +126,13 @@
 	return ui
 
 /** Read one catalogue entry through the terminal visible to the crew. */
-/datum/unit_test/trade_hub/proc/find_entry(obj/machinery/computer/trade_hub/terminal, entry_id, section = "offers")
-	var/list/data = terminal.ui_data(null)
-	for(var/list/entry as anything in data[section])
+/datum/unit_test/trade_hub/proc/find_entry(obj/machinery/computer/trade_hub/terminal, entry_id, section = "offers", mob/user)
+	var/list/data = terminal.ui_data(user)
+	return find_row(data[section], entry_id)
+
+/// Find a named hub, offer or request in the list sent to a particular reader.
+/datum/unit_test/trade_hub/proc/find_row(list/rows, entry_id)
+	for(var/list/entry as anything in rows)
 		if(entry["id"] == "[entry_id]")
 			return entry
 	return null
@@ -345,13 +349,19 @@
 	abstract_goods.item_flags |= ABSTRACT
 	var/obj/item/stack/sheet/iron/hologram_goods = allocate(/obj/item/stack/sheet/iron, input_tile, 20, FALSE)
 	hologram_goods.flags_1 |= HOLOGRAM_1
+	var/obj/machinery/computer/trade_hub/terminal = create_terminal(core)
+	var/list/quote = find_entry(terminal, request_type, "requests")
+	TEST_ASSERT_EQUAL(quote?["ready_quantity"], 0, "The terminal quoted inaccessible or ineligible goods.")
 	TEST_ASSERT(!core.accept("[request_type]"), "Wrong, closed, cyborg, abstract or holographic goods were accepted.")
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, 1000, "Rejected goods generated a payment.")
 	TEST_ASSERT_EQUAL(enclosed_goods.amount, 20, "Iron was consumed from a closed crate.")
 	var/obj/structure/closet/crate/open_crate = allocate(/obj/structure/closet/crate, input_tile)
 	open_crate.open(special_effects = FALSE)
 	// Stacks inside an already open crate must use the same acceptance rules as loose cargo.
-	var/obj/item/stack/sheet/iron/offered_goods = allocate(/obj/item/stack/sheet/iron, open_crate, 25, FALSE)
+	var/obj/item/stack/sheet/iron/offered_goods = allocate(/obj/item/stack/sheet/iron/fifty, open_crate, 25, FALSE)
+	quote = find_entry(terminal, request_type, "requests")
+	TEST_ASSERT_EQUAL(quote?["ready_quantity"], 20, "The terminal did not cap a matching stack subtype at the outstanding batch size.")
+	TEST_ASSERT_EQUAL(offered_goods.amount, 25, "Reading the delivery estimate consumed items.")
 	TEST_ASSERT(core.accept("[request_type]"), "A batch inside an open crate could not be accepted.")
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, 1400, "The batch did not pay for exactly twenty iron sheets.")
 	TEST_ASSERT_EQUAL(offered_goods.amount, 5, "Acceptance did not preserve excess stack units.")
@@ -363,11 +373,13 @@
 	TEST_ASSERT_EQUAL(hologram_goods.amount, 20, "Acceptance consumed holographic sheets.")
 	TEST_ASSERT_EQUAL(request.remaining, 40, "Acceptance did not deduct exactly one batch from finite demand.")
 	TEST_ASSERT_EQUAL(core.stock[/datum/supply_pack/engineering/tools], 3, "Delivery replenished stock before its processing delay.")
+	quote = find_entry(terminal, request_type, "requests")
+	TEST_ASSERT_EQUAL(quote?["ready_quantity"], 0, "The terminal quoted leftover items while the filled batch was pending.")
 	TEST_ASSERT(!core.accept("[request_type]"), "A pending batch accepted a duplicate submission.")
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, 1400, "A duplicate submission paid twice.")
 	TEST_ASSERT_EQUAL(offered_goods.amount, 5, "A duplicate submission consumed excess goods.")
 
-/** A real scheduled batch pauses without power, then replenishes only its local group up to capacity. */
+/** A real scheduled batch pauses without power, then replenishes the whole local stock up to capacity. */
 /datum/unit_test/trade_hub/restock_timer
 
 /datum/unit_test/trade_hub/restock_timer/Run()
@@ -397,7 +409,7 @@
 	deadline = world.time + 5 SECONDS
 	UNTIL(core.stock[/datum/supply_pack/engineering/tools] == 9 || world.time >= deadline)
 	TEST_ASSERT_EQUAL(core.stock[/datum/supply_pack/engineering/tools], 9, "The due batch did not replenish after power returned, or exceeded capacity.")
-	TEST_ASSERT_EQUAL(core.stock[/datum/supply_pack/engineering/power], 1, "Iron replenished the unrelated electronics group.")
+	TEST_ASSERT_EQUAL(core.stock[/datum/supply_pack/engineering/power], 3, "The due batch did not replenish electronics alongside tools.")
 	TEST_ASSERT_EQUAL(other_core.stock[/datum/supply_pack/engineering/tools], 3, "A delivery replenished another core's inventory.")
 	TEST_ASSERT_EQUAL(request.delivered, 0, "The completed batch did not reopen acceptance.")
 	TEST_ASSERT_EQUAL(request.remaining, 40, "Replenishment restored exhausted demand.")
@@ -409,7 +421,7 @@
 	deadline = world.time + 5 SECONDS
 	UNTIL(core.stock[/datum/supply_pack/engineering/tools] == 4 || world.time >= deadline)
 	TEST_ASSERT_EQUAL(core.stock[/datum/supply_pack/engineering/tools], 4, "The live timer did not replenish a continuously powered core exactly once.")
-	TEST_ASSERT_EQUAL(core.stock[/datum/supply_pack/engineering/power], 1, "The live timer replenished an unrelated group.")
+	TEST_ASSERT_EQUAL(core.stock[/datum/supply_pack/engineering/power], 5, "The live timer did not replenish electronics exactly once.")
 	TEST_ASSERT_EQUAL(other_core.stock[/datum/supply_pack/engineering/tools], 3, "The live timer replenished another core.")
 	TEST_ASSERT_EQUAL(request.remaining, 20, "The next batch did not preserve the finite quota.")
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, 1800, "The next batch was not paid exactly once.")
@@ -441,6 +453,7 @@
 		/obj/machinery/trade_hub_core/research,
 		/obj/machinery/trade_hub_core/security,
 		/obj/machinery/trade_hub_core/service,
+		/obj/machinery/trade_hub_core/interdyne,
 		/obj/machinery/trade_hub_core/corporate,
 	))
 		hubs += allocate(profile)
@@ -461,7 +474,7 @@
 			request_items[request.item_type] = TRUE
 		for(var/pack_id in hub.stock)
 			assigned_ids[pack_id] = TRUE
-			TEST_ASSERT(hub.groups[pack_id] in request_groups, "[hub.type] cannot replenish the assigned offer [pack_id].")
+			TEST_ASSERT(hub.groups[pack_id] in request_groups, "[hub.type] has no active demand in the catalogue group for [pack_id].")
 
 	// The normal cargo console, rather than the hub's classifier, supplies the visibility oracle.
 	var/obj/machinery/computer/cargo/cargo_console = allocate(/obj/machinery/computer/cargo)
@@ -512,7 +525,8 @@
 		/datum/supply_pack/engineering/shield_sat,
 		/datum/supply_pack/engineering/shield_sat_control,
 	)
-	TEST_ASSERT_EQUAL(length(corporate.stock), 5, "The corporate catalogue does not contain exactly the five station-project offers.")
+	for(var/pack_id in list(/datum/supply_pack/engineering/tools, /datum/supply_pack/medical/defibs, /datum/supply_pack/organic/food))
+		TEST_ASSERT(pack_id in corporate.stock, "NT did not carry ordinary station supply [pack_id].")
 	for(var/pack_id in corporate_ids)
 		TEST_ASSERT(pack_id in corporate.stock, "The corporate supplier lost station-project offer [pack_id].")
 		for(var/obj/machinery/trade_hub_core/hub as anything in hubs)
@@ -670,9 +684,14 @@
 	TEST_ASSERT(!core.accept("[request_type]"), "A closed crate was accepted before its contents could be inspected.")
 	crate.open(force = TRUE, special_effects = FALSE)
 	var/obj/item/coin/contents = allocate(/obj/item/coin, crate)
+	var/obj/machinery/computer/trade_hub/terminal = create_terminal(core)
+	var/list/quote = find_entry(terminal, request_type, "requests")
+	TEST_ASSERT_EQUAL(quote?["ready_quantity"], 0, "The terminal quoted an open crate still holding cargo.")
 	TEST_ASSERT(!core.accept("[request_type]"), "An open crate containing cargo was accepted.")
 	TEST_ASSERT_EQUAL(contents.loc, crate, "A rejected crate lost its contents.")
 	contents.forceMove(get_turf(output_pad))
+	quote = find_entry(terminal, request_type, "requests")
+	TEST_ASSERT_EQUAL(quote?["ready_quantity"], 1, "The terminal did not count an open, empty crate.")
 	TEST_ASSERT(core.accept("[request_type]"), "The hub rejected the emptied crate.")
 	TEST_ASSERT(QDELETED(crate), "The hub paid for an empty crate without consuming it.")
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, 1000 + CARGO_CRATE_VALUE / 5, "Returning one crate did not pay its recycling price.")
@@ -686,8 +705,14 @@
 	second.flags_1 |= HOLOGRAM_1
 	TEST_ASSERT(!core.accept("[request_type]"), "A holographic crate was accepted.")
 	second.flags_1 &= ~HOLOGRAM_1
-	TEST_ASSERT(core.accept("[request_type]"), "Returning one crate prevented an immediate second delivery.")
-	TEST_ASSERT_EQUAL(cargo_account.account_balance, 1000 + 2 * (CARGO_CRATE_VALUE / 5), "The hub did not pay for exactly two empty crates.")
+	var/previous_balance = cargo_account.account_balance
+	var/debt = 12
+	cargo_account.account_debt = debt
+	var/list/receipt = list()
+	TEST_ASSERT(core.accept("[request_type]", receipt), "Returning one crate prevented an immediate second delivery.")
+	var/net = CARGO_CRATE_VALUE / 5 - debt
+	TEST_ASSERT_EQUAL(cargo_account.account_balance, previous_balance + net, "The second return did not settle the outstanding debt.")
+	TEST_ASSERT(findtext(receipt["message"], "Удержано в счёт долга: [debt] кр.") && findtext(receipt["message"], "Изменение баланса: +[net] кр."), "The debt receipt did not state the withheld and available amounts.")
 	TEST_ASSERT_EQUAL(core.requests[request_type], request, "Returning crates replaced the standing request.")
 	TEST_ASSERT_NULL(request.remaining, "Returning crates created a finite demand quota.")
 	TEST_ASSERT_NULL(request.restock_timer, "Returning crates scheduled an inventory replenishment.")
@@ -760,45 +785,47 @@
 /datum/unit_test/trade_hub/parallel_demand/Run()
 	TEST_ASSERT_NOTNULL(cargo_account, "Cargo account was unavailable.")
 	cargo_account.account_balance = 1000
-	var/obj/machinery/trade_hub_core/medical/medical = allocate(/obj/machinery/trade_hub_core/medical)
-	var/list/medical_quotas = medical.requests - /datum/trade_hub_request/crates
-	TEST_ASSERT_EQUAL(length(medical_quotas), 6, "The two-group medical hub did not open three quotas per group.")
-	var/list/medical_groups = list()
-	var/list/medical_items = list()
-	for(var/request_type in medical_quotas)
-		var/datum/trade_hub_request/request = medical.requests[request_type]
-		medical_groups[request.group] = (medical_groups[request.group] || 0) + 1
-		TEST_ASSERT(!(request.item_type in medical_items), "The medical hub opened duplicate simultaneous commodities.")
-		medical_items[request.item_type] = TRUE
-	TEST_ASSERT_EQUAL(medical_groups["Медоборудование"], 3, "The medical equipment group did not have three independent quotas.")
-	TEST_ASSERT_EQUAL(medical_groups["Медикаменты"], 3, "The medication group did not have three independent quotas.")
-	var/obj/machinery/trade_hub_core/service/hub = allocate(/obj/machinery/trade_hub_core/service)
+	var/obj/machinery/trade_hub_core/medical/hub = allocate(/obj/machinery/trade_hub_core/medical)
 	hub.hub_id = "parallel_[REF(src)]"
 	input_pad.hub_id = hub.hub_id
 	hub.ensure_catalog()
 	var/list/quotas = hub.requests - /datum/trade_hub_request/crates
-	TEST_ASSERT_EQUAL(length(quotas), 4, "The one-group service hub did not open four independent quotas.")
-	var/partial_type = quotas[1]
-	var/untouched_type = quotas[2]
-	var/rotating_type = quotas[3]
+	var/total_requests = length(hub.requests)
+	var/list/medical_groups = list()
+	var/list/medical_items = list()
+	var/list/medications = list()
+	for(var/request_type in quotas)
+		var/datum/trade_hub_request/request = hub.requests[request_type]
+		medical_groups[request.group] = (medical_groups[request.group] || 0) + 1
+		TEST_ASSERT(!(request.item_type in medical_items), "The colony supplier opened duplicate simultaneous commodities.")
+		medical_items[request.item_type] = TRUE
+		if(request.group == "Медикаменты")
+			medications += request_type
+	TEST_ASSERT_EQUAL(medical_groups["Медоборудование"], 3, "The medical equipment group did not have three independent quotas.")
+	TEST_ASSERT_EQUAL(length(medications), 3, "The medication group did not have three independent quotas.")
+	var/partial_type = medications[1]
+	var/untouched_type = medications[2]
+	var/rotating_type = medications[3]
 	var/list/siblings = quotas - rotating_type
 	var/datum/trade_hub_request/partial = hub.requests[partial_type]
 	var/datum/trade_hub_request/untouched = hub.requests[untouched_type]
 	var/datum/trade_hub_request/rotating = hub.requests[rotating_type]
-	TEST_ASSERT(partial.item_type != untouched.item_type && partial.item_type != rotating.item_type && untouched.item_type != rotating.item_type, "The service hub opened duplicate simultaneous commodities.")
 	TEST_ASSERT_NULL(hub.replace_request(partial.group), "Creating another quota bypassed the per-group limit.")
-	TEST_ASSERT_EQUAL(length(hub.requests), 5, "Rejecting an extra quota changed the number of requests.")
-	TEST_ASSERT(partial.batch_size > 1, "The service fixture could not offer an incomplete batch.")
+	TEST_ASSERT_EQUAL(length(hub.requests), total_requests, "Rejecting an extra quota changed the number of requests.")
+	TEST_ASSERT(partial.batch_size > 1, "The medication fixture could not offer an incomplete batch.")
 	var/partial_remaining = partial.remaining - 1
 	var/untouched_remaining = untouched.remaining
-	allocate(partial.item_type, get_turf(input_pad))
+	if(ispath(partial.item_type, /obj/item/stack))
+		allocate(partial.item_type, get_turf(input_pad), 1, FALSE)
+	else
+		allocate(partial.item_type, get_turf(input_pad))
 	TEST_ASSERT(hub.accept("[partial_type]"), "The parallel quota could not receive its first real item.")
 	TEST_ASSERT_EQUAL(partial.delivered, 1, "One item advanced the partial quota by more than one.")
 	TEST_ASSERT_EQUAL(partial.remaining, partial_remaining, "One item consumed more than its own quota unit.")
 	TEST_ASSERT_EQUAL(partial.ready_at, 0, "An incomplete parallel batch scheduled replenishment.")
 	var/expected_balance = 1000 + partial.unit_reward
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, expected_balance, "The partial parallel delivery was not paid exactly once.")
-	var/stock_type = hub.stock[1]
+	var/stock_type = /datum/supply_pack/medical/chemical
 	hub.stock[stock_type] = 0
 	var/expected_stock = 0
 	var/first_expired_item = rotating.item_type
@@ -819,11 +846,11 @@
 		var/deadline = world.time + 5 SECONDS
 		UNTIL(expired.renew_at || world.time >= deadline)
 		TEST_ASSERT(expired.renew_at > world.time, "The last parallel batch did not reach its renewal cooldown.")
-		TEST_ASSERT_EQUAL(hub.stock[stock_type], expected_stock, "The final parallel batch did not replenish its group exactly once.")
+		TEST_ASSERT_EQUAL(hub.stock[stock_type], expected_stock, "The final parallel batch did not replenish the offer exactly once.")
 		deadline = expired.renew_at + 5 SECONDS
 		UNTIL(QDELETED(expired) || world.time >= deadline)
 		TEST_ASSERT(QDELETED(expired), "The exhausted parallel quota did not rotate through its real timer.")
-		TEST_ASSERT_EQUAL(length(hub.requests), 5, "Rotating one slot changed the number of requests.")
+		TEST_ASSERT_EQUAL(length(hub.requests), total_requests, "Rotating one slot changed the number of requests.")
 		TEST_ASSERT_NULL(hub.requests[expired_type], "An expired parallel request remained addressable.")
 		var/list/replacements = hub.requests - siblings - /datum/trade_hub_request/crates
 		TEST_ASSERT_EQUAL(length(replacements), 1, "Rotation did not install exactly one independent replacement.")
@@ -834,7 +861,7 @@
 			TEST_ASSERT_EQUAL(hub.requests[sibling_type], sibling, "Rotation replaced another active request.")
 			TEST_ASSERT(rotating.item_type != sibling.item_type, "Rotation reused another active commodity.")
 		if(rotation == 2)
-			TEST_ASSERT_EQUAL(rotating.item_type, first_expired_item, "History fallback did not choose the sole unused commodity from the five-item pool.")
+			TEST_ASSERT_EQUAL(rotating.item_type, first_expired_item, "History fallback did not choose the sole unused commodity from the four-item medication pool.")
 		TEST_ASSERT_EQUAL(partial.delivered, 1, "Rotation reset or advanced another quota's partial progress.")
 		TEST_ASSERT_EQUAL(partial.remaining, partial_remaining, "Rotation changed another quota's remaining demand.")
 		TEST_ASSERT_EQUAL(partial.ready_at, 0, "Rotation scheduled a sibling's incomplete batch.")
@@ -932,6 +959,86 @@
 	TEST_ASSERT_NOTNULL(locate(/obj/structure/closet/crate/mail) in parcel, "Delivery separated the gift crate from its parcel.")
 	TEST_ASSERT_NULL(locate(/obj/structure/closet/crate) in get_turf(output_pad), "Delivery also issued an unwrapped crate beside the parcel.")
 
+/// Reputation follows the operator through a shared sector report, a funded purchase and two crate returns.
+/datum/unit_test/trade_hub/private_catalogue/Run()
+	var/obj/machinery/trade_hub_core/service/supplier = allocate(/obj/machinery/trade_hub_core/service)
+	supplier.hub_id = "donk_[REF(src)]"
+	input_pad.hub_id = supplier.hub_id
+	output_pad.hub_id = supplier.hub_id
+	var/obj/machinery/computer/trade_hub/terminal = create_terminal(supplier)
+	var/mob/living/carbon/human/operator = allocate(/mob/living/carbon/human/consistent, get_turf(input_pad))
+	operator.mind_initialize()
+	operator.mind.set_assigned_role(SSjob.get_job_type(/datum/job/cargo_technician))
+	var/obj/item/card/id/advanced/card = allocate(/obj/item/card/id/advanced)
+	SSid_access.apply_trim_to_card(card, /datum/id_trim/job/cargo_technician)
+	TEST_ASSERT(operator.put_in_inactive_hand(card), "Could not present the station cargo ID.")
+	var/datum/tgui/ui = create_session(operator, terminal)
+	var/datum/overmap/sector/space/sector = allocate(/datum/overmap/sector/space)
+	sector.trade_outpost_names = list("[supplier.z]" = supplier.name)
+	TEST_ASSERT(sector.refresh_trade_report(), "Could not collect the sector report.")
+
+	var/pack_id = /datum/supply_pack/costumes_toys/donk_decoys
+	var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
+	TEST_ASSERT_NOTNULL(pack, "Donk's private offer did not reach the trading registry.")
+	TEST_ASSERT_NULL(SSshuttle.supply_packs[pack_id], "Donk's private offer leaked into ordinary supply orders.")
+	var/starting_balance = pack.get_cost() * 2
+	cargo_account.account_balance = starting_balance
+	var/stock_before = supplier.stock[pack_id]
+	TEST_ASSERT(stock_before > 0, "Donk's private offer was never stocked.")
+	TEST_ASSERT_EQUAL(terminal.ui_data(operator)["reputation"], 30, "Donk did not recognize the station employee.")
+	TEST_ASSERT_NULL(find_entry(terminal, pack_id, user = operator), "Ordinary cargo access revealed Donk's private offer.")
+	var/list/hub_report = find_row(sector.trade_report_for(operator), REF(supplier))
+	TEST_ASSERT_NOTNULL(hub_report, "Donk was absent from the shared sector report.")
+	TEST_ASSERT_NULL(find_row(hub_report["offers"], pack_id), "The sector report disclosed the private offer.")
+	var/list/order = list("id" = "[pack_id]", "payment" = "cargo")
+	terminal.ui_act("buy", order, ui)
+	TEST_ASSERT(!terminal.ui_data(operator)["receipt"]["success"], "A direct order bypassed the reputation threshold.")
+	TEST_ASSERT_EQUAL(cargo_account.account_balance, starting_balance, "The denied order charged cargo.")
+	TEST_ASSERT_EQUAL(supplier.stock[pack_id], stock_before, "The denied order consumed stock.")
+
+	var/request_id = /datum/trade_hub_request/crates
+	var/list/base_quote = find_entry(terminal, request_id, "requests", operator)
+	var/ordinary_payout = round(CARGO_CRATE_VALUE / 5 * 0.90, 1)
+	TEST_ASSERT_EQUAL(base_quote?["unit_reward"], ordinary_payout, "The employee did not see the 10% lower buyback quote.")
+	var/obj/structure/closet/crate/returned = allocate(/obj/structure/closet/crate, get_turf(input_pad))
+	returned.open(force = TRUE, special_effects = FALSE)
+	terminal.ui_act("accept", list("id" = "[request_id]", "payment" = "cargo"), ui)
+	TEST_ASSERT_EQUAL(cargo_account.account_balance, starting_balance + ordinary_payout, "Cargo did not receive the quoted return.")
+
+	// Give the same operator a real, fixed employer without unrelated equipment or random objectives.
+	var/datum/antagonist/traitor/agent = allocate(/datum/antagonist/traitor, FALSE)
+	agent.employer = "Donk Corporation"
+	agent.give_uplink = FALSE
+	agent.silent = TRUE
+	operator.mind.add_antag_datum(agent)
+	TEST_ASSERT_EQUAL(terminal.ui_data(operator)["reputation"], 80, "An active Syndicate agent did not qualify at the threshold.")
+	var/list/offer = find_entry(terminal, pack_id, user = operator)
+	var/agent_price = round(pack.get_cost() * 0.85, 1)
+	TEST_ASSERT_EQUAL(offer?["price"], agent_price, "The agent did not receive the 15% discount on the private offer.")
+	hub_report = find_row(sector.trade_report_for(operator), REF(supplier))
+	var/list/report_offer = find_row(hub_report["offers"], pack_id)
+	TEST_ASSERT_EQUAL(report_offer?["price"], agent_price, "The same cached report did not disclose the agent's correct price.")
+	terminal.ui_act("buy", order, ui)
+	TEST_ASSERT(terminal.ui_data(operator)["receipt"]["success"], "The same funded order failed for the recognized agent.")
+	TEST_ASSERT_EQUAL(cargo_account.account_balance, starting_balance + ordinary_payout - agent_price, "Cargo did not pay exactly the agent's quoted price.")
+	TEST_ASSERT_EQUAL(supplier.stock[pack_id], stock_before - 1, "The authorized order did not consume one pack.")
+	TEST_ASSERT_NOTNULL(locate(/obj/structure/closet/crate) in get_turf(output_pad), "The authorized order did not issue its crate.")
+	var/agent_payout = round(CARGO_CRATE_VALUE / 5 * 1.15, 1)
+	var/list/agent_quote = find_entry(terminal, request_id, "requests", operator)
+	TEST_ASSERT_EQUAL(agent_quote?["unit_reward"], agent_payout, "The agent was not quoted the 15% return premium.")
+	var/obj/structure/closet/crate/second = allocate(/obj/structure/closet/crate, get_turf(input_pad))
+	second.open(force = TRUE, special_effects = FALSE)
+	terminal.ui_act("accept", list("id" = "[request_id]", "payment" = "cash"), ui)
+	var/obj/item/holochip/proceeds = operator.get_active_held_item()
+	TEST_ASSERT(istype(proceeds) && proceeds.credits == agent_payout, "The agent did not receive the quoted cash return.")
+	var/mob/living/carbon/human/colleague = allocate(/mob/living/carbon/human/consistent, get_turf(input_pad))
+	colleague.mind_initialize()
+	colleague.mind.set_assigned_role(SSjob.get_job_type(/datum/job/cargo_technician))
+	TEST_ASSERT(operator.dropItemToGround(card) && colleague.put_in_active_hand(card), "Could not pass the same cargo credentials to a colleague.")
+	hub_report = find_row(sector.trade_report_for(colleague), REF(supplier))
+	TEST_ASSERT_NULL(find_row(hub_report["offers"], pack_id), "Reading the agent's report exposed its private offer to another employee.")
+	operator.mind.remove_antag_datum(/datum/antagonist/traitor)
+
 /// The commander's issued account funds compatible ammunition at the security terminal.
 /datum/unit_test/trade_hub/patrol_resupply/Run()
 	var/obj/machinery/trade_hub_core/security/supplier = allocate(/obj/machinery/trade_hub_core/security)
@@ -971,23 +1078,25 @@
 	TEST_ASSERT_EQUAL(supplier.stock[pack_id], original_stock, "A denied patrol order consumed local stock.")
 	TEST_ASSERT_NULL(locate(/obj/structure/closet/crate) in get_turf(output_pad), "A denied patrol order issued a crate.")
 	var/list/ammunition = list(
-		/datum/supply_pack/security/armory/ship_ammunition/light = /obj/item/stack/stationtrauma_autocannon_shell,
-		/datum/supply_pack/security/armory/ship_ammunition/heavy = /obj/item/stack/stationtrauma_autocannon_shell/heavy,
-		/datum/supply_pack/security/armory/ship_ammunition/plasma = /obj/item/stack/stationtrauma_autocannon_shell/plasma,
+		/datum/supply_pack/security/armory/ship_ammunition/light = /obj/item/stack/overmap_autocannon_shell,
+		/datum/supply_pack/security/armory/ship_ammunition/heavy = /obj/item/stack/overmap_autocannon_shell/heavy,
+		/datum/supply_pack/security/armory/ship_ammunition/plasma = /obj/item/stack/overmap_autocannon_shell/plasma,
 	)
 	for(var/pack_type, shell_type in ammunition)
 		TEST_ASSERT_NULL(SSshuttle.supply_packs[pack_type], "Local ammunition should not appear in station cargo.")
 		var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_type]
 		TEST_ASSERT_NOTNULL(pack, "Missing trade hub pack [pack_type].")
-		TEST_ASSERT(account.adjust_money(-pack.get_cost()), "The commander's account cannot cover [pack.name].")
-		var/obj/item/holochip/tender = allocate(/obj/item/holochip, get_turf(commander), pack.get_cost())
+		var/list/offer = find_entry(terminal, pack.id, user = commander)
+		TEST_ASSERT(offer?["price"] > 0, "The commander did not receive a cash quote for [pack.name].")
+		TEST_ASSERT(account.adjust_money(-offer["price"]), "The commander's account cannot cover [pack.name].")
+		var/obj/item/holochip/tender = allocate(/obj/item/holochip, get_turf(commander), offer["price"])
 		TEST_ASSERT(commander.put_in_active_hand(tender), "Could not hold the withdrawn credits.")
 		terminal.ui_act("buy", list("id" = "[pack.id]", "payment" = "cash"), ui)
-		TEST_ASSERT(terminal.ui_data(commander)["receipt"]["success"], "The patrol commander could not buy [pack.name].")
+		TEST_ASSERT(terminal.ui_data(commander)["receipt"]["success"] && QDELETED(tender), "The commander could not buy [pack.name] for the exact quote.")
 		TEST_ASSERT_EQUAL(supplier.stock[pack_type], supplier.default_stock - 1, "The purchase must consume one local crate.")
 		var/obj/structure/closet/crate/secure/weapon/delivery = locate() in get_turf(output_pad)
 		TEST_ASSERT(delivery?.allowed(commander), "Patrol credentials must open the delivered ammunition crate.")
-		var/obj/item/stack/stationtrauma_autocannon_shell/shells = locate(shell_type) in delivery
+		var/obj/item/stack/overmap_autocannon_shell/shells = locate(shell_type) in delivery
 		TEST_ASSERT_EQUAL(shells?.merge_type, shell_type, "The delivered ammunition must fit the corresponding gun.")
 		TEST_ASSERT_EQUAL(shells.amount, shells.max_amount, "Each delivery must contain a full cassette.")
 		qdel(delivery)
@@ -997,19 +1106,26 @@
 /datum/unit_test/trade_hub/patrol_budget/Run()
 	var/mob/living/carbon/human/operator = allocate(/mob/living/carbon/human/consistent, get_turf(input_pad))
 	operator.mind_initialize()
-	var/obj/machinery/computer/trade_hub/terminal = create_terminal(core)
+	var/obj/machinery/trade_hub_core/corporate/supplier = allocate(/obj/machinery/trade_hub_core/corporate)
+	supplier.hub_id = "nt_budget_[REF(src)]"
+	input_pad.hub_id = supplier.hub_id
+	output_pad.hub_id = supplier.hub_id
+	var/obj/machinery/computer/trade_hub/terminal = create_terminal(supplier)
 	var/obj/item/card/id/advanced/card = allocate(/obj/item/card/id/advanced/nt_patrol)
 	var/datum/roundstart_away_mission/nt_patrol/mission = allocate(/datum/roundstart_away_mission/nt_patrol)
 	for(var/job_type in mission.crew_jobs)
 		var/datum/job/job = SSjob.get_job_type(job_type)
 		operator.mind.set_assigned_role(job)
 		TEST_ASSERT(operator.uses_patrol_budget(), "[job.title] could access station funds without ID.")
+		TEST_ASSERT_EQUAL(terminal.ui_data(operator)["reputation"], 90, "NT did not recognize [job.title] without an ID.")
 		operator.mind.set_assigned_role(SSjob.get_job_type(/datum/job/cargo_technician))
 		var/datum/outfit/job/outfit = job.outfit
 		SSid_access.apply_trim_to_card(card, initial(outfit.id_trim))
 		TEST_ASSERT(operator.put_in_active_hand(card), "Could not present the patrol credentials.")
 		TEST_ASSERT((ACCESS_CARGO in card.access) && (ACCESS_CENT_SPECOPS in card.access) && !(ACCESS_BUDGET in card.access), "[job.title] must retain operational access without budget authority.")
-		TEST_ASSERT(!terminal.ui_data(operator)["cargo_access"], "The ID issued to [job.title] authorized a cargo charge when lent to station staff.")
+		var/list/data = terminal.ui_data(operator)
+		TEST_ASSERT(!data["cargo_access"], "The ID issued to [job.title] authorized a cargo charge when lent to station staff.")
+		TEST_ASSERT_EQUAL(data["reputation"], 70, "Borrowing [job.title] credentials conferred patrol reputation on station staff.")
 		TEST_ASSERT(operator.dropItemToGround(card), "Could not return the patrol ID.")
 
 	var/obj/item/card/id/advanced/station_id = allocate(/obj/item/card/id/advanced)
@@ -1017,11 +1133,103 @@
 	TEST_ASSERT(operator.put_in_active_hand(station_id), "Could not present the station cargo ID.")
 	TEST_ASSERT(terminal.ui_data(operator)["cargo_access"], "A station cargo technician could not select the cargo budget.")
 	var/datum/supply_pack/pack = SSshuttle.supply_packs[/datum/supply_pack/engineering/tools]
-	cargo_account.account_balance = pack.get_cost() * 2
+	var/list/offer = find_entry(terminal, pack.id, user = operator)
+	var/station_price = round(pack.get_cost() * 0.90, 1)
+	TEST_ASSERT_EQUAL(offer?["price"], station_price, "NT did not quote its employee the 10% discount.")
+	cargo_account.account_balance = station_price * 2
 	var/datum/tgui/ui = create_session(operator, terminal)
 	terminal.ui_act("buy", list("id" = "[pack.id]", "payment" = "cargo"), ui)
 	TEST_ASSERT(terminal.ui_data(operator)["receipt"]["success"], "A station cargo technician could not place a funded order.")
-	TEST_ASSERT_EQUAL(cargo_account.account_balance, pack.get_cost(), "The station order should debit cargo by the quoted price.")
+	TEST_ASSERT_EQUAL(cargo_account.account_balance, station_price, "The station order should debit cargo by the quoted price.")
+
+/// Personal cash buys usable weapons at an external hub only after its standing requirement is met.
+/datum/unit_test/trade_hub/external_weapon_cash/Run()
+	var/obj/machinery/computer/trade_hub/terminal = create_terminal(core)
+	var/mob/living/carbon/human/buyer = allocate(/mob/living/carbon/human/consistent, get_turf(input_pad))
+	buyer.mind_initialize()
+	buyer.mind.set_assigned_role(SSjob.get_job_type(/datum/job/cargo_technician))
+	var/datum/tgui/ui = create_session(buyer, terminal)
+	var/obj/item/holochip/wallet = allocate(/obj/item/holochip, get_turf(buyer), 50000)
+	TEST_ASSERT(buyer.put_in_active_hand(wallet), "The operator could not hold their cash.")
+	var/balance = 50000
+	cargo_account.account_balance = balance
+	var/ammo_id = /datum/supply_pack/security/armory/ship_ammunition/light
+	var/list/ammo_order = list("id" = "[ammo_id]", "payment" = "cash")
+	var/datum/overmap/sector/space/sector = allocate(/datum/overmap/sector/space)
+	sector.trade_outpost_names = list("[core.z]" = core.name)
+	TEST_ASSERT(sector.refresh_trade_report(), "Could not collect the sector stock report.")
+	core.nt_reputation = 34
+	var/list/hub_report = find_row(sector.trade_report_for(buyer), REF(core))
+	TEST_ASSERT_NULL(find_row(hub_report["offers"], ammo_id), "The sector report revealed ammunition below the threshold.")
+	TEST_ASSERT_NULL(find_entry(terminal, ammo_id, user = buyer), "The external hub quoted ammunition below its standing threshold.")
+	var/stock_before = core.stock[ammo_id]
+	terminal.ui_act("buy", ammo_order, ui)
+	TEST_ASSERT(!terminal.ui_data(buyer)["receipt"]["success"], "A direct cash order bypassed the standing threshold.")
+	core.nt_reputation = 35
+	hub_report = find_row(sector.trade_report_for(buyer), REF(core))
+	terminal.ui_act("buy", list("id" = "[ammo_id]", "payment" = "cargo"), ui)
+	TEST_ASSERT(!terminal.ui_data(buyer)["receipt"]["success"], "Standing alone granted access to the station budget.")
+	TEST_ASSERT_EQUAL(core.stock[ammo_id], stock_before, "A declined order consumed stock.")
+	TEST_ASSERT_EQUAL(wallet.credits, 50000, "A declined order spent personal cash.")
+	TEST_ASSERT_NULL(locate(/obj/structure/closet/crate) in get_turf(output_pad), "A declined order issued a crate.")
+
+	var/list/purchases = list(
+		/datum/supply_pack/security/armory/laser = /obj/item/gun/energy/laser,
+		/datum/supply_pack/security/armory/ship_ammunition/light = /obj/item/stack/overmap_autocannon_shell/full,
+	)
+	for(var/pack_type, item_type in purchases)
+		var/list/offer = find_entry(terminal, pack_type, user = buyer)
+		TEST_ASSERT(offer?["cash_allowed"] && offer["price"] > 0, "The external hub did not quote [pack_type] for cash at the threshold.")
+		var/list/sector_offer = find_row(hub_report["offers"], pack_type)
+		TEST_ASSERT_EQUAL(sector_offer?["price"], offer["price"], "The cached sector report and terminal disagreed on the cash offer.")
+		var/cash_before = wallet.credits
+		terminal.ui_act("buy", list("id" = "[pack_type]", "payment" = "cash"), ui)
+		TEST_ASSERT(terminal.ui_data(buyer)["receipt"]["success"], "The funded cash order for [pack_type] failed without an ID.")
+		TEST_ASSERT_EQUAL(wallet.credits, cash_before - offer["price"], "The cash charge differed from the quote.")
+		var/obj/structure/closet/crate/delivery = locate() in get_turf(output_pad)
+		TEST_ASSERT_NOTNULL(delivery, "The external hub did not issue [pack_type].")
+		TEST_ASSERT(delivery.open(buyer, special_effects = FALSE), "The buyer could not open [pack_type] without an ID.")
+		TEST_ASSERT_NOTNULL(locate(item_type) in get_turf(output_pad), "Opening the paid crate did not release [item_type].")
+		delivery.close(buyer)
+		qdel(delivery)
+	TEST_ASSERT_EQUAL(cargo_account.account_balance, balance, "Cash sales or declined orders charged cargo.")
+
+	var/obj/item/card/id/advanced/card = allocate(/obj/item/card/id/advanced)
+	card.set_access(list(ACCESS_CARGO), FORCE_ADD_ALL)
+	TEST_ASSERT(buyer.put_in_inactive_hand(card), "Could not present cargo credentials.")
+	var/list/budget_quote = find_entry(terminal, ammo_id, user = buyer)
+	terminal.ui_act("buy", list("id" = "[ammo_id]", "payment" = "cargo"), ui)
+	TEST_ASSERT(terminal.ui_data(buyer)["receipt"]["success"], "A funded cargo order with credentials failed.")
+	TEST_ASSERT_EQUAL(cargo_account.account_balance, balance - budget_quote["price"], "A cargo order did not charge its quoted price.")
+	var/obj/structure/closet/crate/secured = locate() in get_turf(output_pad)
+	TEST_ASSERT(secured?.locked && !secured.allowed(buyer), "Paying from the cargo budget removed the armory lock.")
+
+/// The corporate armory and ordinary external security gear still require credentials for personal cash.
+/datum/unit_test/trade_hub/cash_id_restrictions/Run()
+	var/mob/living/carbon/human/buyer = allocate(/mob/living/carbon/human/consistent, get_turf(input_pad))
+	buyer.mind_initialize()
+	buyer.mind.set_assigned_role(SSjob.get_job_type(/datum/job/cargo_technician))
+	var/obj/item/holochip/wallet = allocate(/obj/item/holochip, get_turf(buyer), 50000)
+	TEST_ASSERT(buyer.put_in_active_hand(wallet), "The operator could not hold their cash.")
+	var/list/restricted = list(
+		/obj/machinery/trade_hub_core/corporate = /datum/supply_pack/security/armory/laser,
+		/obj/machinery/trade_hub_core/security = /datum/supply_pack/security/armor,
+	)
+	for(var/hub_type, pack_type in restricted)
+		var/obj/machinery/trade_hub_core/supplier = allocate(hub_type)
+		supplier.hub_id = "[hub_type]_[REF(src)]"
+		input_pad.hub_id = supplier.hub_id
+		output_pad.hub_id = supplier.hub_id
+		var/obj/machinery/computer/trade_hub/terminal = create_terminal(supplier)
+		var/datum/tgui/ui = create_session(buyer, terminal)
+		TEST_ASSERT_NULL(find_entry(terminal, pack_type, user = buyer), "[supplier.name] advertised [pack_type] for cash without credentials.")
+		var/stock_before = supplier.stock[pack_type]
+		TEST_ASSERT(stock_before > 0, "[supplier.name] must actually stock [pack_type].")
+		terminal.ui_act("buy", list("id" = "[pack_type]", "payment" = "cash"), ui)
+		TEST_ASSERT(!terminal.ui_data(buyer)["receipt"]["success"], "[supplier.name] accepted the restricted personal order.")
+		TEST_ASSERT_EQUAL(supplier.stock[pack_type], stock_before, "A declined personal order consumed stock.")
+		TEST_ASSERT_EQUAL(wallet.credits, 50000, "A declined personal order consumed cash.")
+		TEST_ASSERT_NULL(locate(/obj/structure/closet/crate) in get_turf(output_pad), "A declined personal order issued a crate.")
 
 /** A visitor pays with banknotes, receives change and cannot charge cargo or order restricted goods. */
 /datum/unit_test/trade_hub/cash_purchase/Run()

@@ -18,12 +18,14 @@ type Data = {
   can_register: BooleanLike;
   can_rename: BooleanLike;
   configured: BooleanLike;
+  depth_offset: number;
   dock_class: string;
   dock_name: string;
   facing: number;
   hangar: BooleanLike;
   height: number;
   layout_key: string;
+  max_depth_offset: number;
   offset: number;
   registered: BooleanLike;
   retiring: BooleanLike;
@@ -51,12 +53,14 @@ export function DockController() {
     can_register,
     can_rename,
     configured,
+    depth_offset,
     dock_class,
     dock_name,
     facing,
     hangar,
     height,
     layout_key,
+    max_depth_offset,
     offset,
     registered,
     report,
@@ -65,9 +69,7 @@ export function DockController() {
     width,
   } = data;
   const direction = directions[facing as keyof typeof directions];
-  const maxOffset = height - 1;
   const command = (action: string) => act(action, { layout_key });
-  const setOffset = (value: number) => act('set_offset', { layout_key, value });
   const currentReport = report?.layout_key === layout_key ? report : null;
 
   return (
@@ -105,6 +107,7 @@ export function DockController() {
           >
             <DockPlan
               angle={direction?.angle ?? 0}
+              depthOffset={depth_offset}
               hangar={!!hangar}
               height={height}
               offset={offset}
@@ -128,65 +131,30 @@ export function DockController() {
                 </Stack.Item>
               )}
             </Stack>
-            <Box color="label">Офсет вдоль {hangar ? 'края' : 'стены'}</Box>
-            {can_configure ? (
-              <>
-                <Stack align="center" mt={0.5}>
-                  <Stack.Item>
-                    <button
-                      type="button"
-                      className="DockController__step"
-                      aria-label="Уменьшить офсет"
-                      disabled={offset <= 0}
-                      onClick={() => setOffset(offset - 1)}
-                    >
-                      <Icon name="minus" />
-                    </button>
-                  </Stack.Item>
-                  <Stack.Item>
-                    <NumberInput
-                      value={offset}
-                      minValue={0}
-                      maxValue={maxOffset}
-                      step={1}
-                      width={3}
-                      onChange={setOffset}
-                    />
-                  </Stack.Item>
-                  <Stack.Item>
-                    <button
-                      type="button"
-                      className="DockController__step"
-                      aria-label="Увеличить офсет"
-                      disabled={offset >= maxOffset}
-                      onClick={() => setOffset(offset + 1)}
-                    >
-                      <Icon name="plus" />
-                    </button>
-                  </Stack.Item>
-                  <Stack.Item>
-                    <Button disabled={!offset} onClick={() => setOffset(0)}>
-                      Сбросить
-                    </Button>
-                  </Stack.Item>
-                </Stack>
-                <Box color="label" mt={0.5}>
-                  0–{maxOffset} клеток
-                </Box>
-              </>
-            ) : (
-              <>
-                <Box bold mt={0.5}>
-                  {offset} кл.
-                </Box>
-                <Box color="label" mt={0.5}>
-                  {configured
-                    ? 'Офсет задан на карте.'
-                    : registered
-                      ? 'Чтобы изменить офсет, снимите площадку с регистрации.'
-                      : 'Закрепите контроллер для настройки.'}
-                </Box>
-              </>
+            <OffsetControl
+              label={`Офсет вдоль ${hangar ? 'края' : 'стены'}`}
+              max={height - 1}
+              value={offset}
+              editable={!!can_configure}
+              onChange={(value) => act('set_offset', { layout_key, value })}
+            />
+            <OffsetControl
+              label="Офсет по глубине"
+              max={max_depth_offset}
+              value={depth_offset}
+              editable={!!can_configure}
+              onChange={(value) =>
+                act('set_depth_offset', { layout_key, value })
+              }
+            />
+            {!can_configure && (
+              <Box color="label" mt={0.5}>
+                {configured
+                  ? 'Офсеты заданы на карте.'
+                  : registered
+                    ? 'Чтобы изменить офсеты, снимите площадку с регистрации.'
+                    : 'Закрепите контроллер для настройки.'}
+              </Box>
             )}
             <Box color="label" mt={1.5}>
               Начальный угол площадки
@@ -245,24 +213,95 @@ export function DockController() {
   );
 }
 
+function OffsetControl({
+  label,
+  max,
+  value,
+  editable,
+  onChange,
+}: {
+  label: string;
+  max: number;
+  value: number;
+  editable: boolean;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <Box color="label" mt={1}>
+        {label}
+      </Box>
+      {editable ? (
+        <>
+          <Stack align="center" mt={0.5}>
+            <Stack.Item>
+              <button
+                type="button"
+                className="DockController__step"
+                aria-label="Уменьшить офсет"
+                disabled={value <= 0}
+                onClick={() => onChange(Math.min(value - 1, max))}
+              >
+                <Icon name="minus" />
+              </button>
+            </Stack.Item>
+            <Stack.Item>
+              <NumberInput
+                value={value}
+                minValue={0}
+                maxValue={max}
+                step={1}
+                width={3}
+                onChange={onChange}
+              />
+            </Stack.Item>
+            <Stack.Item>
+              <button
+                type="button"
+                className="DockController__step"
+                aria-label="Увеличить офсет"
+                disabled={value >= max}
+                onClick={() => onChange(value + 1)}
+              >
+                <Icon name="plus" />
+              </button>
+            </Stack.Item>
+            <Stack.Item>
+              <Button disabled={!value} onClick={() => onChange(0)}>
+                Сбросить
+              </Button>
+            </Stack.Item>
+          </Stack>
+          <Box color="label" mt={0.5}>
+            0–{max} кл.
+          </Box>
+        </>
+      ) : (
+        <Box bold mt={0.5}>
+          {value} кл.
+        </Box>
+      )}
+    </div>
+  );
+}
+
 function DockPlan({
   angle,
+  depthOffset,
   hangar,
   height,
   offset,
   width,
 }: {
   angle: number;
+  depthOffset: number;
   hangar: boolean;
   height: number;
   offset: number;
   width: number;
 }) {
-  const columns = width + (hangar ? 1 : 4);
-  const cellSize = Math.max(
-    1,
-    Math.min(10, Math.floor(156 / Math.max(columns, height))),
-  );
+  const columns = width + (hangar ? 1 : 4) + depthOffset;
+  const cellSize = Math.min(10, 156 / Math.max(columns, height));
   const consoleRow = height - offset;
 
   return (
