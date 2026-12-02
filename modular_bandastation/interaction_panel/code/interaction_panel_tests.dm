@@ -177,7 +177,7 @@
 	TEST_ASSERT(preferences.save_preferences(), "Could not save interaction preferences to JSON.")
 
 	// Invalid payloads must be rejected by is_valid() without clobbering saved values.
-	for(var/invalid_value as anything in list("wave", 42, list(1, 2, 3), list("wave" = "bad")))
+	for(var/invalid_value in list("wave", 42, list(1, 2, 3), list("wave" = "bad")))
 		TEST_ASSERT(!favorites_pref.is_valid(invalid_value, preferences), "Accepted malformed interaction_favorites payload.")
 
 	var/datum/preferences/reloaded = allocate(/datum/preferences/interaction_panel_test, mock_client)
