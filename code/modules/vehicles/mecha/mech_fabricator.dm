@@ -173,7 +173,7 @@
 	var/design_delta = length(cached_designs) - previous_design_count
 
 	if(design_delta > 0)
-		say("Received [design_delta] new design[design_delta == 1 ? "" : "s"].")
+		say("Получено новых чертежей: [design_delta].")
 		playsound(src, 'sound/machines/beep/twobeep_high.ogg', 50, TRUE)
 
 	update_static_data_for_all_viewers()
@@ -236,13 +236,13 @@
 	var/datum/material_container/materials = rmat.mat_container
 	if (!materials)
 		if(verbose)
-			say("No access to material storage, please contact the quartermaster.")
+			say("Нет доступа к хранилищу материалов, пожалуйста, свяжитесь с квартирмейстером.")
 		return FALSE
 	if (!rmat.can_use_resource(user_data = user_data))
 		return FALSE
 	if(!materials.has_materials(D.materials, component_coeff))
 		if(verbose)
-			say("Not enough resources. Processing stopped.")
+			say("Недостаточно ресурсов. Производство остановлено.")
 		return FALSE
 
 	rmat.use_materials(D.materials, component_coeff, 1, "processed", "[D.name]", user_data)
@@ -260,7 +260,7 @@
 		if(exit.density)
 			return TRUE
 
-		say("Obstruction cleared. The fabrication of [stored_part] is now complete.")
+		say("Препятствие устранено. Изготовление [stored_part] завершено.")
 		stored_part.forceMove(exit)
 		stored_part = null
 
@@ -296,12 +296,12 @@
 
 	var/turf/exit = get_step(src, drop_direction)
 	if(exit.density)
-		say("Error! The part outlet is obstructed.")
+		say("Ошибка! Выходной лоток заблокирован.")
 		desc = "It's trying to dispense the fabricated [dispensed_design.name], but the part outlet is obstructed."
 		stored_part = built_part
 		return FALSE
 
-	say("The fabrication of [built_part] is now complete.")
+	say("Изготовление [built_part] завершено.")
 	built_part.forceMove(exit)
 
 	top_job_id += 1
