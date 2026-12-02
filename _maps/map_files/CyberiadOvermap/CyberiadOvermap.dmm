@@ -1655,7 +1655,7 @@
 /area/station/security/armory)
 "aup" = (
 /obj/item/kirbyplants/random,
-/turf/open/floor/plating,
+/turf/open/floor/plating/airless,
 /area/space/nearstation)
 "auD" = (
 /obj/machinery/door/airlock/maintenance,
@@ -3068,6 +3068,7 @@
 /obj/effect/turf_decal/trimline/purple/line{
 	dir = 9
 	},
+/obj/item/kirbyplants/random,
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/expedition/common)
 "aLr" = (
@@ -5483,8 +5484,8 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/effect/landmark/start/explorer,
 /obj/structure/chair/office,
-/obj/effect/turf_decal/trimline/purple/corner{
-	dir = 4
+/obj/effect/turf_decal/trimline/purple/line{
+	dir = 1
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/expedition/common)
@@ -6261,6 +6262,16 @@
 /obj/machinery/status_display/ai/directional/north,
 /turf/open/floor/wood,
 /area/station/command/meeting_room)
+"bwQ" = (
+/obj/effect/turf_decal/tile/yellow/half/contrasted{
+	dir = 1
+	},
+/obj/machinery/camera/directional/north{
+	network = list("ss13","engineering");
+	c_tag = "Коридор инжинерного лобби восток"
+	},
+/turf/open/floor/iron,
+/area/station/hallway/primary/aft)
 "bwU" = (
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -7699,7 +7710,7 @@
 /area/station/security/prison/visit)
 "bOR" = (
 /obj/effect/decal/cleanable/dirt,
-/turf/open/floor/plating,
+/turf/open/floor/plating/airless,
 /area/space/nearstation)
 "bPa" = (
 /obj/effect/spawner/structure/window/reinforced,
@@ -7899,9 +7910,7 @@
 /obj/effect/turf_decal/trimline/purple/line{
 	dir = 6
 	},
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/item/kirbyplants/random,
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/expedition/common)
 "bRg" = (
@@ -7916,6 +7925,7 @@
 /area/station/maintenance/department/engine)
 "bRt" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron,
 /area/station/cargo/storage/ghetto)
 "bRC" = (
@@ -7979,8 +7989,6 @@
 /turf/open/floor/iron/white,
 /area/station/medical/cryo)
 "bSa" = (
-/obj/machinery/power/apc/auto_name/directional/north,
-/obj/structure/cable,
 /obj/effect/turf_decal/tile/blue/anticorner/contrasted{
 	dir = 1
 	},
@@ -20558,16 +20566,15 @@
 /area/station/security/prison)
 "eQI" = (
 /obj/structure/disposalpipe/segment,
+/obj/machinery/door/airlock/corporate{
+	id_tag = "ntr_door"
+	},
+/obj/effect/mapping_helpers/airlock/autoname,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/effect/landmark/navigate_destination,
+/obj/effect/mapping_helpers/airlock/access/any/command/magistrate,
 /obj/effect/mapping_helpers/airlock/access/any/command/nanotrasen_representative,
-/obj/structure/cable,
-/obj/machinery/door/airlock/command{
-	name = "Офис НТР";
-	id = "ntr_door"
-	},
-/obj/machinery/door/firedoor,
 /turf/open/floor/wood/tile,
 /area/station/command/heads_quarters/nanotrasen_representative)
 "eQK" = (
@@ -20632,6 +20639,10 @@
 	dir = 8
 	},
 /obj/machinery/firealarm/directional/south,
+/obj/machinery/camera/directional/east{
+	c_tag = "Офис Вольных Секторов";
+	dir = 5
+	},
 /turf/open/floor/iron/dark,
 /area/station/command/heads_quarters/representative_Traders)
 "eRy" = (
@@ -24774,6 +24785,13 @@
 /obj/structure/sign/warning/fire/directional/north,
 /turf/open/space/openspace,
 /area/space/nearstation)
+"fNr" = (
+/obj/machinery/camera/directional/east{
+	c_tag = "Офисы представителей запад";
+	dir = 5
+	},
+/turf/open/floor/iron/dark,
+/area/station/command/heads_quarters/representative_hall)
 "fNt" = (
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
 /turf/open/floor/iron,
@@ -32644,6 +32662,12 @@
 /obj/effect/decal/cleanable/ash,
 /turf/open/floor/plating,
 /area/station/maintenance/starboard/fore)
+"hEh" = (
+/obj/machinery/camera/directional/east{
+	c_tag = "Основной коридор южнее психолога"
+	},
+/turf/open/floor/iron,
+/area/station/hallway/primary/aft)
 "hEi" = (
 /obj/machinery/status_display/evac/directional/west,
 /obj/effect/turf_decal/tile/blue{
@@ -36271,6 +36295,10 @@
 /area/station/hallway/secondary/entry)
 "iuU" = (
 /obj/machinery/firealarm/directional/south,
+/obj/machinery/camera/directional/east{
+	c_tag = "Офисы представителей вход";
+	dir = 5
+	},
 /turf/open/floor/iron,
 /area/station/hallway/primary/central/aft)
 "iuV" = (
@@ -37734,6 +37762,11 @@
 /obj/structure/closet,
 /turf/open/floor/iron/cafeteria,
 /area/station/maintenance/ghetto/fore/starboard)
+"iOM" = (
+/obj/structure/lattice,
+/obj/structure/grille,
+/turf/open/floor/plating/airless,
+/area/space/nearstation)
 "iON" = (
 /obj/effect/decal/cleanable/vomit,
 /obj/effect/decal/cleanable/dirt,
@@ -38126,6 +38159,10 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/holopad,
 /obj/machinery/airalarm/directional/south,
+/obj/machinery/camera/directional/east{
+	c_tag = "Офис ТСФ";
+	dir = 5
+	},
 /turf/open/floor/iron/dark,
 /area/station/command/heads_quarters/representative_TCF)
 "iTI" = (
@@ -38270,6 +38307,12 @@
 /obj/structure/railing,
 /turf/open/openspace,
 /area/station/command/bridge)
+"iVm" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/plating,
+/area/station/cargo/storage/ghetto)
 "iVr" = (
 /obj/effect/turf_decal/stripes/white/line,
 /obj/effect/decal/cleanable/dirt,
@@ -38466,7 +38509,6 @@
 /obj/effect/turf_decal/siding/wood{
 	dir = 1
 	},
-/obj/effect/turf_decal/siding/wood,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/wood/tile,
@@ -39149,10 +39191,9 @@
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/engineering/dronefabricator)
 "jeW" = (
-/obj/structure/lattice,
-/obj/structure/lattice,
-/turf/open/space/basic,
-/area/space/nearstation)
+/obj/machinery/light/directional/west,
+/turf/open/floor/iron,
+/area/station/hallway/primary/aft)
 "jfa" = (
 /obj/structure/chair/plastic{
 	dir = 4
@@ -46368,9 +46409,8 @@
 /turf/open/floor/plating,
 /area/station/maintenance/ghetto/central)
 "kMz" = (
-/obj/structure/grille,
-/turf/open/floor/plating,
-/area/space/nearstation)
+/turf/open/space/basic,
+/area/station/cargo/storage/ghetto)
 "kMB" = (
 /obj/effect/spawner/random/structure/grille,
 /turf/open/floor/iron,
@@ -48044,12 +48084,12 @@
 /turf/open/floor/iron/dark,
 /area/station/command/heads_quarters/ce)
 "lhC" = (
-/obj/structure/chair/office{
-	dir = 4
-	},
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/effect/turf_decal/trimline/purple/corner{
+	dir = 4
+	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/station/expedition/common)
 "lhE" = (
@@ -52843,6 +52883,13 @@
 	},
 /turf/open/floor/iron,
 /area/station/security/prison/ghetto)
+"mmJ" = (
+/obj/machinery/camera/directional/east{
+	c_tag = "Офисы представителей восток";
+	dir = 5
+	},
+/turf/open/floor/iron/dark,
+/area/station/command/heads_quarters/representative_hall)
 "mmN" = (
 /obj/effect/turf_decal/tile/yellow/half/contrasted{
 	dir = 1
@@ -54827,6 +54874,10 @@
 	dir = 4
 	},
 /obj/machinery/firealarm/directional/south,
+/obj/machinery/camera/directional/east{
+	c_tag = "Офис Элизиум";
+	dir = 5
+	},
 /turf/open/floor/iron/dark,
 /area/station/command/heads_quarters/representative_Eliz)
 "mKD" = (
@@ -56313,6 +56364,12 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron,
 /area/station/engineering/atmos/hfr_room)
+"ncx" = (
+/obj/machinery/camera/directional/north{
+	c_tag = "Central Primary Hallway west senter"
+	},
+/turf/open/floor/iron,
+/area/station/hallway/primary/central/aft)
 "ncD" = (
 /obj/effect/turf_decal/tile/red{
 	dir = 8
@@ -63859,6 +63916,10 @@
 /obj/effect/turf_decal/tile/dark_green{
 	dir = 8
 	},
+/obj/machinery/camera/directional/east{
+	c_tag = "Офисы представителей центр";
+	dir = 5
+	},
 /turf/open/floor/iron/dark,
 /area/station/command/heads_quarters/representative_hall)
 "oRl" = (
@@ -65720,6 +65781,10 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/airalarm/directional/south,
+/obj/machinery/camera/directional/east{
+	c_tag = "Офис КССП";
+	dir = 5
+	},
 /turf/open/floor/iron/dark,
 /area/station/command/heads_quarters/representative_KCCP)
 "pmD" = (
@@ -65778,6 +65843,13 @@
 /obj/machinery/airalarm/directional/east,
 /turf/open/floor/plating,
 /area/station/maintenance/department/prison)
+"pnG" = (
+/obj/effect/turf_decal/tile/blue{
+	dir = 8
+	},
+/obj/machinery/light/directional/west,
+/turf/open/floor/iron,
+/area/station/hallway/primary/central)
 "pnH" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/structure/cable,
@@ -69548,7 +69620,6 @@
 /obj/effect/turf_decal/siding/wood{
 	dir = 9
 	},
-/obj/effect/turf_decal/siding/wood,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/structure/cable,
@@ -74992,6 +75063,10 @@
 /obj/machinery/duct,
 /turf/open/floor/plating,
 /area/station/maintenance/starboard/upper)
+"rxq" = (
+/obj/item/kirbyplants/random,
+/turf/open/space/openspace,
+/area/space)
 "rxr" = (
 /obj/effect/turf_decal/bot,
 /obj/machinery/electrolyzer,
@@ -76715,7 +76790,7 @@
 /area/station/medical/medbay/aft)
 "rTt" = (
 /obj/machinery/camera/directional/north{
-	c_tag = "Central Primary Hallway South"
+	c_tag = "Central Primary Hallway Senter"
 	},
 /obj/effect/turf_decal/tile/blue{
 	dir = 4
@@ -77908,7 +77983,7 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/structure/cable,
 /turf/open/floor/iron,
-/area/station/command/heads_quarters/representative_textunell)
+/area/station/hallway/primary/aft)
 "sgf" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -80035,6 +80110,13 @@
 /obj/effect/landmark/generic_maintenance_landmark,
 /turf/open/floor/plating,
 /area/station/maintenance/disposal)
+"sFK" = (
+/obj/machinery/camera/directional/north{
+	network = list("ss13","engineering");
+	c_tag = "Коридор инжинерного лобби центр"
+	},
+/turf/open/floor/iron,
+/area/station/hallway/primary/aft)
 "sFS" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -84032,9 +84114,6 @@
 /area/station/hallway/primary/central/aft)
 "tEc" = (
 /obj/machinery/newscaster/directional/east,
-/obj/structure/chair/office{
-	dir = 8
-	},
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
 	dir = 8
 	},
@@ -95170,9 +95249,9 @@
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/effect/decal/cleanable/dirt,
+/obj/structure/steam_vent,
 /turf/open/floor/plating,
-/area/station/hallway/primary/aft)
+/area/station/command/heads_quarters/representative_textunell)
 "woj" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -100766,7 +100845,6 @@
 /obj/effect/turf_decal/siding/wood{
 	dir = 5
 	},
-/obj/effect/turf_decal/siding/wood,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/wood/tile,
@@ -100964,8 +101042,11 @@
 /turf/open/floor/iron/dark,
 /area/station/medical/surgery/aft)
 "xGA" = (
-/turf/open/floor/plating,
-/area/space/nearstation)
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron,
+/area/station/cargo/storage/ghetto)
 "xGB" = (
 /obj/machinery/door/airlock/external,
 /obj/effect/mapping_helpers/airlock/autoname,
@@ -115588,11 +115669,11 @@ doz
 doz
 doz
 doz
-rQU
-rQU
-rQU
-rQU
-rQU
+kMz
+kMz
+kMz
+kMz
+kMz
 doz
 doz
 doz
@@ -115846,9 +115927,9 @@ doz
 doz
 doz
 rQU
-lWn
-cDy
-lWn
+rQU
+rQU
+rQU
 rQU
 doz
 doz
@@ -116104,7 +116185,7 @@ hOc
 hOc
 vlB
 iRd
-lWn
+cDy
 duo
 vlB
 djL
@@ -116618,7 +116699,7 @@ ceC
 ceC
 cFj
 lWn
-bCN
+xGA
 bcI
 cFj
 ceC
@@ -117131,8 +117212,8 @@ doz
 doz
 doz
 rQU
-lWn
-jrw
+mes
+iVm
 lWn
 rQU
 doz
@@ -117389,8 +117470,8 @@ doz
 doz
 rQU
 lWn
-jrw
-lWn
+bCN
+mes
 rQU
 doz
 doz
@@ -142666,7 +142747,7 @@ mxm
 mxm
 mxm
 phd
-jeW
+ceC
 ceC
 ceC
 ceC
@@ -178546,7 +178627,7 @@ tYD
 hbD
 tYD
 tYD
-tYD
+rxq
 tYD
 tYD
 hbD
@@ -181125,23 +181206,23 @@ otq
 lil
 bOR
 bOR
-xGA
+job
 bOR
-xGA
-xGA
-bOR
-bOR
-bOR
-xGA
-xGA
-xGA
-xGA
-xGA
-xGA
-xGA
+job
+job
 bOR
 bOR
-xGA
+bOR
+job
+job
+job
+job
+job
+job
+job
+bOR
+bOR
+job
 tYD
 tYD
 tYD
@@ -181380,25 +181461,25 @@ olE
 olE
 otq
 lil
-xGA
-xGA
+job
+job
 bOR
-xGA
-xGA
-bOR
-bOR
+job
+job
 bOR
 bOR
 bOR
 bOR
-xGA
-xGA
+bOR
+bOR
+job
+job
 bOR
 bOR
 bOR
-xGA
-xGA
-xGA
+job
+job
+job
 tYD
 tYD
 tYD
@@ -181643,7 +181724,7 @@ bOR
 bOR
 bOR
 bOR
-xGA
+job
 bOR
 bOR
 bOR
@@ -181653,9 +181734,9 @@ bOR
 bOR
 bOR
 bOR
-xGA
-xGA
-xGA
+job
+job
+job
 tYD
 tYD
 tYD
@@ -181898,21 +181979,21 @@ bOR
 bOR
 bOR
 bOR
-xGA
+job
 bOR
 bOR
 bOR
 bOR
 bOR
-xGA
+job
 bOR
 bOR
 bOR
 bOR
 bOR
 bOR
-xGA
-xGA
+job
+job
 tYD
 tYD
 tYD
@@ -182156,20 +182237,20 @@ bOR
 bOR
 bOR
 bOR
-xGA
+job
 bOR
 bOR
 bOR
 bOR
-xGA
+job
 bOR
 bOR
 bOR
 bOR
 bOR
 bOR
-xGA
-xGA
+job
+job
 tYD
 tYD
 tYD
@@ -182423,7 +182504,7 @@ bOR
 bOR
 bOR
 bOR
-xGA
+job
 bOR
 bOR
 bOR
@@ -182665,25 +182746,25 @@ obL
 fob
 gMB
 kAA
-xGA
+job
 bOR
-xGA
-xGA
-xGA
+job
+job
+job
 bOR
-xGA
+job
 bOR
 bOR
-xGA
-xGA
-xGA
-xGA
-xGA
-xGA
+job
+job
+job
+job
+job
+job
 bOR
-xGA
-xGA
-xGA
+job
+job
+job
 tYD
 tYD
 tYD
@@ -193216,7 +193297,7 @@ ylp
 tVz
 thw
 thw
-thw
+jeW
 thw
 thw
 thw
@@ -193224,7 +193305,7 @@ thw
 thw
 thw
 upc
-thw
+jeW
 thw
 thw
 thw
@@ -194761,7 +194842,7 @@ fpN
 gdF
 uUr
 usv
-mFS
+fNr
 reL
 izT
 gtZ
@@ -195265,7 +195346,7 @@ rYf
 jJp
 yiI
 yjA
-dyi
+ncx
 vjf
 dyi
 dDC
@@ -196467,7 +196548,7 @@ tYD
 wiJ
 wiJ
 wiJ
-dFP
+iOM
 tYD
 tYD
 tYD
@@ -196724,7 +196805,7 @@ wiJ
 wiJ
 wiJ
 job
-dFP
+iOM
 tYD
 tYD
 tYD
@@ -196983,7 +197064,7 @@ job
 job
 kJd
 kJd
-dFP
+iOM
 xcz
 xcz
 auo
@@ -197240,7 +197321,7 @@ job
 job
 kJd
 kJd
-gOj
+wiJ
 xcz
 tOt
 jDE
@@ -197597,7 +197678,7 @@ cIE
 paZ
 mdB
 rIR
-thw
+sFK
 thw
 ikG
 xRd
@@ -199647,7 +199728,7 @@ jWa
 rIt
 reL
 saK
-web
+woc
 rIR
 agl
 kJh
@@ -200168,7 +200249,7 @@ rIR
 rIR
 rIR
 rIR
-vwE
+bwQ
 tFb
 kYJ
 rUO
@@ -200321,7 +200402,7 @@ tYD
 job
 wiJ
 wiJ
-kMz
+wiJ
 tYD
 aQU
 kZY
@@ -200415,7 +200496,7 @@ ogb
 dXv
 pck
 sOj
-mFS
+mmJ
 reL
 mdB
 pDy
@@ -200578,8 +200659,8 @@ tYD
 job
 wiJ
 wiJ
-kMz
-kMz
+wiJ
+wiJ
 aQU
 eOL
 eMs
@@ -200835,8 +200916,8 @@ tYD
 job
 wiJ
 wiJ
-kMz
-xGA
+wiJ
+job
 aQU
 lLX
 nMz
@@ -200931,8 +201012,8 @@ ryP
 fkI
 pkT
 reL
-knS
-woc
+hYW
+seJ
 rIR
 qcJ
 kWU
@@ -201092,8 +201173,8 @@ tYD
 job
 wiJ
 wiJ
-xGA
-xGA
+job
+job
 aQU
 iSR
 nMz
@@ -201189,8 +201270,8 @@ reL
 reL
 reL
 oRX
-kzc
-kzc
+rIR
+rIR
 sWM
 nSU
 iOb
@@ -201346,7 +201427,7 @@ tYD
 tYD
 tYD
 tYD
-dFP
+iOM
 wiJ
 job
 tYD
@@ -201431,7 +201512,7 @@ eui
 vxp
 vxp
 owM
-vxp
+pnG
 hEi
 qoM
 cNA
@@ -201963,7 +202044,7 @@ pob
 bfK
 psY
 thw
-thw
+hEh
 fxe
 nVk
 brN
