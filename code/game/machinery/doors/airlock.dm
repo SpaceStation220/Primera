@@ -1943,7 +1943,7 @@
 	SIGNAL_HANDLER
 	if(locked)
 		unbolt()
-		say("Link broken, unbolting.")
+		say("Связь разорвана, разблокировка болтов.")
 	cycle_pump = null
 
 // Station Airlocks Regular
