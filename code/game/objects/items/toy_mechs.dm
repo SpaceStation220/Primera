@@ -235,7 +235,7 @@
 				user.adjust_stamina_loss(25)
 
 		if(!combat_sleep(1 SECONDS, null, user))
-			say("ЖАЛКО.")
+			say("ЖАЛОК.")
 			combat_health = max_combat_health
 			in_combat = FALSE
 			return SHAME
