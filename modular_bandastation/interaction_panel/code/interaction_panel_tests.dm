@@ -97,18 +97,14 @@
 	TEST_ASSERT_NULL(point_action.get_action_disabled_reason(user, target, FALSE), "Free-handed point should not be disabled.")
 
 	// Verify ui_data stays fresh across temporary state changes without leaking ineligible species actions.
+	target.forceMove(get_step(user, EAST))
 	ADD_TRAIT(user, TRAIT_HANDS_BLOCKED, INNATE_TRAIT)
-	TEST_ASSERT(point_action.execute(user, target, FALSE), "Restrained point execution failed.")
-	TEST_ASSERT_EQUAL(last_emote_key, "point", "Restrained point did not fall back to point emote.")
-	TEST_ASSERT_EQUAL(last_emote_params, "Неизвестного", "Restrained point leaked masked target name.")
-	UnregisterSignal(user, COMSIG_MOB_EMOTE)
-	REMOVE_TRAIT(user, TRAIT_HANDS_BLOCKED, INNATE_TRAIT)
-
 	var/list/blocked_payload = menu.ui_data(user)
-	TEST_ASSERT_NOTNULL(blocked_payload["disabled_reasons"]["handshake"], "Hands-blocked user must have contact hand actions disabled in ui_data.")
+	TEST_ASSERT_EQUAL(blocked_payload["disabled_reasons"]["kiss"], "Нужна свободная рука", "An adjacent kiss must report the blocked hand.")
 	TEST_ASSERT_NULL(blocked_payload["disabled_reasons"]["purr_t"], "Ineligible species emote leaked into ui_data disabled_reasons.")
 	REMOVE_TRAIT(user, TRAIT_HANDS_BLOCKED, INNATE_TRAIT)
 	var/list/unblocked_payload = menu.ui_data(user)
+	TEST_ASSERT_NULL(unblocked_payload["disabled_reasons"]["kiss"], "The adjacent kiss stayed blocked after freeing the hands.")
 	TEST_ASSERT_NULL(unblocked_payload["disabled_reasons"]["smile"], "Unblocked ranged emote unexpectedly disabled in ui_data.")
 
 	// Ownership and non-turf container boundaries must isolate the panel.
@@ -125,9 +121,18 @@
 	// Kiss requires stepping aside when sharing the exact same tile (on_offered uses orange(1)), and allows dist 1.
 	var/datum/interaction_action/kiss_action = get_interaction_panel_action("kiss")
 	target.forceMove(user.loc)
-	TEST_ASSERT_NOTNULL(kiss_action.get_disabled_reason(user, target, TRUE), "Same-tile kiss must be blocked before invoking orange(1) offer.")
+	TEST_ASSERT_EQUAL(kiss_action.get_disabled_reason(user, target, TRUE), "Отойдите на шаг от цели", "Same-tile kiss must require stepping aside.")
 	target.forceMove(locate(user.x + 1, user.y, user.z))
 	TEST_ASSERT_NULL(kiss_action.get_disabled_reason(user, target, TRUE), "Adjacent non-overlapping kiss should be allowed.")
+
+	// Pointing with restrained hands can make the user fall. Exercise it after the free-hand checks.
+	target.forceMove(locate(user.x + 3, user.y, user.z))
+	ADD_TRAIT(user, TRAIT_HANDS_BLOCKED, INNATE_TRAIT)
+	TEST_ASSERT(point_action.execute(user, target, FALSE), "Restrained point execution failed.")
+	TEST_ASSERT_EQUAL(last_emote_key, "point", "Restrained point did not fall back to point emote.")
+	TEST_ASSERT_EQUAL(last_emote_params, "Неизвестного", "Restrained point leaked masked target name.")
+	UnregisterSignal(user, COMSIG_MOB_EMOTE)
+	REMOVE_TRAIT(user, TRAIT_HANDS_BLOCKED, INNATE_TRAIT)
 
 	// Deleting target closes UI state immediately.
 	qdel(target)
