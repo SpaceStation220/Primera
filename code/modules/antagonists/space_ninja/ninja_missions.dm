@@ -236,7 +236,7 @@
 	var/list/crew = get_crewmember_minds()
 	for(var/datum/mind/traitor as anything in get_antag_minds(/datum/antagonist/traitor))
 		for(var/datum/objective/assassinate/contract in traitor.get_all_objectives())
-			if(contract.target in crew && contract.target != owner && !(contract.target in blacklist) && is_valid_target(contract.target))
+			if((contract.target in crew) && contract.target != owner && !(contract.target in blacklist) && is_valid_target(contract.target))
 				priority |= contract.target
 	if(!length(priority))
 		return ..()

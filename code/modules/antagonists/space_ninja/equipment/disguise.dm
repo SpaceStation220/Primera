@@ -130,11 +130,11 @@
 /obj/item/card/id/advanced/ninja_projection
 	name = "голографическая ID-карта"
 	desc = "Проекция удостоверения личности клана Паука."
-	item_flags = parent_type::item_flags | DROPDEL
 	trim_changeable = FALSE
 	var/projected_hud_icon
 
 /obj/item/card/id/advanced/ninja_projection/Initialize(mapload)
+	item_flags |= DROPDEL
 	. = ..()
 	ADD_TRAIT(src, TRAIT_NODROP, INNATE_TRAIT)
 
