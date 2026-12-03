@@ -79,6 +79,7 @@
 "pd" = (/obj/effect/turf_decal/bot,/obj/effect/spawner/random/vending/snackvend,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/cargo)
 "py" = (/obj/structure/rack,/obj/effect/spawner/random/maintenance/four,/obj/effect/spawner/random/contraband,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/storage)
 "pH" = (/obj/machinery/door/airlock/overmap_docking/ship{dir = 8; name = "Левый стыковочный шлюз"; req_access = list("syndicate"); req_one_access = list()},/obj/structure/fans/tiny,/obj/effect/mapping_helpers/airlock/autoname,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/cargo)
+"pI" = (/obj/effect/mapping_helpers/airlock/autoname,/turf/closed/wall/mineral/plastitanium/nodiagonal,/area/shuttle/overmap_ship/mule/bridge)
 "pT" = (/obj/effect/turf_decal/tile/bar/opposingcorners,/obj/structure/chair/stool/directional/east{dir = 8},/turf/open/floor/iron,/area/shuttle/overmap_ship/mule/mess)
 "qe" = (/obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,/turf/open/floor/plating,/area/shuttle/overmap_ship/mule/bridge)
 "qh" = (/obj/structure/table/optable,/obj/structure/window/reinforced/spawner/directional/east,/obj/item/storage/medkit/o2{pixel_x = 3; pixel_y = 3},/obj/item/storage/medkit/regular,/obj/item/storage/medkit/fire{pixel_x = -3; pixel_y = -3},/obj/effect/turf_decal/tile/neutral/fourcorners,/obj/effect/turf_decal/tile/neutral/fourcorners,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/passage)
@@ -131,7 +132,6 @@
 "Au" = (/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,/obj/structure/cable,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/storage)
 "AC" = (/obj/effect/turf_decal/tile/bar/opposingcorners,/turf/open/floor/iron,/area/shuttle/overmap_ship/mule/mess)
 "AO" = (/obj/machinery/door/poddoor/shutters{dir = 8; id = "mule_storage"; name = "Warehouse Shutters"},/obj/effect/turf_decal/delivery,/obj/machinery/door/firedoor,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/storage)
-"AP" = (/obj/effect/mapping_helpers/airlock/autoname,/turf/closed/wall/mineral/plastitanium/nodiagonal,/area/shuttle/overmap_ship/mule/bridge)
 "AT" = (/obj/structure/cable,/obj/structure/sign/warning/radiation/directional/east,/obj/machinery/computer/overmap_fusion_monitor,/obj/machinery/light/small/directional/north,/obj/structure/lattice/catwalk,/obj/structure/extinguisher_cabinet/directional/north,/turf/open/floor/plating,/area/shuttle/overmap_ship/mule/engineering)
 "Bg" = (/obj/effect/turf_decal/stripes/line,/obj/effect/decal/cleanable/dirt,/turf/open/floor/mineral/plastitanium,/area/shuttle/overmap_ship/mule/cargo)
 "Bj" = (/obj/machinery/door/airlock{name = "Мостик"; req_access = list("syndicate"); req_one_access = list()},/obj/machinery/door/firedoor,/obj/effect/mapping_helpers/airlock/autoname,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/bridge)
@@ -191,7 +191,7 @@
 "Ox" = (/obj/structure/rack,/obj/item/tank/jetpack/carbondioxide,/obj/item/tank/jetpack/carbondioxide{pixel_y = 6},/obj/machinery/light/directional/north,/obj/effect/turf_decal/bot_red,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/eva)
 "OL" = (/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{dir = 1},/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/storage)
 "OW" = (/obj/machinery/door/airlock{name = "Грузовой отсек"; req_access = list("syndicate"); req_one_access = list()},/obj/machinery/door/firedoor,/obj/effect/mapping_helpers/airlock/autoname,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/passage)
-"Pa" = (/obj/machinery/door/poddoor{id = "mule_cargo"},/obj/effect/turf_decal/delivery/red,/obj/structure/fans/tiny,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/cargo)
+"Pa" = (/obj/machinery/door/poddoor{id = "mule_cargo"},/obj/structure/fans/tiny,/obj/effect/turf_decal/delivery,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/cargo)
 "Pd" = (/obj/effect/turf_decal/stripes/corner{dir = 4},/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{dir = 1},/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/eva)
 "Pv" = (/obj/machinery/door/poddoor{id = "mule_guns"},/obj/structure/lattice/catwalk,/turf/open/floor/engine/airless,/area/shuttle/overmap_ship/mule/exterior)
 "PC" = (/obj/structure/table/reinforced,/obj/machinery/cell_charger,/obj/item/stock_parts/power_store/cell/high,/obj/structure/lattice/catwalk,/turf/open/floor/plating,/area/shuttle/overmap_ship/mule/engineering)
@@ -260,7 +260,7 @@ jrjrjrjrjrjrPMrWrWrWrWrWPvPvPvPvPvPvPv
 jrZnSduqUFuIZJPZPZPZPZPZsRWGSSWGSSWGcL
 jrUnnpIJqZTDZJCnpTlNYcHOcLcLcLmncLcLcL
 jrHFDytUidzIBjACyymyFrlisRBJVEQRiVxrcL
-PMPMZJVqZJZJAPqGkLrNSpiqsRhKdiyMSKBvcL
+PMPMZJVqZJZJpIqGkLrNSpiqsRhKdiyMSKBvcL
 rWPMakbEEJiuaiaiaiheaiaisRkvrqnnxUxrcL
 rWqeIAYxbZbEenMnEoFChHQeYvYvYvehYvTGTG
 rWPMUkjUltxsededededFCzSYvTfTFAuiNTGrW
