@@ -665,20 +665,23 @@
 	min_pop = 30
 	max_antag_cap = 1
 	repeatable = FALSE
-	ruleset_lazy_templates = list(LAZY_TEMPLATE_KEY_NINJA_HOLDING_FACILITY)
 	signup_atom_appearance = /obj/item/energy_katana
+	ruleset_lazy_templates = list(LAZY_TEMPLATE_KEY_NINJA_DOJO)
 
 /datum/dynamic_ruleset/midround/from_ghosts/space_ninja/can_be_selected()
-	return ..() && !isnull(find_space_spawn())
+	return ..() && !isnull(get_ninja_spawn())
+
+/datum/dynamic_ruleset/midround/from_ghosts/space_ninja/create_ruleset_body()
+	var/turf/destination = get_ninja_spawn()
+	if(destination)
+		new /obj/effect/temp_visual/dir_setting/ninja/phase(destination, SOUTH)
+		return new /mob/living/carbon/human(destination)
 
 /datum/dynamic_ruleset/midround/from_ghosts/space_ninja/assign_role(datum/mind/candidate)
 	var/mob/living/carbon/human/new_ninja = candidate.current
-	new_ninja.forceMove(find_space_spawn()) // ninja antag datum needs the mob to be in place first
+	if(!istype(new_ninja))
+		return
 	randomize_human_normie(new_ninja)
-	var/new_name = "[pick(GLOB.ninja_titles)] [pick(GLOB.ninja_names)]"
-	new_ninja.name = new_name
-	new_ninja.real_name = new_name
-	new_ninja.dna.update_dna_identity() // ninja antag datum needs dna to be set first
 	candidate.add_antag_datum(/datum/antagonist/ninja)
 
 /datum/dynamic_ruleset/midround/from_ghosts/revenant

@@ -17,6 +17,8 @@
 			return RADIO_SPECIAL_CENTCOM
 		if(FREQ_NT_PATROL)
 			return RADIO_SPECIAL_NT_PATROL
+		if(FREQ_SPIDER_CLAN)
+			return RADIO_SPECIAL_SPIDER_CLAN
 	return NONE
 
 /// Format frequency by moving the decimal.
