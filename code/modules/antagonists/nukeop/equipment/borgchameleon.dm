@@ -17,6 +17,8 @@
 	var/saved_light_key
 	var/active = FALSE
 	var/obj/item/robot_model/disguise_model = /obj/item/robot_model/engineering
+	/// initial() on a model type cannot retrieve its list of directional hat offsets.
+	var/list/disguise_hat_offset = /obj/item/robot_model/engineering::hat_offset
 	var/disguise
 	var/mob/listeningTo
 	var/static/list/signalCache = list( // list here all signals that should break the camouflage
@@ -108,7 +110,7 @@
 
 /obj/item/borg_chameleon/proc/apply_disguise_model(mob/living/silicon/robot/user)
 	user.icon = /mob/living/silicon/robot::icon
-	user.hat_offset = initial(disguise_model.hat_offset)
+	user.hat_offset = disguise_hat_offset
 	user.model.cyborg_base_icon = disguise
 	user.model.special_light_key = initial(disguise_model.special_light_key)
 	user.model.name = initial(disguise_model.name)

@@ -72,6 +72,7 @@
 
 /obj/item/borg_chameleon/spider_clan
 	disguise_model = /obj/item/robot_model/service
+	disguise_hat_offset = /obj/item/robot_model/service::hat_offset
 
 /obj/item/pinpointer/syndicate_cyborg/spider_clan
 	name = "локатор клана Паука"

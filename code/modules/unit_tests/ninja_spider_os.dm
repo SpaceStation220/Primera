@@ -79,6 +79,7 @@
 	var/mob/living/carbon/human/clone = operative_mind.current
 	TEST_ASSERT(!isnull(clone) && clone != operative, "The next attempt did not reconstruct the returning player.")
 	allocated += clone
+	TEST_ASSERT(!(clone in GLOB.current_living_antags), "A cloned body without a connected player was counted as a living antagonist.")
 	TEST_ASSERT_EQUAL(get_turf(clone), get_turf(pod), "The cloned operative did not emerge at the pod.")
 	TEST_ASSERT_EQUAL(clone.dna.unique_identity, imprinted_identity, "The deleted body's genetic appearance was lost.")
 	TEST_ASSERT_EQUAL(IS_SPACE_NINJA(clone), contract, "Reconstruction lost the operative's original contracts.")

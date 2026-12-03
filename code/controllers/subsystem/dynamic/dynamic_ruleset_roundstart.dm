@@ -48,7 +48,7 @@
 	config_tag = "Roundstart Space Ninja"
 	preview_antag_datum = /datum/antagonist/ninja
 	pref_flag = ROLE_NINJA
-	ruleset_flags = RULESET_INVADER
+	ruleset_flags = RULESET_INVADER|RULESET_VARIATION
 	weight = alist(DYNAMIC_TIER_LOW = 0, DYNAMIC_TIER_LOWMEDIUM = 0, DYNAMIC_TIER_MEDIUMHIGH = 1, DYNAMIC_TIER_HIGH = 2)
 	min_pop = 25
 	max_antag_cap = 1
