@@ -41,3 +41,53 @@
 	TEST_ASSERT(QDELETED(alias) && isnull(wearer.wear_id), "The disguise left its projected ID behind.")
 	TEST_ASSERT_EQUAL(wearer.get_visible_name(), original_name, "Shutdown must restore the original visible name.")
 	TEST_ASSERT_EQUAL(wearer.get_voice(), original_voice, "Shutdown must restore the original voice.")
+
+/// Exercise the SpiderOS program in a corridor with room for exactly two copies.
+/datum/unit_test/ninja_energy_clones/Run()
+	var/mob/living/carbon/human/ninja = spawn_space_ninja()
+	var/obj/item/mod/control/pre_equipped/ninja/suit = ninja.back
+	var/datum/tgui/ui = allocate(/datum/tgui, ninja, suit, "SpiderOS")
+	ui.status = UI_INTERACTIVE
+	TEST_ASSERT(suit.ui_act("choose_program", list("name" = "Энергетические клоны"), ui), "SpiderOS did not install energy clones.")
+	TEST_ASSERT(suit.ui_act("choose_program", list("name" = "Дымовая завеса"), ui), "SpiderOS did not install the optional smoke screen.")
+	var/obj/item/mod/module/spider_clan/smoke/smoke = locate() in suit.modules
+	var/obj/item/mod/module/spider_clan/clones/module = locate() in suit.modules
+	TEST_ASSERT_NOTNULL(module, "The purchased clone module is missing.")
+	suit.quick_activation()
+	STOP_PROCESSING(SSobj, suit) // Measure the cast without the suit's idle drain.
+
+	var/turf/origin = get_step(get_step(run_loc_floor_bottom_left, NORTHEAST), NORTHEAST)
+	ninja.forceMove(origin)
+	var/turf/west = get_step(origin, WEST)
+	var/list/corridor = list(west, origin, get_step(origin, EAST))
+	for(var/turf/tile as anything in RANGE_TURFS(2, origin))
+		if(!(tile in corridor))
+			allocate(/obj/structure/barricade/wooden, tile)
+	var/obj/structure/barricade/blocker = allocate(/obj/structure/barricade/wooden, west)
+	var/charge_before = suit.get_charge()
+	module.on_select(ninja)
+	sleep(2 SECONDS)
+	TEST_ASSERT_EQUAL(suit.get_charge(), charge_before, "The blocked cast consumed energy.")
+	TEST_ASSERT(COOLDOWN_FINISHED(module, cooldown_timer), "The blocked cast spent the cooldown.")
+	TEST_ASSERT(!(locate(/mob/living/basic/illusion/spider_clan) in range(2, origin)), "The blocked cast produced a partial group.")
+
+	qdel(blocker)
+	ninja.alpha = 20 // The advanced cloak can be active when the operative casts.
+	module.on_select(ninja)
+	TEST_ASSERT(!(locate(/mob/living/basic/illusion/spider_clan) in range(2, origin)), "The copies appeared before the phase delay.")
+	sleep(2 SECONDS)
+	var/list/occupied = list(get_turf(ninja))
+	TEST_ASSERT(occupied[1] in corridor, "The operative phased outside the open corridor.")
+	var/obj/effect/particle_effect/fluid/smoke/bad/spider_clan/puff = locate() in origin
+	TEST_ASSERT_NOTNULL(puff, "The configured smoke screen did not mark the split.")
+	TEST_ASSERT(!puff.opacity, "Automatic smoke blocked the view of the copies.")
+	for(var/mob/living/basic/illusion/spider_clan/copy in range(2, origin))
+		allocated += copy
+		var/turf/landing = get_turf(copy)
+		TEST_ASSERT((landing in corridor) && !(landing in occupied), "A copy landed on a barrier or another body.")
+		TEST_ASSERT(copy in view(2, ninja), "A copy was hidden from the operative after the split.")
+		TEST_ASSERT(copy.alpha == 255 && !copy.invisibility && copy.icon == ninja.icon && length(copy.overlays), "A copy lost the operative's visible appearance.")
+		occupied += landing
+	TEST_ASSERT_EQUAL(length(occupied), 3, "The cast did not produce two independent copies.")
+	TEST_ASSERT_EQUAL(suit.get_charge(), charge_before - module.use_energy_cost - smoke.use_energy_cost / 4, "The split and its smoke puff should each be charged once.")
+	TEST_ASSERT(!COOLDOWN_FINISHED(module, cooldown_timer), "The successful cast did not start its cooldown.")
