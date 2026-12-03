@@ -107,7 +107,7 @@ GLOBAL_LIST_EMPTY(wall_reskin_lists)
 		/obj/item/stack/wall_filling/plastitanium/survivalpod,
 		/obj/item/stack/wall_filling/plastitanium/pod,
 		/obj/item/stack/wall_filling/plastitanium/redpod,
-		/obj/item/stack/wall_filling/plastitanium/skrell_lagoon,
+		/obj/item/stack/wall_filling/plastitanium/skrellian,
 	)
 
 /obj/item/stack/wall_filling/plastitanium/basic
@@ -148,6 +148,7 @@ GLOBAL_LIST_EMPTY(wall_reskin_lists)
 	wall_reskin_types = list(
 		/obj/item/stack/wall_filling/plastitaniumglass/basic,
 		/obj/item/stack/wall_filling/plastitaniumglass/pod,
+		/obj/item/stack/wall_filling/plastitaniumglass/skrellian,
 	)
 
 /obj/item/stack/wall_filling/plastitaniumglass/basic
@@ -160,29 +161,21 @@ GLOBAL_LIST_EMPTY(wall_reskin_lists)
 	desc = "A filling for a elegant yet formidable window. Mostly seen in hostile enviroments."
 	merge_type = /obj/item/stack/wall_filling/plastitaniumglass/pod
 
-/obj/item/stack/wall_filling/plastitanium/skrell_lagoon
+/obj/item/stack/wall_filling/plastitanium/skrellian
 	name = "skrellian wall filling"
 	singular_name = "skrellian wall filler"
 	desc = "A Skrellian hull panel shaped from two plastitanium sheets."
 	icon = 'icons/obj/stack_objects.dmi'
-	icon_state = "lagoon-wall-fill"
+	icon_state = "skrellian-wall-fill"
 	icon_preview = 'icons/obj/stack_objects.dmi'
-	icon_state_preview = "lagoon-wall-fill"
-	merge_type = /obj/item/stack/wall_filling/plastitanium/skrell_lagoon
+	icon_state_preview = "skrellian-wall-fill"
+	merge_type = /obj/item/stack/wall_filling/plastitanium/skrellian
 
-/obj/item/stack/lagoon_glass_filler
-	name = "skrellian glass filler"
+/obj/item/stack/wall_filling/plastitaniumglass/skrellian
+	name = "skrellian glass filling"
 	singular_name = "skrellian glass filler"
-	desc = "A prefabricated Skrellian glass panel. Apply it to an intact anchored grille to build skrellian glass."
-	icon = 'icons/obj/stack_objects.dmi'
-	icon_state = "lagoon-glass-fill"
+	desc = "A prefabricated Skrellian plastitanium glass panel. Apply it to an intact anchored grille to build skrellian glass."
+	icon_state = "skrellian-glass-fill"
 	icon_preview = 'icons/obj/stack_objects.dmi'
-	icon_state_preview = "lagoon-glass-fill"
-	merge_type = /obj/item/stack/lagoon_glass_filler
-	novariants = TRUE
-	lefthand_file = 'icons/mob/inhands/items/sheets_lefthand.dmi'
-	righthand_file = 'icons/mob/inhands/items/sheets_righthand.dmi'
-	inhand_icon_state = "sheet-plastitaniumglass"
-	max_amount = 50
-	amount = 1
-	mats_per_unit = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 0.5, /datum/material/glass = SHEET_MATERIAL_AMOUNT, /datum/material/alloy/plastitanium = SHEET_MATERIAL_AMOUNT)
+	icon_state_preview = "skrellian-glass-fill"
+	merge_type = /obj/item/stack/wall_filling/plastitaniumglass/skrellian

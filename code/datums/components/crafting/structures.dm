@@ -185,14 +185,3 @@
 	)
 	crafting_flags = CRAFT_ON_SOLID_GROUND
 
-/datum/crafting_recipe/lagoon_glass_wall_filler
-	name = "Skrellian glass filler"
-	result = /obj/item/stack/lagoon_glass_filler
-	result_amount = 1
-	reqs = list(
-		/obj/item/stack/sheet/rglass = 1,
-		/obj/item/stack/sheet/mineral/plastitanium = 1,
-	)
-	category = CAT_STRUCTURE
-	time = 2 SECONDS
-	crafting_flags = CRAFT_NO_MATERIALS

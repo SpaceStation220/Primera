@@ -234,8 +234,8 @@
 	return ITEM_INTERACT_SUCCESS
 
 /obj/structure/grille/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
-	if(istype(tool, /obj/item/stack/lagoon_glass_filler))
-		return install_lagoon_glass(user, tool)
+	if(istype(tool, /obj/item/stack/wall_filling/plastitaniumglass/skrellian))
+		return install_skrellian_glass(user, tool)
 	if(istype(tool, /obj/item/stack/rods) && broken)
 		if(!do_after(user, 1 SECONDS, target = src))
 			return ITEM_INTERACT_BLOCKING
@@ -433,7 +433,7 @@
 
 #undef CLEAR_TILE_MOVE_LIMIT
 
-/obj/structure/grille/proc/install_lagoon_glass(mob/living/user, obj/item/stack/lagoon_glass_filler/filler)
+/obj/structure/grille/proc/install_skrellian_glass(mob/living/user, obj/item/stack/wall_filling/plastitaniumglass/skrellian/filler)
 	var/turf/site = loc
 	if(!isturf(site) || broken || !anchored)
 		to_chat(user, span_warning("The grille must be intact and fastened to the floor first!"))
@@ -452,7 +452,7 @@
 		return ITEM_INTERACT_BLOCKING
 	if(!clear_tile(user) || !filler.use(1))
 		return ITEM_INTERACT_BLOCKING
-	var/obj/structure/window/reinforced/fulltile/skrell_lagoon/finished = new(site)
+	var/obj/structure/window/reinforced/plasma/plastitanium/windowfill/skrellian/finished = new(site)
 	finished.state = RWINDOW_SECURE
 	finished.set_anchored(TRUE)
 	finished.add_fingerprint(user)

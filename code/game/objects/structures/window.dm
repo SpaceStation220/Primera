@@ -1153,37 +1153,25 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/window/cult/spawner, 0)
 /obj/structure/window/cult/fulltile/unanchored
 	anchored = FALSE
 
-/obj/structure/window/reinforced/fulltile/skrell_lagoon
+/obj/structure/window/reinforced/plasma/plastitanium/windowfill/skrellian
 	name = "skrellian glass"
-	desc = "A full-tile Skrellian reinforced glass wall fitted to a grille. It does not emit light."
-	icon = 'icons/obj/smooth_structures/skrell_lagoon_window.dmi'
-	icon_state = "skrell_lagoon_window-0"
-	base_icon_state = "skrell_lagoon_window"
-	// The BandaStation fulltile parent tints glass and draws a separate vanilla frame.
+	desc = "A full-tile Skrellian plastitanium glass wall fitted to a grille. It does not emit light."
+	icon = 'icons/obj/smooth_structures/skrellian_window.dmi'
+	icon_state = "skrellian_window-0"
+	base_icon_state = "skrellian_window"
+	// Keep the Skrellian sprite colors and frame.
 	color = null
 	edge_overlay_file = null
-	icon_preview = 'icons/obj/smooth_structures/skrell_lagoon_window.dmi'
-	icon_state_preview = "skrell_lagoon_window-0"
-	smoothing_groups = SMOOTH_GROUP_WINDOW_FULLTILE + SMOOTH_GROUP_WINDOW_FULLTILE_SHUTTLE + SMOOTH_GROUP_SHUTTLE_PARTS
+	icon_preview = 'icons/obj/smooth_structures/skrellian_window.dmi'
+	icon_state_preview = "skrellian_window-0"
+	smoothing_groups = SMOOTH_GROUP_WINDOW_FULLTILE + SMOOTH_GROUP_WINDOW_FULLTILE_SHUTTLE + SMOOTH_GROUP_WINDOW_FULLTILE_PLASTITANIUM + SMOOTH_GROUP_SHUTTLE_PARTS
 	canSmoothWith = SMOOTH_GROUP_WALLS + SMOOTH_GROUP_TITANIUM_WALLS + SMOOTH_GROUP_WINDOW_FULLTILE + SMOOTH_GROUP_WINDOW_FULLTILE_SHUTTLE + SMOOTH_GROUP_WINDOW_FULLTILE_PLASTITANIUM + SMOOTH_GROUP_WINDOW_FULLTILE_BRONZE + SMOOTH_GROUP_WINDOW_FULLTILE_CULT
 	light_range = 0
 	light_power = 0
-	glass_type = /obj/item/stack/lagoon_glass_filler
+	glass_type = /obj/item/stack/wall_filling/plastitaniumglass/skrellian
 	glass_amount = 1
-	custom_materials = list(/datum/material/glass = SHEET_MATERIAL_AMOUNT, /datum/material/iron = SHEET_MATERIAL_AMOUNT * 0.5, /datum/material/alloy/plastitanium = SHEET_MATERIAL_AMOUNT)
+	custom_materials = list(/datum/material/alloy/plastitaniumglass = SHEET_MATERIAL_AMOUNT * 2)
 
-/obj/structure/window/reinforced/fulltile/skrell_lagoon/examine(mob/user)
+/obj/structure/window/reinforced/plasma/plastitanium/windowfill/skrellian/examine(mob/user)
 	. = ..()
 	. += span_notice("It is assembled by applying one skrellian glass filler to an intact anchored grille. It does not emit light.")
-
-/obj/structure/window/reinforced/fulltile/skrell_lagoon/spawn_debris(location)
-	var/datum/material/glass_material_ref = SSmaterials.get_material(glass_material_datum)
-	var/obj/item/shard_type = glass_material_ref.shard_type
-	var/obj/effect/decal/debris_type = glass_material_ref.debris_type
-	var/list/dropped_debris = list()
-	if(!isnull(shard_type))
-		dropped_debris += new shard_type(location)
-	if(!isnull(debris_type))
-		dropped_debris += new debris_type(location)
-	dropped_debris += new /obj/item/stack/rods(location, 1)
-	return dropped_debris

@@ -415,27 +415,27 @@
 	. = ..()
 	copy_to_turf.transform = transform
 
-// Lagoon-style Skrellian wall, airlock and glass wall.
+// Skrellian wall.
 
-/turf/closed/wall/mineral/titanium/skrell_lagoon
+/turf/closed/wall/mineral/titanium/skrellian
 	name = "skrellian wall"
 	desc = "A Skrellian shuttle wall clad in aquatic-toned plastitanium panels."
-	icon = 'icons/turf/walls/skrell_lagoon_wall.dmi'
-	icon_state = "skrell_lagoon_wall-0"
-	base_icon_state = "skrell_lagoon_wall"
-	sheet_type = /obj/item/stack/wall_filling/plastitanium/skrell_lagoon
+	icon = 'icons/turf/walls/skrellian_wall.dmi'
+	icon_state = "skrellian_wall-0"
+	base_icon_state = "skrellian_wall"
+	sheet_type = /obj/item/stack/wall_filling/plastitanium/skrellian
 	sheet_amount = 1
 	custom_materials = list(/datum/material/alloy/plastitanium = SHEET_MATERIAL_AMOUNT * 2)
 
 
 	/// The floor appearance managed by Skrellian Wall diagonal smoothing, not a neighbouring tile.
-	var/mutable_appearance/lagoon_floor_underlay
+	var/mutable_appearance/skrellian_floor_underlay
 
-/turf/closed/wall/mineral/titanium/skrell_lagoon/set_smoothed_icon_state(new_junction)
+/turf/closed/wall/mineral/titanium/skrellian/set_smoothed_icon_state(new_junction)
 	// Remove the previous managed underlay even when a wrench disables diagonals.
-	if(lagoon_floor_underlay)
-		underlays -= lagoon_floor_underlay
-		lagoon_floor_underlay = null
+	if(skrellian_floor_underlay)
+		underlays -= skrellian_floor_underlay
+		skrellian_floor_underlay = null
 
 	// Keep explicitly mapped underlays (including the overspace subtype) unchanged.
 	if(fixed_underlay)
@@ -469,15 +469,15 @@
 			SOUTH_JUNCTION|EAST_JUNCTION|SOUTHEAST_JUNCTION,
 		)
 			icon_state = "[base_icon_state]-[smoothing_junction]-diagonal"
-			lagoon_floor_underlay = mutable_appearance(layer = LOW_FLOOR_LAYER, offset_spokesman = src, plane = FLOOR_PLANE)
-			lagoon_floor_underlay.icon = floor_icon
-			lagoon_floor_underlay.icon_state = floor_state
-			lagoon_floor_underlay.dir = initial(floor_type.dir)
-			lagoon_floor_underlay.color = initial(floor_type.color)
-			underlays += lagoon_floor_underlay
+			skrellian_floor_underlay = mutable_appearance(layer = LOW_FLOOR_LAYER, offset_spokesman = src, plane = FLOOR_PLANE)
+			skrellian_floor_underlay.icon = floor_icon
+			skrellian_floor_underlay.icon_state = floor_state
+			skrellian_floor_underlay.dir = initial(floor_type.dir)
+			skrellian_floor_underlay.color = initial(floor_type.color)
+			underlays += skrellian_floor_underlay
 
-/turf/closed/wall/mineral/titanium/skrell_lagoon/nodiagonal
+/turf/closed/wall/mineral/titanium/skrellian/nodiagonal
 	smoothing_flags = SMOOTH_BITMASK
 
-/turf/closed/wall/mineral/titanium/skrell_lagoon/overspace
+/turf/closed/wall/mineral/titanium/skrellian/overspace
 	fixed_underlay = list("space" = TRUE)
