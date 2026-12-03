@@ -131,6 +131,7 @@
 "Au" = (/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,/obj/structure/cable,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/storage)
 "AC" = (/obj/effect/turf_decal/tile/bar/opposingcorners,/turf/open/floor/iron,/area/shuttle/overmap_ship/mule/mess)
 "AO" = (/obj/machinery/door/poddoor/shutters{dir = 8; id = "mule_storage"; name = "Warehouse Shutters"},/obj/effect/turf_decal/delivery,/obj/machinery/door/firedoor,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/storage)
+"AP" = (/obj/effect/mapping_helpers/airlock/autoname,/turf/closed/wall/mineral/plastitanium/nodiagonal,/area/shuttle/overmap_ship/mule/bridge)
 "AT" = (/obj/structure/cable,/obj/structure/sign/warning/radiation/directional/east,/obj/machinery/computer/overmap_fusion_monitor,/obj/machinery/light/small/directional/north,/obj/structure/lattice/catwalk,/obj/structure/extinguisher_cabinet/directional/north,/turf/open/floor/plating,/area/shuttle/overmap_ship/mule/engineering)
 "Bg" = (/obj/effect/turf_decal/stripes/line,/obj/effect/decal/cleanable/dirt,/turf/open/floor/mineral/plastitanium,/area/shuttle/overmap_ship/mule/cargo)
 "Bj" = (/obj/machinery/door/airlock{name = "Мостик"; req_access = list("syndicate"); req_one_access = list()},/obj/machinery/door/firedoor,/obj/effect/mapping_helpers/airlock/autoname,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/bridge)
@@ -200,7 +201,7 @@
 "PM" = (/turf/closed/wall/mineral/plastitanium,/area/shuttle/overmap_ship/mule/bridge)
 "PN" = (/obj/effect/turf_decal/tile/red/half/contrasted,/obj/effect/decal/cleanable/dirt,/turf/open/floor/mineral/plastitanium,/area/shuttle/overmap_ship/mule/cargo)
 "PZ" = (/obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,/turf/open/floor/plating,/area/shuttle/overmap_ship/mule/mess)
-"Qe" = (/obj/machinery/light/directional/east,/obj/effect/turf_decal/tile/red/anticorner/contrasted{dir = 8},/obj/machinery/airalarm/directional/north,/obj/effect/decal/cleanable/dirt,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/passage)
+"Qe" = (/obj/machinery/light/directional/east,/obj/effect/turf_decal/tile/red/anticorner/contrasted{dir = 8},/obj/machinery/airalarm/directional/north,/obj/effect/decal/cleanable/dirt,/obj/effect/mapping_helpers/airalarm/all_access,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/passage)
 "Qg" = (/turf/closed/wall/mineral/plastitanium/nodiagonal,/area/shuttle/overmap_ship/mule/passage)
 "Qs" = (/obj/effect/turf_decal/tile/red/anticorner/contrasted{dir = 8},/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/cargo)
 "QF" = (/obj/machinery/atmospherics/components/unary/ship_engine_heater,/obj/structure/window/reinforced/plasma/spawner/directional/north,/turf/closed/wall/mineral/plastitanium/nodiagonal,/area/shuttle/overmap_ship/mule/engineering)
@@ -217,7 +218,6 @@
 "SI" = (/obj/structure/rack,/obj/effect/spawner/random/maintenance/two,/obj/effect/turf_decal/bot,/obj/effect/turf_decal/tile/red/anticorner/contrasted{dir = 8},/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/cargo)
 "SK" = (/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2,/obj/effect/turf_decal/stripes/line{dir = 4},/obj/effect/turf_decal/tile/red/half/contrasted{dir = 8},/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/armory)
 "SS" = (/obj/structure/lattice/catwalk,/turf/open/floor/engine/airless,/area/shuttle/overmap_ship/mule/exterior)
-"Tb" = (/obj/effect/mapping_helpers/airlock/autoname,/turf/closed/wall/mineral/plastitanium/nodiagonal,/area/shuttle/overmap_ship/mule/bridge)
 "Te" = (/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,/obj/structure/lattice/catwalk,/obj/machinery/cryopod/away_mission{dir = 1},/obj/machinery/computer/cryopod/directional/south,/turf/open/floor/plating,/area/shuttle/overmap_ship/mule/engineering)
 "Tf" = (/obj/structure/rack,/obj/effect/spawner/random/maintenance/four,/obj/machinery/power/apc/auto_name/directional/north,/obj/structure/cable,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/storage)
 "TD" = (/obj/structure/sign/poster/contraband/random/directional/east,/obj/effect/decal/cleanable/dirt,/turf/open/floor/iron/dark,/area/shuttle/overmap_ship/mule/bridge)
@@ -237,7 +237,7 @@
 "WC" = (/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,/obj/structure/cable,/obj/effect/turf_decal/tile/red/anticorner/contrasted{dir = 8},/obj/machinery/firealarm/directional/east,/obj/effect/decal/cleanable/dirt,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/passage)
 "WF" = (/obj/effect/turf_decal/bot,/obj/structure/reagent_dispensers/watertank,/obj/structure/lattice/catwalk,/obj/machinery/light/small/directional/north,/turf/open/floor/plating,/area/shuttle/overmap_ship/mule/engineering)
 "WG" = (/obj/machinery/overmap_autocannon/laser{dir = 1},/obj/effect/turf_decal/stripes/red/box,/turf/open/floor/engine,/area/shuttle/overmap_ship/mule/exterior)
-"Xi" = (/obj/effect/turf_decal/stripes/red/line{dir = 8},/obj/effect/decal/cleanable/dirt,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/storage)
+"Xi" = (/obj/effect/turf_decal/stripes/red/line{dir = 8},/obj/effect/decal/cleanable/dirt,/obj/effect/landmark/away_mission/mule_crew,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/storage)
 "Xy" = (/obj/machinery/door/airlock/external{dir = 8; name = "Внутренний шлюз"; req_access = list("syndicate"); req_one_access = list()},/obj/effect/mapping_helpers/airlock/cyclelink_helper{dir = 4},/obj/effect/mapping_helpers/airlock/autoname,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/eva)
 "XV" = (/obj/machinery/door/airlock{name = "Шлюзовой отсек"; req_access = list("syndicate"); req_one_access = list()},/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,/obj/structure/cable,/obj/machinery/door/firedoor,/obj/effect/mapping_helpers/airlock/autoname,/turf/open/floor/mineral/plastitanium/pod/light,/area/shuttle/overmap_ship/mule/eva)
 "Yc" = (/obj/structure/table/wood,/obj/effect/turf_decal/tile/bar/opposingcorners,/obj/machinery/chem_dispenser/drinks/beer{pixel_y = 7},/turf/open/floor/iron,/area/shuttle/overmap_ship/mule/mess)
@@ -260,7 +260,7 @@ jrjrjrjrjrjrPMrWrWrWrWrWPvPvPvPvPvPvPv
 jrZnSduqUFuIZJPZPZPZPZPZsRWGSSWGSSWGcL
 jrUnnpIJqZTDZJCnpTlNYcHOcLcLcLmncLcLcL
 jrHFDytUidzIBjACyymyFrlisRBJVEQRiVxrcL
-PMPMZJVqZJZJTbqGkLrNSpiqsRhKdiyMSKBvcL
+PMPMZJVqZJZJAPqGkLrNSpiqsRhKdiyMSKBvcL
 rWPMakbEEJiuaiaiaiheaiaisRkvrqnnxUxrcL
 rWqeIAYxbZbEenMnEoFChHQeYvYvYvehYvTGTG
 rWPMUkjUltxsededededFCzSYvTfTFAuiNTGrW
