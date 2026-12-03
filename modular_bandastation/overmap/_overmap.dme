@@ -110,3 +110,5 @@
 #include "code/relay/relay_console.dm"
 #include "code/relay/relay_ui.dm"
 #include "code/relay/relay_admin.dm"
+
+#include "code/missions/mule.dm"
