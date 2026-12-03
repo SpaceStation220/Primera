@@ -1,3 +1,12 @@
+#define EXPEDITION_WORN_ICON 'modular_bandastation/explorers/icons/mod_worn.dmi'
+#define EXPEDITION_VULPKANIN_WORN_ICON 'modular_bandastation/explorers/icons/mod_worn_vulpkanin.dmi'
+#define EXPEDITION_TAJARAN_WORN_ICON 'modular_bandastation/explorers/icons/mod_worn_tajaran.dmi'
+#define EXPEDITION_MOTH_WORN_ICON 'modular_bandastation/explorers/icons/mod_worn_moth.dmi'
+#define EXPEDITION_LIZARD_WORN_ICON 'modular_bandastation/explorers/icons/mod_worn_lizard.dmi'
+#define EXPEDITION_VOX_WORN_ICON 'modular_bandastation/explorers/icons/mod_worn_vox.dmi'
+#define EXPEDITION_RESOMI_WORN_ICON 'modular_bandastation/explorers/icons/mod_worn_resomi.dmi'
+#define EXPEDITION_SKRELL_WORN_ICON 'modular_bandastation/explorers/icons/mod_worn_skrell.dmi'
+
 /// Field suit of the expedition corps, the Exoplanet Exploration Unit voidsuit of SierraBay.
 /datum/mod_theme/expedition
 	name = "expedition"
@@ -16,18 +25,19 @@
 	variants = list(
 		"expedition" = list(
 			MOD_ICON_OVERRIDE = 'modular_bandastation/explorers/icons/mod.dmi',
-			MOD_WORN_ICON_OVERRIDE = 'modular_bandastation/explorers/icons/mod_worn.dmi',
+			MOD_WORN_ICON_OVERRIDE = EXPEDITION_WORN_ICON,
 			/obj/item/clothing/head/mod = list(
 				UNSEALED_CLOTHING = SNUG_FIT|THICKMATERIAL,
 				SEALED_CLOTHING = STOPSPRESSUREDAMAGE|HEADINTERNALS,
 				// the open helmet is a frame round the head: hair and face show through
 				UNSEALED_INVISIBILITY = HIDEEARS,
-				SEALED_INVISIBILITY = HIDEMASK|HIDEEYES|HIDEFACE,
+				SEALED_INVISIBILITY = HIDEMASK|HIDEEYES|HIDEFACE|HIDEHAIR,
 				SEALED_COVER = HEADCOVERSMOUTH|HEADCOVERSEYES|PEPPERPROOF,
 				UNSEALED_MESSAGE = HELMET_UNSEAL_MESSAGE,
 				SEALED_MESSAGE = HELMET_SEAL_MESSAGE,
 			),
 			/obj/item/clothing/gloves/mod = list(
+				MOD_PART_TRAITS = list(TRAIT_WORN_FULL_BODY_HEIGHT),
 				UNSEALED_CLOTHING = THICKMATERIAL,
 				SEALED_CLOTHING = STOPSPRESSUREDAMAGE,
 				CAN_OVERSLOT = TRUE,
@@ -35,6 +45,7 @@
 				SEALED_MESSAGE = GAUNTLET_SEAL_MESSAGE,
 			),
 			/obj/item/clothing/shoes/mod = list(
+				MOD_PART_TRAITS = list(TRAIT_WORN_FULL_BODY_HEIGHT),
 				UNSEALED_CLOTHING = THICKMATERIAL,
 				SEALED_CLOTHING = STOPSPRESSUREDAMAGE,
 				CAN_OVERSLOT = TRUE,
@@ -51,6 +62,174 @@
 			),
 		),
 	)
+
+/datum/mod_theme/expedition/set_up_parts(obj/item/mod/control/mod, skin)
+	. = ..()
+	mod.worn_icon_species = mod.worn_icon_species.Copy()
+	mod.worn_icon_species[SPECIES_VOX] = EXPEDITION_VOX_WORN_ICON
+	mod.worn_icon_species[SPECIES_RESOMI] = EXPEDITION_RESOMI_WORN_ICON
+	for(var/obj/item/part as anything in mod.get_parts())
+		part.worn_icon_species = part.worn_icon_species.Copy()
+		part.worn_icon_species[SPECIES_VULPKANIN] = EXPEDITION_VULPKANIN_WORN_ICON
+		// Both species fit the same chestplate, gauntlets and boots.
+		part.worn_icon_species[SPECIES_TAJARAN] = part.slot_flags == ITEM_SLOT_HEAD ? EXPEDITION_TAJARAN_WORN_ICON : EXPEDITION_VULPKANIN_WORN_ICON
+		part.worn_icon_species[SPECIES_MOTH] = EXPEDITION_MOTH_WORN_ICON
+		part.worn_icon_species[SPECIES_LIZARD] = EXPEDITION_LIZARD_WORN_ICON
+		part.worn_icon_species[SPECIES_VOX] = EXPEDITION_VOX_WORN_ICON
+		part.worn_icon_species[SPECIES_RESOMI] = EXPEDITION_RESOMI_WORN_ICON
+		part.worn_icon_species[SPECIES_SKRELL] = EXPEDITION_SKRELL_WORN_ICON
+		if(part.slot_flags == ITEM_SLOT_FEET)
+			part.digitigrade_worn_icon_species = list(
+				SPECIES_LIZARD = 'modular_bandastation/explorers/icons/mod_worn_lizard_digitigrade.dmi',
+				SPECIES_VOX = EXPEDITION_VOX_WORN_ICON,
+			)
+
+/// Find a deployed expedition part even during equip/drop signals, before the inventory slot is cleared.
+/proc/get_worn_expedition_part(obj/item/bodypart/limb, slot, part_type)
+	RETURN_TYPE(/obj/item/clothing)
+	var/obj/item/clothing/part = limb?.owner?.get_item_by_slot(slot)
+	if(istype(part, part_type) && (part.item_flags & IN_INVENTORY) && part.worn_icon == EXPEDITION_WORN_ICON)
+		return part
+	return null
+
+/// Finds the deployed expedition chestplate that fits this limb and the tail actually attached to it.
+/proc/get_expedition_tail_chestplate(obj/item/bodypart/limb)
+	RETURN_TYPE(/obj/item/clothing/suit/mod)
+	var/obj/item/clothing/suit/mod/chestplate = get_worn_expedition_part(limb, ITEM_SLOT_OCLOTHING, /obj/item/clothing/suit/mod)
+	if(!chestplate)
+		return null
+	var/obj/item/organ/tail = limb.owner.get_organ_slot(ORGAN_SLOT_EXTERNAL_TAIL)
+	var/datum/sprite_accessory/shape = tail?.bodypart_overlay?.sprite_datum
+	switch(limb.limb_id)
+		if(SPECIES_VULPKANIN)
+			if(istype(shape, /datum/sprite_accessory/tails/vulpkanin/fluffy))
+				return chestplate
+		if(SPECIES_TAJARAN)
+			if(istype(shape, /datum/sprite_accessory/tails/tajaran/wingertail))
+				return chestplate
+	return null
+
+/// A rigid tail cover hides the underlying organ, including its markings, in either seal state.
+/obj/item/bodypart/proc/wearing_expedition_tail_cover()
+	if(!(limb_id in list(SPECIES_LIZARD, SPECIES_VOX, SPECIES_RESOMI)))
+		return FALSE
+	return !isnull(get_worn_expedition_part(src, ITEM_SLOT_OCLOTHING, /obj/item/clothing/suit/mod))
+
+/// The fitted chestplate carries a rigid default tail, even without the corresponding organ.
+/proc/get_expedition_suit_overlays(obj/item/bodypart/chest/chest, fitted_icon, mutable_appearance/suit_overlay)
+	var/tail_shape
+	switch(fitted_icon)
+		if(EXPEDITION_LIZARD_WORN_ICON)
+			tail_shape = "tail-smooth"
+		if(EXPEDITION_VOX_WORN_ICON, EXPEDITION_RESOMI_WORN_ICON)
+			tail_shape = "tail-default"
+		else
+			return suit_overlay
+	var/obj/item/clothing/suit/mod/chestplate = get_worn_expedition_part(chest, ITEM_SLOT_OCLOTHING, /obj/item/clothing/suit/mod)
+	if(!chestplate)
+		return suit_overlay
+	var/tail_state = replacetext(chestplate.icon_state, chestplate.base_icon_state, tail_shape)
+	var/static/list/tail_layers = list(EXTERNAL_BEHIND = -BODY_BEHIND_LAYER, EXTERNAL_FRONT = -BODY_FRONT_LAYER)
+	var/list/suit_overlays = list(suit_overlay)
+	for(var/postfix, tail_layer in tail_layers)
+		var/cover_state = "[tail_state]-[postfix]"
+		if(!icon_exists(fitted_icon, cover_state))
+			continue
+		for(var/mutable_appearance/piece as anything in chestplate.expedition_cover_overlay(chest, fitted_icon, cover_state, tail_layer, suit_overlay.alpha))
+			chest.owner.apply_height(piece, ENTIRE_BODY)
+			chest.worn_suit_offset?.apply_offset(piece)
+			suit_overlays += piece
+	return suit_overlays
+
+/// The fitted helmet has a full liner even when its visor is open.
+/obj/item/bodypart/proc/wearing_expedition_helmet(species_id)
+	if(body_zone != BODY_ZONE_HEAD || (species_id && limb_id != species_id))
+		return FALSE
+	if(!(limb_id in list(SPECIES_VULPKANIN, SPECIES_TAJARAN, SPECIES_MOTH, SPECIES_LIZARD, SPECIES_VOX, SPECIES_RESOMI, SPECIES_SKRELL)))
+		return FALSE
+	return !isnull(get_worn_expedition_part(src, ITEM_SLOT_HEAD, /obj/item/clothing/head/mod))
+
+/// Draws the fitted sleeve on the tail's own front and rear layers.
+/datum/bodypart_overlay/mutant/tail/expedition_fitted
+	abstract_type = /datum/bodypart_overlay/mutant/tail/expedition_fitted
+
+/datum/bodypart_overlay/mutant/tail/expedition_fitted/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
+	return ..() || !isnull(get_expedition_tail_chestplate(bodypart_owner))
+
+/datum/bodypart_overlay/mutant/tail/expedition_fitted/icon_render_key(obj/item/bodypart/limb)
+	var/obj/item/clothing/suit/mod/chestplate = get_expedition_tail_chestplate(limb)
+	return chestplate?.expedition_cover_key() || ..()
+
+/datum/bodypart_overlay/mutant/tail/expedition_fitted/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
+	var/obj/item/clothing/suit/mod/chestplate = get_expedition_tail_chestplate(limb)
+	if(!chestplate)
+		return ..()
+	var/cover_state = "[replacetext(chestplate.icon_state, chestplate.base_icon_state, "tail")]-[layer_index]"
+	var/cover_icon = limb.limb_id == SPECIES_TAJARAN ? EXPEDITION_TAJARAN_WORN_ICON : EXPEDITION_VULPKANIN_WORN_ICON
+	return chestplate.expedition_cover_overlay(limb, cover_icon, cover_state, layer_real)
+
+/// Cache the cover with the worn part's current skin, seal and paint.
+/obj/item/clothing/proc/expedition_cover_key()
+	. = list(icon_state)
+	if(color)
+		. += json_encode(color)
+	if(cached_color_filter)
+		. += json_encode(cached_color_filter)
+
+/// The fitted fabric replaces the appendage and its mesh, including its emissive blocker.
+/obj/item/clothing/proc/expedition_cover_overlay(obj/item/bodypart/limb, cover_icon, cover_state, layer_real, opacity = 255)
+	var/mutable_appearance/cover = mutable_appearance(cover_icon, cover_state, layer = layer_real, alpha = opacity)
+	. = list()
+	.[color_atom_overlay(cover)] = NONE
+	.[emissive_blocker(cover.icon, cover_state, limb, layer_real, alpha = opacity)] = LIMB_OVERLAY_META
+
+/// Only intact moth wings occupy a pair of wing cases.
+/datum/bodypart_overlay/mutant/wings/moth/proc/get_expedition_wing_chestplate(obj/item/bodypart/limb)
+	RETURN_TYPE(/obj/item/clothing)
+	if(limb?.limb_id != SPECIES_MOTH || burnt || !sprite_datum || sprite_datum == burn_datum)
+		return null
+	return get_worn_expedition_part(limb, ITEM_SLOT_OCLOTHING, /obj/item/clothing/suit/mod)
+
+/datum/bodypart_overlay/mutant/wings/moth/icon_render_key(obj/item/bodypart/limb)
+	var/obj/item/clothing/chestplate = get_expedition_wing_chestplate(limb)
+	return chestplate?.expedition_cover_key() || ..()
+
+/datum/bodypart_overlay/mutant/wings/moth/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
+	var/obj/item/clothing/chestplate = get_expedition_wing_chestplate(limb)
+	if(!chestplate)
+		return ..()
+	var/cover_state = "[replacetext(chestplate.icon_state, chestplate.base_icon_state, "wings")]-[layer_index]"
+	return chestplate.expedition_cover_overlay(limb, EXPEDITION_MOTH_WORN_ICON, cover_state, layer_real)
+
+/// The two inner hands belong to the chest, but wear the same gauntlets as the outer hands.
+/datum/bodypart_overlay/simple/moth_arms/proc/get_expedition_gauntlets(obj/item/bodypart/limb)
+	RETURN_TYPE(/obj/item/clothing)
+	var/mob/living/carbon/wearer = limb?.owner
+	if(wearer?.dna?.species?.id != SPECIES_MOTH || (wearer.obscured_slots & HIDEGLOVES))
+		return null
+	var/obj/item/clothing/gauntlets = get_worn_expedition_part(limb, ITEM_SLOT_GLOVES, /obj/item/clothing/gloves/mod)
+	if(gauntlets && !HAS_TRAIT(gauntlets, TRAIT_NO_WORN_ICON))
+		return gauntlets
+	return null
+
+/datum/bodypart_overlay/simple/moth_arms/icon_render_key(obj/item/bodypart/limb)
+	var/obj/item/clothing/gauntlets = get_expedition_gauntlets(limb)
+	return gauntlets?.expedition_cover_key() || ..()
+
+/datum/bodypart_overlay/simple/moth_arms/get_overlay(obj/item/bodypart/limb, layer_index, layer_real)
+	var/obj/item/clothing/gauntlets = get_expedition_gauntlets(limb)
+	if(!gauntlets)
+		return ..()
+	return gauntlets.expedition_cover_overlay(limb, EXPEDITION_MOTH_WORN_ICON, "[gauntlets.icon_state]-inner", layer_real)
+
+#undef EXPEDITION_WORN_ICON
+#undef EXPEDITION_VULPKANIN_WORN_ICON
+#undef EXPEDITION_TAJARAN_WORN_ICON
+#undef EXPEDITION_MOTH_WORN_ICON
+#undef EXPEDITION_LIZARD_WORN_ICON
+#undef EXPEDITION_VOX_WORN_ICON
+#undef EXPEDITION_RESOMI_WORN_ICON
+#undef EXPEDITION_SKRELL_WORN_ICON
 
 /datum/armor/mod_theme_expedition
 	melee = 30

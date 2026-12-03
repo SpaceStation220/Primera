@@ -62,6 +62,8 @@
 /datum/unit_test/overmap_docking
 	parent_type = /datum/unit_test/overmap_berth_fixture
 	abstract_type = /datum/unit_test/overmap_docking
+	/// Most scenarios only need the ship's deck. Ceiling tests also reserve the level above it.
+	var/reservation_decks = 1
 	/// Reserved space holding the fixture; released in Destroy().
 	var/datum/turf_reservation/space
 	/// The fixture shuttle.
@@ -89,7 +91,7 @@
 	..()
 	stationary_ids = SSshuttle.assoc_stationary.Copy()
 	mobile_ids = SSshuttle.assoc_mobile.Copy()
-	space = SSmapping.request_turf_block_reservation(18, 10)
+	space = SSmapping.request_turf_block_reservation(18, 10, z_size = reservation_decks)
 	exterior = new /area/space/overmap_flight/unit_test_docking
 	hull_area = new /area/shuttle/overmap_ship/unit_test_docking
 	allocated += exterior
@@ -97,7 +99,7 @@
 	for(var/turf/tile as anything in space.reserved_turfs)
 		original_areas[tile] = get_area(tile)
 		tile.change_area(get_area(tile), exterior)
-	var/turf/corner = space.bottom_left_turfs[1]
+	var/turf/corner = space.bottom_left_turfs[reservation_decks]
 	var/turf/anchor = locate(corner.x + 2, corner.y + 2, corner.z)
 	for(var/turf/tile as anything in block(anchor, locate(anchor.x + 1, anchor.y + 2, anchor.z)))
 		tile = tile.ChangeTurf(/turf/open/floor/plating)
@@ -151,6 +153,827 @@
 	space = null
 	return ..()
 
+/// The shuttle's movement force must reach a zombie passenger without interrupting mooring.
+/datum/unit_test/overmap_docking/zombie_passenger/Run()
+	var/mob/living/carbon/human/consistent/passenger = allocate(__IMPLIED_TYPE__, get_turf(ship))
+	passenger.set_species(/datum/species/zombie)
+	TEST_ASSERT(navigation.dock(instant = TRUE, station_authorized = TRUE), "A zombie passenger must arrive with the hull: [navigation.status]")
+	TEST_ASSERT_EQUAL(get_turf(passenger), get_turf(bay), "The passenger must arrive on the target berth")
+	TEST_ASSERT_EQUAL(passenger.spec_stun(4 SECONDS), 4 SECONDS, "The uninfected zombie's stun handler must return the species-adjusted duration")
+
+/// A faulty cargo item still travels on both legs, and records which cleanup callbacks ran.
+/obj/item/unit_test_docking_fault
+	/// Fail the arrival notification on the outward leg.
+	var/after_moves = 0
+	/// Fail the final notification on the return leg.
+	var/late_moves = 0
+
+/obj/item/unit_test_docking_fault/afterShuttleMove(turf/old_turf, list/movement_force, shuttle_dir, shuttle_preferred_direction, move_dir, rotation)
+	. = ..()
+	after_moves++
+	if(after_moves == 1)
+		throw EXCEPTION("Unit test cargo failure after arrival")
+
+/obj/item/unit_test_docking_fault/lateShuttleMove(turf/old_turf, list/movement_force, move_dir)
+	. = ..()
+	late_moves++
+	if(late_moves == 2)
+		throw EXCEPTION("Unit test cargo failure during departure cleanup")
+
+/// Isolated errors after takeoff must leave the physical and overmap berths in agreement.
+/datum/unit_test/overmap_docking/cargo_callback_failure/Run()
+	var/obj/item/unit_test_docking_fault/cargo = allocate(__IMPLIED_TYPE__, get_turf(ship))
+	var/obj/item/wrench/tool = allocate(__IMPLIED_TYPE__, get_step(ship, NORTH))
+	tool.setDir(ship.dir)
+	TEST_ASSERT(navigation.set_engines_running(TRUE), "The hull needs working propulsion to depart")
+	TEST_ASSERT(navigation.dock(instant = TRUE, station_authorized = TRUE), "A cargo arrival callback must not cancel the committed move: [navigation.status]")
+	TEST_ASSERT_EQUAL(ship.get_docked(), bay, "The hull must be physically docked")
+	TEST_ASSERT_EQUAL(navigation.docked, site, "The helm must publish the occupied berth")
+	TEST_ASSERT_EQUAL(site.berth_reservation?.ship, navigation, "The berth must remain reserved for this hull")
+	TEST_ASSERT_EQUAL(tool.dir, EAST, "Cargo on a later hull tile must still rotate toward the east-facing berth")
+	TEST_ASSERT_EQUAL(cargo.late_moves, 1, "Late cleanup must still run after the earlier callback fails")
+	var/mob/living/carbon/human/consistent/passenger = allocate(__IMPLIED_TYPE__, get_turf(tool))
+	ship.movement_force = list("KNOCKDOWN" = 20 SECONDS, "THROW" = 0)
+	TEST_ASSERT(navigation.depart(instant = TRUE), "A cargo departure callback must not strand the hull: [navigation.status]")
+	TEST_ASSERT_EQUAL(ship.get_docked(), navigation.flight_berth, "The hull must return to its flight berth")
+	TEST_ASSERT_EQUAL(get_turf(cargo), get_turf(ship), "The faulty item must return with the hull")
+	TEST_ASSERT_EQUAL(cargo.late_moves, 2, "The failing departure callback must have run")
+	TEST_ASSERT(passenger.IsParalyzed(), "The movement force must still reach a passenger processed after the faulty cargo")
+	TEST_ASSERT(!site.berth_reservation && !navigation.docked && !navigation.preparing && !navigation.berth_operation, "Departure must release the berth and the helm")
+
+/// Fail on opposite sides of the actual relocation. Retrying the hook would repeat its side effects.
+/obj/item/unit_test_transfer_fault
+	/// Number of times the ship asked this item to move.
+	var/transfer_calls = 0
+	/// Successful physical relocations, including when a subsequent notification throws.
+	var/relocations = 0
+
+/obj/item/unit_test_transfer_fault/onShuttleMove(turf/new_turf, turf/old_turf, list/movement_force, move_dir, obj/docking_port/stationary/old_dock, obj/docking_port/mobile/moving_dock)
+	transfer_calls++
+	if(transfer_calls == 1)
+		throw EXCEPTION("Unit test item failed before moving")
+	. = ..()
+	throw EXCEPTION("Unit test item failed after moving")
+
+/obj/item/unit_test_transfer_fault/abstract_move(atom/destination)
+	. = ..()
+	relocations++
+	if(transfer_calls == 1)
+		throw EXCEPTION("Unit test notification failed after the recovery moved the item")
+
+/// Check the complete, rotated footprint after each leg, including the vacated tiles.
+/datum/unit_test/overmap_docking/hull_transfer
+	abstract_type = /datum/unit_test/overmap_docking/hull_transfer
+	/// Cargo midway through the native traversal.
+	var/cargo_type = /obj/item/wrench
+
+/datum/unit_test/overmap_docking/hull_transfer/Run()
+	var/list/flight_tiles = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/list/berth_tiles = ship.return_ordered_turfs(bay.x, bay.y, bay.z, bay.dir)
+	var/middle = 3
+	var/last = length(flight_tiles)
+	var/list/hull_types = list()
+	for(var/turf/tile as anything in flight_tiles)
+		hull_types += tile.type
+	var/obj/item/cargo = allocate(cargo_type, flight_tiles[middle])
+	cargo.anchored = TRUE // This test checks relocation independently of pressure differences on the open test deck.
+	var/mob/living/carbon/human/consistent/passenger = allocate(__IMPLIED_TYPE__, flight_tiles[last])
+	passenger.pressure_resistance = INFINITY // Keep space wind from moving the passenger off the exposed deck.
+	TEST_ASSERT(navigation.set_engines_running(TRUE), "The round trip requires functioning propulsion")
+	for(var/leg in 1 to 2)
+		var/arriving = leg == 1
+		var/list/from_tiles = arriving ? flight_tiles : berth_tiles
+		var/list/to_tiles = arriving ? berth_tiles : flight_tiles
+		var/completed = arriving ? navigation.dock(instant = TRUE, station_authorized = TRUE) : navigation.depart(instant = TRUE)
+		TEST_ASSERT(completed, "An occupant fault must not interrupt leg [leg]: [navigation.status]")
+		for(var/index in 1 to last)
+			var/turf/destination = to_tiles[index]
+			var/turf/source = from_tiles[index]
+			TEST_ASSERT(destination.type == hull_types[index] && get_area(destination) == hull_area && ship.has_docking_layer(destination), "Leg [leg] left hull tile [index] behind")
+			TEST_ASSERT(get_area(source) == exterior && !isshuttleturf(source), "Leg [leg] left a duplicate hull tile at [COORD(source)]")
+		var/turf/expected_cargo_tile = to_tiles[middle]
+		TEST_ASSERT_EQUAL(get_turf(cargo), expected_cargo_tile, "Leg [leg] cargo at [COORD(cargo)] must arrive at [COORD(expected_cargo_tile)]")
+		var/turf/expected_passenger_tile = to_tiles[last]
+		TEST_ASSERT_EQUAL(get_turf(passenger), expected_passenger_tile, "Leg [leg] passenger at [COORD(passenger)] must arrive at [COORD(expected_passenger_tile)]")
+		TEST_ASSERT_EQUAL(ship.get_docked(), arriving ? bay : navigation.flight_berth, "The native port must agree with the completed move")
+		TEST_ASSERT_EQUAL(navigation.docked, arriving ? site : null, "The helm must agree with the physical berth")
+		TEST_ASSERT_EQUAL(site.berth_reservation?.ship, arriving ? navigation : null, "Only the docked hull may hold the berth")
+		TEST_ASSERT(!navigation.relocating && !navigation.berth_operation && !navigation.preparing, "The helm must be available after each leg")
+		if(istype(cargo, /obj/item/unit_test_transfer_fault))
+			var/obj/item/unit_test_transfer_fault/faulty = cargo
+			TEST_ASSERT_EQUAL(faulty.transfer_calls, leg, "A failed move hook must never be replayed")
+			TEST_ASSERT_EQUAL(faulty.relocations, leg, "An item already at its destination must only be moved once")
+
+/datum/unit_test/overmap_docking/hull_transfer/preparation
+	/// Both the approach and the departure must encounter the injected engine fault.
+	var/preparations = 0
+
+/datum/unit_test/overmap_docking/hull_transfer/preparation/Run()
+	var/obj/machinery/power/shuttle_engine/engine = ship.engine_list[1]
+	RegisterSignal(engine, COMSIG_ATOM_BEFORE_SHUTTLE_MOVE, PROC_REF(fail_preparation))
+	..()
+	TEST_ASSERT_EQUAL(preparations, 2, "The real engine's preparation hook must have run on both legs")
+
+/datum/unit_test/overmap_docking/hull_transfer/preparation/proc/fail_preparation(datum/source)
+	SIGNAL_HANDLER
+	preparations++
+	throw EXCEPTION("Unit test engine failed during preparation")
+
+/datum/unit_test/overmap_docking/hull_transfer/movement
+	cargo_type = /obj/item/unit_test_transfer_fault
+
+/datum/unit_test/overmap_docking/hull_transfer/airblock/Run()
+	var/list/tiles = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/turf/middle = tiles[3]
+	var/turf/open/indestructible/airblock/barrier = middle.ChangeTurf(/turf/open/indestructible/airblock, middle.baseturfs, CHANGETURF_IGNORE_AIR)
+	TEST_ASSERT(isnull(barrier.air) && barrier.blocks_air, "The fixture must start with an air barrier without a gas mixture")
+	..()
+	TEST_ASSERT(istype(barrier) && isnull(barrier.air) && barrier.blocks_air, "The same air barrier must return without creating air")
+
+/// Both of the object's overridable move hooks fail before assigning its new location.
+/obj/item/unit_test_immovable_cargo
+	anchored = TRUE
+	resistance_flags = SHUTTLE_CRUSH_PROOF
+	/// Recovery attempts from its original turf.
+	var/attempts = 0
+	/// Arrival notifications after the native location change.
+	var/arrivals = 0
+
+/obj/item/unit_test_immovable_cargo/onShuttleMove()
+	throw EXCEPTION("Unit test immovable cargo failed its move hook")
+
+/obj/item/unit_test_immovable_cargo/abstract_move(atom/destination)
+	attempts++
+	throw EXCEPTION("Unit test immovable cargo refused recovery")
+
+/obj/item/unit_test_immovable_cargo/afterShuttleMove()
+	. = ..()
+	arrivals++
+
+/datum/unit_test/overmap_docking/hull_transfer/immovable_cargo/Run()
+	var/turf/origin = get_step(ship, NORTH)
+	var/obj/item/unit_test_immovable_cargo/stuck = allocate(__IMPLIED_TYPE__, origin)
+	..()
+	TEST_ASSERT_EQUAL(stuck.loc, origin, "The item with two failing hooks must make the round trip")
+	TEST_ASSERT_EQUAL(stuck.attempts, 2, "Each leg may try the item's custom recovery once")
+	TEST_ASSERT_EQUAL(stuck.arrivals, 2, "The recovered item must receive each arrival once")
+
+/// Two attachments on the same tile request a special move. One can fail independently of the other.
+/datum/component/unit_test_shuttle_attachment
+	can_transfer = TRUE
+	dupe_mode = COMPONENT_DUPE_ALLOWED
+	/// Fail this attachment's notifications while the other one continues.
+	var/faulty = FALSE
+	/// Number of special moves delivered after all preparation listeners have run.
+	var/moves = 0
+
+/datum/component/unit_test_shuttle_attachment/RegisterWithParent()
+	RegisterSignal(parent, COMSIG_SHUTTLE_TURF_SHOULD_MOVE_SPECIAL, PROC_REF(prepare))
+	RegisterSignal(parent, COMSIG_SHUTTLE_TURF_ON_MOVE_SPECIAL, PROC_REF(move_attachment))
+
+/datum/component/unit_test_shuttle_attachment/UnregisterFromParent()
+	UnregisterSignal(parent, list(COMSIG_SHUTTLE_TURF_SHOULD_MOVE_SPECIAL, COMSIG_SHUTTLE_TURF_ON_MOVE_SPECIAL))
+
+/datum/component/unit_test_shuttle_attachment/PostTransfer(datum/new_parent)
+	return NONE
+
+/datum/component/unit_test_shuttle_attachment/proc/prepare(datum/source)
+	SIGNAL_HANDLER
+	if(faulty)
+		throw EXCEPTION("Unit test turf listener failed during preparation")
+	return TRUE
+
+/datum/component/unit_test_shuttle_attachment/proc/move_attachment(datum/source)
+	SIGNAL_HANDLER
+	moves++
+	if(faulty)
+		throw EXCEPTION("Unit test turf listener failed during transfer")
+
+/// Fail the physical transfer of a different component before its source registrations are removed.
+/datum/component/unit_test_stuck_attachment
+	can_transfer = TRUE
+
+/datum/component/unit_test_stuck_attachment/PreTransfer(datum/new_parent)
+	throw EXCEPTION("Unit test attachment could not detach")
+
+/datum/unit_test/overmap_docking/hull_transfer/turf_attachments/Run()
+	var/turf/tile = get_step(ship, NORTH)
+	var/datum/component/stuck = tile.AddComponent(/datum/component/unit_test_stuck_attachment)
+	var/datum/component/unit_test_shuttle_attachment/broken = tile.AddComponent(/datum/component/unit_test_shuttle_attachment)
+	var/datum/component/unit_test_shuttle_attachment/working = tile.AddComponent(/datum/component/unit_test_shuttle_attachment)
+	broken.faulty = TRUE
+	allocated += list(stuck, broken, working)
+	..()
+	TEST_ASSERT_EQUAL(broken.moves, 2, "The failing listener must encounter both transfers")
+	TEST_ASSERT_EQUAL(working.moves, 2, "The healthy attachment must receive both special moves")
+	TEST_ASSERT_EQUAL(working.parent, tile, "The healthy attachment must return on the same hull tile")
+
+/// Nearby machinery can observe a tile replacement or an area change in the middle of copying the hull.
+/datum/unit_test/overmap_docking/hull_transfer/tile_observer
+	/// Each observed change schedules a second, failing post-change notification.
+	var/tile_changes = 0
+	var/post_changes = 0
+	/// Changes reported after the area has already acquired the tile.
+	var/area_changes = 0
+	/// Each stationary port sees its underlying flight or berth tile initialized on arrival.
+	var/occupant_notifications = 0
+
+/datum/unit_test/overmap_docking/hull_transfer/tile_observer/Run()
+	var/turf/flight = get_turf(ship)
+	var/turf/berth = get_turf(bay)
+	RegisterSignal(flight, COMSIG_TURF_CHANGE, PROC_REF(fail_tile_change))
+	RegisterSignal(berth, COMSIG_TURF_CHANGE, PROC_REF(fail_tile_change))
+	RegisterSignal(hull_area, COMSIG_AREA_TURF_ADDED, PROC_REF(fail_area_change))
+	RegisterSignal(bay, COMSIG_MOVABLE_TURF_INITIALIZING, PROC_REF(fail_occupant_notification))
+	RegisterSignal(navigation.flight_berth, COMSIG_MOVABLE_TURF_INITIALIZING, PROC_REF(fail_occupant_notification))
+	..()
+	UnregisterSignal(flight, COMSIG_TURF_CHANGE)
+	UnregisterSignal(berth, COMSIG_TURF_CHANGE)
+	UnregisterSignal(hull_area, COMSIG_AREA_TURF_ADDED)
+	UnregisterSignal(bay, COMSIG_MOVABLE_TURF_INITIALIZING)
+	UnregisterSignal(navigation.flight_berth, COMSIG_MOVABLE_TURF_INITIALIZING)
+	TEST_ASSERT(tile_changes >= 2 && area_changes >= 2, "Both legs must reach the failing map observers")
+	TEST_ASSERT_EQUAL(post_changes, tile_changes, "Each replaced tile must still run its queued notification")
+	TEST_ASSERT(occupant_notifications >= 2, "Both stationary ports must see the arriving hull floor")
+
+/datum/unit_test/overmap_docking/hull_transfer/tile_observer/proc/fail_tile_change(turf/source, path, list/bases, flags, list/callbacks)
+	SIGNAL_HANDLER
+	tile_changes++
+	callbacks += CALLBACK(src, PROC_REF(fail_post_change))
+	throw EXCEPTION("Unit test machinery observed a changing tile")
+
+/datum/unit_test/overmap_docking/hull_transfer/tile_observer/proc/fail_post_change(turf/replacement)
+	post_changes++
+	throw EXCEPTION("Unit test machinery failed after a tile changed")
+
+/datum/unit_test/overmap_docking/hull_transfer/tile_observer/proc/fail_area_change(area/source)
+	SIGNAL_HANDLER
+	area_changes++
+	throw EXCEPTION("Unit test machinery observed a changing area")
+
+/datum/unit_test/overmap_docking/hull_transfer/tile_observer/proc/fail_occupant_notification(atom/movable/source)
+	SIGNAL_HANDLER
+	occupant_notifications++
+	throw EXCEPTION("Unit test machinery failed when its turf was initialized")
+
+/// A failed copy that also invalidates the receiver's ownership. Even recovery must refuse this move.
+/turf/open/floor/plating/unit_test_hull_copy_fault
+	var/turf/first_destination
+	var/fail_after_write = FALSE
+	var/saw_partial_copy = FALSE
+	/// The partially written copy may also refuse to change its type during rollback.
+	var/turf/open/floor/plating/unit_test_hull_copy_fault/original
+	var/rejected_rollback = FALSE
+
+/turf/open/floor/plating/unit_test_hull_copy_fault/copyTurf(turf/destination, copy_air = FALSE, flags)
+	if(!first_destination)
+		return ..()
+	saw_partial_copy = isshuttleturf(first_destination)
+	if(fail_after_write)
+		. = ..()
+		var/turf/open/floor/plating/unit_test_hull_copy_fault/partial = destination
+		partial.original = src
+	destination.change_area(get_area(destination), get_area(src), shuttle_move = TRUE)
+	throw EXCEPTION("Unit test structural failure while copying a hull tile")
+
+/turf/open/floor/plating/unit_test_hull_copy_fault/ChangeTurf(path, list/new_baseturfs, flags)
+	if(original && (flags & CHANGETURF_SHUTTLE_MOVE))
+		original.rejected_rollback = TRUE
+		throw EXCEPTION("Unit test partially written tile rejected rollback")
+	return ..()
+
+/datum/unit_test/overmap_docking/structural_copy
+	abstract_type = /datum/unit_test/overmap_docking/structural_copy
+	var/departing = FALSE
+
+/datum/unit_test/overmap_docking/structural_copy/arrival
+
+/datum/unit_test/overmap_docking/structural_copy/departure
+	departing = TRUE
+
+/datum/unit_test/overmap_docking/structural_copy/Run()
+	TEST_ASSERT(navigation.set_engines_running(TRUE), "The round trip requires working propulsion")
+	if(departing)
+		TEST_ASSERT(navigation.dock(instant = TRUE, station_authorized = TRUE), "Moor before testing the failed departure")
+	var/obj/docking_port/stationary/origin = ship.get_docked()
+	var/obj/docking_port/stationary/target = departing ? navigation.flight_berth : bay
+	var/list/sources = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/list/targets = ship.return_ordered_turfs(target.x, target.y, target.z, target.dir)
+	var/turf/middle = sources[3]
+	var/turf/open/floor/plating/unit_test_hull_copy_fault/fault = middle.ChangeTurf(/turf/open/floor/plating/unit_test_hull_copy_fault, middle.baseturfs)
+	var/turf/first = targets[1]
+	var/turf/open/floor/marked = first.ChangeTurf(/turf/open/floor/iron, first.baseturfs, CHANGETURF_NO_AREA_CHANGE)
+	marked.color = COLOR_ORANGE
+	var/original_color = marked.color
+	var/list/source_bases = list()
+	var/list/target_bases = list()
+	var/list/target_types = list()
+	for(var/index in 1 to length(sources))
+		var/turf/source = sources[index]
+		var/turf/destination = targets[index]
+		source_bases[source] = source.baseturfs
+		target_bases[destination] = destination.baseturfs
+		target_types[destination] = destination.type
+	var/turf/cargo_tile = sources[1]
+	var/obj/item/wrench/cargo = allocate(__IMPLIED_TYPE__, cargo_tile)
+	cargo.anchored = TRUE
+	var/turf/crew_tile = sources[length(sources)]
+	var/mob/living/carbon/human/consistent/crew = allocate(__IMPLIED_TYPE__, crew_tile)
+	fault.first_destination = first
+	fault.fail_after_write = departing
+	var/completed = departing ? navigation.depart(instant = TRUE) : navigation.dock(instant = TRUE, station_authorized = TRUE)
+	TEST_ASSERT(fault.saw_partial_copy, "The failure must occur after an earlier hull tile has physically been written")
+	TEST_ASSERT(!completed, "A receiving tile that changed ownership must refuse the manoeuvre")
+	for(var/index in 1 to length(sources))
+		var/turf/source = sources[index]
+		var/turf/destination = targets[index]
+		TEST_ASSERT(ship.has_docking_layer(source) && get_area(source) == hull_area && source.baseturfs == source_bases[source], "Lost source hull tile [index]")
+		TEST_ASSERT(destination.type == target_types[destination] && destination.baseturfs == target_bases[destination] && get_area(destination) == exterior && !ship.has_docking_layer(destination), "Failed to restore receiving tile [index]")
+	TEST_ASSERT_EQUAL(first.color, original_color, "Restore the landing floor under the first copied tile")
+	TEST_ASSERT_EQUAL(fault.rejected_rollback, departing, "A partially written receiver must exercise the native replacement fallback")
+	TEST_ASSERT_EQUAL(ship.get_docked(), origin, "The port must stay at the original berth")
+	TEST_ASSERT_EQUAL(cargo.loc, cargo_tile, "Cargo on the first tile must stay aboard")
+	TEST_ASSERT_EQUAL(crew.loc, crew_tile, "The crew must stay aboard")
+	TEST_ASSERT_EQUAL(navigation.docked, departing ? site : null, "Physical and navigation berths must agree")
+	TEST_ASSERT_EQUAL(site.berth_reservation?.ship, departing ? navigation : null, "The berth claim must match the failed manoeuvre")
+	TEST_ASSERT(!navigation.relocating && !navigation.berth_operation && !navigation.preparing, "A failed manoeuvre must release the helm")
+	fault.first_destination = null
+	var/retried = departing ? navigation.depart(instant = TRUE) : navigation.dock(instant = TRUE, station_authorized = TRUE)
+	TEST_ASSERT(retried && ship.get_docked() == target, "A fresh helm command must move the entire hull")
+	for(var/index in 1 to length(targets))
+		var/turf/destination = targets[index]
+		var/turf/source = sources[index]
+		TEST_ASSERT(ship.has_docking_layer(destination) && !ship.has_docking_layer(source) && !isshuttleturf(source), "Retry must move tile [index] exactly once")
+
+/// The fault belongs to the turf type and survives every relocation. Its cargo observes both attempts.
+/turf/open/floor/plating/unit_test_persistent_copy/copyTurf(turf/destination, copy_air = FALSE, flags)
+	var/obj/item/unit_test_copy_recorder/recorder = locate() in src
+	if(recorder)
+		recorder.attempted_from += src
+		if(length(recorder.attempted_from) == 2)
+			. = ..()
+			destination.icon_state = initial(icon_state)
+	throw EXCEPTION("Unit test hull tile always rejects copying")
+
+/obj/item/unit_test_copy_recorder
+	var/list/attempted_from = list()
+	var/list/arrived_on = list()
+	var/list/arrived_states = list()
+
+/obj/item/unit_test_copy_recorder/afterShuttleMove()
+	. = ..()
+	var/turf/floor = get_turf(src)
+	arrived_on += floor.type
+	arrived_states += floor.icon_state
+
+/datum/unit_test/overmap_docking/hull_transfer/persistent_copy
+	cargo_type = /obj/item/unit_test_copy_recorder
+
+/datum/unit_test/overmap_docking/hull_transfer/persistent_copy/Run()
+	var/list/flight = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/list/berth = ship.return_ordered_turfs(bay.x, bay.y, bay.z, bay.dir)
+	var/turf/middle = flight[3]
+	middle.ChangeTurf(/turf/open/floor/plating/unit_test_persistent_copy, middle.baseturfs)
+	middle.icon_state = "platingdmg1"
+	..()
+	var/obj/item/unit_test_copy_recorder/recorder = locate() in middle
+	TEST_ASSERT_NOTNULL(recorder, "The recorder must come home on the still-faulty tile")
+	TEST_ASSERT(compare_list(recorder.attempted_from, list(middle, berth[3])), "The same persistent fault must occur once at each end")
+	TEST_ASSERT(compare_list(recorder.arrived_on, list(/turf/open/floor/plating/unit_test_persistent_copy, /turf/open/floor/plating/unit_test_persistent_copy)), "Both legs must deliver the exact defective turf type")
+	TEST_ASSERT(compare_list(recorder.arrived_states, list("platingdmg1", "platingdmg1")), "Both legs must deliver the actual surface, including after a partial write")
+
+/// Fail inside the state hook shared by the ordinary copy and the old recovery, after dirtying the receiver.
+/turf/closed/wall/r_wall/unit_test_state_fault/copy_turf_state(turf/copy_to_turf)
+	var/obj/item/unit_test_copy_recorder/recorder = locate() in src
+	if(recorder)
+		recorder.attempted_from += src
+	var/turf/closed/wall/r_wall/wall = copy_to_turf
+	wall.d_state = INTACT
+	wall.icon_state = initial(icon_state)
+	wall.color = COLOR_BLUE
+	wall.alpha = 255
+	wall.set_density(FALSE)
+	wall.set_opacity(FALSE)
+	wall.setDir(turn(dir, 180))
+	throw EXCEPTION("Unit test reinforced wall always fails while copying its state")
+
+/datum/unit_test/overmap_docking/state_copy
+	abstract_type = /datum/unit_test/overmap_docking/state_copy
+	var/start_docked = FALSE
+	var/wall_type = /turf/closed/wall/r_wall/unit_test_state_fault
+	var/material_type = /datum/material/gold
+
+/datum/unit_test/overmap_docking/state_copy/arrival
+
+/datum/unit_test/overmap_docking/state_copy/departure
+	start_docked = TRUE
+
+/datum/unit_test/overmap_docking/state_copy/Run()
+	TEST_ASSERT(navigation.set_engines_running(TRUE), "The test ship needs propulsion")
+	if(start_docked)
+		TEST_ASSERT(navigation.dock(instant = TRUE, station_authorized = TRUE), "Moor before installing the permanently faulty wall")
+	var/list/sources = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/turf/middle = sources[3]
+	var/turf/closed/wall/r_wall/wall = middle.ChangeTurf(wall_type, middle.baseturfs)
+	var/datum/material/material = SSmaterials.get_material(material_type)
+	wall.set_custom_materials(list((material) = SHEET_MATERIAL_AMOUNT))
+	wall.d_state = COVER
+	wall.update_appearance()
+	wall.setDir(ship.dir)
+	wall.color = COLOR_ORANGE
+	wall.alpha = 193
+	var/wall_state = wall.icon_state
+	var/wall_color = wall.color
+	var/obj/item/unit_test_copy_recorder/cargo = allocate(__IMPLIED_TYPE__, wall)
+	cargo.anchored = TRUE
+	var/mob/living/carbon/human/consistent/crew = allocate(__IMPLIED_TYPE__, sources[length(sources)])
+	crew.pressure_resistance = INFINITY
+	var/legs = start_docked ? 1 : 2
+	for(var/leg in 1 to legs)
+		var/arriving = !navigation.docked
+		var/obj/docking_port/stationary/target = arriving ? bay : navigation.flight_berth
+		var/list/targets = ship.return_ordered_turfs(target.x, target.y, target.z, target.dir)
+		var/completed = arriving ? navigation.dock(instant = TRUE, station_authorized = TRUE) : navigation.depart(instant = TRUE)
+		TEST_ASSERT(completed, "A hull state exception must allow the manoeuvre to finish: [navigation.status]")
+		TEST_ASSERT(length(cargo.attempted_from) == leg && cargo.attempted_from[leg] == sources[3], "Each manoeuvre must encounter the persistent state fault exactly once")
+		for(var/index in 1 to length(targets))
+			var/turf/destination = targets[index]
+			var/turf/source = sources[index]
+			TEST_ASSERT(get_area(destination) == hull_area && ship.has_docking_layer(destination), "The destination lost hull tile [index]")
+			TEST_ASSERT(get_area(source) == exterior && !isshuttleturf(source), "Hull tile [index] remained at the source")
+		wall = targets[3]
+		TEST_ASSERT(istype(wall, wall_type) && wall.density && wall.opacity && wall.d_state == COVER, "Recover the same solid, light-blocking, partly dismantled reinforced wall")
+		TEST_ASSERT_EQUAL(wall.smoothing_flags, NONE, "A partly dismantled wall must keep its dismantling sprite")
+		TEST_ASSERT_EQUAL(wall.icon_state, wall_state, "Undo the partial icon write")
+		TEST_ASSERT_EQUAL(wall.color, wall_color, "Recover the hull paint")
+		TEST_ASSERT_EQUAL(wall.alpha, 193, "Recover the original opacity")
+		TEST_ASSERT_EQUAL(wall.dir, target.dir, "Restore the direction and rotate it with the hull exactly once")
+		TEST_ASSERT_EQUAL(wall.custom_materials?[material], SHEET_MATERIAL_AMOUNT, "Recover the actual material and quantity")
+		if(istype(material, /datum/material/bananium))
+			var/datum/component/squeak/squeak = wall.GetComponent(/datum/component/squeak)
+			TEST_ASSERT(squeak && ('sound/items/bikehorn.ogg' in squeak.override_squeak_sounds), "The material must install its horn on the arrived wall")
+		TEST_ASSERT_EQUAL(cargo.loc, wall, "Cargo must arrive at the repaired cell")
+		TEST_ASSERT_EQUAL(crew.loc, targets[length(targets)], "The passenger on the last cell must travel with the entire hull")
+		TEST_ASSERT_EQUAL(ship.get_docked(), target, "The mobile port must be on the destination berth")
+		TEST_ASSERT_EQUAL(navigation.docked, arriving ? site : null, "The helm must publish the physical outcome")
+		TEST_ASSERT_EQUAL(site.berth_reservation?.ship, arriving ? navigation : null, "The reservation must match the new location")
+		sources = targets
+
+/// Use the normal wall copier with real material notifications enabled on each new destination.
+/turf/closed/wall/r_wall/unit_test_docking_material
+	material_flags = MATERIAL_EFFECTS
+
+/datum/unit_test/overmap_docking/state_copy/property_callbacks
+	wall_type = /turf/closed/wall/r_wall/unit_test_docking_material
+	material_type = /datum/material/bananium
+	var/list/watched = list()
+	var/list/rotations = list()
+	var/obj/item/unit_test_copy_recorder/recorder
+
+/datum/unit_test/overmap_docking/state_copy/property_callbacks/Run()
+	ship.preflight_action = CALLBACK(src, PROC_REF(watch_wall))
+	..()
+	TEST_ASSERT_EQUAL(length(rotations), 2, "Both rotated destinations must exercise the direction listener")
+
+/datum/unit_test/overmap_docking/state_copy/property_callbacks/proc/watch_wall()
+	var/list/flight = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/list/berth = ship.return_ordered_turfs(bay.x, bay.y, bay.z, bay.dir)
+	var/turf/source = flight[3]
+	recorder = locate() in source
+	watched = list(source, berth[3])
+	for(var/turf/tile as anything in watched)
+		RegisterSignal(tile, COMSIG_ATOM_SINGLE_MATERIAL_EFFECT_APPLY, PROC_REF(fail_material))
+		RegisterSignal(tile, COMSIG_ATOM_DIR_CHANGE, PROC_REF(fail_rotation))
+
+/datum/unit_test/overmap_docking/state_copy/property_callbacks/proc/fail_material(turf/tile)
+	SIGNAL_HANDLER
+	recorder.attempted_from += get_turf(recorder)
+	tile.color = COLOR_BLUE
+	tile.alpha = 255
+	throw EXCEPTION("Unit test material listener failed before committing the material set")
+
+/datum/unit_test/overmap_docking/state_copy/property_callbacks/proc/fail_rotation(turf/tile)
+	SIGNAL_HANDLER
+	if(istype(tile, wall_type))
+		rotations[tile] = TRUE
+		throw EXCEPTION("Unit test direction listener failed before committing the angle")
+
+/datum/unit_test/overmap_docking/state_copy/property_callbacks/Destroy()
+	for(var/turf/tile as anything in watched)
+		UnregisterSignal(tile, list(COMSIG_ATOM_SINGLE_MATERIAL_EFFECT_APPLY, COMSIG_ATOM_DIR_CHANGE))
+	watched = null
+	rotations = null
+	recorder = null
+	return ..()
+
+/// Fail the first native scrape before replacing the source and the second one after the replacement.
+/turf/open/floor/plating/unit_test_scrape_fault
+	var/list/audit
+	var/refuse_replacement = FALSE
+
+/turf/open/floor/plating/unit_test_scrape_fault/copyTurf(turf/destination, copy_air = FALSE, flags)
+	. = ..()
+	var/turf/open/floor/plating/unit_test_scrape_fault/arrived = destination
+	arrived.audit = audit
+
+/turf/open/floor/plating/unit_test_scrape_fault/ScrapeAway(amount, flags)
+	if(!audit || !(flags & CHANGETURF_SHUTTLE_MOVE))
+		return ..()
+	audit["scrapes"]++
+	if(audit["scrapes"] == 1)
+		refuse_replacement = TRUE
+	else
+		. = ..()
+	throw EXCEPTION("Unit test structural failure while uncovering the source")
+
+/turf/open/floor/plating/unit_test_scrape_fault/ChangeTurf(path, list/new_baseturfs, flags)
+	if(refuse_replacement && (flags & CHANGETURF_SHUTTLE_MOVE))
+		audit["rejected"]++
+		throw EXCEPTION("Unit test broken source also rejected ChangeTurf")
+	return ..()
+
+/turf/open/floor/plating/unit_test_scrape_fault/Destroy(force)
+	var/list/cleanup_audit = (changing_turf && refuse_replacement) ? audit : null
+	. = ..()
+	if(cleanup_audit)
+		cleanup_audit["teardowns"]++
+		throw EXCEPTION("Unit test source failed during native turf teardown")
+
+/turf/open/floor/plating/unit_test_scrape_fault/change_area(area/old_area, area/new_area, shuttle_move)
+	if(audit && shuttle_move)
+		audit["areas"]++
+		if(audit["areas"] == 2)
+			..()
+		throw EXCEPTION("Unit test structural failure while changing hull area")
+	return ..()
+
+/datum/unit_test/overmap_docking/hull_transfer/source_scrape/Run()
+	var/list/tiles = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/turf/middle = tiles[3]
+	var/turf/open/floor/plating/unit_test_scrape_fault/fault = middle.ChangeTurf(/turf/open/floor/plating/unit_test_scrape_fault, middle.baseturfs)
+	var/list/audit = list("scrapes" = 0, "rejected" = 0, "areas" = 0, "teardowns" = 0)
+	fault.audit = audit
+	..()
+	TEST_ASSERT_EQUAL(audit["scrapes"], 2, "Both real manoeuvres must reach source cleanup")
+	TEST_ASSERT_EQUAL(audit["rejected"], 1, "The first source must require native substrate recovery")
+	TEST_ASSERT_EQUAL(audit["teardowns"], 1, "A failed teardown must still replace the tile and finish the other cells")
+	TEST_ASSERT_EQUAL(audit["areas"], 2, "Area ownership must recover before and after the membership change")
+
+/// Fail after exposing the expected stack, while the old turf and its damaged state still occupy the coordinates.
+/turf/open/floor/plating/unit_test_source_cleanup
+	var/list/audit
+	var/cleanup_started = FALSE
+
+/turf/open/floor/plating/unit_test_source_cleanup/copyTurf(turf/destination, copy_air = FALSE, flags)
+	. = ..()
+	var/turf/open/floor/plating/unit_test_source_cleanup/arrived = destination
+	arrived.audit = audit
+
+/turf/open/floor/plating/unit_test_source_cleanup/ScrapeAway(amount, flags)
+	if(!audit || !(flags & CHANGETURF_SHUTTLE_MOVE))
+		return ..()
+	var/turf/last_receiver = audit[src]
+	audit["staged"] = last_receiver.type == /turf/open/floor/plating ? src : null
+	if(!cleanup_started)
+		var/list/exposed = scraped_layers(amount)
+		baseturfs = baseturfs_string_list(exposed[2], src)
+		density = TRUE
+		opacity = TRUE
+		alpha = 19
+		cleanup_started = TRUE
+	throw EXCEPTION("Unit test source always fails after exposing its stack")
+
+/turf/open/floor/plating/unit_test_source_cleanup/ChangeTurf(path, list/new_baseturfs, flags)
+	if(cleanup_started && (flags & CHANGETURF_SHUTTLE_MOVE))
+		audit["changes"]++
+		throw EXCEPTION("Unit test source always rejects its replacement")
+	return ..()
+
+/turf/open/floor/plating/unit_test_source_cleanup/get_explosive_block()
+	if(cleanup_started && get_area(src) == audit["exterior"])
+		audit["native"]++
+		throw EXCEPTION("Unit test old turf also fails inside native replacement")
+	return ..()
+
+/datum/unit_test/overmap_docking/source_cleanup
+	abstract_type = /datum/unit_test/overmap_docking/source_cleanup
+	var/start_docked = FALSE
+	var/turf/watched_floor
+	var/decal_failures = 0
+
+/datum/unit_test/overmap_docking/source_cleanup/arrival
+
+/datum/unit_test/overmap_docking/source_cleanup/departure
+	start_docked = TRUE
+
+/datum/unit_test/overmap_docking/source_cleanup/Run()
+	TEST_ASSERT(navigation.set_engines_running(TRUE), "The test ship needs propulsion")
+	var/list/flight = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/list/berth = ship.return_ordered_turfs(bay.x, bay.y, bay.z, bay.dir)
+	var/fault_type = /turf/open/floor/plating/unit_test_source_cleanup
+	var/list/ground_bases = list(/turf/baseturf_bottom, /turf/open/space)
+	var/list/substrates = list()
+	for(var/index in 1 to length(flight))
+		var/flight_type = index == 4 ? fault_type : /turf/open/space
+		var/berth_type = index == 4 ? fault_type : /turf/open/floor/iron
+		var/turf/deck = flight[index]
+		deck.baseturfs = baseturfs_string_list(ground_bases + list(flight_type, /turf/baseturf_skipover/shuttle), deck)
+		ship.docking_layer_indices[deck] = length(deck.baseturfs)
+		var/turf/pad = berth[index]
+		pad.ChangeTurf(berth_type, ground_bases, CHANGETURF_NO_AREA_CHANGE)
+		substrates[deck] = flight_type
+		substrates[pad] = berth_type
+	var/turf/marked_pad = berth[4]
+	marked_pad.color = COLOR_ORANGE
+	marked_pad.alpha = 181
+	var/pad_color = marked_pad.color
+	if(start_docked)
+		TEST_ASSERT(navigation.dock(instant = TRUE, station_authorized = TRUE), "Moor before installing the permanent source faults")
+	var/list/sources = start_docked ? berth : flight
+	var/list/audits = list()
+	for(var/index in 3 to 4)
+		var/turf/source = sources[index]
+		var/turf/open/floor/plating/unit_test_source_cleanup/fault = source.ChangeTurf(fault_type, source.baseturfs)
+		fault.audit = list("changes" = 0, "native" = 0, "exterior" = exterior)
+		fault.audit[flight[index]] = berth[length(berth)]
+		fault.audit[berth[index]] = flight[length(flight)]
+		audits += list(fault.audit)
+	var/obj/item/wrench/cargo = allocate(__IMPLIED_TYPE__, sources[3])
+	cargo.anchored = TRUE
+	var/mob/living/carbon/human/consistent/crew = allocate(__IMPLIED_TYPE__, sources[length(sources)])
+	crew.pressure_resistance = INFINITY
+	var/legs = start_docked ? 1 : 2
+	for(var/leg in 1 to legs)
+		var/departing = !!navigation.docked
+		var/list/targets = departing ? flight : berth
+		if(departing)
+			watched_floor = marked_pad
+			RegisterSignal(watched_floor, COMSIG_ATOM_GET_DECALS, PROC_REF(fail_decal_lookup))
+		var/list/middle_audit = audits[1]
+		var/old_changes = middle_audit["changes"]
+		var/old_native = middle_audit["native"]
+		var/completed = departing ? navigation.depart(instant = TRUE) : navigation.dock(instant = TRUE, station_authorized = TRUE)
+		TEST_ASSERT(completed, "A permanent source fault must allow the manoeuvre to finish: [navigation.status]")
+		TEST_ASSERT(middle_audit["changes"] > old_changes && middle_audit["native"] > old_native, "The source of the different type must fail inside both replacement paths on this leg")
+		for(var/index in 1 to length(audits))
+			var/list/audit = audits[index]
+			TEST_ASSERT_EQUAL(audit["staged"], sources[index + 2], "Both permanent scrape faults must occur after the last receiver already contains its hull tile")
+		for(var/index in 1 to length(sources))
+			var/turf/source = sources[index]
+			var/turf/destination = targets[index]
+			TEST_ASSERT_EQUAL(source.type, substrates[source], "Expose the original physical substrate at [COORD(source)]")
+			TEST_ASSERT(compare_list(source.baseturfs, ground_bases), "Restore the complete original stack at [COORD(source)]")
+			TEST_ASSERT(get_area(source) == exterior && !ship.docking_layer_indices[source] && !ship.underlying_areas_by_turf[source], "Return all ownership of vacated tile [index]")
+			var/hull_type = (index == 3 || index == 4) ? fault_type : /turf/open/floor/plating
+			TEST_ASSERT_EQUAL(destination.type, hull_type, "Deliver the physical hull at [COORD(destination)]")
+			var/list/expected_stack = ground_bases + list(substrates[destination], /turf/baseturf_skipover/shuttle)
+			TEST_ASSERT(compare_list(destination.baseturfs, expected_stack), "Install the exact hull stack at [COORD(destination)]")
+			TEST_ASSERT(get_area(destination) == hull_area && ship.has_docking_layer(destination) && ship.underlying_areas_by_turf[destination] == exterior, "Transfer the ownership of hull tile [index]")
+		var/turf/open/floor/plating/unit_test_source_cleanup/uncovered = sources[4]
+		TEST_ASSERT(!uncovered.density && !uncovered.opacity && isnull(uncovered.audit), "A matching type and stack must still expose a fresh, passable substrate")
+		if(departing)
+			TEST_ASSERT(decal_failures > 0, "The permanent decal failure must occur while revealing the berth")
+			TEST_ASSERT_EQUAL(uncovered.color, pad_color, "Recover the original berth paint despite the failed decal listener")
+			TEST_ASSERT_EQUAL(uncovered.alpha, 181, "Restore the original floor alpha after the partial scrape")
+		TEST_ASSERT_EQUAL(cargo.loc, targets[3], "Move cargo from the tile which refuses replacement")
+		TEST_ASSERT_EQUAL(crew.loc, targets[length(targets)], "Move the passenger from the final tile")
+		TEST_ASSERT_EQUAL(ship.get_docked(), departing ? navigation.flight_berth : bay, "The native port must reach its destination")
+		TEST_ASSERT_EQUAL(navigation.docked, departing ? null : site, "The helm must publish the physical result")
+		TEST_ASSERT_EQUAL(site.berth_reservation?.ship, departing ? null : navigation, "Only the docked hull may own the reservation")
+		TEST_ASSERT(!navigation.relocating && !navigation.berth_operation && !navigation.preparing, "Release the helm after source cleanup")
+		sources = targets
+
+/datum/unit_test/overmap_docking/source_cleanup/proc/fail_decal_lookup(turf/source)
+	SIGNAL_HANDLER
+	if(get_area(source) == exterior)
+		decal_failures++
+		throw EXCEPTION("Unit test cannot enumerate decals on the exposed berth")
+
+/datum/unit_test/overmap_docking/source_cleanup/Destroy()
+	if(watched_floor)
+		UnregisterSignal(watched_floor, COMSIG_ATOM_GET_DECALS)
+	watched_floor = null
+	return ..()
+
+/// Fail the visible roof scrape before the normal replacement can remove it.
+/turf/open/floor/engine/hull/ceiling/unit_test_scrape
+	var/list/audit
+
+/turf/open/floor/engine/hull/ceiling/unit_test_scrape/ScrapeAway(amount, flags)
+	if(!(flags & CHANGETURF_SHUTTLE_MOVE))
+		return ..()
+	audit[src] = TRUE
+	throw EXCEPTION("Unit test hull ceiling always rejects its scrape")
+
+/// The roof is hidden under an independent upper floor; a failed removal clobbers unrelated layers too.
+/turf/open/floor/iron/unit_test_hidden_ceiling
+	var/list/audit
+
+/turf/open/floor/iron/unit_test_hidden_ceiling/remove_baseturfs_from_typecache(list/typecache)
+	if(!audit || !typecache[/turf/open/floor/engine/hull/ceiling] || !depth_to_find_baseturf(/turf/open/floor/engine/hull/ceiling))
+		return ..()
+	audit[src] = TRUE
+	baseturfs = /turf/baseturf_bottom
+	throw EXCEPTION("Unit test upper floor always fails after damaging its stack")
+
+/datum/unit_test/overmap_docking/source_ceiling
+	reservation_decks = 2
+
+/datum/unit_test/overmap_docking/source_ceiling/Run()
+	TEST_ASSERT(navigation.set_engines_running(TRUE), "The round trip requires working propulsion")
+	var/list/flight = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/list/berth = ship.return_ordered_turfs(bay.x, bay.y, bay.z, bay.dir)
+	var/roof_type = /turf/open/floor/engine/hull/ceiling
+	var/open_type = /turf/open/space/openspace
+	var/list/opening_bases = list(/turf/baseturf_bottom, open_type)
+	var/list/upper_bases = list(/turf/baseturf_bottom, open_type, /turf/open/floor/plating)
+	var/list/covered_bases = list(/turf/baseturf_bottom, open_type, roof_type, /turf/open/floor/plating)
+	var/list/failures = list()
+	var/list/paint = list()
+	var/list/foreign_roofs = list()
+	// These coordinates are outside the hull at both berths. No shuttle layer or underlying area belongs to it.
+	for(var/index in list(2, 5))
+		var/turf/cutout = flight[index]
+		cutout.ChangeTurf(/turf/open/space, /turf/open/space, CHANGETURF_NO_AREA_CHANGE)
+		cutout.change_area(get_area(cutout), exterior)
+		ship.docking_layer_indices -= cutout
+		ship.underlying_areas_by_turf -= cutout
+	for(var/list/deck as anything in list(flight, berth))
+		var/turf/opening = get_step_multiz(deck[3], UP)
+		var/turf/covered = get_step_multiz(deck[4], UP)
+		TEST_ASSERT(opening && covered && get_step_multiz(opening, DOWN) == deck[3] && get_step_multiz(covered, DOWN) == deck[4], "Each upper cell must connect to its real deck coordinate")
+		opening.ChangeTurf(open_type, /turf/baseturf_bottom, CHANGETURF_NO_AREA_CHANGE)
+		var/turf/open/floor/iron/unit_test_hidden_ceiling/floor = covered.ChangeTurf(/turf/open/floor/iron/unit_test_hidden_ceiling, upper_bases, CHANGETURF_NO_AREA_CHANGE)
+		floor.audit = failures
+		floor.color = deck == flight ? COLOR_BLUE : COLOR_ORANGE
+		paint[floor] = floor.color
+		var/turf/above_cutout = get_step_multiz(deck[2], UP)
+		var/turf/open/floor/engine/hull/ceiling/unit_test_scrape/foreign_visible = above_cutout.ChangeTurf(/turf/open/floor/engine/hull/ceiling/unit_test_scrape, opening_bases, CHANGETURF_NO_AREA_CHANGE)
+		foreign_visible.audit = failures
+		var/turf/above_other_cutout = get_step_multiz(deck[5], UP)
+		var/turf/open/floor/iron/unit_test_hidden_ceiling/foreign_hidden = above_other_cutout.ChangeTurf(/turf/open/floor/iron/unit_test_hidden_ceiling, upper_bases, CHANGETURF_NO_AREA_CHANGE)
+		TEST_ASSERT(foreign_hidden.add_shuttle_ceiling(exterior, CHANGETURF_SHUTTLE_MOVE) && compare_list(foreign_hidden.baseturfs, covered_bases), "The exterior must generate a real roof of its own beneath this independent upper floor")
+		foreign_hidden.audit = failures
+		var/turf/above_solid_deck = get_step_multiz(deck[1], UP)
+		if(deck == flight)
+			above_solid_deck.ChangeTurf(open_type, /turf/baseturf_bottom, CHANGETURF_NO_AREA_CHANGE)
+			above_solid_deck.add_shuttle_ceiling(hull_area, CHANGETURF_SHUTTLE_MOVE)
+			TEST_ASSERT_EQUAL(above_solid_deck.type, roof_type, "Generate the ship roof before replacing it with an independent roof")
+			above_solid_deck.ScrapeAway(flags = CHANGETURF_NO_AREA_CHANGE)
+			TEST_ASSERT_EQUAL(above_solid_deck.type, open_type, "Fully remove the generated roof before rebuilding on the same spot")
+		var/turf/open/floor/engine/hull/ceiling/unit_test_scrape/foreign_intact = above_solid_deck.ChangeTurf(/turf/open/floor/engine/hull/ceiling/unit_test_scrape, opening_bases, CHANGETURF_NO_AREA_CHANGE)
+		foreign_intact.audit = failures
+		for(var/turf/foreign as anything in list(foreign_visible, foreign_hidden, foreign_intact))
+			foreign.color = floor.color
+			foreign.alpha = 179
+			foreign_roofs[foreign] = list(foreign.type, foreign.baseturfs.Copy(), foreign.color, get_area(foreign))
+		var/turf/above_intact_tile = get_step_multiz(deck[6], UP)
+		above_intact_tile.ChangeTurf(open_type, /turf/baseturf_bottom, CHANGETURF_NO_AREA_CHANGE)
+		if(deck == flight)
+			opening.add_shuttle_ceiling(hull_area, CHANGETURF_SHUTTLE_MOVE)
+			floor.add_shuttle_ceiling(hull_area, CHANGETURF_SHUTTLE_MOVE)
+	for(var/leg in 1 to 2)
+		var/arriving = leg == 1
+		var/list/from_tiles = arriving ? flight : berth
+		var/list/to_tiles = arriving ? berth : flight
+		var/turf/old_roof = get_step_multiz(from_tiles[3], UP)
+		var/turf/new_roof = get_step_multiz(to_tiles[3], UP)
+		var/turf/old_floor = get_step_multiz(from_tiles[4], UP)
+		var/turf/new_floor = get_step_multiz(to_tiles[4], UP)
+		TEST_ASSERT_EQUAL(old_roof.type, roof_type, "Begin each leg with the roof actually generated at the ship")
+		var/list/old_bases = old_roof.baseturfs.Copy()
+		var/turf/open/floor/engine/hull/ceiling/unit_test_scrape/failing = old_roof.ChangeTurf(/turf/open/floor/engine/hull/ceiling/unit_test_scrape, old_roof.baseturfs, CHANGETURF_NO_AREA_CHANGE)
+		failing.audit = failures
+		TEST_ASSERT(istype(failing) && compare_list(failing.baseturfs, old_bases), "Inject the scrape failure without removing or adding a ceiling layer")
+		var/completed = arriving ? navigation.dock(instant = TRUE, station_authorized = TRUE) : navigation.depart(instant = TRUE)
+		TEST_ASSERT(completed, "An upper-level cleanup failure must allow leg [leg] to finish: [navigation.status]")
+		TEST_ASSERT(failures[old_roof] && failures[old_floor], "Both failing upper-level cleanup hooks must run at the vacated coordinates on leg [leg]")
+		TEST_ASSERT(old_roof.type == open_type && old_roof.baseturfs == /turf/baseturf_bottom, "Expose the original opening at [COORD(old_roof)]")
+		TEST_ASSERT_EQUAL(new_roof.type, roof_type, "Generate the visible ceiling at [COORD(new_roof)]")
+		TEST_ASSERT(compare_list(new_roof.baseturfs, opening_bases), "Only one visible ceiling may cover the opening")
+		TEST_ASSERT(compare_list(old_floor.baseturfs, upper_bases), "Remove the buried ceiling and recover the original layers at [COORD(old_floor)]")
+		TEST_ASSERT(compare_list(new_floor.baseturfs, covered_bases), "Generate exactly one hidden ceiling at [COORD(new_floor)]")
+		for(var/turf/floor as anything in list(old_floor, new_floor))
+			TEST_ASSERT(floor.type == /turf/open/floor/iron/unit_test_hidden_ceiling && floor.color == paint[floor] && get_area(floor) == exterior, "Preserve the independent upper floor at [COORD(floor)]")
+		TEST_ASSERT_EQUAL(ship.get_docked(), arriving ? bay : navigation.flight_berth, "The lower ship must reach the requested berth")
+		for(var/index in 1 to length(to_tiles))
+			var/should_move = index != 2 && index != 5 && (arriving || index != 6)
+			TEST_ASSERT(!!ship.has_docking_layer(to_tiles[index]) == should_move && !ship.has_docking_layer(from_tiles[index]), "Move only intact hull tile [index] on leg [leg]")
+		for(var/turf/foreign as anything in foreign_roofs)
+			var/list/original = foreign_roofs[foreign]
+			if(failures[foreign] || foreign.type != original[1] || !compare_list(foreign.baseturfs, original[2]) || foreign.color != original[3] || foreign.alpha != 179 || get_area(foreign) != original[4])
+				TEST_FAIL("Leg [leg] touched the independent [original[1]] at [COORD(foreign)]")
+		var/turf/berth_roof = get_step_multiz(berth[6], UP)
+		var/turf/flight_roof = get_step_multiz(flight[6], UP)
+		if(arriving)
+			TEST_ASSERT(berth_roof.type == roof_type && compare_list(berth_roof.baseturfs, opening_bases), "Docking must really generate the roof before the hull is breached")
+			var/turf/breached = berth[6]
+			breached.ScrapeAway(breached.depth_to_find_baseturf(/turf/baseturf_skipover/shuttle), CHANGETURF_NO_AREA_CHANGE)
+			TEST_ASSERT(isspaceturf(breached) && !ship.has_docking_layer(breached) && berth_roof.type == roof_type, "Destroy the lower hull while its generated roof still stands")
+		else
+			TEST_ASSERT(berth_roof.type == open_type && berth_roof.baseturfs == /turf/baseturf_bottom, "Remove the roof generated by this ship above its later breach")
+			TEST_ASSERT(flight_roof.type == open_type && flight_roof.baseturfs == /turf/baseturf_bottom, "The breach must not grow a new roof in flight")
+
 /// A rotated hull must display the new wall states before the smoothing subsystem runs.
 /datum/unit_test/overmap_docking/immediate_wall_rotation
 	/// Wall sprites observed as each turf is copied.
@@ -176,6 +999,18 @@
 /datum/unit_test/overmap_docking/immediate_wall_rotation/proc/record_copied_wall(turf/source, turf/destination)
 	SIGNAL_HANDLER
 	copied_wall_states[source] = destination.icon_state
+
+/// A receiver can return normally without writing the requested layer at all.
+/turf/open/space/unit_test_no_hull_copy/CopyOnTop(turf/copytarget, ignore_bottom, depth, copy_air, flags)
+	return src
+
+/datum/unit_test/overmap_docking/immediate_wall_rotation/receiver_failure/Run()
+	var/turf/corner = get_step(get_step(ship, NORTH), NORTH)
+	var/list/sources = ship.return_ordered_turfs(ship.x, ship.y, ship.z, ship.dir)
+	var/list/targets = ship.return_ordered_turfs(bay.x, bay.y, bay.z, bay.dir)
+	var/turf/receiver = targets[sources.Find(corner)]
+	receiver.ChangeTurf(/turf/open/space/unit_test_no_hull_copy, receiver.baseturfs, CHANGETURF_NO_AREA_CHANGE)
+	..()
 
 /// An S/M hull moors at a free corner pad of a ruin through the ordinary docking order, leaving the ruin itself free.
 /datum/unit_test/overmap_docking/ruin_pads

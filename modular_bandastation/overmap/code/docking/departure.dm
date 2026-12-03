@@ -67,6 +67,8 @@
 	if(!released)
 		navigation.stop(physical ? navigation.status : "Расстыковка прервана")
 		return FALSE
+	retracting_berth?.finish_retraction()
+	retracting_berth = null
 	navigation.vessel.on_departure()
 	if(!QDELETED(slot) && slot.hangar)
 		slot.show_hangar_glow()
@@ -112,9 +114,9 @@
 /datum/overmap/operation/berth/departure/proc/commit(obj/docking_port/stationary/overmap_berth/standard/slot, obj/docking_port/stationary/overmap_site/standard/berth, instant)
 	if(!is_current() || cancelled || QDELETED(site) || navigation.docked != site || site.berth_reservation != claim || revision != navigation.control_revision || !navigation.is_operational() || !navigation.vessel.engines_running || navigation.engine_fraction() <= 0)
 		return FALSE
-	if(berth && (!gangway_valid(slot, berth) || !berth.finish_retraction()))
+	// Keep the folded path until the hull copy succeeds so cancellation can restore the passage.
+	if(berth && (!gangway_valid(slot, berth) || !berth.fold_for_departure()))
 		return FALSE
-	retracting_berth = null
 	if(!instant)
 		navigation.play_departure_effects(site.landing)
 	if(!QDELETED(slot) && slot.hangar)

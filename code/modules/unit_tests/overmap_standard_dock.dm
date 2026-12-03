@@ -472,6 +472,16 @@
 	TEST_ASSERT(!hatch.density && !wall.density, "The two endpoints must open after the sealed passage equalizes")
 	var/turf/open/floor/bridge = locate(bay.x + 7, bay.y + 3, bay.z)
 	TEST_ASSERT(istype(bridge) && bridge.air?.return_pressure() > HAZARD_LOW_PRESSURE, "The open bridge must have a pressurized floor")
+	var/turf/middle = locate(ship.x + 2, ship.y + 2, ship.z)
+	var/turf/open/floor/plating/unit_test_hull_copy_fault/fault = middle.ChangeTurf(/turf/open/floor/plating/unit_test_hull_copy_fault, middle.baseturfs)
+	fault.first_destination = get_turf(navigation.flight_berth)
+	fault.fail_after_write = TRUE
+	TEST_ASSERT(!navigation.depart(instant = TRUE) && fault.saw_partial_copy, "The folded gangway must survive a mid-copy failure on departure")
+	fault.first_destination = null
+	deadline = world.time + 5 SECONDS
+	UNTIL((!hatch.density && !hatch.operating && !wall.density && !wall.operating) || world.time >= deadline)
+	TEST_ASSERT(isfloorturf(bridge) && !hatch.density && !wall.density, "A failed hull copy must restore a usable passage to the station")
+	TEST_ASSERT(navigation.docked == site && site.berth_reservation?.ship == navigation, "Keep the original mooring and reservation")
 	bridge_coordinates = list(bridge.x, bridge.y, bridge.z)
 	RegisterSignal(bridge, COMSIG_TURF_CHANGE, PROC_REF(record_bridge_retraction))
 	var/mob/living/carbon/human/consistent/traveller = allocate(/mob/living/carbon/human/consistent, bridge)

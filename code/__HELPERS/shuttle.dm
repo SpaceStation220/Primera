@@ -422,15 +422,8 @@ GLOBAL_LIST_EMPTY(shuttle_frames_by_turf)
 		SEND_SIGNAL(turf, COMSIG_TURF_ADDED_TO_SHUTTLE, mobile_port)
 		if(!turf.depth_to_find_baseturf(/turf/baseturf_skipover/shuttle))
 			continue
-		var/turf/new_ceiling = get_step_multiz(turf, UP) // check if a ceiling is needed
-		if(new_ceiling)
-			// generate ceiling
-			if(!(istype(new_ceiling, /turf/open/floor/engine/hull/ceiling) || new_ceiling.depth_to_find_baseturf(/turf/open/floor/engine/hull/ceiling)))
-				if(istype(new_ceiling, /turf/open/openspace) || istype(new_ceiling, /turf/open/space/openspace))
-					new_ceiling.place_on_top(/turf/open/floor/engine/hull/ceiling)
-				else
-					new_ceiling.stack_ontop_of_baseturf(/turf/open/openspace, /turf/open/floor/engine/hull/ceiling)
-					new_ceiling.stack_ontop_of_baseturf(/turf/open/space/openspace, /turf/open/floor/engine/hull/ceiling)
+		var/turf/new_ceiling = get_step_multiz(turf, UP)
+		new_ceiling?.add_shuttle_ceiling(default_area)
 
 	mobile_port.register(replace, custom)
 	if(mobile_port.get_docked() != dock_at)
@@ -475,15 +468,8 @@ GLOBAL_LIST_EMPTY(shuttle_frames_by_turf)
 		turf.stack_below_baseturf(/turf/open/floor/plating, /turf/baseturf_skipover/shuttle)
 		SEND_SIGNAL(turf, COMSIG_TURF_ADDED_TO_SHUTTLE, shuttle)
 		if(turf.depth_to_find_baseturf(/turf/baseturf_skipover/shuttle))
-			var/turf/new_ceiling = get_step_multiz(turf, UP) // check if a ceiling is needed
-			if(new_ceiling)
-				// generate ceiling
-				if(!(istype(new_ceiling, /turf/open/floor/engine/hull/ceiling) || new_ceiling.depth_to_find_baseturf(/turf/open/floor/engine/hull/ceiling)))
-					if(istype(new_ceiling, /turf/open/openspace) || istype(new_ceiling, /turf/open/space/openspace))
-						new_ceiling.place_on_top(/turf/open/floor/engine/hull/ceiling)
-					else
-						new_ceiling.stack_ontop_of_baseturf(/turf/open/openspace, /turf/open/floor/engine/hull/ceiling)
-						new_ceiling.stack_ontop_of_baseturf(/turf/open/space/openspace, /turf/open/floor/engine/hull/ceiling)
+			var/turf/new_ceiling = get_step_multiz(turf, UP)
+			new_ceiling?.add_shuttle_ceiling(default_area)
 		if(bounds_need_recalculation)
 			continue
 		if(!(ISINRANGE(turf.x, x0, x1) && ISINRANGE(turf.y, y0, y1)))

@@ -690,6 +690,11 @@
  */
 /atom/movable/proc/abstract_move(atom/new_loc)
 	RESOLVE_INTERRUPTED_MOVEMENT // This should NEVER happen, but, just in case...
+	complete_abstract_move(new_loc)
+
+/// Commit the location before notifying observers. Shuttle recovery can finish this step for cargo whose custom move threw.
+/atom/movable/proc/complete_abstract_move(atom/new_loc)
+	SHOULD_NOT_OVERRIDE(TRUE)
 	var/atom/old_loc = loc
 	var/direction = get_dir(old_loc, new_loc)
 	loc = new_loc

@@ -223,10 +223,8 @@
 		gangway.fold_for_departure()
 	return TRUE
 
-/** Revalidate and release all interlocks in the native movement commit. */
+/** The ship has physically left. Discard its folded path and release the interlocks. */
 /obj/docking_port/stationary/overmap_site/standard/proc/finish_retraction()
-	if(!fold_for_departure())
-		return FALSE
 	retraction_prepared = FALSE
 	for(var/datum/overmap/dock_gangway/gangway as anything in gangways)
 		gangway.finish_retraction()

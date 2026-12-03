@@ -102,7 +102,7 @@
 					passage_revision = navigation.connection.opening_revision
 	catch(var/exception/failure)
 		diagnostic["reason"] = "ошибка при выполнении манёвра"
-		stack_trace("Space prototype docking failed: [failure]")
+		stack_trace("Docking [navigation?.vessel?.shuttle_id] at [site?.id] failed: [failure] at [failure.file]:[failure.line]")
 	if(ready && !QDELETED(chart))
 		chart.advance_to(world.time)
 	if(!is_current())

@@ -70,6 +70,48 @@
 лицензия графики CC BY-SA 3.0. Расстановка хранилищ повторяет [EVA эксплореров Sierra](https://github.com/SierraBay/SierraBay12/blob/c5ad038ddf56f54c7e7f3bfc11883cd28e6e2037/maps/sierra/machinery/machinery.dm);
 броня, замедление и модули — на системе MOD TG.
 
+Видовые спрайты вульпканинов в `mod_worn_vulpkanin.dmi` адаптированы из перечисленных выше
+моделей `mod_worn.dmi`. Ушные кожухи, секции шлема для морды, подкладка, рукавицы и сапоги
+подогнаны под силуэты из `icons/bandastation/mob/species/vulpkanin/bodyparts.dmi`.
+Сегменты чехла хвоста нарисованы по форме Default из `sprite_accessories/tails.dmi` того же вида.
+Использованы цвета соответствующей экспедиционной модели. Лицензия графики CC BY-SA 3.0.
+
+В `mod_worn_tajaran.dmi` шлемы и визоры тех же пяти моделей подогнаны под уши и морду
+таярана из `icons/bandastation/mob/species/tajaran/bodyparts.dmi`. Сегментированные чехлы
+нарисованы по силуэту Long tail из `sprite_accessories/tails.dmi` этого вида. Цвета взяты
+из шлема и нагрудника соответствующей модели. Лицензия графики CC BY-SA 3.0.
+
+В `mod_worn_moth.dmi` детали пяти моделей подогнаны под тело и малые грудные руки
+ниана по спрайтам из `icons/mob/human/species/moth/`. Кожухи шлема повторяют форму
+усиков Plain и Brown из `moth_antennae.dmi`, а боковые чехлы на спине нарисованы
+по сложенным крыльям Plain из `moth_wings.dmi`. Цвета взяты из соответствующих
+моделей `mod_worn.dmi`. Лицензия графики CC BY-SA 3.0.
+
+Для унатхов в `mod_worn_lizard.dmi` и `mod_worn_lizard_digitigrade.dmi` использованы
+те же пять моделей и их палитры. Шлемы подогнаны под морды из `lizard_misc.dmi`,
+броня и рукавицы — под силуэты из `bodyparts.dmi` и `lizard_markings.dmi` в
+`icons/mob/human/species/lizard/`. Посадка рукавиц основана на экспедиционных рукавицах
+из `mod_worn_vulpkanin.dmi`. Для обычных и пальцеходящих ног нарисованы отдельные
+сапоги. Неподвижный хвост нагрудника повторяет форму Smooth из
+`icons/mob/human/species/lizard/lizard_tails.dmi`. Лицензия графики CC BY-SA 3.0.
+
+Для воксов в `mod_worn_vox.dmi` использованы пластины штатных видовых MOD,
+контуры клюва, лап и неподвижного хвоста Default. Исходные спрайты воксов
+принадлежат WMEJlb, участникам BandaStation и NovaSector. Цвета взяты из пяти
+экспедиционных моделей. [Источники и лицензия CC BY-SA 3.0](../../icons/bandastation/mob/species/vox/attributions.txt).
+
+Для резоми в `mod_worn_resomi.dmi` посадка шлема, ранца и брони подогнана
+по `resomi/bodyparts.dmi`, а чехол неподвижного хвоста — по
+`resomi/sprite_accessories/tails.dmi`. Использованы видовые спрайты SierraBay12
+и Infinity (LordNest, SurEugene, Daeberdir, UEDHighCommand) и исходные палитры
+пяти моделей. [Источники и лицензия CC BY-SA 3.0](../../icons/bandastation/mob/species/resomi/attributions.txt).
+
+В `mod_worn_skrell.dmi` боковые карманы шлемов основаны на скрелльском
+`standard-helmet-sealed` автора botPurple. Детали брони взяты из экспедиционных
+листов `mod_worn.dmi`, `mod_worn_vulpkanin.dmi` и `mod_worn_lizard.dmi` и
+подогнаны по телу скрелла. Лицензия графики CC BY-SA 3.0.
+[Исходный MOD скреллов](https://github.com/ss220club/BandaStation/blob/379e757ba03d44285109bd0407d5e14c2aca8dfe/icons/bandastation/mob/species/skrell/clothing/modsuits.dmi).
+
 ## Полевое снаряжение
 
 Из того же коммита SierraBay/SierraBay12 без изменения пикселей:

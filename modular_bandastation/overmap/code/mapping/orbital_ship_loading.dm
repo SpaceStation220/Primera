@@ -201,7 +201,10 @@
 	var/obj/docking_port/stationary/berth = vessel.get_docked()
 	var/area/fallback = GLOB.areas_by_type[berth?.area_type || SHUTTLE_DEFAULT_UNDERLYING_AREA]
 	for(var/turf/tile as anything in vessel.return_ordered_turfs(vessel.x, vessel.y, vessel.z, vessel.dir))
-		if(!tile || !vessel.shuttle_areas[get_area(tile)])
+		if(!tile)
+			continue
+		vessel.remove_departure_ceiling(get_step_multiz(tile, UP), berth, vessel.shuttle_areas)
+		if(!vessel.shuttle_areas[get_area(tile)])
 			continue
 		var/datum/overmap/dock_surface/surface = vessel.docking_surfaces[tile]
 		var/has_layer = vessel.has_docking_layer(tile)

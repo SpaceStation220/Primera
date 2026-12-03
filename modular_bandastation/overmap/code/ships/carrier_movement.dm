@@ -415,8 +415,9 @@
 /obj/docking_port/mobile/overmap_ship/takeoff(list/old_turfs, list/new_turfs, list/moved_atoms, rotation, movement_direction, obj/docking_port/stationary/old_dock, area/fallback_area, list/shuttle_depths)
 	var/datum/overmap/navigation/space/navigation = overmap_ship?.navigation
 	var/datum/overmap/docking_layers/layers = navigation?.docking_relocation
-	layers?.capture()
-	. = ..()
+	if(layers && !layers.copy_hull(old_turfs, movement_direction, rotation))
+		return DOCKING_BLOCKED
+	. = ..(old_turfs, new_turfs, moved_atoms, rotation, movement_direction, old_dock, fallback_area, shuttle_depths, geometry_copied = !!layers)
 	layers?.after_copy()
 	var/datum/overmap/carrier_movement/movement = navigation?.carrier_relocation
 	if(movement?.root.vessel == src)

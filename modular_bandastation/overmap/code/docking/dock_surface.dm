@@ -42,7 +42,7 @@
 	surface_broken = floor.broken
 	surface_burnt = floor.burnt
 	var/list/datum/element/decal/attached = list()
-	SEND_SIGNAL(floor, COMSIG_ATOM_GET_DECALS, attached)
+	SEND_SHUTTLE_SIGNAL(floor, COMSIG_ATOM_GET_DECALS, attached)
 	for(var/datum/element/decal/decal as anything in attached)
 		var/list/parameters = decal.get_rotated_parameters(original_direction, surface_direction)
 		if(!decal.directional)
@@ -56,29 +56,42 @@
 		return FALSE
 	if(concealed)
 		return TRUE
-	air = floor.air ? floor.air.remove_ratio(1) : new /datum/gas_mixture
-	for(var/datum/element/decal/decal as anything in decals)
-		decal.Detach(floor)
+	air = floor.air?.remove_ratio(1)
 	concealed = TRUE
+	for(var/datum/element/decal/decal as anything in decals)
+		detach_decal(floor, decal)
 	return TRUE
+
+/** A decal can throw after detaching; leave the other attachments to finish their own work. */
+/datum/overmap/dock_surface/proc/detach_decal(turf/open/floor/floor, datum/element/decal/decal)
+	try
+		decal.Detach(floor)
+	catch(var/exception/failure)
+		log_world("Dock surface at [COORD(floor)] could not detach [decal.type]: [failure.file]:[failure.line]: [failure]")
 
 /** Native movement must first restore the original floor type, baseturf boundary and source area. */
 /datum/overmap/dock_surface/proc/restore(turf/open/floor/floor)
 	if(restored)
 		return TRUE
-	if(!concealed || !istype(floor) || floor.type != surface_type || !floor.air)
+	if(!concealed || !istype(floor) || floor.type != surface_type)
 		return FALSE
-	floor.air.volume = air.volume
-	floor.air.copy_from(air)
-	QDEL_NULL(air)
+	if(air && floor.air && floor.air != air)
+		floor.air.volume = air.volume
+		floor.air.copy_from(air)
+		QDEL_NULL(air)
+	else
+		floor.air = air
+		air = null
+	// Listeners can call back into restoration after the saved gas has changed hands.
+	restored = TRUE
 	var/list/datum/element/decal/current_decals = list()
-	SEND_SIGNAL(floor, COMSIG_ATOM_GET_DECALS, current_decals)
+	SEND_SHUTTLE_SIGNAL(floor, COMSIG_ATOM_GET_DECALS, current_decals)
 	for(var/datum/element/decal/decal as anything in current_decals)
-		decal.Detach(floor)
+		detach_decal(floor, decal)
+	floor.set_shuttle_dir(surface_direction)
 	floor.icon = surface_icon
 	floor.icon_state = surface_icon_state
 	floor.base_icon_state = surface_base_icon_state
-	floor.setDir(surface_direction)
 	var/list/saved_colors = surface_color
 	floor.color = islist(saved_colors) ? saved_colors.Copy() : surface_color
 	floor.atom_colours = surface_atom_colours?.Copy()
@@ -87,10 +100,18 @@
 	floor.burnt = surface_burnt
 	for(var/datum/element/decal/decal as anything in decals)
 		var/list/parameters = decals[decal]
-		floor.AddElement(decal.type, parameters["icon"], parameters["icon_state"], parameters["dir"], PLANE_TO_TRUE(parameters["plane"]), parameters["layer"], parameters["alpha"], parameters["color"], parameters["smoothing"], parameters["cleanable"], parameters["desc"])
-	floor.update_appearance(UPDATE_OVERLAYS)
-	floor.air_update_turf(FALSE, FALSE)
-	restored = TRUE
+		try
+			floor.AddElement(decal.type, parameters["icon"], parameters["icon_state"], parameters["dir"], PLANE_TO_TRUE(parameters["plane"]), parameters["layer"], parameters["alpha"], parameters["color"], parameters["smoothing"], parameters["cleanable"], parameters["desc"])
+		catch(var/exception/attach_failure)
+			log_world("Dock surface at [COORD(floor)] could not attach [decal.type]: [attach_failure.file]:[attach_failure.line]: [attach_failure]")
+	try
+		floor.update_appearance(UPDATE_OVERLAYS)
+	catch(var/exception/overlay_failure)
+		log_world("Dock surface overlay update at [COORD(floor)] failed: [overlay_failure.file]:[overlay_failure.line]: [overlay_failure]")
+	try
+		floor.air_update_turf(FALSE, FALSE)
+	catch(var/exception/air_failure)
+		log_world("Dock surface air update at [COORD(floor)] failed: [air_failure.file]:[air_failure.line]: [air_failure]")
 	return TRUE
 
 /** Recompute decal directions from the original attachment so repeated carrying never compounds rounding. */
