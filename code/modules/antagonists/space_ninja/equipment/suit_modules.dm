@@ -39,15 +39,15 @@
 	drain_power(use_energy_cost)
 	release_smoke(4, get_turf(mod.wearer))
 
-/obj/item/mod/module/spider_clan/smoke/proc/auto_smoke(turf/location = get_turf(mod?.wearer))
+/obj/item/mod/module/spider_clan/smoke/proc/auto_smoke(turf/location = get_turf(mod?.wearer), brief = FALSE)
 	if(!automatic || !mod?.active || !mod.wearer || !COOLDOWN_FINISHED(src, cooldown_timer))
 		return
 	if(!drain_power(use_energy_cost / 4))
 		return
 	start_cooldown()
-	release_smoke(2, location)
+	release_smoke(2, location, brief)
 
-/obj/item/mod/module/spider_clan/smoke/proc/release_smoke(radius, turf/location)
+/obj/item/mod/module/spider_clan/smoke/proc/release_smoke(radius, turf/location, brief = FALSE)
 	var/obj/item/mod/control/pre_equipped/ninja/suit = mod
 	var/smoke_type = /obj/effect/particle_effect/fluid/smoke/bad/spider_clan
 	if(istype(suit))
@@ -57,6 +57,13 @@
 			if("blue")
 				smoke_type = /obj/effect/particle_effect/fluid/smoke/bad/spider_clan/blue
 	playsound(location, 'sound/effects/smoke.ogg', 50, TRUE)
+	if(brief)
+		// A single puff marks the split without hiding the decoys for most of their lifetime.
+		var/obj/effect/particle_effect/fluid/smoke/puff = new smoke_type(location)
+		puff.lifetime = 2 SECONDS
+		puff.set_opacity(FALSE)
+		puff.alpha = 128
+		return
 	do_smoke(radius, location = location, effect_type = smoke_type)
 
 /obj/effect/particle_effect/fluid/smoke/bad/spider_clan
@@ -92,30 +99,57 @@
 
 /obj/item/mod/module/spider_clan/clones/on_use(mob/activator)
 	var/mob/living/carbon/human/ninja = mod.wearer
-	if(!check_teleport_valid(ninja, get_turf(ninja)))
-		return
-	drain_power(use_energy_cost)
 	playsound(ninja, 'sound/effects/magic/blink.ogg', 50, TRUE)
 	addtimer(CALLBACK(src, PROC_REF(spawn_clones), ninja), 1.5 SECONDS)
 
 /obj/item/mod/module/spider_clan/clones/proc/spawn_clones(mob/living/carbon/human/ninja)
-	var/turf/origin = get_turf(ninja)
-	if(QDELETED(ninja) || !mod?.active || mod.wearer != ninja || !origin || !check_teleport_valid(ninja, origin))
+	if(QDELETED(ninja) || !mod?.active || mod.wearer != ninja || !isturf(ninja.loc))
+		start_cooldown(0)
 		return
-	do_sparks(3, FALSE, ninja)
-	var/obj/item/mod/module/spider_clan/smoke/smoke = locate() in mod.modules
-	smoke?.auto_smoke()
+	var/turf/origin = ninja.loc
+	var/list/open_tiles = list()
+	for(var/turf/open/tile in oview(2, ninja))
+		if(tile.is_blocked_turf() || tile.is_transition_turf())
+			continue
+		// In teleport-proof areas the suit can still project onto reachable neighboring tiles.
+		if(!(tile.loc == origin.loc && origin.Adjacent(tile)) && !check_teleport_valid(ninja, tile, original_destination = origin))
+			continue
+		open_tiles += tile
+	if(length(open_tiles) < 2)
+		ninja.balloon_alert(ninja, "нет места для клонов!")
+		start_cooldown(0)
+		return
+	if(!drain_power(use_energy_cost))
+		ninja.balloon_alert(ninja, "недостаточно заряда!")
+		start_cooldown(0)
+		return
+
 	var/mob/living/priority_target
 	for(var/mob/living/candidate in oview(5, ninja))
 		if(candidate.stat == DEAD || !HAS_TRAIT(candidate, TRAIT_MINDSHIELD) || IS_SPACE_NINJA(candidate))
 			continue
 		if(!priority_target || get_dist(ninja, candidate) < get_dist(ninja, priority_target))
 			priority_target = candidate
-	for(var/index in 1 to 2)
-		var/mob/living/basic/illusion/spider_clan/clone = new(origin)
+	var/turf/swap_tile = pick_n_take(open_tiles)
+	var/turf/other_tile = pick(open_tiles)
+	do_sparks(3, FALSE, ninja)
+	if(try_swap(ninja, swap_tile, other_tile))
+		swap_tile = origin
+	for(var/turf/tile as anything in list(swap_tile, other_tile))
+		var/mob/living/basic/illusion/spider_clan/clone = new(tile)
 		clone.full_setup(ninja, priority_target, life = 20 SECONDS)
-		do_teleport(clone, origin, precision = 2)
-	do_teleport(ninja, origin, precision = 2, asoundin = 'sound/effects/phasein.ogg')
+		clone.alpha = initial(clone.alpha)
+	var/obj/item/mod/module/spider_clan/smoke/smoke = locate() in mod.modules
+	smoke?.auto_smoke(origin, brief = TRUE)
+
+/// Skip the swap if the wearer would lose sight of a copy or scatter far beyond the projections.
+/obj/item/mod/module/spider_clan/clones/proc/try_swap(mob/living/carbon/human/ninja, turf/swap_tile, turf/other_tile)
+	if(!(other_tile in view(4, swap_tile)) || !check_teleport_valid(ninja, swap_tile, original_destination = ninja.loc))
+		return FALSE
+	for(var/obj/item/carried as anything in ninja.get_all_contents_type(/obj/item))
+		if(HAS_TRAIT(carried, TRAIT_BLUESPACE_INTERFERENCE))
+			return FALSE
+	return do_teleport(ninja, swap_tile, asoundin = 'sound/effects/phasein.ogg')
 
 /mob/living/basic/illusion/spider_clan
 	maxHealth = 20
