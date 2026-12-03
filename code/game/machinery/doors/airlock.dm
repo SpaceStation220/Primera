@@ -1943,7 +1943,7 @@
 	SIGNAL_HANDLER
 	if(locked)
 		unbolt()
-		say("Связь разорвана, разблокировка болтов.")
+		say("Link broken, unbolting.")
 	cycle_pump = null
 
 // Station Airlocks Regular
@@ -2663,3 +2663,12 @@
 #undef AIRLOCK_FRAME_CLOSING
 #undef AIRLOCK_FRAME_OPEN
 #undef AIRLOCK_FRAME_OPENING
+
+/obj/machinery/door/airlock/shuttle/skrell_lagoon
+	name = "skrellian airlock"
+	desc = "A Skrellian shuttle airlock trimmed in aquatic colors."
+	icon = 'icons/obj/doors/airlocks/shuttle/skrell_lagoon_shuttle.dmi'
+	overlays_file = 'icons/obj/doors/airlocks/shuttle/skrell_lagoon_overlays.dmi'
+	assemblytype = /obj/structure/door_assembly/door_assembly_shuttle/skrell_lagoon
+	icon_preview = 'icons/obj/doors/airlocks/shuttle/skrell_lagoon_shuttle.dmi'
+	icon_state_preview = "lagoon_airlock_preview"

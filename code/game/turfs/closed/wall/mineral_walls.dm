@@ -414,3 +414,70 @@
 /turf/closed/wall/mineral/plastitanium/copyTurf(turf/copy_to_turf, copy_air = FALSE, flags = null)
 	. = ..()
 	copy_to_turf.transform = transform
+
+// Lagoon-style Skrellian wall, airlock and glass wall.
+
+/turf/closed/wall/mineral/titanium/skrell_lagoon
+	name = "skrellian wall"
+	desc = "A Skrellian shuttle wall clad in aquatic-toned plastitanium panels."
+	icon = 'icons/turf/walls/skrell_lagoon_wall.dmi'
+	icon_state = "skrell_lagoon_wall-0"
+	base_icon_state = "skrell_lagoon_wall"
+	sheet_type = /obj/item/stack/wall_filling/plastitanium/skrell_lagoon
+	sheet_amount = 1
+	custom_materials = list(/datum/material/alloy/plastitanium = SHEET_MATERIAL_AMOUNT * 2)
+
+
+	/// The floor appearance managed by Skrellian Wall diagonal smoothing, not a neighbouring tile.
+	var/mutable_appearance/lagoon_floor_underlay
+
+/turf/closed/wall/mineral/titanium/skrell_lagoon/set_smoothed_icon_state(new_junction)
+	// Remove the previous managed underlay even when a wrench disables diagonals.
+	if(lagoon_floor_underlay)
+		underlays -= lagoon_floor_underlay
+		lagoon_floor_underlay = null
+
+	// Keep explicitly mapped underlays (including the overspace subtype) unchanged.
+	if(fixed_underlay)
+		return ..()
+
+	// Girder construction calls place_on_top(), which stores the previous floor
+	// as the first baseturf. Unlike native smoothing, use that floor, not its neighbours.
+	var/turf/open/floor/floor_type = baseturf_at_depth(1)
+	if(!ispath(floor_type, /turf/open/floor))
+		return ..()
+	var/floor_icon = initial(floor_type.icon)
+	var/floor_state = initial(floor_type.icon_state)
+	if(!floor_icon || isnull(floor_state))
+		return ..()
+
+	smoothing_junction = new_junction
+	icon_state = "[base_icon_state]-[smoothing_junction]"
+	if(!(smoothing_flags & SMOOTH_DIAGONAL_CORNERS))
+		return
+
+	// Use exactly the eight diagonal junctions from the native shuttle wall.
+	switch(new_junction)
+		if(
+			NORTH_JUNCTION|WEST_JUNCTION,
+			NORTH_JUNCTION|EAST_JUNCTION,
+			SOUTH_JUNCTION|WEST_JUNCTION,
+			SOUTH_JUNCTION|EAST_JUNCTION,
+			NORTH_JUNCTION|WEST_JUNCTION|NORTHWEST_JUNCTION,
+			NORTH_JUNCTION|EAST_JUNCTION|NORTHEAST_JUNCTION,
+			SOUTH_JUNCTION|WEST_JUNCTION|SOUTHWEST_JUNCTION,
+			SOUTH_JUNCTION|EAST_JUNCTION|SOUTHEAST_JUNCTION,
+		)
+			icon_state = "[base_icon_state]-[smoothing_junction]-diagonal"
+			lagoon_floor_underlay = mutable_appearance(layer = LOW_FLOOR_LAYER, offset_spokesman = src, plane = FLOOR_PLANE)
+			lagoon_floor_underlay.icon = floor_icon
+			lagoon_floor_underlay.icon_state = floor_state
+			lagoon_floor_underlay.dir = initial(floor_type.dir)
+			lagoon_floor_underlay.color = initial(floor_type.color)
+			underlays += lagoon_floor_underlay
+
+/turf/closed/wall/mineral/titanium/skrell_lagoon/nodiagonal
+	smoothing_flags = SMOOTH_BITMASK
+
+/turf/closed/wall/mineral/titanium/skrell_lagoon/overspace
+	fixed_underlay = list("space" = TRUE)

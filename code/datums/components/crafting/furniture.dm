@@ -141,3 +141,23 @@
 	time = 10 SECONDS
 	category = CAT_FURNITURE
 
+/datum/crafting_recipe/skrell_chair
+	name = "Skrellian chair"
+	result = /obj/structure/chair/skrell
+	reqs = list(
+		/obj/item/stack/rods = 1,
+		/obj/item/stack/tile/stained_glass/blue = 1,
+	)
+	time = 2 SECONDS
+	category = CAT_FURNITURE
+	crafting_flags = CRAFT_ONE_PER_TURF | CRAFT_ON_SOLID_GROUND | CRAFT_CHECK_DENSITY
+
+/datum/crafting_recipe/lamp/skrellian
+	name = "Skrellian Desk Lamp"
+	result = /obj/item/flashlight/lamp/skrellian
+	reqs = list(
+		/obj/item/flashlight = 1,
+		/obj/item/stack/rods = 1,
+		/obj/item/light/bulb = 1,
+		/obj/item/stack/tile/stained_glass/blue = 1,
+	)

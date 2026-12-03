@@ -767,3 +767,59 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/chair/stool/bar, 0)
 		)
 
 #undef DECLENT_PREPOSITION_S // BANDASTATION EDIT
+
+// Skrellian furniture: a fixed-design chair made from one rod and one blue glass tile.
+
+/obj/structure/chair/skrell
+	name = "skrellian chair"
+	desc = "Изящный стул из синего витражного стекла на металлической опоре в форме плавника."
+	icon = 'icons/obj/chairs.dmi'
+	icon_state = "skrell_chair"
+	icon_preview = 'icons/obj/chairs.dmi'
+	icon_state_preview = "skrell_chair_south"
+	dir = SOUTH
+	item_chair = /obj/item/chair/skrell
+	buildstacktype = /obj/item/stack/rods
+	buildstackamount = 1
+	custom_materials = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 0.75, /datum/material/glass = SHEET_MATERIAL_AMOUNT * 0.25)
+
+/obj/structure/chair/skrell/atom_deconstruct(disassembled)
+	// Return the rod through the normal chair deconstruction; intact glass only when dismantled.
+	. = ..()
+	if(disassembled)
+		new /obj/item/stack/tile/stained_glass/blue(drop_location(), 1)
+
+/obj/item/chair/skrell
+	name = "skrellian chair"
+	desc = "Поднятый стул из синего витражного стекла."
+	icon = 'icons/obj/chairs.dmi'
+	icon_state = "skrell_chair_toppled"
+	dir = SOUTH
+	inhand_icon_state = "skrell_chair"
+	lefthand_file = 'icons/mob/inhands/items/chairs_lefthand.dmi'
+	righthand_file = 'icons/mob/inhands/items/chairs_righthand.dmi'
+	origin_type = /obj/structure/chair/skrell
+	custom_materials = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 0.75, /datum/material/glass = SHEET_MATERIAL_AMOUNT * 0.25)
+
+/obj/item/chair/skrell/smash(mob/living/user)
+	// The base metal chair returns two rods, which would create extra material here.
+	new /obj/item/stack/rods(drop_location(), 1)
+	qdel(src)
+
+// Skrellian comfy armchair, crafted from titanium sheets in-hand.
+
+/obj/structure/chair/comfy/skrell
+	name = "skrellian armchair"
+	desc = "A comfortable Skrellian armchair with smooth armrests and glossy aquatic trim."
+	icon = 'icons/obj/chairs.dmi'
+	icon_state = "skrell_armchair"
+	icon_preview = 'icons/obj/chairs.dmi'
+	icon_state_preview = "skrell_armchair"
+	resistance_flags = FIRE_PROOF
+	max_integrity = 120
+	buildstacktype = /obj/item/stack/sheet/mineral/titanium
+	buildstackamount = 2
+	item_chair = null
+	fishing_modifier = -7
+	has_armrest = TRUE
+	custom_materials = list(/datum/material/titanium = SHEET_MATERIAL_AMOUNT * 2)

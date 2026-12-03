@@ -308,3 +308,12 @@
 	door.set_custom_materials(custom_materials)
 	door.update_appearance()
 	return door
+
+/obj/structure/door_assembly/door_assembly_shuttle/skrell_lagoon
+	name = "skrellian airlock assembly"
+	base_name = "skrellian airlock"
+	icon = 'icons/obj/doors/airlocks/shuttle/skrell_lagoon_shuttle.dmi'
+	overlays_file = 'icons/obj/doors/airlocks/shuttle/skrell_lagoon_overlays.dmi'
+	airlock_type = /obj/machinery/door/airlock/shuttle/skrell_lagoon
+	noglass = TRUE
+	nomineral = TRUE

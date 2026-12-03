@@ -25,6 +25,11 @@
 	. = ..()
 	if(ITEM_INTERACT_ANY_BLOCKER & .)
 		return .
+	if(istype(tool, /obj/item/stack/tile/jacuzzi))
+		var/obj/item/stack/tile/jacuzzi/module = tool
+		module.place_jacuzzi(src, user)
+		return ITEM_INTERACT_SUCCESS
+
 
 	if(istype(tool, /obj/item/stack/rods))
 		build_with_rods(tool, user)

@@ -23,3 +23,16 @@
 	time = 30 SECONDS
 	category = CAT_DOORS
 	crafting_flags = CRAFT_CHECK_DENSITY | CRAFT_ONE_PER_TURF
+
+/datum/crafting_recipe/skrell_lagoon_airlock
+	name = "Skrellian Airlock"
+	result = /obj/machinery/door/airlock/shuttle/skrell_lagoon
+	reqs = list(
+		/obj/item/stack/sheet/iron = 4,
+		/obj/item/stack/sheet/mineral/plastitanium = 2,
+		/obj/item/stack/cable_coil = 1,
+		/obj/item/electronics/airlock = 1,
+	)
+	category = CAT_STRUCTURE
+	time = 5 SECONDS
+	crafting_flags = CRAFT_NO_MATERIALS | CRAFT_CHECK_DENSITY | CRAFT_ONE_PER_TURF | CRAFT_ON_SOLID_GROUND

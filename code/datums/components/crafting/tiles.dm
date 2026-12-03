@@ -124,3 +124,46 @@
 	result = /obj/item/stack/tile/stained_glass/black
 	result_amount = 40
 	category = CAT_TILES
+
+/datum/crafting_recipe/skrellian_pearl_tiles
+	name = "Skrellian pearl floor tiles"
+	result = /obj/item/stack/tile/skrellian_pearl
+	result_amount = 20
+	reqs = list(
+		/obj/item/stack/sheet/iron = 5,
+		/obj/item/stack/sheet/plastic = 1,
+	)
+	category = CAT_TILES
+	time = 3 SECONDS
+	crafting_flags = CRAFT_NO_MATERIALS
+
+/datum/crafting_recipe/skrellian_coral_tiles
+	name = "Skrellian coral floor tiles"
+	result = /obj/item/stack/tile/skrellian_coral
+	result_amount = 20
+	reqs = list(
+		/obj/item/stack/sheet/iron = 5,
+		/obj/item/stack/ore/glass = 5,
+	)
+	category = CAT_TILES
+	time = 3 SECONDS
+	crafting_flags = CRAFT_NO_MATERIALS
+
+/datum/crafting_recipe/skrellian_azure_tiles
+	name = "Skrellian azure floor tiles"
+	result = /obj/item/stack/tile/skrellian_azure
+	result_amount = 20
+	reqs = list(
+		/obj/item/stack/sheet/iron = 5,
+		/obj/item/stack/tile/stained_glass/blue = 4,
+	)
+	category = CAT_TILES
+	time = 3 SECONDS
+	crafting_flags = CRAFT_NO_MATERIALS
+
+/datum/crafting_recipe/jacuzzi_tile
+	name = "Modular jacuzzi tile"
+	result = /obj/item/stack/tile/jacuzzi
+	reqs = list(/obj/item/stack/sheet/mineral/titanium = 1, /obj/item/stack/sheet/plastic = 2, /obj/item/stack/cable_coil = 5)
+	time = 3 SECONDS
+	category = CAT_TILES

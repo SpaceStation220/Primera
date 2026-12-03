@@ -1514,6 +1514,7 @@
 	icon_state = "tile_sglass_blue"
 	turf_type = /turf/open/floor/glass/stained_blue
 	merge_type = /obj/item/stack/tile/stained_glass/blue
+	table_type = /obj/structure/table/skrell
 
 /obj/item/stack/tile/stained_glass/purple
 	name = "purple stained glass floor"
@@ -1538,3 +1539,78 @@
 	icon_state = "tile_sglass_black"
 	turf_type = /turf/open/floor/glass/stained_black
 	merge_type = /obj/item/stack/tile/stained_glass/black
+
+/obj/item/stack/tile/skrellian_pearl
+	name = "Skrellian pearl floor tiles"
+	singular_name = "Skrellian pearl floor tile"
+	desc = "Pearl-toned everyday flooring in a Skrellian style."
+	icon = 'icons/obj/tiles.dmi'
+	icon_state = "skrellian_pearl"
+	icon_preview = 'icons/obj/tiles.dmi'
+	icon_state_preview = "skrellian_pearl"
+	inhand_icon_state = "skrellian_pearl"
+	lefthand_file = 'icons/mob/inhands/items/tiles_lefthand.dmi'
+	righthand_file = 'icons/mob/inhands/items/tiles_righthand.dmi'
+	turf_type = /turf/open/floor/iron/skrellian_pearl
+	merge_type = /obj/item/stack/tile/skrellian_pearl
+	force = 6
+	throwforce = 10
+	obj_flags = CONDUCTS_ELECTRICITY
+	armor_type = /datum/armor/tile_iron
+	resistance_flags = FIRE_PROOF
+	matter_amount = 1
+	mats_per_unit = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 0.25, /datum/material/plastic = SHEET_MATERIAL_AMOUNT * 0.05)
+
+/obj/item/stack/tile/skrellian_coral
+	name = "Skrellian coral floor tiles"
+	singular_name = "Skrellian coral floor tile"
+	desc = "Ornamental sand-based flooring in a Skrellian style."
+	icon = 'icons/obj/tiles.dmi'
+	icon_state = "skrellian_coral"
+	icon_preview = 'icons/obj/tiles.dmi'
+	icon_state_preview = "skrellian_coral"
+	inhand_icon_state = "skrellian_coral"
+	lefthand_file = 'icons/mob/inhands/items/tiles_lefthand.dmi'
+	righthand_file = 'icons/mob/inhands/items/tiles_righthand.dmi'
+	turf_type = /turf/open/floor/iron/skrellian_coral
+	merge_type = /obj/item/stack/tile/skrellian_coral
+	force = 6
+	throwforce = 10
+	obj_flags = CONDUCTS_ELECTRICITY
+	armor_type = /datum/armor/tile_iron
+	resistance_flags = FIRE_PROOF
+	matter_amount = 1
+	mats_per_unit = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 0.25, /datum/material/sand = SHEET_MATERIAL_AMOUNT * 0.25)
+
+/obj/item/stack/tile/skrellian_azure
+	name = "Skrellian azure floor tiles"
+	singular_name = "Skrellian azure floor tile"
+	desc = "Dark blue glass-inlaid flooring in a Skrellian style."
+	icon = 'icons/obj/tiles.dmi'
+	icon_state = "skrellian_azure"
+	icon_preview = 'icons/obj/tiles.dmi'
+	icon_state_preview = "skrellian_azure"
+	inhand_icon_state = "skrellian_azure"
+	lefthand_file = 'icons/mob/inhands/items/tiles_lefthand.dmi'
+	righthand_file = 'icons/mob/inhands/items/tiles_righthand.dmi'
+	turf_type = /turf/open/floor/iron/skrellian_azure
+	merge_type = /obj/item/stack/tile/skrellian_azure
+	force = 6
+	throwforce = 10
+	obj_flags = CONDUCTS_ELECTRICITY
+	armor_type = /datum/armor/tile_iron
+	resistance_flags = FIRE_PROOF
+	matter_amount = 1
+	mats_per_unit = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 0.30, /datum/material/glass = SHEET_MATERIAL_AMOUNT * 0.05)
+
+/obj/item/stack/tile/jacuzzi
+	name = "modular jacuzzi tile"
+	singular_name = "modular jacuzzi tile"
+	desc = "A prefabricated heated bath module. Install it on bare flooring, soil or sand."
+	icon = 'icons/obj/tiles.dmi'
+	icon_state = "jacuzzi_tile"
+	lefthand_file = 'icons/mob/inhands/items/tiles_lefthand.dmi'
+	righthand_file = 'icons/mob/inhands/items/tiles_righthand.dmi'
+	inhand_icon_state = "jacuzzi_tile"
+	turf_type = /turf/open/floor/jacuzzi
+	merge_type = /obj/item/stack/tile/jacuzzi
