@@ -35,6 +35,99 @@
 	targetturf.ChangeTurf(oldturftype)
 	return ..()
 
+/// Inspect the rendered visor and emissive mask, including their multiz offsets.
+/datum/unit_test/borg_eye_lights/proc/check_layers(mob/living/silicon/robot/borg, light_key, expected_suffix)
+	var/list/planes = list()
+	for(var/mutable_appearance/overlay as anything in borg.overlays)
+		if(overlay.icon_state != "[light_key]_e" && overlay.icon_state != "[light_key]_l" && overlay.icon_state != "[light_key]_e_r")
+			continue
+		TEST_ASSERT_EQUAL(overlay.icon_state, "[light_key][expected_suffix]", "Unexpected visor state on [borg.icon_state].")
+		TEST_ASSERT_EQUAL(overlay.icon, borg.icon, "The visor uses another chassis's sprites.")
+		planes += overlay.plane
+	if(isnull(expected_suffix))
+		TEST_ASSERT_EQUAL(length(planes), 0, "Hidden eyes left a visor or an emissive mask.")
+		return
+	var/eye_plane = expected_suffix == "_l" ? ABOVE_LIGHTING_PLANE : ABOVE_GAME_PLANE
+	TEST_ASSERT(MUTATE_PLANE(eye_plane, borg) in planes, "The visor is on the wrong plane.")
+	if(expected_suffix != "_e_r")
+		TEST_ASSERT_EQUAL(length(planes), 2, "Expected both a visor and an emissive mask for [light_key][expected_suffix].")
+		TEST_ASSERT(MUTATE_PLANE(EMISSIVE_PLANE, borg) in planes, "The emissive mask is on the wrong plane.")
+
+/datum/unit_test/borg_eye_lights/Run()
+	var/mob/living/silicon/robot/borg = allocate(__IMPLIED_TYPE__)
+	var/datum/computer_file/program/robotact/program = borg.modularInterface.get_robotact()
+	var/datum/tgui/ui = allocate(/datum/tgui, borg, borg.modularInterface, "NtosRobotact")
+	ui.status = UI_INTERACTIVE
+	var/light_key = borg.model.special_light_key || borg.model.cyborg_base_icon
+	check_layers(borg, light_key, "_e")
+	var/datum/client_interface/pilot = allocate(/datum/client_interface)
+	borg.mock_client = pilot
+	borg.model.transform_to(/obj/item/robot_model/service, forced = TRUE, transform = FALSE)
+	pilot.donator_level = DONATOR_TIER_3
+	TEST_ASSERT(borg.model.apply_skin("Сервис (мейл)"), "The NiKO service skin could not be selected on [borg.model.type].")
+	borg.icon = borg.model.cyborg_icon
+	borg.update_icons()
+	light_key = borg.model.cyborg_base_icon
+	check_layers(borg, light_key, "_e")
+	ui.status = UI_DISABLED
+	program.ui_act("toggleEyeLights", list(), ui, ui.state)
+	TEST_ASSERT(borg.eye_lights_enabled, "An inactive RoboTact window toggled the eyes.")
+	ui.status = UI_INTERACTIVE
+	program.ui_act("toggleEyeLights", list(), ui, ui.state)
+	var/list/data = program.ui_data(borg)
+	TEST_ASSERT_EQUAL(data["eyeLights"], FALSE, "RoboTact did not report the hidden eyes.")
+	check_layers(borg, light_key, null)
+
+	var/turf/start = get_turf(borg)
+	var/turf/destination
+	for(var/other_z in 1 to world.maxz)
+		if(other_z != start.z)
+			destination = locate(start.x, start.y, other_z)
+			if(GET_TURF_PLANE_OFFSET(start) != GET_TURF_PLANE_OFFSET(destination))
+				break
+	TEST_ASSERT_NOTNULL(destination, "Expected another z level for the visor test.")
+	borg.forceMove(destination)
+	check_layers(borg, light_key, null)
+	borg.modularInterface.toggle_flashlight(borg)
+	TEST_ASSERT(borg.eye_lights_enabled && borg.lamp_enabled && borg.light_on, "The tablet headlamp did not restore the eyes.")
+	check_layers(borg, light_key, "_l")
+	borg.forceMove(start)
+	check_layers(borg, light_key, "_l")
+
+	COOLDOWN_START(borg, disabled_time, 10 SECONDS)
+	program.ui_act("toggleEyeLights", list(), ui, ui.state)
+	TEST_ASSERT(borg.eye_lights_enabled && borg.lamp_enabled && borg.light_on, "Disrupted controls switched the working lamp off.")
+	COOLDOWN_RESET(borg, disabled_time)
+	program.ui_act("toggleEyeLights", list(), ui, ui.state)
+	TEST_ASSERT(!borg.lamp_enabled && !borg.light_on, "Hiding the eyes left the headlamp on.")
+	check_layers(borg, light_key, null)
+	borg.lamp_doom = TRUE
+	borg.toggle_headlamp(update_color = TRUE)
+	program.ui_act("toggleEyeLights", list(), ui, ui.state)
+	TEST_ASSERT(borg.eye_lights_enabled && borg.light_on && borg.light_color == COLOR_RED, "Doomsday should force red lighting even when the eyes had been disabled.")
+	check_layers(borg, light_key, "_l")
+
+	borg.lamp_doom = FALSE
+	borg.toggle_headlamp(turn_off = TRUE)
+	borg.cell.use(borg.cell.charge, force = TRUE)
+	borg.handle_robot_cell(1)
+	check_layers(borg, light_key, null)
+	borg.cell.give(borg.cell.maxcharge)
+	borg.handle_robot_cell(1)
+	check_layers(borg, light_key, "_e")
+	borg.SetParalyzed(2 SECONDS, ignore_canstun = TRUE)
+	check_layers(borg, light_key, null)
+	borg.death()
+	if(borg.eye_lights)
+		borg.flash_headlamp()
+	borg.flash_headlamp()
+	check_layers(borg, light_key, "_e_r")
+	borg.forceMove(destination)
+	check_layers(borg, light_key, "_e_r")
+	borg.flash_headlamp()
+	borg.forceMove(start)
+	check_layers(borg, light_key, null)
+
 /datum/unit_test/borg_chassis_skins/Run()
 	var/mob/living/silicon/robot/borg = allocate(__IMPLIED_TYPE__)
 	borg.add_faction(ROLE_SYNDICATE)
@@ -221,7 +314,9 @@
 	UNTIL(borg.eye_lights?.icon_state == "ninja_m_standby_e" || world.time >= deadline)
 	TEST_ASSERT_EQUAL(borg.niko_standby_step, 10, "The visor went dark before the borg reached the ground.")
 	TEST_ASSERT_EQUAL(borg.eye_lights?.icon_state, "ninja_m_standby_e", "The visor did not go dark after landing.")
+	borg.toggle_eye_lights(FALSE)
 	borg.toggle_headlamp()
+	TEST_ASSERT(borg.eye_lights_enabled && borg.niko_standby_step == 10, "Restoring the headlamp woke the kneeling NiKO.")
 	TEST_ASSERT_EQUAL(borg.eye_lights?.icon_state, "ninja_m_standby_l", "The lamp on the kneeling borg used the wrong pose.")
 	borg.toggle_headlamp(TRUE)
 	TEST_ASSERT_EQUAL(borg.eye_lights?.icon_state, "ninja_m_standby_e", "Turning off the lamp lit the visor or woke the borg.")
