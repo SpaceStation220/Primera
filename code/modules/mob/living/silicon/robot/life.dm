@@ -13,6 +13,7 @@
 	if(low_power_mode)
 		if(cell?.charge)
 			low_power_mode = FALSE
+			update_icons()
 	else if(!IS_UNCONSCIOUS_OR_CRIT(src))
 		use_energy(seconds_per_tick)
 
