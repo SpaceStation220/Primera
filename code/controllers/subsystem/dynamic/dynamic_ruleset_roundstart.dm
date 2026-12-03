@@ -43,6 +43,36 @@
 /datum/dynamic_ruleset/roundstart/traitor/assign_role(datum/mind/candidate)
 	candidate.add_antag_datum(/datum/antagonist/traitor)
 
+/datum/dynamic_ruleset/roundstart/space_ninja
+	name = "Space Ninja"
+	config_tag = "Roundstart Space Ninja"
+	preview_antag_datum = /datum/antagonist/ninja
+	pref_flag = ROLE_NINJA
+	ruleset_flags = RULESET_INVADER
+	weight = alist(DYNAMIC_TIER_LOW = 0, DYNAMIC_TIER_LOWMEDIUM = 0, DYNAMIC_TIER_MEDIUMHIGH = 1, DYNAMIC_TIER_HIGH = 2)
+	min_pop = 25
+	max_antag_cap = 1
+	repeatable = FALSE
+	ruleset_lazy_templates = list(LAZY_TEMPLATE_KEY_NINJA_DOJO)
+
+/datum/dynamic_ruleset/roundstart/space_ninja/prepare_for_role(datum/mind/candidate)
+	LAZYSET(SSjob.forced_occupations, candidate, /datum/job/space_ninja)
+
+/datum/dynamic_ruleset/roundstart/space_ninja/execute()
+	// Other roundstart roles already reserved their players. Wait until their datums are attached.
+	if(locate(/datum/dynamic_ruleset/roundstart) in SSdynamic.queued_rulesets)
+		RegisterSignal(SSticker, COMSIG_TICKER_ROUNDSTART_ROLES_ASSIGNED, PROC_REF(after_other_roles))
+		return
+	return ..()
+
+/datum/dynamic_ruleset/roundstart/space_ninja/proc/after_other_roles(datum/source)
+	SIGNAL_HANDLER
+	UnregisterSignal(source, COMSIG_TICKER_ROUNDSTART_ROLES_ASSIGNED)
+	INVOKE_ASYNC(src, PROC_REF(execute))
+
+/datum/dynamic_ruleset/roundstart/space_ninja/assign_role(datum/mind/candidate)
+	candidate.add_antag_datum(/datum/antagonist/ninja)
+
 /datum/dynamic_ruleset/roundstart/malf_ai
 	name = "Malfunctioning AI"
 	config_tag = "Roundstart Malfunctioning AI"

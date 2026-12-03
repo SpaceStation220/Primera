@@ -1,0 +1,43 @@
+/// A scanner must copy a crewmember's public identity, then release both the alias and the visual projection on shutdown.
+/datum/unit_test/ninja_chameleon/Run()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/model = allocate(/mob/living/carbon/human/consistent)
+	model.fully_replace_character_name(model.real_name, "Clan Scanner Subject")
+	wearer.equip_to_slot_or_del(allocate(/obj/item/clothing/under/color/grey), ITEM_SLOT_ICLOTHING)
+	model.equip_to_slot_or_del(allocate(/obj/item/clothing/under/color/grey), ITEM_SLOT_ICLOTHING)
+	var/obj/item/card/id/advanced/gold/captains_spare/model_id = allocate(__IMPLIED_TYPE__)
+	model_id.registered_name = model.real_name
+	model_id.assignment = "Custom captain"
+	model_id.update_label()
+	TEST_ASSERT(model.equip_to_slot_if_possible(model_id, ITEM_SLOT_ID), "The subject could not wear the sample ID.")
+	TEST_ASSERT(length(model_id.GetAccess()), "The test needs a real credential with access.")
+	var/obj/item/mod/control/pre_equipped/ninja/suit = allocate(/obj/item/mod/control/pre_equipped/ninja)
+	TEST_ASSERT(wearer.equip_to_slot_if_possible(suit, ITEM_SLOT_BACK), "The wearer could not equip the suit.")
+	var/obj/item/mod/module/spider_clan/chameleon/scanner = allocate(/obj/item/mod/module/spider_clan/chameleon)
+	suit.install(scanner)
+	suit.quick_activation()
+	var/original_name = wearer.get_visible_name()
+	var/original_voice = wearer.get_voice()
+	scanner.on_select(wearer)
+	TEST_ASSERT(scanner.on_select_use(model), "A visible human could not be scanned.")
+	// Consistent test humans finish the scanning interaction instantly.
+	var/deadline = world.time + scanner.cooldown_time + 2 SECONDS
+	UNTIL(COOLDOWN_FINISHED(scanner, cooldown_timer) || world.time >= deadline)
+	TEST_ASSERT(scanner.on_select_use(wearer), "The saved disguise could not be projected.")
+	TEST_ASSERT_EQUAL(wearer.get_visible_name(), model.real_name, "The projection must also change the visible name.")
+	TEST_ASSERT_EQUAL(wearer.get_voice(), model.real_name, "A sealed ninja helmet must speak with the scanned identity.")
+	var/obj/item/card/id/advanced/ninja_projection/alias = wearer.wear_id
+	TEST_ASSERT(istype(alias), "No projected ID was equipped.")
+	TEST_ASSERT_EQUAL(alias.assignment, model_id.assignment, "The ID did not copy the subject's custom assignment.")
+	TEST_ASSERT_EQUAL(alias.get_trim_assignment(), model_id.get_trim_assignment(), "The ID did not copy the public rank.")
+	var/image/role_icon = wearer.hud_list[ID_HUD]
+	TEST_ASSERT_EQUAL(role_icon.icon_state, model_id.get_trim_sechud_icon_state(), "Security sees the wrong job icon.")
+	TEST_ASSERT_EQUAL(length(alias.GetAccess()), 0, "The projection copied actual door access.")
+	var/projected_examine = jointext(wearer.examine(model), " ")
+	TEST_ASSERT(findtext(projected_examine, scanner.snapshot.clothing[1]), "Examining the hologram did not show the scanned clothing.")
+	TEST_ASSERT(!findtext(projected_examine, REF(model_id)), "Examining the hologram exposed a live link to the original ID.")
+	scanner.on_select(wearer)
+	TEST_ASSERT_NULL(scanner.projection, "The disabled scanner left its hologram active.")
+	TEST_ASSERT(QDELETED(alias) && isnull(wearer.wear_id), "The disguise left its projected ID behind.")
+	TEST_ASSERT_EQUAL(wearer.get_visible_name(), original_name, "Shutdown must restore the original visible name.")
+	TEST_ASSERT_EQUAL(wearer.get_voice(), original_voice, "Shutdown must restore the original voice.")

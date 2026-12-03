@@ -160,8 +160,9 @@
 
 		if (TRANSMISSION_SUPERSPACE)
 			// Only radios which are independent
+			var/independent_channel_flag = get_independent_radio_flag(frequency)
 			for(var/obj/item/radio/independent_radio in GLOB.all_radios["[frequency]"])
-				if((independent_radio.special_channels & RADIO_SPECIAL_CENTCOM) && independent_radio.can_receive(frequency, signal_reaches_every_z_level))
+				if((independent_radio.special_channels & independent_channel_flag) && independent_radio.can_receive(frequency, signal_reaches_every_z_level))
 					radios += independent_radio
 
 	for(var/obj/item/radio/called_radio as anything in radios)
