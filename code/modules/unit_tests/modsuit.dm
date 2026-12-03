@@ -106,6 +106,7 @@
 	TEST_ASSERT_NOTNULL(projector, "The clan saboteur has no chameleon projector.")
 	projector.activate(borg)
 	TEST_ASSERT_EQUAL(borg.model.cyborg_base_icon, /obj/item/robot_model/service::cyborg_base_icon, "The projector did not disguise the saboteur as a service cyborg.")
+	TEST_ASSERT(deep_compare_list(borg.hat_offset, /obj/item/robot_model/service::hat_offset), "The disguise did not position hats like the stock service chassis.")
 	projector.deactivate(borg)
 	TEST_ASSERT_EQUAL(borg.model.cyborg_base_icon, /obj/item/robot_model/spider_clan::cyborg_base_icon, "The projector did not restore the clan chassis.")
 	var/mob/living/silicon/robot/second_borg = allocate(/mob/living/silicon/robot, get_step(ninja, NORTH))
