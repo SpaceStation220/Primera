@@ -420,3 +420,7 @@
 /area/station/maintenance/floor4/starboard/aft
 	name = "4th Floor Aft Starboard Maint"
 	icon_state = "maintaft"
+
+/area/station/command/heads_quarters/representative_textunell
+	name = "Тех. тунели офисов представителей"
+	icon_state = "apmaint"

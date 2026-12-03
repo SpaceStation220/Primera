@@ -1,24 +1,28 @@
 /area/station/command/heads_quarters/nanotrasen_representative
-	name = "ОФис представителя НТ"
+	name = "Representative's office NT"
 	icon = 'modular_bandastation/jobs/icons/areas/areas_station.dmi'
 	icon_state = "nanotrasen_representative"
 
 /area/station/command/heads_quarters/representative_skrell
-	name = "ОФис представителя СИ"
+	name = "Representative's office SI"
 	icon_state = "bridge"
 
 /area/station/command/heads_quarters/representative_TCF
-	name = "ОФис представителя ТСФ"
+	name = "Representative's office TCF"
 	icon_state = "bridge"
 
 /area/station/command/heads_quarters/representative_KCCP
-	name = "ОФис представителя КССП"
+	name = "Representative's office KCCP"
 	icon_state = "bridge"
 
 /area/station/command/heads_quarters/representative_Eliz
-	name = "ОФис представителя Элизиума"
+	name = "Representative's office Eleyziym"
 	icon_state = "bridge"
 
 /area/station/command/heads_quarters/representative_Traders
-	name = "ОФис представителя Вольных секторов"
+	name = "Representative's office Fredoom sectors"
+	icon_state = "bridge"
+
+/area/station/command/heads_quarters/representative_hall
+	name = "Hall of representative's office"
 	icon_state = "bridge"
