@@ -23,7 +23,7 @@
 	desc = "Двухсекционная корабельная пушка. Каждый выстрел расходует заряд бортового накопителя и один плазменный картридж. Прямое попадание может прожечь обшивку насквозь. Плазменная волна обжигает всё в радиусе одного тайла."
 	icon = 'modular_bandastation/space_combat/icons/ship_energy_weapons.dmi'
 	ammo_type = /obj/item/stack/overmap_autocannon_shell/plasma
-	barrel_type = /obj/structure/overmap_autocannon_barrel/plasma
+	barrel_sections = list(/obj/structure/overmap_autocannon_barrel/plasma)
 	shells = 2
 	feed_capacity = 2
 	burst_size = 1

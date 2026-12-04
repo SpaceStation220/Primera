@@ -42,9 +42,10 @@
 			SStgui.update_uis(console)
 
 /datum/overmap/navigation/space/proc/weapon_range_readout()
-	if(length(vessel.ship_autocannons))
-		return list("min" = kinetic_launch_offset(), "max" = OVERMAP_AUTOCANNON_RANGE)
-	return null
+	var/longest_range = 0
+	for(var/obj/machinery/overmap_autocannon/gun as anything in vessel.ship_autocannons)
+		longest_range = max(longest_range, gun.sector_range)
+	return longest_range ? list("min" = kinetic_launch_offset(), "max" = longest_range) : null
 
 /obj/machinery/computer/overmap_weapon_console/ui_static_data(mob/user)
 	var/obj/docking_port/mobile/overmap_ship/hull = current_vessel()
@@ -64,7 +65,7 @@
 	var/list/weapons = list()
 	var/list/muzzle_flashes = list()
 	for(var/obj/machinery/overmap_autocannon/gun as anything in hull.ship_autocannons)
-		var/obj/item/stack/ammo = gun.ammo_type
+		var/atom/movable/ammo = gun.ammo_type
 		var/obj/machinery/overmap_autocannon_loader/loader = ammo ? gun.interior_loader() : null
 		var/status = gun.readiness(map)
 		if(status == "ready" && !hull.combat_power_managed && !gun.grid_power_ready(src))
@@ -96,8 +97,8 @@
 			"reload" = COOLDOWN_TIMELEFT(gun, burst_cooldown) / (1 SECONDS),
 			"reload_duration" = gun.reload_time / (1 SECONDS),
 			"heading" = gun.firing_heading(map),
-			"arc" = OVERMAP_AUTOCANNON_ARC,
-			"range" = OVERMAP_AUTOCANNON_RANGE,
+			"arc" = gun.half_arc,
+			"range" = gun.sector_range,
 			"min_range" = map.kinetic_launch_offset(),
 		))
 	data["weapons"] = weapons

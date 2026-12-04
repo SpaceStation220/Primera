@@ -25,6 +25,11 @@
 	name = "ЦК - Первый Порт"
 	icon_state = "centcom_fore"
 
+/** Trurl's reactor compartment and its combat power distribution equipment. */
+/area/shuttle/overmap_ship/trurl/reactor
+	name = "Трурль - реакторный отсек"
+	requires_power = TRUE
+
 /** Trurl's courtroom. */
 /area/shuttle/overmap_ship/trurl/courtroom
 	name = "ЦК - Зал Суда"

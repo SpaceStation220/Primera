@@ -8,7 +8,7 @@
 	density = FALSE
 	use_power = NO_POWER_USE
 	interaction_flags_machine = NONE
-	/// Stack family accepted by the breech and its matching interior loader.
+	/// Ammunition family accepted by the breech and its matching interior loader.
 	var/ammo_type = /obj/item/stack/overmap_autocannon_shell
 	/// Shells available for a burst.
 	var/shells = 9
@@ -16,10 +16,16 @@
 	var/feed_capacity = 9
 	/// Type carried all the way from the muzzle to an incoming hull impact.
 	var/projectile_type = /obj/projectile/bullet/overmap_kinetic
+	/// Maximum aim and travel distance from the hull center, in sector metres.
+	var/sector_range = OVERMAP_AUTOCANNON_RANGE
+	/// Maximum traverse to either side of the mount axis, in degrees.
+	var/half_arc = OVERMAP_AUTOCANNON_ARC
 	var/burst_size = 3
 	var/reload_time = OVERMAP_AUTOCANNON_RELOAD
 	var/firing_sound = 'sound/items/weapons/gun/l6/shot.ogg'
 	var/muzzle_flash_type = /obj/effect/projectile/muzzle/bullet
+	/// Lifetime of the muzzle effect, including its final animation frame.
+	var/muzzle_flash_duration = PROJECTILE_TRACER_DURATION
 	var/muzzle_flash_color = LIGHT_COLOR_ORANGE
 	/// Most recent confirmed shot, retained briefly on the fire-control plot.
 	var/last_shot_time
@@ -179,13 +185,13 @@
 /obj/machinery/overmap_autocannon/proc/aim_at(datum/overmap/navigation/space/map, aim_x, aim_y)
 	var/dx = aim_x - map.motion.sector_x
 	var/dy = aim_y - map.motion.sector_y
-	if(abs(dx) > OVERMAP_AUTOCANNON_RANGE || abs(dy) > OVERMAP_AUTOCANNON_RANGE)
+	if(abs(dx) > sector_range || abs(dy) > sector_range)
 		return null
 	var/distance_squared = dx ** 2 + dy ** 2
-	if(distance_squared <= map.kinetic_launch_offset() ** 2 || distance_squared > OVERMAP_AUTOCANNON_RANGE ** 2)
+	if(distance_squared <= map.kinetic_launch_offset() ** 2 || distance_squared > sector_range ** 2)
 		return null
 	var/angle = delta_to_angle(dx, dy)
-	if(abs(closer_angle_difference(firing_heading(map), angle)) > OVERMAP_AUTOCANNON_ARC)
+	if(abs(closer_angle_difference(firing_heading(map), angle)) > half_arc)
 		return null
 	return angle
 
@@ -228,7 +234,7 @@
 		return FALSE
 	var/axis = firing_heading(map)
 	var/deviation = closer_angle_difference(axis, angle) + (rand() - rand()) * OVERMAP_AUTOCANNON_SPREAD
-	angle = WRAP(axis + clamp(deviation, -OVERMAP_AUTOCANNON_ARC, OVERMAP_AUTOCANNON_ARC), 0, 360)
+	angle = WRAP(axis + clamp(deviation, -half_arc, half_arc), 0, 360)
 	if(map.vessel.combat_power_managed)
 		if(capacitor_charge < energy_per_shot)
 			return FALSE
@@ -248,18 +254,14 @@
 	var/offset = map.kinetic_launch_offset()
 	shot.sector_x = map.motion.sector_x + shot.direction_x * offset
 	shot.sector_y = map.motion.sector_y + shot.direction_y * offset
-	shot.remaining = OVERMAP_AUTOCANNON_RANGE - offset
+	shot.remaining = sector_range - offset
 	var/obj/projectile/bullet/overmap_kinetic/round = new projectile_type(muzzle)
 	round.outgoing_shot = shot
 	round.range = round.maximum_range = 2 * (world.maxx + world.maxy)
 	round.firer = user
 	round.fired_from = src
 	log_combat(user, src, "fired", "toward sector coordinates ([round(aim_x, 0.1)], [round(aim_y, 0.1)])")
-	// The feed transmits the report into the hull even though the mount itself is in vacuum.
-	var/atom/sound_origin = interior_loader() || console
-	playsound(sound_origin, firing_sound, 75, TRUE, pressure_affected = FALSE)
-	if(get_dist(user, sound_origin) > SOUND_RANGE)
-		user.playsound_local(get_turf(console), firing_sound, 60, TRUE, pressure_affected = FALSE)
+	play_firing_sound(console, user, map.vessel)
 	var/local_angle = WRAP(angle - map.motion.heading + dir2angle(map.vessel.preferred_direction), 0, 360)
 	show_muzzle_flash(muzzle, local_angle)
 	round.fire(local_angle)
@@ -269,12 +271,19 @@
 	map.queue_salvo_display()
 	return TRUE
 
+/// The feed transmits the report into the hull even when the mount itself is in vacuum.
+/obj/machinery/overmap_autocannon/proc/play_firing_sound(obj/machinery/computer/overmap_weapon_console/console, mob/user, obj/docking_port/mobile/overmap_ship/ship)
+	var/atom/sound_origin = interior_loader() || console
+	playsound(sound_origin, firing_sound, 75, TRUE, pressure_affected = FALSE)
+	if(get_dist(user, sound_origin) > SOUND_RANGE)
+		user.playsound_local(get_turf(console), firing_sound, 60, TRUE, pressure_affected = FALSE)
+
 /// Show the discharge along the outgoing projectile's deck-space heading.
 /obj/machinery/overmap_autocannon/proc/show_muzzle_flash(turf/muzzle, local_angle)
 	var/obj/effect/projectile/muzzle/flash = new muzzle_flash_type(muzzle)
 	flash.turn_to(local_angle)
 	flash.set_light(2, 3, muzzle_flash_color)
-	QDEL_IN(flash, PROJECTILE_TRACER_DURATION)
+	QDEL_IN(flash, muzzle_flash_duration)
 	return flash
 
 /** Inside the hull, the loading tray feeds the gun across a sealed panel. */
@@ -383,15 +392,18 @@
 	reload_time = 6 SECONDS
 	feed_capacity = 4
 	shells = 4
-	/// Matched forward section of this two-tile assembly.
-	var/barrel_type = /obj/structure/overmap_autocannon_barrel
+	/// Physical sections in order from the receiver to the muzzle.
+	var/list/barrel_sections = list(/obj/structure/overmap_autocannon_barrel)
 
 /obj/machinery/overmap_autocannon/heavy/firing_muzzle()
-	var/obj/structure/overmap_autocannon_barrel/barrel = locate(barrel_type) in get_step(src, dir)
 	var/obj/docking_port/mobile/overmap_ship/ship = vessel_ref?.resolve()
-	if(!QDELETED(barrel) && barrel.type == barrel_type && barrel.anchored && barrel.dir == dir && ship?.shuttle_areas[get_area(barrel)] && ship.is_in_shuttle_bounds(barrel))
-		return clear_muzzle_ahead(barrel)
-	return null
+	var/atom/end = src
+	for(var/section_type in barrel_sections)
+		var/obj/structure/overmap_autocannon_barrel/section = locate(section_type) in get_step(end, dir)
+		if(QDELETED(section) || section.type != section_type || !section.anchored || section.dir != dir || !ship?.shuttle_areas[get_area(section)] || !ship.is_in_shuttle_bounds(section))
+			return null
+		end = section
+	return clear_muzzle_ahead(end)
 
 /obj/structure/overmap_autocannon_barrel
 	name = "ствольная секция тяжёлой автопушки"

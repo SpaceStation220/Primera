@@ -3,6 +3,32 @@
 	"scope": "Ship combat world sprites and sound effects.",
 	"assets": [
 		{
+			"path": "modular_bandastation/space_combat/icons/capital_artillery.dmi",
+			"sha256": "0362f78c9f1faaefb2d335c90e7c6bbdc3352cc32868f87bf9cab3cdc0140e6e",
+			"license": "CC-BY-SA-3.0",
+			"authors": [
+				"tgstation and BandaStation contributors (bluespace artillery chassis and receiver fittings)",
+				"StationTrauma / BandaStation contributors (kinetic shell and patrol muzzle trim)",
+				"BandaStation contributors (capital gun and loading equipment adaptation)"
+			],
+			"source": {
+				"path": "icons/obj/machines/cannon.dmi",
+				"sha256": "45ac07b9671b9411868b13c7b90f86a92e24927841516815fe7cbdd417810ff2",
+				"repository": "SpaceStation220/Primera"
+			},
+			"changes": "Adapted BSA castings and service panels for a contiguous five-tile gun, drawn with separate recoil cradle, jacket, chase and muzzle. The floor shell reworks modular_bandastation/space_combat/icons/patrol_heavy_ammunition.dmi (SHA256 a3f94caacd9c16868826cd8528ec7af2fdc488dde281e0eb0eebe85ef6f6a316). Includes synchronized barrel recoil and a recessed floor lift with paired sliding shutters. The fore and aft views use a new top-down sprite based on an ImageGen sketch, with separate fixed and recoiling layers. The forward lip in the south view adapts the directional barrel from modular_bandastation/space_combat/icons/patrol_heavy_gun.dmi (SHA256 2c82eecebe7b06ece4397fb14f3ba90580a2dbb98dde1bfd522f1a2a9794897f)."
+		},
+		{
+			"path": "modular_bandastation/space_combat/icons/capital_muzzle.dmi",
+			"sha256": "b2d9144c15b702f24a2033d43f81704ee8c72fab417e36622374e32b11a1a7fc",
+			"license": "CC-BY-SA-3.0",
+			"authors": [
+				"BandaStation contributors"
+			],
+			"source": null,
+			"changes": "Seven-frame capital artillery muzzle flash, adapted to the native pixel grid from an ImageGen sprite study. Ignition and expansion turn into broken gas lobes and drifting embers."
+		},
+		{
 			"path": "modular_bandastation/space_combat/icons/patrol_consoles.dmi",
 			"sha256": "9854ad912777338503551486cbc2bcec9cbc10c51642c3d7804ab88b6cbbe84b",
 			"license": "CC-BY-SA-3.0",
@@ -106,6 +132,16 @@
 			],
 			"source": null,
 			"changes": "Original four-frame pixel animation of the white-hot plasma discharge, expanding violet rings and fading filaments."
+		},
+		{
+			"path": "modular_bandastation/space_combat/sound/capital_autocannon.ogg",
+			"sha256": "254790d7ad9ed82bd42c24d4124743ed6af7ea4408b0a39bb251180b1283e0ad",
+			"license": "CC-BY-SA-3.0",
+			"authors": [
+				"grombila"
+			],
+			"source": null,
+			"changes": "Original capital artillery firing sound supplied as mono Ogg Vorbis at 48 kHz."
 		},
 		{
 			"path": "modular_bandastation/space_combat/sound/shield_hit1.ogg",

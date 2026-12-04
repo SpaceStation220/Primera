@@ -5,6 +5,7 @@
 #include "code/combat_sites.dm"
 #include "code/kinetic_shot.dm"
 #include "code/autocannon.dm"
+#include "code/capital_artillery.dm"
 #include "code/energy_weapons.dm"
 #include "code/weapon_console.dm"
 #include "code/ship_shield.dm"
