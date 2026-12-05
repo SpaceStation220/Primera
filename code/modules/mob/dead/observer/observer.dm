@@ -22,6 +22,10 @@ GLOBAL_VAR_INIT(observer_default_invisibility, INVISIBILITY_OBSERVER)
 	light_on = FALSE
 	shift_to_open_context_menu = FALSE
 	var/can_reenter_corpse
+	/// Recording controls for the current connection, if opened.
+	var/datum/cameraman/cameraman
+	/// Prevents duplicate recording controllers while native skin state is being queried.
+	var/cameraman_initializing = FALSE
 	///This variable is set to 1 when you enter the game as an observer.
 	///If you died in the game and are a ghost - this will remain as FALSE.
 	///Note that this is not a reliable way to determine if admins started as observers, since they change mobs a lot.
@@ -156,6 +160,7 @@ GLOBAL_VAR_INIT(observer_default_invisibility, INVISIBILITY_OBSERVER)
 	addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_atom_colour)), 1 SECONDS)
 
 /mob/dead/observer/Destroy()
+	QDEL_NULL(cameraman)
 	if(ghost_hud_flags & GHOST_DATA_HUDS)
 		remove_data_huds()
 
@@ -394,6 +399,12 @@ GAME_VERB_DESC(/mob/eye, ghost, "Ghost", "Relinquish your life and enter the lan
 	ghostize(FALSE)
 
 /mob/dead/observer/Move(NewLoc, direct, glide_size_override = 32)
+	if(client && cameraman)
+		var/datum/movespeed_modifier/config_walk_run/run/running = get_cached_movespeed_modifier(/datum/movespeed_modifier/config_walk_run/run)
+		var/human_delay = running.get_rp_speed() + modified_move_delay(GLOB.mob_config_movespeed_type_lookup[/mob/living/carbon/human] || 0, ignore_zero = TRUE)
+		var/delay = max(world.tick_lag, human_delay * (1 - cameraman.speed))
+		client.move_delay = max(client.move_delay, world.time + delay)
+		glide_size_override = DELAY_TO_GLIDE_SIZE(delay)
 	if(updatedir)
 		setDir(direct)//only update dir if we actually need it, so overlays won't spin on base sprites that don't have directions of their own
 
@@ -773,6 +784,10 @@ GAME_VERB_HIDDEN(/mob/dead/observer, add_view_range, "Add View Range")
 /mob/dead/observer/proc/updateghostimages()
 	if (!client)
 		return
+	if(cameraman)
+		cameraman.update_ghost_masks()
+		if(cameraman.hide_ghosts)
+			return
 
 	if(lastsetting)
 		switch(lastsetting) //checks the setting we last came from, for a little efficiency so we don't try to delete images from the client that it doesn't have anyway

@@ -318,12 +318,18 @@ GAME_VERB_PROC_DESC(/client, show_servers_last_roundend_report, "Server's Last R
 	SSticker.show_roundend_report(src, report_type = SERVER_LAST_ROUND)
 
 GAME_VERB_DESC(/client, fit_viewport, "Fit Viewport", "Fit the width of the map window to match the viewport", "Special") // BANDASTATION EDIT: Special category
+	var/mob/dead/observer/camera_ghost = isobserver(mob) ? mob : null
+	if(camera_ghost?.cameraman_initializing || !isnull(camera_ghost?.cameraman?.tile_scale))
+		return
 	// Fetch aspect ratio
 	var/view_size = getviewsize(view)
 	var/aspect_ratio = view_size[1] / view_size[2]
 
 	// Calculate desired pixel width using window size and aspect ratio
 	var/list/sizes = params2list(winget(src, "[SKIN_MAINWINDOW_SPLIT];[SKIN_MAPWINDOW]", "size"))
+	camera_ghost = isobserver(mob) ? mob : null
+	if(camera_ghost?.cameraman_initializing || !isnull(camera_ghost?.cameraman?.tile_scale))
+		return
 
 	// Client closed the window? Some other error? This is unexpected behaviour, let's
 	// CRASH with some info.
@@ -372,6 +378,9 @@ GAME_VERB_DESC(/client, fit_viewport, "Fit Viewport", "Fit the width of the map 
 	var/delta
 	for(var/safety in 1 to 10)
 		var/after_size = winget(src, SKIN_MAPWINDOW, "size")
+		camera_ghost = isobserver(mob) ? mob : null
+		if(camera_ghost?.cameraman_initializing || !isnull(camera_ghost?.cameraman?.tile_scale))
+			return
 		map_size = splittext(after_size, "x")
 		var/got_width = text2num(map_size[1])
 
@@ -390,6 +399,9 @@ GAME_VERB_DESC(/client, fit_viewport, "Fit Viewport", "Fit the width of the map 
 
 /// Attempt to automatically fit the viewport, assuming the user wants it
 /client/proc/attempt_auto_fit_viewport()
+	var/mob/dead/observer/camera_ghost = isobserver(mob) ? mob : null
+	if(camera_ghost?.cameraman_initializing || !isnull(camera_ghost?.cameraman?.tile_scale))
+		return
 	if (!prefs?.read_preference(/datum/preference/toggle/auto_fit_viewport))
 		return
 	// No need to attempt to fit the viewport on non-initialized clients as they'll auto-fit viewport right before finishing init
