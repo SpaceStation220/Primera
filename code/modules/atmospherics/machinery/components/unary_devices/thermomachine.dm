@@ -380,6 +380,10 @@
 	if(target_temperature == initial(target_temperature))
 		target_temperature = min_temperature
 
+/// Starts on and cooling a layer 2 pipe network.
+/obj/machinery/atmospherics/components/unary/thermomachine/freezer/on/layer2
+	piping_layer = 2
+
 /obj/machinery/atmospherics/components/unary/thermomachine/freezer/on/coldroom
 	name = "Cold room temperature control unit"
 	icon_state = "/obj/machinery/atmospherics/components/unary/thermomachine/freezer/on/coldroom"
