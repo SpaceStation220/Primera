@@ -320,6 +320,7 @@
 #include "ninja_spider_os.dm"
 #include "ninja_suit_modules.dm"
 #include "novaflower_burn.dm"
+#include "ntnet_site_validation.dm"
 #include "nuke_cinematic.dm"
 #include "nutrient_paste.dm"
 #include "omnitools.dm"
