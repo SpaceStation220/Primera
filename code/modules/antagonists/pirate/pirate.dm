@@ -11,9 +11,13 @@
 	desensitized_modifier = DESENSITIZED_THRESHOLD
 	var/datum/team/pirate/crew
 
+/// Brief the crew without referring to a ransom on the Mule's unannounced arrival.
 /datum/antagonist/pirate/greet()
 	. = ..()
-	to_chat(owner, "<B>The station refused to pay for your protection. Protect the ship, siphon the credits from the station, and raid it for even more loot.</B>")
+	if(istype(get_area(owner.current), /area/shuttle/overmap_ship/mule))
+		to_chat(owner, span_bold("Вы — космический пират на борту «Мула». Защищайте корабль, грабьте станцию и доставляйте добычу на корабельную грузовую площадку."))
+	else
+		to_chat(owner, "<B>The station refused to pay for your protection. Protect the ship, siphon the credits from the station, and raid it for even more loot.</B>")
 	owner.announce_objectives()
 
 /datum/antagonist/pirate/get_team()
@@ -55,12 +59,13 @@
 /datum/team/pirate
 	name = "\improper Pirate crew"
 
-/datum/team/pirate/proc/forge_objectives()
+/// Bind the loot objective to this crew's hull, or to the legacy pirate shuttle.
+/datum/team/pirate/proc/forge_objectives(obj/docking_port/mobile/overmap_ship/vessel)
 	var/datum/objective/loot/getbooty = new()
 	getbooty.team = src
 	for(var/obj/machinery/computer/piratepad_control/P as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/computer/piratepad_control))
 		var/area/A = get_area(P)
-		if(istype(A,/area/shuttle/pirate))
+		if(vessel ? vessel.shuttle_areas[A] : istype(A, /area/shuttle/pirate))
 			getbooty.cargo_hold = P
 			break
 	getbooty.update_explanation_text()
