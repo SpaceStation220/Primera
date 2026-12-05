@@ -2539,6 +2539,7 @@
 #include "code\game\machinery\computer\camera.dm"
 #include "code\game\machinery\computer\camera_advanced.dm"
 #include "code\game\machinery\computer\communications.dm"
+#include "code\game\machinery\computer\console_smoothing.dm"
 #include "code\game\machinery\computer\crew.dm"
 #include "code\game\machinery\computer\dna_console.dm"
 #include "code\game\machinery\computer\launchpad_control.dm"

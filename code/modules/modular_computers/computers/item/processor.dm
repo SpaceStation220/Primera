@@ -44,6 +44,13 @@
 	machinery_computer = null
 	return ..()
 
+/obj/item/modular_computer/processor/on_update_integrity(old_value, new_value)
+	. = ..()
+	// A powered-down processor does not run the shutdown path that normally redraws its screen.
+	var/failure_threshold = integrity_failure * max_integrity
+	if(!isnull(old_value) && ((old_value <= failure_threshold) != (new_value <= failure_threshold)))
+		machinery_computer?.update_appearance(UPDATE_OVERLAYS)
+
 /obj/item/modular_computer/processor/use_energy(amount = 0, check_programs = TRUE)
 	var/obj/machinery/machine_holder = physical
 	if(machine_holder.powered())
