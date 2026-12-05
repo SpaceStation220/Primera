@@ -70349,7 +70349,8 @@
 /area/station/service/theater)
 "qrn" = (
 /obj/docking_port/stationary/mining_home/common{
-	dir = 2
+	dir = 2;
+	name = "Кибериада — общий причал"
 	},
 /turf/open/floor/plating,
 /area/station/hallway/secondary/dock)
