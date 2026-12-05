@@ -52,9 +52,10 @@
 	if(race_mutation?.original_species == /datum/species/human && adult_form != /datum/species/human)
 		race_mutation.original_species = old_species?.primitive_form == type ? old_species.type : adult_form
 
-/datum/species/monkey/on_species_loss(mob/living/carbon/human/C)
+/datum/species/monkey/on_species_loss(mob/living/carbon/human/C, datum/species/new_species, pref_load) // BANDASTATION EDIT - Original: /datum/species/monkey/on_species_loss(mob/living/carbon/human/C)
 	. = ..()
-	C.dna.remove_mutation(/datum/mutation/race, MUTATION_SOURCE_ACTIVATED)
+	if(!istype(new_species, /datum/species/monkey)) // BANDASTATION EDIT - смена на подвид мартышки (лут гоблин) не должна очеловечивать
+		C.dna.remove_mutation(/datum/mutation/race, MUTATION_SOURCE_ACTIVATED)
 
 /datum/species/monkey/check_roundstart_eligible()
 	// STOP ADDING MONKEY SUBTYPES YOU HEATHEN
