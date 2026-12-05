@@ -286,13 +286,15 @@ const IdCardPage = (props) => {
   );
 };
 
-const TemplateDropdown = (props) => {
+const TemplateDropdown = (props: { templates: Data['templates'] }) => {
   const { act } = useBackend<Data>();
   const { templates } = props;
 
-  const templateKeys = Object.keys(templates);
+  const templateNames = Object.values(templates).sort((a, b) =>
+    a.localeCompare(b, 'ru'),
+  );
 
-  if (!templateKeys.length) return;
+  if (!templateNames.length) return;
 
   return (
     <Stack>
@@ -300,9 +302,7 @@ const TemplateDropdown = (props) => {
         <Dropdown
           width="100%"
           placeholder="Выбрать шаблон..."
-          options={templateKeys.map((path) => {
-            return templates[path];
-          })}
+          options={templateNames}
           onSelected={(sel) =>
             act('PRG_template', {
               name: sel,
