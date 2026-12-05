@@ -1,20 +1,18 @@
 ---
 name: bandastation-workflow
-description: Work on BandaStation DM, tgui, maps and ports with task state and the build pipeline.
+description: Use when working on BandaStation DM modules, TGUI interfaces, .dmm maps, ru_names translations, or multi-step task_state workflows.
 ---
 
-# Работа с BandaStation
+# Маршрут работы с BandaStation
 
-Начни с [AGENTS.md](../../../AGENTS.md), [контекста](../../PROJECT_CONTEXT.md) и [правил работы](../../WORKFLOW_RULES.md). Для нескольких этапов выбери явный TaskId по [TASK_STATE](../../TASK_STATE.md).
+Опирайся на [AGENTS.md](../../../AGENTS.md) и [PROJECT_CONTEXT](../../PROJECT_CONTEXT.md).
 
-Меняй только запрошенное поведение и необходимые для него места. Попутные рефакторы, переименования, форматирование и исправления соседних проблем не входят в задачу; рефактор допустим по прямому запросу либо при конкретной необходимости для её решения. Выбирай минимально достаточные проверки. Не добавляй и не расширяй тесты, если существующих проверок или точного ручного сценария достаточно; обязательные проверки проекта сохраняются.
-
-Проследи entrypoint → include → вызовы → состояние → потребитель. Выбирай место правки по текущей реализации и задаче; сохраняй контракты вызовов, результата и побочных эффектов. Legacy-комментарии `SS220 EDIT` / `BANDASTATION EDIT` в новых правках не добавляй. Не добавляй комментарии об авторстве ИИ и границах агентских правок; используй Git diff.
-
-Код-стайл: [STYLE](../../../.github/guides/STYLE.md), [STANDARDS](../../../.github/guides/STANDARDS.md), [AUTODOC](../../../.github/guides/AUTODOC.md). Проверяй реальные includes и потребителя, а не только наличие файла.
-
-Сборка идёт через `tools/build/build.bat`. Для переводов редактируй TOML fragments, не generated `ru_names.toml`. Различай compile, targeted tests, DM runtime и веб-кадр. Весь diff к базе проверяй по контракту задачи.
-
-Для TGUI-интерфейсов соблюдай единый чеклист: `tgui-core` компоненты + `em`/`rem` и CSS-токены темы вместо `px` и raw-цветов; `ui_interact` + защита `UI_CLOSE` + `ui_static_data`/`useMemo`; визуальная проверка в `tgui-preview`; затем `tgui tgui-lint tgui-test`, `dreamchecker`, правила `tools/ci/check_grep.sh` и `dm-test` (удаляя временный `TEST_FOCUS` до коммита).
-
-Общие инструкции и утилиты версионируются; task state и машинный MCP config локальны. Установка и реальные MCP-проверки — [TOOLS](../../TOOLS.md). Перед коммитом: `tools/agents/repo/local-only.ps1 -Action check`, выбранные пути и `git diff --check`.
+1. **Старт:** `py -3 -B tools/agents/repo/inspect-repo.py status`. При многоэтапной задаче заведи/открой `TaskId` через [TASK_STATE](../../TASK_STATE.md).
+2. **DM / карты / переводы:**
+   - Проверь реальные includes (`inspect-repo.py includes`) и цепочку в `.dme`; сборка через `tools/build/build.bat` (targets в `tools/build/build.ts`).
+   - Переводы добавляй только `.toml`-фрагментами в `modular_bandastation/translations/public/ru_names/`.
+   - Перед PR: `tools/ci/check_grep.sh`, `dreamchecker` (учитывая `tgstation.test.dme` по [KNOWN_ISSUES](../../KNOWN_ISSUES.md)), относящиеся `dm-test`.
+3. **TGUI:**
+   - Сверься с [WORKFLOW_RULES](../../WORKFLOW_RULES.md) и DM `ui_data`/`ui_static_data`/`ui_act`.
+   - Визуально проверь через `bin/tgui-preview.cmd`, затем прогони `tools/build/build.bat tgui tgui-lint tgui-test` (или `bin/tgui-build.cmd`).
+4. **Завершение:** проверь весь diff к базе, выполни `git diff --check` и `tools/agents/repo/local-only.ps1 -Action check`. Установка/smoke MCP — [TOOLS](../../TOOLS.md).
