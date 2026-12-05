@@ -130,3 +130,11 @@
 	ambientsounds = list(
 		'sound/ambience/aurora_caelus/aurora_caelus_short.ogg',
 		)
+
+/area/station/medical/psychology_insulator
+	name = "Psychology insulator"
+	icon_state = "Psychology_insulator"
+	mood_message = "I feel anxious here."
+	ambientsounds = list(
+		'sound/ambience/lavaland/ambilava1.ogg',
+		)
