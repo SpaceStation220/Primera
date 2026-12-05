@@ -47,7 +47,6 @@
 /obj/structure/window/Initialize(mapload, direct)
 	AddElement(/datum/element/blocks_explosives)
 	. = ..()
-	AddElement(/datum/element/directional_path_blocker)
 	if(direct)
 		setDir(direct)
 	if(reinf && anchored)
@@ -1153,3 +1152,26 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/window/cult/spawner, 0)
 
 /obj/structure/window/cult/fulltile/unanchored
 	anchored = FALSE
+
+/obj/structure/window/reinforced/plasma/plastitanium/windowfill/skrellian
+	name = "skrellian glass"
+	desc = "A full-tile Skrellian plastitanium glass wall fitted to a grille. It does not emit light."
+	icon = 'icons/obj/smooth_structures/skrellian_window.dmi'
+	icon_state = "skrellian_window-0"
+	base_icon_state = "skrellian_window"
+	// Keep the Skrellian sprite colors and frame.
+	color = null
+	edge_overlay_file = null
+	icon_preview = 'icons/obj/smooth_structures/skrellian_window.dmi'
+	icon_state_preview = "skrellian_window-0"
+	smoothing_groups = SMOOTH_GROUP_WINDOW_FULLTILE + SMOOTH_GROUP_WINDOW_FULLTILE_SHUTTLE + SMOOTH_GROUP_WINDOW_FULLTILE_PLASTITANIUM + SMOOTH_GROUP_SHUTTLE_PARTS
+	canSmoothWith = SMOOTH_GROUP_WALLS + SMOOTH_GROUP_TITANIUM_WALLS + SMOOTH_GROUP_WINDOW_FULLTILE + SMOOTH_GROUP_WINDOW_FULLTILE_SHUTTLE + SMOOTH_GROUP_WINDOW_FULLTILE_PLASTITANIUM + SMOOTH_GROUP_WINDOW_FULLTILE_BRONZE + SMOOTH_GROUP_WINDOW_FULLTILE_CULT
+	light_range = 0
+	light_power = 0
+	glass_type = /obj/item/stack/wall_filling/plastitaniumglass/skrellian
+	glass_amount = 1
+	custom_materials = list(/datum/material/alloy/plastitaniumglass = SHEET_MATERIAL_AMOUNT * 2)
+
+/obj/structure/window/reinforced/plasma/plastitanium/windowfill/skrellian/examine(mob/user)
+	. = ..()
+	. += span_notice("It is assembled by applying one skrellian glass filler to an intact anchored grille. It does not emit light.")

@@ -1476,3 +1476,20 @@
 		R.add_fingerprint(user)
 		qdel(src)
 	building = FALSE
+
+// Skrellian furniture.
+
+/obj/structure/table/skrell
+	name = "skrellian table"
+	desc = "Изящный модульный стол из синего тонированного стекла в стиле архитектуры скреллов."
+	icon = 'icons/obj/smooth_structures/aquatic_table.dmi'
+	icon_state = "aquatic_table-0"
+	base_icon_state = "aquatic_table"
+	icon_preview = 'icons/obj/smooth_structures/aquatic_table.dmi'
+	icon_state_preview = "aquatic_table-0"
+	custom_materials = list(/datum/material/glass = SHEET_MATERIAL_AMOUNT * 0.25, /datum/material/iron = SHEET_MATERIAL_AMOUNT * 0.25)
+	buildstack = /obj/item/stack/tile/stained_glass/blue
+	smoothing_groups = SMOOTH_GROUP_SKRELL_TABLES
+	canSmoothWith = SMOOTH_GROUP_SKRELL_TABLES
+	max_integrity = 100
+	use_matrices_instead = TRUE

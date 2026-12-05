@@ -1943,7 +1943,7 @@
 	SIGNAL_HANDLER
 	if(locked)
 		unbolt()
-		say("Связь разорвана, разблокировка болтов.")
+		say("Link broken, unbolting.")
 	cycle_pump = null
 
 // Station Airlocks Regular
@@ -2663,3 +2663,35 @@
 #undef AIRLOCK_FRAME_CLOSING
 #undef AIRLOCK_FRAME_OPEN
 #undef AIRLOCK_FRAME_OPENING
+
+/obj/machinery/door/airlock/shuttle/skrellian
+	name = "skrellian airlock"
+	desc = "A Skrellian shuttle airlock trimmed in aquatic colors."
+	icon = 'icons/obj/doors/airlocks/shuttle/skrellian_shuttle.dmi'
+	overlays_file = 'icons/obj/doors/airlocks/shuttle/skrellian_shuttle_overlays.dmi'
+	assemblytype = /obj/structure/door_assembly/door_assembly_shuttle/skrellian
+	icon_preview = 'icons/obj/doors/airlocks/shuttle/skrellian_shuttle.dmi'
+	icon_state_preview = "skrellian_airlock_preview"
+
+/obj/machinery/door/airlock/shuttle/skrellian/on_craft_completion(list/components, datum/crafting_recipe/current_recipe, atom/crafter)
+	. = ..()
+	var/obj/item/electronics/airlock/board = locate() in contents
+	if(!board)
+		return
+	electronics = board
+	req_access = board.one_access ? list() : board.accesses.Copy()
+	req_one_access = board.one_access ? board.accesses.Copy() : list()
+	unres_sides = board.unres_sides
+	unres_latch = !!unres_sides
+	if(board.passed_name)
+		name = sanitize(board.passed_name, apply_ic_filter = TRUE)
+	if(board.passed_cycle_id)
+		closeOtherId = board.passed_cycle_id
+		update_other_id()
+	if(board.shell)
+		AddComponent(/datum/component/shell, \
+			unremovable_circuit_components = list(new /obj/item/circuit_component/airlock, new /obj/item/circuit_component/airlock_access_event, new /obj/item/circuit_component/remotecam/airlock), \
+			capacity = SHELL_CAPACITY_LARGE, \
+			shell_flags = SHELL_FLAG_ALLOW_FAILURE_ACTION | SHELL_FLAG_REQUIRE_ANCHOR \
+		)
+	update_appearance()

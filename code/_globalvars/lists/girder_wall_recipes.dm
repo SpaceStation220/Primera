@@ -25,6 +25,7 @@ GLOBAL_LIST_INIT(material_girder_wall_recipes, init_material_girder_wall_recipes
 			/turf/closed/wall/mineral/titanium,
 			/turf/closed/wall/mineral/plastitanium,
 			/turf/closed/wall/mineral/plastitanium/wall_fill,
+			/turf/closed/wall/mineral/titanium/skrellian,
 			/turf/closed/wall/mineral/plastitanium/darkpod,
 			/turf/closed/wall/mineral/plastitanium/redpod,
 			/turf/closed/wall/mineral/plastitanium/survival,

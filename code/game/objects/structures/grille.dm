@@ -57,6 +57,8 @@
 
 /obj/structure/grille/examine(mob/user)
 	. = ..()
+	if(!broken && !(resistance_flags & INDESTRUCTIBLE))
+		. += span_notice("Apply one skrellian glass filler to this anchored grille to build skrellian glass.")
 	if(resistance_flags & INDESTRUCTIBLE)
 		return
 	if(anchored)
@@ -232,6 +234,8 @@
 	return ITEM_INTERACT_SUCCESS
 
 /obj/structure/grille/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(istype(tool, /obj/item/stack/wall_filling/plastitaniumglass/skrellian))
+		return install_skrellian_glass(user, tool)
 	if(istype(tool, /obj/item/stack/rods) && broken)
 		if(!do_after(user, 1 SECONDS, target = src))
 			return ITEM_INTERACT_BLOCKING
@@ -428,3 +432,30 @@
 	take_damage(max_integrity * 0.6)
 
 #undef CLEAR_TILE_MOVE_LIMIT
+
+/obj/structure/grille/proc/install_skrellian_glass(mob/living/user, obj/item/stack/wall_filling/plastitaniumglass/skrellian/filler)
+	var/turf/site = loc
+	if(!isturf(site) || broken || !anchored)
+		to_chat(user, span_warning("The grille must be intact and fastened to the floor first!"))
+		return ITEM_INTERACT_BLOCKING
+	if(locate(/obj/structure/window) in site)
+		to_chat(user, span_warning("There is already a window there!"))
+		return ITEM_INTERACT_BLOCKING
+	if(filler.get_amount() < 1 || !clear_tile(user))
+		return ITEM_INTERACT_BLOCKING
+	to_chat(user, span_notice("You start fitting the skrellian glass filler to the grille..."))
+	if(!do_after(user, 4 SECONDS, target = src))
+		return ITEM_INTERACT_BLOCKING
+	if(QDELETED(src) || QDELETED(filler) || loc != site || broken || !anchored || filler.get_amount() < 1)
+		return ITEM_INTERACT_BLOCKING
+	if(locate(/obj/structure/window) in site)
+		return ITEM_INTERACT_BLOCKING
+	if(!clear_tile(user) || !filler.use(1))
+		return ITEM_INTERACT_BLOCKING
+	var/obj/structure/window/reinforced/plasma/plastitanium/windowfill/skrellian/finished = new(site)
+	finished.state = RWINDOW_SECURE
+	finished.set_anchored(TRUE)
+	finished.add_fingerprint(user)
+	finished.update_nearby_icons()
+	to_chat(user, span_notice("You finish the skrellian glass."))
+	return ITEM_INTERACT_SUCCESS

@@ -107,6 +107,7 @@ GLOBAL_LIST_EMPTY(wall_reskin_lists)
 		/obj/item/stack/wall_filling/plastitanium/survivalpod,
 		/obj/item/stack/wall_filling/plastitanium/pod,
 		/obj/item/stack/wall_filling/plastitanium/redpod,
+		/obj/item/stack/wall_filling/plastitanium/skrellian,
 	)
 
 /obj/item/stack/wall_filling/plastitanium/basic
@@ -147,6 +148,7 @@ GLOBAL_LIST_EMPTY(wall_reskin_lists)
 	wall_reskin_types = list(
 		/obj/item/stack/wall_filling/plastitaniumglass/basic,
 		/obj/item/stack/wall_filling/plastitaniumglass/pod,
+		/obj/item/stack/wall_filling/plastitaniumglass/skrellian,
 	)
 
 /obj/item/stack/wall_filling/plastitaniumglass/basic
@@ -158,3 +160,22 @@ GLOBAL_LIST_EMPTY(wall_reskin_lists)
 	icon_state = "pod-window-fill"
 	desc = "A filling for a elegant yet formidable window. Mostly seen in hostile enviroments."
 	merge_type = /obj/item/stack/wall_filling/plastitaniumglass/pod
+
+/obj/item/stack/wall_filling/plastitanium/skrellian
+	name = "skrellian wall filling"
+	singular_name = "skrellian wall filler"
+	desc = "A Skrellian hull panel shaped from two plastitanium sheets."
+	icon = 'icons/obj/stack_objects.dmi'
+	icon_state = "skrellian-wall-fill"
+	icon_preview = 'icons/obj/stack_objects.dmi'
+	icon_state_preview = "skrellian-wall-fill"
+	merge_type = /obj/item/stack/wall_filling/plastitanium/skrellian
+
+/obj/item/stack/wall_filling/plastitaniumglass/skrellian
+	name = "skrellian glass filling"
+	singular_name = "skrellian glass filler"
+	desc = "A prefabricated Skrellian plastitanium glass panel. Apply it to an intact anchored grille to build skrellian glass."
+	icon_state = "skrellian-glass-fill"
+	icon_preview = 'icons/obj/stack_objects.dmi'
+	icon_state_preview = "skrellian-glass-fill"
+	merge_type = /obj/item/stack/wall_filling/plastitaniumglass/skrellian

@@ -1251,3 +1251,14 @@
 ///Pre-core activated one for admin spawning.
 /obj/item/flashlight/lamp/space_bubble/preactivated
 	installed_pyro_core = TRUE
+
+// Skrellian desk lamp. The icon states are installed into icons/obj/lighting.dmi by install.py.
+
+/obj/item/flashlight/lamp/skrellian
+	name = "skrellian desk lamp"
+	desc = "A sleek Skrellian desk lamp with a cold pale-blue glow."
+	icon_state = "skrell_lamp"
+	icon_preview = 'icons/obj/lighting.dmi'
+	icon_state_preview = "skrell_lamp"
+	inhand_icon_state = "lamp"
+	light_color = LIGHT_COLOR_FAINT_BLUE

@@ -414,3 +414,70 @@
 /turf/closed/wall/mineral/plastitanium/copyTurf(turf/copy_to_turf, copy_air = FALSE, flags = null)
 	. = ..()
 	copy_to_turf.transform = transform
+
+// Skrellian wall.
+
+/turf/closed/wall/mineral/titanium/skrellian
+	name = "skrellian wall"
+	desc = "A Skrellian shuttle wall clad in aquatic-toned plastitanium panels."
+	icon = 'icons/turf/walls/skrellian_wall.dmi'
+	icon_state = "skrellian_wall-0"
+	base_icon_state = "skrellian_wall"
+	sheet_type = /obj/item/stack/wall_filling/plastitanium/skrellian
+	sheet_amount = 1
+	custom_materials = list(/datum/material/alloy/plastitanium = SHEET_MATERIAL_AMOUNT * 2)
+
+
+	/// The floor appearance managed by Skrellian Wall diagonal smoothing, not a neighbouring tile.
+	var/mutable_appearance/skrellian_floor_underlay
+
+/turf/closed/wall/mineral/titanium/skrellian/set_smoothed_icon_state(new_junction)
+	// Remove the previous managed underlay even when a wrench disables diagonals.
+	if(skrellian_floor_underlay)
+		underlays -= skrellian_floor_underlay
+		skrellian_floor_underlay = null
+
+	// Keep explicitly mapped underlays (including the overspace subtype) unchanged.
+	if(fixed_underlay)
+		return ..()
+
+	// Girder construction calls place_on_top(), which stores the previous floor
+	// as the first baseturf. Unlike native smoothing, use that floor, not its neighbours.
+	var/turf/open/floor/floor_type = baseturf_at_depth(1)
+	if(!ispath(floor_type, /turf/open/floor))
+		return ..()
+	var/floor_icon = initial(floor_type.icon)
+	var/floor_state = initial(floor_type.icon_state)
+	if(!floor_icon || isnull(floor_state))
+		return ..()
+
+	smoothing_junction = new_junction
+	icon_state = "[base_icon_state]-[smoothing_junction]"
+	if(!(smoothing_flags & SMOOTH_DIAGONAL_CORNERS))
+		return
+
+	// Use exactly the eight diagonal junctions from the native shuttle wall.
+	switch(new_junction)
+		if(
+			NORTH_JUNCTION|WEST_JUNCTION,
+			NORTH_JUNCTION|EAST_JUNCTION,
+			SOUTH_JUNCTION|WEST_JUNCTION,
+			SOUTH_JUNCTION|EAST_JUNCTION,
+			NORTH_JUNCTION|WEST_JUNCTION|NORTHWEST_JUNCTION,
+			NORTH_JUNCTION|EAST_JUNCTION|NORTHEAST_JUNCTION,
+			SOUTH_JUNCTION|WEST_JUNCTION|SOUTHWEST_JUNCTION,
+			SOUTH_JUNCTION|EAST_JUNCTION|SOUTHEAST_JUNCTION,
+		)
+			icon_state = "[base_icon_state]-[smoothing_junction]-diagonal"
+			skrellian_floor_underlay = mutable_appearance(layer = LOW_FLOOR_LAYER, offset_spokesman = src, plane = FLOOR_PLANE)
+			skrellian_floor_underlay.icon = floor_icon
+			skrellian_floor_underlay.icon_state = floor_state
+			skrellian_floor_underlay.dir = initial(floor_type.dir)
+			skrellian_floor_underlay.color = initial(floor_type.color)
+			underlays += skrellian_floor_underlay
+
+/turf/closed/wall/mineral/titanium/skrellian/nodiagonal
+	smoothing_flags = SMOOTH_BITMASK
+
+/turf/closed/wall/mineral/titanium/skrellian/overspace
+	fixed_underlay = list("space" = TRUE)

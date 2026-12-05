@@ -581,3 +581,29 @@
 	base_icon_state = "sepia"
 	desc = "Well, the flow of time is normal on these tiles, weird."
 	floor_tile = /obj/item/stack/tile/iron/sepia
+
+// Skrellian decorative floors for Primera. Separate assets; no changes to vanilla DMI files.
+
+/turf/open/floor/iron/skrellian_pearl
+	name = "Skrellian pearl floor"
+	desc = "Pearl-toned everyday flooring in a Skrellian style."
+	icon = 'icons/turf/floors.dmi'
+	icon_state = "skrellian_pearl"
+	base_icon_state = "skrellian_pearl"
+	floor_tile = /obj/item/stack/tile/skrellian_pearl
+
+/turf/open/floor/iron/skrellian_coral
+	name = "Skrellian coral floor"
+	desc = "Ornamental sand-based flooring in a Skrellian style."
+	icon = 'icons/turf/floors.dmi'
+	icon_state = "skrellian_coral"
+	base_icon_state = "skrellian_coral"
+	floor_tile = /obj/item/stack/tile/skrellian_coral
+
+/turf/open/floor/iron/skrellian_azure
+	name = "Skrellian azure floor"
+	desc = "Dark blue glass-inlaid flooring in a Skrellian style."
+	icon = 'icons/turf/floors.dmi'
+	icon_state = "skrellian_azure"
+	base_icon_state = "skrellian_azure"
+	floor_tile = /obj/item/stack/tile/skrellian_azure
