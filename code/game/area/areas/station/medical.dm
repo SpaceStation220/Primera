@@ -133,8 +133,7 @@
 
 /area/station/medical/psychology_insulator
 	name = "Psychology insulator"
-	icon_state = "Psychology_insulator"
-	mood_message = "I feel anxious here."
+	icon_state = "psychology_insulator"
 	ambientsounds = list(
 		'sound/ambience/lavaland/ambilava1.ogg',
 		)
