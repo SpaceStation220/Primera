@@ -303,9 +303,7 @@
 	pixel_x = 1;
 	pixel_y = 11
 	},
-/obj/item/bedsheet/pirate{
-	pixel_y = 12
-	},
+/obj/item/bedsheet/pirate/upper,
 /obj/machinery/light/directional/west,
 /turf/open/floor/mineral/plastitanium/pod/dark,
 /area/shuttle/overmap_ship/mule/barracks)
@@ -365,9 +363,7 @@
 	pixel_x = 1;
 	pixel_y = 11
 	},
-/obj/item/bedsheet/pirate{
-	pixel_y = 12
-	},
+/obj/item/bedsheet/pirate/upper,
 /turf/open/floor/mineral/plastitanium/pod/dark,
 /area/shuttle/overmap_ship/mule/barracks)
 "iq" = (

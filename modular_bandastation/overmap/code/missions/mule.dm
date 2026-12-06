@@ -302,3 +302,14 @@
 /// Keep a plain equipment label when the crew's identity is imprinted or forged.
 /obj/item/modular_computer/pda/crew/mule/UpdateDisplay()
 	name = initial(name)
+
+/// Map-only bedding that selects the uppermost bed on its tile before normal tucking.
+/obj/item/bedsheet/pirate/upper
+	random_spawnable = FALSE
+
+/obj/item/bedsheet/pirate/upper/Initialize(mapload)
+	if(mapload)
+		for(var/obj/structure/bed/bed in get_turf(src))
+			if(bed.pixel_y > pixel_y)
+				pixel_y = bed.pixel_y
+	return ..()
