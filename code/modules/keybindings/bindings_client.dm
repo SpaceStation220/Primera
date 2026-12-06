@@ -1,6 +1,6 @@
 // Clients aren't datums so we have to define these procs indpendently.
 // These verbs are called for all key press and release events
-GAME_VERB_NATIVE_INSTANT(/client, keyDown, "keyDown", null, _key as text, mousepos_x as num, mousepos_y as num, sizex as num, sizey as num)
+GAME_VERB_NATIVE_INSTANT(/client, keyDown, "keyDown", null, _key as text, mousepos_x as num, mousepos_y as num, sizex as num, sizey as num, mod_flags = 0 as num)
 
 	client_keysend_amount += 1
 
@@ -53,9 +53,10 @@ GAME_VERB_NATIVE_INSTANT(/client, keyDown, "keyDown", null, _key as text, mousep
 
 	// Client-level keybindings are ones anyone should be able to do at any time
 	// Things like taking screenshots, hitting tab, and adminhelps.
-	var/AltMod = keys_held["Alt"] ? "Alt" : ""
-	var/CtrlMod = keys_held["Ctrl"] ? "Ctrl" : ""
-	var/ShiftMod = keys_held["Shift"] ? "Shift" : ""
+	var/safe_mod_flags = isnum(mod_flags) ? mod_flags : 0
+	var/AltMod = (keys_held["Alt"] || (safe_mod_flags & KEYBIND_MOD_ALT)) ? "Alt" : ""
+	var/CtrlMod = (keys_held["Ctrl"] || (safe_mod_flags & KEYBIND_MOD_CTRL)) ? "Ctrl" : ""
+	var/ShiftMod = (keys_held["Shift"] || (safe_mod_flags & KEYBIND_MOD_SHIFT)) ? "Shift" : ""
 	var/full_key
 	switch(_key)
 		if("Alt", "Ctrl", "Shift")
@@ -121,8 +122,21 @@ GAME_VERB_NATIVE_INSTANT(/client, keyUp, "keyUp", null, _key as text, mousepos_x
 		return MOUSE_SIDE_BUTTON_FORWARD
 	return null
 
+/// Extracts modifier bitflags from mouse event params so Alt/Ctrl/Shift+Mouse4/5 from the map work even when the map lacks keyboard focus.
+/proc/mouse_event_modifier_flags(params)
+	if(!params)
+		return NONE
+	var/flags = NONE
+	if(findtext(params, "alt=1"))
+		flags |= KEYBIND_MOD_ALT
+	if(findtext(params, "ctrl=1"))
+		flags |= KEYBIND_MOD_CTRL
+	if(findtext(params, "shift=1"))
+		flags |= KEYBIND_MOD_SHIFT
+	return flags
+
 /// Treat each mouse press as fresh so a button cannot get stuck if its release happened outside the map.
-/client/proc/mouse_side_button_down(key)
+/client/proc/mouse_side_button_down(key, params)
 	if(keys_held[key])
 		keyUp(key, 0, 0, 0, 0)
-	keyDown(key, 0, 0, 0, 0)
+	keyDown(key, 0, 0, 0, 0, mouse_event_modifier_flags(params))

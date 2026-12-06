@@ -126,7 +126,7 @@
 /client/MouseDown(datum/object, location, control, params)
 	var/side_key = mouse_event_side_button_key(params)
 	if(side_key)
-		mouse_side_button_down(side_key)
+		mouse_side_button_down(side_key, params)
 		return
 	if(QDELETED(object)) //Yep, you can click on qdeleted things before they have time to nullspace. Fun.
 		return

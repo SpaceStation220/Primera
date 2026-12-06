@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import {
   formatMouseButtonEvent,
+  getMouseModifierFlags,
   mouseButtonToByond,
   setupMouseButtonPassthrough,
 } from './mouseButtons';
@@ -46,6 +47,18 @@ describe('formatMouseButtonEvent', () => {
         shiftKey: true,
       }),
     ).toBe('AltCtrlShiftMouse5');
+  });
+});
+
+describe('getMouseModifierFlags', () => {
+  test('encodes Alt, Ctrl, and Shift bits', () => {
+    expect(getMouseModifierFlags({})).toBe(0);
+    expect(getMouseModifierFlags({ altKey: true })).toBe(1);
+    expect(getMouseModifierFlags({ ctrlKey: true })).toBe(2);
+    expect(getMouseModifierFlags({ shiftKey: true })).toBe(4);
+    expect(
+      getMouseModifierFlags({ altKey: true, ctrlKey: true, shiftKey: true }),
+    ).toBe(7);
   });
 });
 
@@ -131,5 +144,16 @@ describe('setupMouseButtonPassthrough', () => {
     event.preventDefault();
     document.dispatchEvent(event);
     expect(command).not.toHaveBeenCalled();
+  });
+
+  test('forwards held keyboard modifiers without adding modifier keys to keys_held', () => {
+    document.dispatchEvent(
+      mouse('mousedown', 3, { altKey: true, shiftKey: true }),
+    );
+    document.dispatchEvent(mouse('mouseup', 3));
+    expect(command.mock.calls).toEqual([
+      ['KeyDown "Mouse4" 0 0 0 0 5'],
+      ['KeyUp "Mouse4" 0 0 0 0'],
+    ]);
   });
 });

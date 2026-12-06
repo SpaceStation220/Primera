@@ -26,6 +26,10 @@ const MOUSE_BUTTON_CAPTURE_EVENTS = [
   'auxclick',
 ] as const;
 
+const MODIFIER_ALT = 1 << 0;
+const MODIFIER_CTRL = 1 << 1;
+const MODIFIER_SHIFT = 1 << 2;
+
 /**
  * Side mouse button as a BYOND keybinding key, same names the map sends.
  */
@@ -53,6 +57,14 @@ export const formatMouseButtonEvent = (
 
   return `${text}${key}`;
 };
+
+/**
+ * Encodes held modifier keys as a bitmask matching KEYBIND_MOD_* in DM.
+ */
+export const getMouseModifierFlags = (event: Partial<MouseModifiers>): number =>
+  (event.altKey ? MODIFIER_ALT : 0) |
+  (event.ctrlKey ? MODIFIER_CTRL : 0) |
+  (event.shiftKey ? MODIFIER_SHIFT : 0);
 
 const defaultCommand: CommandSender = (command) => Byond.command(command);
 
@@ -152,7 +164,12 @@ export const setupMouseButtonPassthrough = (
     event.preventDefault();
     release(key);
     held[key] = true;
-    command(`KeyDown "${key}" 0 0 0 0`);
+    const modFlags = getMouseModifierFlags(event);
+    command(
+      modFlags
+        ? `KeyDown "${key}" 0 0 0 0 ${modFlags}`
+        : `KeyDown "${key}" 0 0 0 0`,
+    );
   };
 
   // The press may have started outside this window: the server ignores a release of a key it does not hold.

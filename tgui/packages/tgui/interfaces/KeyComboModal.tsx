@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import { Window } from 'tgui/layouts';
+import { setupMouseButtonCapture } from 'tgui/mouseButtons';
 import { Box, Button, Section, Stack } from 'tgui-core/components';
 import { isEscape, KEY } from 'tgui-core/keys';
 import type { BooleanLike } from 'tgui-core/react';
@@ -74,6 +75,8 @@ export function KeyComboModal(props) {
   const { init_value, large_buttons, message = '', title, timeout } = data;
   const [input, setInput] = useState(init_value);
   const [binding, setBinding] = useState(true);
+  const bindingRef = useRef(binding);
+  bindingRef.current = binding;
   const focusRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -81,6 +84,19 @@ export function KeyComboModal(props) {
       focusRef.current.focus();
     }
   }, [binding]);
+
+  useEffect(
+    () =>
+      setupMouseButtonCapture(
+        () => bindingRef.current,
+        (combo) => {
+          bindingRef.current = false;
+          setInput(combo);
+          setBinding(false);
+        },
+      ),
+    [],
+  );
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     if (!binding) {

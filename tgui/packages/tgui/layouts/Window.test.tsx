@@ -96,4 +96,18 @@ describe('Window content dragging', () => {
 
     expect(winset).toHaveBeenCalledWith(Byond.windowId, { pos: '20,0' });
   });
+
+  it('does not drag the window on Alt+Mouse4', () => {
+    const winset = spyOn(Byond, 'winset');
+    const view = render(<Window.Content>Drag window</Window.Content>);
+    fireEvent.mouseDown(view.getByText('Drag window'), {
+      button: 3,
+      screenX: 100,
+      screenY: 100,
+      altKey: true,
+    });
+    fireEvent.mouseUp(document, { button: 3, screenX: 120, screenY: 100 });
+
+    expect(winset).not.toHaveBeenCalled();
+  });
 });
