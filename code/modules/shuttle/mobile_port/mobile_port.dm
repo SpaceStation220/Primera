@@ -92,8 +92,10 @@
 	highlight("#0f0")
 #endif
 
+/** Rejected templates may delete a mobile port before it reaches registration. */
 /obj/docking_port/mobile/Destroy(force)
-	unregister()
+	if(registered)
+		unregister()
 	destination = null
 	previous = null
 	for(var/obj/machinery/power/shuttle_engine/engine as anything in engine_list)
@@ -371,7 +373,10 @@
 
 	for(var/i in 1 to old_turfs.len)
 		var/turf/oldT = old_turfs[i]
-		if(!oldT || !istype(oldT.loc, area_type))
+		if(!oldT)
+			continue
+		remove_departure_ceiling(get_step_multiz(oldT, UP), current_dock, shuttle_areas)
+		if(!istype(oldT.loc, area_type))
 			continue
 		oldT.change_area(oldT.loc, underlying_area)
 		oldT.empty(FALSE)
