@@ -297,20 +297,7 @@
 
 /// The captain starts in pirate armor and deploys the MOD manually after removing it.
 /obj/item/mod/control/pre_equipped/traitor/mule
-	theme = /datum/mod_theme/syndicate/corsair
 	activate_on_outfit_equip = FALSE
-
-/datum/mod_theme/syndicate/corsair
-	name = "corsair"
-	default_skin = "corsair"
-
-/datum/mod_theme/syndicate/corsair/New()
-	var/list/base_skin = variants["syndicate"]
-	var/list/corsair = base_skin.Copy()
-	corsair[MOD_ICON_OVERRIDE] = 'modular_bandastation/overmap/icons/pirate_captain_obj.dmi'
-	corsair[MOD_WORN_ICON_OVERRIDE] = 'modular_bandastation/overmap/icons/pirate_captain_mob.dmi'
-	variants = list("corsair" = corsair)
-	return ..()
 
 /// Keep a plain equipment label when the crew's identity is imprinted or forged.
 /obj/item/modular_computer/pda/crew/mule/UpdateDisplay()
