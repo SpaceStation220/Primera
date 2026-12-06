@@ -2,6 +2,11 @@
 	for(var/mob/occupant as anything in mech.occupants)
 		var/datum/action/button = LAZYACCESSASSOC(mech.occupant_actions, occupant, action_type)
 		button?.build_all_button_icons()
+	var/obj/vehicle/sealed/mecha/golden_gardren_base/frame = mech
+	if(istype(frame) && frame.pai_link?.controlled == mech)
+		for(var/datum/action/button as anything in frame.pai_link.control_actions)
+			if(button.type == action_type)
+				button.build_all_button_icons()
 
 /datum/action/vehicle/sealed/mecha/golden_gardren_swap_seat
 	name = "Сменить место"

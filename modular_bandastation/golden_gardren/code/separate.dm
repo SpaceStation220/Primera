@@ -8,7 +8,7 @@
 	. = ..()
 	if(!.)
 		return
-	if(!istype(chassis, /obj/vehicle/sealed/mecha/golden_gardren) || !(owner in chassis.occupants))
+	if(!istype(chassis, /obj/vehicle/sealed/mecha/golden_gardren) || !golden_gardren_pilot_ready(chassis, owner))
 		return
 	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_try_separate), chassis, owner)
 
@@ -24,13 +24,20 @@
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/gun = get_machine_gun()
 	if(gun?.firing_burst)
 		return "дождитесь окончания пулемётной очереди"
-	if(occupant_amount() < max_occupants)
-		return "для разделения нужны два пилота"
-	for(var/mob/living/pilot as anything in occupants)
-		if(!golden_gardren_pilot_ready(src, pilot))
-			return "оба пилота должны быть в состоянии управлять"
+	var/mob/living/pilot = seat_operator(VEHICLE_CONTROL_DRIVE)
+	var/mob/living/gunner = seat_operator(VEHICLE_CONTROL_EQUIPMENT)
+	if(!pilot || !gunner || pilot == gunner)
+		return "для разделения нужны два оператора, способных управлять"
 	if(check_exit && !golden_gardren_find_exit_turf(src, first_available = TRUE))
 		return "нет места для разделения"
+	return null
+
+/obj/vehicle/sealed/mecha/golden_gardren/proc/seat_operator(flags)
+	var/mob/living/occupant = find_seat_occupant(flags)
+	if(golden_gardren_pilot_ready(src, occupant))
+		return occupant
+	if(pai_link?.flags_for(src, pai_link.pai) & flags)
+		return pai_link.pai
 	return null
 
 /proc/golden_gardren_try_separate(obj/vehicle/sealed/mecha/golden_gardren/combined, mob/living/initiator)
@@ -40,13 +47,14 @@
 	if(blocker)
 		combined.balloon_alert(initiator, blocker)
 		return
-	var/mob/living/partner
-	for(var/mob/living/occupant as anything in combined.occupants)
-		if(occupant != initiator)
-			partner = occupant
-			break
+	var/mob/living/pilot = combined.seat_operator(VEHICLE_CONTROL_DRIVE)
+	var/mob/living/gunner = combined.seat_operator(VEHICLE_CONTROL_EQUIPMENT)
+	if(initiator != pilot && initiator != gunner)
+		return
+	var/mob/living/partner = initiator == pilot ? gunner : pilot
+	var/pai_revision = combined.pai_link?.revision
 	GLOB.golden_gardren_busy += combined
-	var/failure = golden_gardren_confirm_pair(initiator, partner, "Разделение", CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_separate_recheck), combined, initiator, partner))
+	var/failure = golden_gardren_confirm_pair(initiator, partner, "Разделение", CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_separate_recheck), combined, pilot, gunner, pai_revision))
 	GLOB.golden_gardren_busy -= combined
 	if(failure)
 		golden_gardren_notify(list(initiator, partner), failure)
@@ -54,8 +62,8 @@
 	if(!combined.disassemble())
 		golden_gardren_notify(list(initiator, partner), "Разделение сорвалось: нет места для Голдена.")
 
-/proc/golden_gardren_separate_recheck(obj/vehicle/sealed/mecha/golden_gardren/combined, mob/living/initiator, mob/living/partner)
-	if(QDELETED(combined) || !golden_gardren_pilot_ready(combined, initiator) || !golden_gardren_pilot_ready(combined, partner))
+/proc/golden_gardren_separate_recheck(obj/vehicle/sealed/mecha/golden_gardren/combined, mob/living/pilot, mob/living/gunner, pai_revision)
+	if(QDELETED(combined) || combined.seat_operator(VEHICLE_CONTROL_DRIVE) != pilot || combined.seat_operator(VEHICLE_CONTROL_EQUIPMENT) != gunner || ((ispAI(pilot) || ispAI(gunner)) && combined.pai_link?.revision != pai_revision))
 		return "пилоты сменились или утратили возможность управлять"
 	return combined.separate_blocker(ignore_busy = TRUE)
 
@@ -70,6 +78,13 @@
 	var/obj/vehicle/sealed/mecha/gardren/gardren = docked_gardren
 	var/mob/living/main_pilot = find_seat_occupant(VEHICLE_CONTROL_DRIVE)
 	var/mob/living/gunner = find_seat_occupant(VEHICLE_CONTROL_EQUIPMENT)
+	var/datum/golden_gardren_pai/link = pai_link
+	var/obj/vehicle/sealed/mecha/golden_gardren_base/pai_destination
+	if(link)
+		var/flags = link.flags_for(src, link.pai)
+		if(flags)
+			pai_destination = flags & VEHICLE_CONTROL_DRIVE ? gardren : golden
+		link.transferring = TRUE
 	var/integrity_share = get_integrity() / max_integrity
 
 	undock_component(gardren, frame_turf)
@@ -83,6 +98,7 @@
 		transfer_pilot(gardren, main_pilot)
 	if(gunner)
 		transfer_pilot(golden, gunner)
+	link?.split_from_frame(pai_destination)
 	for(var/mob/living/leftover as anything in occupants?.Copy())
 		mob_exit(leftover, silent = TRUE)
 

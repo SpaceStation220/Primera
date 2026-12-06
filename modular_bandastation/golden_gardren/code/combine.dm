@@ -13,12 +13,16 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 	. = ..()
 	if(!.)
 		return
-	if(!chassis || !(owner in chassis.occupants))
+	if(!golden_gardren_pilot_ready(chassis, owner))
 		return
 	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_try_combine), chassis, owner)
 
 /proc/golden_gardren_pilot_ready(obj/vehicle/sealed/mecha/mech, mob/living/pilot)
-	return !QDELETED(pilot) && pilot.loc == mech && mech.is_occupant(pilot) && pilot.stat == STABLE && !pilot.incapacitated
+	if(QDELETED(mech) || QDELETED(pilot) || pilot.stat != STABLE || pilot.incapacitated || IS_UNCONSCIOUS(pilot))
+		return FALSE
+	if(ispAI(pilot))
+		return !!mech.mecha_control_flags(pilot)
+	return pilot.loc == mech && mech.is_occupant(pilot)
 
 /proc/golden_gardren_confirm_pair(mob/living/initiator, mob/living/partner, title, datum/callback/recheck)
 	var/list/answers = list("Да", "Нет")
@@ -33,10 +37,20 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 	failure = recheck.Invoke()
 	return failure ? "[title] сорвалось: [failure]." : null
 
-/proc/golden_gardren_pilot(obj/vehicle/sealed/mecha/mech)
+/proc/golden_gardren_pilot(obj/vehicle/sealed/mecha/golden_gardren_base/mech)
 	for(var/mob/living/occupant as anything in mech.occupants)
 		if(golden_gardren_pilot_ready(mech, occupant))
 			return occupant
+	if(golden_gardren_pilot_ready(mech, mech.pai_link?.pai))
+		return mech.pai_link.pai
+	return null
+
+/proc/golden_gardren_pairing_blocker(obj/vehicle/sealed/mecha/golden/golden, obj/vehicle/sealed/mecha/gardren/gardren)
+	var/datum/golden_gardren_pai/link = golden.pai_link || gardren.pai_link
+	if(!link)
+		return null
+	if((golden.pai_link && gardren.pai_link && golden.pai_link != gardren.pai_link) || (link.golden && link.golden != golden) || (link.gardren && link.gardren != gardren))
+		return "мехи связаны с разными кубами или машинами"
 	return null
 
 /proc/golden_gardren_combine_blocker(obj/vehicle/sealed/mecha/golden/golden, obj/vehicle/sealed/mecha/gardren/gardren)
@@ -54,13 +68,16 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 			return "[mech.name] ещё ведёт огонь из пулемёта"
 		if(!golden_gardren_pilot(mech))
 			return length(mech.occupants) ? "пилот [mech.name] не в состоянии управлять" : "в [mech.name] нет пилота"
-	return null
+	if(golden_gardren_pilot(golden) == golden_gardren_pilot(gardren))
+		return "нужны два разных оператора"
+	return golden_gardren_pairing_blocker(golden, gardren)
 
-/proc/golden_gardren_combine_recheck(obj/vehicle/sealed/mecha/golden/golden, obj/vehicle/sealed/mecha/gardren/gardren, mob/living/golden_pilot, mob/living/gardren_pilot)
+/proc/golden_gardren_combine_recheck(obj/vehicle/sealed/mecha/golden/golden, obj/vehicle/sealed/mecha/gardren/gardren, mob/living/golden_pilot, mob/living/gardren_pilot, pai_revision)
 	var/blocker = golden_gardren_combine_blocker(golden, gardren)
 	if(blocker)
 		return blocker
-	if(!golden_gardren_pilot_ready(golden, golden_pilot) || !golden_gardren_pilot_ready(gardren, gardren_pilot))
+	var/datum/golden_gardren_pai/link = golden.pai_link || gardren.pai_link
+	if(golden_gardren_pilot(golden) != golden_pilot || golden_gardren_pilot(gardren) != gardren_pilot || ((ispAI(golden_pilot) || ispAI(gardren_pilot)) && link?.revision != pai_revision))
 		return "пилоты сменились"
 	return null
 
@@ -71,10 +88,14 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 	var/obj/vehicle/sealed/mecha/gardren/gardren
 	if(istype(source, /obj/vehicle/sealed/mecha/golden))
 		golden = source
-		gardren = locate(/obj/vehicle/sealed/mecha/gardren) in orange(1, source)
+		gardren = golden.pai_link?.gardren
+		if(!gardren)
+			gardren = locate(/obj/vehicle/sealed/mecha/gardren) in orange(1, source)
 	else if(istype(source, /obj/vehicle/sealed/mecha/gardren))
 		gardren = source
-		golden = locate(/obj/vehicle/sealed/mecha/golden) in orange(1, source)
+		golden = gardren.pai_link?.golden
+		if(!golden)
+			golden = locate(/obj/vehicle/sealed/mecha/golden) in orange(1, source)
 	if(!golden || !gardren)
 		source.balloon_alert(initiator, "рядом нет второго меха пары!")
 		return
@@ -99,7 +120,9 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 
 /proc/golden_gardren_combine(obj/vehicle/sealed/mecha/golden/golden, obj/vehicle/sealed/mecha/gardren/gardren, mob/living/golden_pilot, mob/living/gardren_pilot, mob/living/initiator)
 	var/mob/living/partner = initiator == golden_pilot ? gardren_pilot : golden_pilot
-	var/failure = golden_gardren_confirm_pair(initiator, partner, "Объединение", CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_combine_recheck), golden, gardren, golden_pilot, gardren_pilot))
+	var/datum/golden_gardren_pai/link = golden.pai_link || gardren.pai_link
+	var/pai_revision = link?.revision
+	var/failure = golden_gardren_confirm_pair(initiator, partner, "Объединение", CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_combine_recheck), golden, gardren, golden_pilot, gardren_pilot, pai_revision))
 	if(failure)
 		return failure
 
@@ -108,7 +131,7 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 	animate(golden, pixel_x = golden.base_pixel_x + (gardren.x - golden.x) * ICON_SIZE_X, pixel_y = golden.base_pixel_y + (gardren.y - golden.y) * ICON_SIZE_Y + 16, time = GOLDEN_GARDREN_COMBINE_TIME, easing = QUAD_EASING | EASE_OUT)
 	sleep(GOLDEN_GARDREN_COMBINE_TIME)
 
-	failure = golden_gardren_combine_recheck(golden, gardren, golden_pilot, gardren_pilot)
+	failure = golden_gardren_combine_recheck(golden, gardren, golden_pilot, gardren_pilot, pai_revision)
 	if(failure)
 		if(!QDELETED(golden))
 			animate(golden, pixel_x = golden.base_pixel_x, pixel_y = golden.base_pixel_y, time = 0.5 SECONDS)

@@ -8,7 +8,7 @@
 	if(!.)
 		return
 	var/obj/vehicle/sealed/mecha/golden_gardren/mech = chassis
-	if(!istype(mech) || !(owner in mech.occupants))
+	if(!istype(mech) || !mech.mecha_control_flags(owner))
 		return
 	if(!mech.cockpit)
 		mech.cockpit = new(mech)
@@ -32,18 +32,17 @@
 		ui.open()
 
 /datum/golden_gardren_cockpit/ui_status(mob/user, datum/ui_state/state)
-	if(QDELETED(mech) || !mech.is_occupant(user) || user.stat == DEAD)
+	if(QDELETED(mech) || !mech.mecha_control_flags(user) || user.stat == DEAD)
 		return UI_CLOSE
 	if(user.incapacitated)
 		return UI_UPDATE
 	return UI_INTERACTIVE
 
 /datum/golden_gardren_cockpit/proc/seat_of(mob/user)
-	if(!mech.is_occupant(user))
-		return null
-	if(mech.is_driver(user))
+	var/flags = mech.mecha_control_flags(user)
+	if(flags & VEHICLE_CONTROL_DRIVE)
 		return "main"
-	if(mech.occupants[user] & VEHICLE_CONTROL_EQUIPMENT)
+	if(flags & VEHICLE_CONTROL_EQUIPMENT)
 		return "weapons"
 	return null
 
@@ -62,8 +61,8 @@
 	data["shield_max_charge"] = shield.max_charge
 	data["ejecting"] = golden_gardren_is_ejecting(mech)
 	data["separate_blocker"] = mech.separate_blocker()
-	var/mob/main_pilot = mech.find_seat_occupant(VEHICLE_CONTROL_DRIVE)
-	var/mob/gunner = mech.find_seat_occupant(VEHICLE_CONTROL_EQUIPMENT)
+	var/mob/main_pilot = mech.seat_operator(VEHICLE_CONTROL_DRIVE) || mech.find_seat_occupant(VEHICLE_CONTROL_DRIVE)
+	var/mob/gunner = mech.seat_operator(VEHICLE_CONTROL_EQUIPMENT) || mech.find_seat_occupant(VEHICLE_CONTROL_EQUIPMENT)
 	data["main_pilot"] = main_pilot?.name
 	data["gunner"] = gunner?.name
 	if(seat == "main")

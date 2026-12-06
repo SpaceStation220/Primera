@@ -278,7 +278,7 @@
 	. = ..()
 	if(!.)
 		return
-	if(!chassis || !(owner in chassis.occupants))
+	if(!chassis || (!chassis.is_occupant(owner) && !(chassis.mecha_control_flags(owner) & VEHICLE_CONTROL_EQUIPMENT)))
 		return
 	if(TIMER_COOLDOWN_RUNNING(chassis, COOLDOWN_MECHA_MISSILE_STRIKE))
 		var/timeleft = S_TIMER_COOLDOWN_TIMELEFT(chassis, COOLDOWN_MECHA_MISSILE_STRIKE)

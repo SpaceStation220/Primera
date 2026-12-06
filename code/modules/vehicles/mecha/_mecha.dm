@@ -694,7 +694,7 @@
 	if(internal_damage & MECHA_INT_CONTROL_LOST)
 		target = pick(view(3,target))
 	var/mob/living/livinguser = user
-	var/control_flags = LAZYACCESS(occupants, livinguser)
+	var/control_flags = mecha_control_flags(livinguser)
 	if(!(control_flags & (VEHICLE_CONTROL_EQUIPMENT | VEHICLE_CONTROL_MELEE)))
 		balloon_alert(user, "wrong seat for equipment!")
 		return
@@ -729,6 +729,10 @@
 	SEND_SIGNAL(user, COMSIG_MOB_USED_CLICK_MECH_MELEE, src)
 	if(target.mech_melee_attack(src, user))
 		TIMER_COOLDOWN_START(src, COOLDOWN_MECHA_MELEE_ATTACK, melee_cooldown)
+
+/// Control permissions for the current operator. Physical passengers remain in occupants.
+/obj/vehicle/sealed/mecha/proc/mecha_control_flags(mob/user)
+	return LAZYACCESS(occupants, user) || NONE
 
 /obj/vehicle/sealed/mecha/proc/can_interact_with(atom/target, mob/user, list/modifiers)
 	if(completely_disabled || is_currently_ejecting || (mecha_flags & CANNOT_INTERACT))

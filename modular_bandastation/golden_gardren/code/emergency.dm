@@ -80,6 +80,9 @@
 	for(var/mob/pilot as anything in mech.occupants)
 		set_landing_cursor(pilot, aiming = TRUE)
 	timer = addtimer(CALLBACK(src, PROC_REF(finish_countdown)), GOLDEN_GARDREN_EJECT_DELAY, TIMER_STOPPABLE)
+	var/obj/vehicle/sealed/mecha/golden_gardren_base/frame = mech
+	if(istype(frame))
+		frame.pai_link?.refresh()
 	return TRUE
 
 /datum/component/golden_gardren_ejection/proc/handle_click(mob/user, atom/target)
@@ -176,6 +179,9 @@
 		var/turf/origin = get_turf(mech)
 		if(origin)
 			new /obj/effect/temp_visual/golden_gardren_smoke(origin)
+	var/obj/vehicle/sealed/mecha/golden_gardren_base/frame = mech
+	if(istype(frame))
+		frame.pai_link?.refresh()
 
 /datum/component/golden_gardren_ejection/proc/launch_capsule(mob/living/pilot, turf/landing)
 	return podspawn(list(

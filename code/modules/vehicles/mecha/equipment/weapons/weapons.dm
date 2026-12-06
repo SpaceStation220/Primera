@@ -53,6 +53,7 @@
 	if(!action_checks(target))
 		return FALSE
 
+	var/obj/vehicle/sealed/mecha/firing_chassis = chassis
 	/// Find our mecha, find the opposite direction. Used for kickback while the mecha is drifting in zero-g to launch us in this direction.
 	var/newtonian_target = dir2angle(REVERSE_DIR(chassis.dir))
 	. = ..()//start the cooldown early because of sleeps
@@ -70,7 +71,8 @@
 		projectile_obj.log_override = TRUE //we log being fired ourselves a little further down.
 		projectile_obj.firer = chassis
 		projectile_obj.fired_from = src // mech = firer, equipment = fired from
-		projectile_obj.aim_projectile(target, source, modifiers, spread)
+		// A pAI can operate a linked chassis while its card is physically elsewhere.
+		projectile_obj.aim_projectile(target, ispAI(source) ? chassis : source, modifiers, spread)
 		if(isliving(source) && source.client) //dont want it to happen from syndie mecha npc mobs, they do direct fire anyways
 			var/mob/living/shooter = source
 			projectile_obj.hit_prone_targets = shooter.combat_mode
@@ -83,6 +85,8 @@
 
 		sleep(max(0, projectile_delay))
 
+		if(QDELETED(firing_chassis) || QDELETED(src) || chassis != firing_chassis)
+			return
 		if(kickback)
 			chassis.newtonian_move(newtonian_target)
 	chassis.log_message("[key_name(source)] fired [src], targeting [target].", LOG_ATTACK)

@@ -66,7 +66,7 @@
 	initialize_controller_action_type(/datum/action/vehicle/sealed/mecha/ivanov_strike/golden_gardren, VEHICLE_CONTROL_EQUIPMENT)
 
 /obj/vehicle/sealed/mecha/golden_gardren/auto_assign_occupant_flags(mob/new_occupant)
-	if(driver_amount() < max_drivers)
+	if(!find_seat_occupant(VEHICLE_CONTROL_DRIVE))
 		add_control_flags(new_occupant, GOLDEN_GARDREN_MAIN_SEAT)
 	else
 		add_control_flags(new_occupant, GOLDEN_GARDREN_WEAPONS_SEAT)
@@ -79,14 +79,9 @@
 	remove_all_equipment_actions(occupant)
 	add_control_flags(occupant, seat_flags)
 	generate_equipment_actions(occupant)
+	pai_link?.refresh()
 	drop_unmanned_systems()
 	update_appearance()
-
-/obj/vehicle/sealed/mecha/golden_gardren/proc/find_seat_occupant(control_flag)
-	for(var/mob/occupant as anything in occupants)
-		if(occupants[occupant] & control_flag)
-			return occupant
-	return null
 
 /obj/vehicle/sealed/mecha/golden_gardren/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	var/mob/user = ui?.user
@@ -109,15 +104,27 @@
 		playsound(src, 'sound/machines/warning-buzzer.ogg', 75, FALSE)
 
 /obj/vehicle/sealed/mecha/golden_gardren/proc/assemble(obj/vehicle/sealed/mecha/golden/golden, obj/vehicle/sealed/mecha/gardren/gardren, mob/living/golden_pilot, mob/living/gardren_pilot)
-	if(!golden_gardren_pilot_ready(golden, golden_pilot) || !golden_gardren_pilot_ready(gardren, gardren_pilot))
+	if(golden_pilot == gardren_pilot || golden_gardren_pairing_blocker(golden, gardren) || !golden_gardren_pilot_ready(golden, golden_pilot) || !golden_gardren_pilot_ready(gardren, gardren_pilot))
 		return FALSE
-	if(!gardren.transfer_pilot(src, gardren_pilot))
+	var/datum/golden_gardren_pai/link = golden.pai_link || gardren.pai_link
+	var/mob/living/gardren_crew = gardren.find_seat_occupant(VEHICLE_CONTROL_DRIVE)
+	var/mob/living/golden_crew = golden.find_seat_occupant(VEHICLE_CONTROL_DRIVE)
+	if(link)
+		link.transferring = TRUE
+	if(gardren_crew && !gardren.transfer_pilot(src, gardren_crew))
+		if(link)
+			link.transferring = FALSE
+			link.refresh()
 		return FALSE
-	if(!golden.transfer_pilot(src, golden_pilot))
-		transfer_pilot(gardren, gardren_pilot)
+	if(golden_crew && !golden.transfer_pilot(src, golden_crew))
+		if(gardren_crew)
+			transfer_pilot(gardren, gardren_crew)
+		if(link)
+			link.transferring = FALSE
+			link.refresh()
 		return FALSE
-	assign_seat(gardren_pilot, main_seat = TRUE)
-	assign_seat(golden_pilot, main_seat = FALSE)
+	assign_seat(gardren_crew, main_seat = TRUE)
+	assign_seat(golden_crew, main_seat = FALSE)
 
 	if(!cell)
 		cell = new factory_cell_type(src)
@@ -138,6 +145,7 @@
 	dock_component(gardren)
 	docked_golden = golden
 	docked_gardren = gardren
+	link?.merge_into(src, golden, gardren, golden_pilot, gardren_pilot)
 	diag_hud_set_mechhealth()
 	update_appearance()
 	log_message("Combined from [golden] ([key_name(golden_pilot)]) and [gardren] ([key_name(gardren_pilot)]).", LOG_MECHA)

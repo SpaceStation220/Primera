@@ -79,7 +79,7 @@ GLOBAL_LIST_INIT(golden_gardren_fist_forbidden, typecacheof(list(
 
 /datum/component/golden_gardren_fist/proc/is_fist_pilot(mob/living/pilot)
 	var/obj/vehicle/sealed/mecha/mech = parent
-	return !!(LAZYACCESS(mech.occupants, pilot) & VEHICLE_CONTROL_MELEE)
+	return !!(mech.mecha_control_flags(pilot) & VEHICLE_CONTROL_MELEE)
 
 /datum/component/golden_gardren_fist/proc/on_melee_click(datum/source, mob/living/pilot, atom/target, on_cooldown, is_adjacent)
 	SIGNAL_HANDLER
