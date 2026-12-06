@@ -145,15 +145,6 @@
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/bridge)
-"at" = (
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/light/directional/south,
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 4
-	},
-/obj/structure/sign/warning/vacuum/directional/south,
-/turf/open/floor/iron/dark/textured,
-/area/shuttle/overmap_ship/nt_patrol/eva)
 "au" = (
 /obj/structure/table/reinforced,
 /obj/item/binoculars,
@@ -189,12 +180,6 @@
 /obj/machinery/computer/overmap_bluespace,
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/bridge)
-"aB" = (
-/obj/structure/cable/layer1,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/turf/open/floor/plating,
-/area/shuttle/overmap_ship/nt_patrol/engineering)
 "aC" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/orange/visible,
 /obj/structure/window/reinforced/plasma/spawner/directional/south,
@@ -297,20 +282,15 @@
 /turf/open/floor/engine/airless,
 /area/shuttle/overmap_ship/nt_patrol/exterior)
 "aR" = (
-/obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/effect/turf_decal/tile/neutral/fourcorners,
-/obj/machinery/door/firedoor,
-/obj/machinery/door/airlock/highsecurity{
-	dir = 1;
-	name = "Машинное отделение";
-	req_access = list("cent_specops");
-	req_one_access = list()
+/obj/machinery/light/directional/south,
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 4
 	},
-/obj/effect/mapping_helpers/airlock/autoname,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/nt_patrol/engineering)
+/obj/structure/sign/warning/vacuum/directional/south,
+/obj/structure/cable,
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/nt_patrol/eva)
 "aS" = (
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -372,6 +352,26 @@
 /obj/machinery/computer/monitor,
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/nt_patrol/engineering)
+"ba" = (
+/obj/structure/cable/layer1,
+/obj/machinery/door/airlock/highsecurity{
+	dir = 1;
+	name = "Машинное отделение";
+	req_access = list("cent_specops");
+	req_one_access = list()
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold4w/purple/visible,
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/door/poddoor/shutters/radiation/preopen{
+	id = "raven_core_shutters"
+	},
+/obj/machinery/door/firedoor,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/structure/plasticflaps/kitchen,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/nt_patrol/engineering/reactor)
 "bb" = (
 /obj/structure/window/reinforced/plasma/spawner/directional/south,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/orange/visible,
@@ -611,13 +611,23 @@
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/nt_patrol/engineering)
 "bD" = (
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/machinery/door/airlock/highsecurity{
+	dir = 4;
+	name = "Внутренний шлюз ВКД";
+	req_access = list("cent_specops");
+	req_one_access = list()
+	},
+/obj/effect/mapping_helpers/airlock/cyclelink_helper{
+	dir = 8
+	},
+/obj/machinery/door/firedoor,
+/obj/effect/turf_decal/stripes/box,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/purple/visible,
-/obj/machinery/airalarm/directional/south,
+/obj/structure/plasticflaps/kitchen,
 /obj/structure/cable,
-/obj/effect/mapping_helpers/airalarm/tlv_ignore_cold,
-/turf/open/floor/plating,
+/turf/open/floor/iron/dark/textured,
 /area/shuttle/overmap_ship/nt_patrol/engineering)
 "bE" = (
 /obj/structure/sign/nanotrasen,
@@ -823,20 +833,6 @@
 /obj/machinery/airalarm/directional/north,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/nt_patrol/medbay)
-"cg" = (
-/obj/effect/turf_decal/tile/dark_blue/full,
-/obj/machinery/button/door{
-	id = "spaceproto_raven_escape_cockpit_windows";
-	name = "Cockpit Window Blast Doors";
-	pixel_x = -7;
-	req_one_access = list("command","explorer")
-	},
-/obj/structure/table/reinforced,
-/obj/item/assembly/signaler/anomaly/bluespace{
-	pixel_y = 7
-	},
-/turf/open/floor/iron/dark/smooth_large,
-/area/shuttle/overmap_ship/nt_patrol/bridge)
 "ch" = (
 /obj/effect/spawner/structure/window/reinforced/plasma,
 /obj/machinery/door/poddoor/shutters/radiation/preopen{
@@ -846,23 +842,11 @@
 /area/shuttle/overmap_ship/nt_patrol/engineering/reactor)
 "ci" = (
 /obj/structure/cable/layer1,
-/obj/machinery/door/airlock/highsecurity{
-	dir = 1;
-	name = "Машинное отделение";
-	req_access = list("cent_specops");
-	req_one_access = list()
-	},
-/obj/machinery/atmospherics/pipe/smart/manifold4w/purple/visible,
-/obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/door/poddoor/shutters/radiation/preopen{
-	id = "raven_core_shutters"
-	},
-/obj/machinery/door/firedoor,
-/obj/effect/mapping_helpers/airlock/autoname,
+/obj/structure/cable,
 /turf/open/floor/plating,
-/area/shuttle/overmap_ship/nt_patrol/engineering/reactor)
+/area/shuttle/overmap_ship/nt_patrol/engineering)
 "cj" = (
 /obj/effect/turf_decal/loading_area{
 	dir = 1
@@ -966,12 +950,6 @@
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/armory)
-"cx" = (
-/obj/machinery/power/apc/auto_name/directional/north,
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
-/obj/effect/turf_decal/stripes/box,
-/turf/open/floor/iron/dark/textured,
-/area/shuttle/overmap_ship/nt_patrol/eva)
 "cy" = (
 /obj/effect/turf_decal/tile/neutral/fourcorners,
 /turf/open/floor/iron/dark/smooth_large,
@@ -1177,6 +1155,15 @@
 /obj/effect/spawner/surgery_tray/full/deployed,
 /turf/open/floor/iron/white/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/medbay)
+"dc" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/purple/visible,
+/obj/machinery/airalarm/directional/south,
+/obj/structure/cable,
+/obj/effect/mapping_helpers/airalarm/tlv_no_checks,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/nt_patrol/engineering)
 "dd" = (
 /obj/structure/table/reinforced,
 /obj/item/paper_bin,
@@ -1193,22 +1180,12 @@
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/nt_patrol/bridge)
 "dg" = (
-/obj/effect/mapping_helpers/airlock/autoname,
-/obj/machinery/door/airlock/highsecurity{
-	dir = 4;
-	name = "Внутренний шлюз ВКД";
-	req_access = list("cent_specops");
-	req_one_access = list()
-	},
-/obj/effect/mapping_helpers/airlock/cyclelink_helper{
-	dir = 8
-	},
-/obj/machinery/door/firedoor,
+/obj/machinery/power/apc/auto_name/directional/north,
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
 /obj/effect/turf_decal/stripes/box,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/cable,
 /turf/open/floor/iron/dark/textured,
-/area/shuttle/overmap_ship/nt_patrol/engineering)
+/area/shuttle/overmap_ship/nt_patrol/eva)
 "dh" = (
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -1220,12 +1197,43 @@
 /obj/structure/sign/nanotrasen,
 /turf/closed/wall/mineral/plastitanium/nodiagonal,
 /area/shuttle/overmap_ship/nt_patrol/medbay)
+"dj" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/effect/turf_decal/tile/neutral/fourcorners,
+/obj/machinery/door/firedoor,
+/obj/machinery/door/airlock/highsecurity{
+	dir = 1;
+	name = "Машинное отделение";
+	req_access = list("cent_specops");
+	req_one_access = list()
+	},
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/structure/plasticflaps/kitchen,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/nt_patrol/engineering)
 "dk" = (
 /obj/structure/closet/wall/emergency/directional/north,
 /obj/machinery/computer/monitor,
 /obj/structure/cable/layer1,
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/nt_patrol/engineering)
+"dl" = (
+/obj/effect/turf_decal/tile/dark_blue/full,
+/obj/machinery/button/door{
+	id = "spaceproto_raven_escape_cockpit_windows";
+	name = "Cockpit Window Blast Doors";
+	pixel_x = 5;
+	req_one_access = list("command","explorer")
+	},
+/obj/structure/table/reinforced,
+/obj/item/assembly/signaler/anomaly/bluespace{
+	pixel_y = 6;
+	pixel_x = -6
+	},
+/turf/open/floor/iron/dark/smooth_large,
+/area/shuttle/overmap_ship/nt_patrol/bridge)
 "dn" = (
 /turf/closed/wall/mineral/plastitanium,
 /area/shuttle/overmap_ship/nt_patrol/medbay)
@@ -1730,8 +1738,8 @@ Zg
 ds
 dw
 Mb
-cx
-at
+dg
+aR
 tJ
 cS
 ab
@@ -1757,7 +1765,7 @@ cb
 bt
 tJ
 tJ
-dg
+bD
 tJ
 cY
 aC
@@ -1767,7 +1775,7 @@ jy
 "}
 (4,1,1) = {"
 aY
-yT
+cl
 yT
 yT
 yT
@@ -1783,7 +1791,7 @@ dC
 bg
 tJ
 cX
-aB
+ci
 bB
 ah
 ae
@@ -1819,8 +1827,8 @@ ss
 "}
 (6,1,1) = {"
 aY
-cl
-cg
+yT
+dl
 SU
 yT
 yT
@@ -1911,10 +1919,10 @@ XK
 BX
 JR
 iG
-aR
+dj
 bd
 aS
-ci
+ba
 bv
 bJ
 bG
@@ -1965,7 +1973,7 @@ OE
 OE
 tJ
 da
-bD
+dc
 fB
 dp
 br
@@ -2027,7 +2035,7 @@ ss
 "}
 (14,1,1) = {"
 aY
-yT
+cl
 yT
 yT
 al
