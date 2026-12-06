@@ -249,7 +249,7 @@
 
 /datum/unit_test/tanya_relay_pilot_controls/Run()
 	var/mob/living/basic/tanya_droid/unit = allocate(/mob/living/basic/tanya_droid, run_loc_floor_bottom_left)
-	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	var/mob/living/carbon/human/human = allocate(/mob/living/carbon/human/consistent, run_loc_floor_bottom_left)
 	var/datum/action/innate/tanya_weapon/weapon = locate() in unit.actions
 	var/datum/action/innate/tanya_reload/reload = locate() in unit.actions
 	TEST_ASSERT_EQUAL(unit.icon, unit.normal_mode_icon, "A new droid must use the ordinary-mode sheet.")
@@ -274,13 +274,15 @@
 	var/datum/move_loop/has_target/jps/route = unit.ai_controller.ai_movement.start_moving_towards(unit.ai_controller, run_loc_floor_top_right, 0)
 	TEST_ASSERT_NOTNULL(route, "The autonomous droid must start a route.")
 	TEST_ASSERT_EQUAL(route.delay, max(run_delay, world.tick_lag), "The route must start at running speed.")
+	// A stale delay makes the refresh observable even when CI configures equal walk and run delays.
+	route.delay += world.tick_lag
 	move_button.toggle(unit)
 	human.set_move_intent(MOVE_INTENT_WALK)
 	var/walk_delay = human.cached_multiplicative_slowdown
-	TEST_ASSERT(walk_delay > run_delay, "The configured walking and running delays must differ.")
 	TEST_ASSERT_EQUAL(move_button.icon_state, "walking", "The HUD must show walking once toggled.")
 	TEST_ASSERT_EQUAL(unit.cached_multiplicative_slowdown, walk_delay, "The droid must use the human walking delay.")
 	TEST_ASSERT_EQUAL(route.delay, max(walk_delay, world.tick_lag), "The active route must adopt the walking delay.")
+	route.delay += world.tick_lag
 	move_button.toggle(unit)
 	TEST_ASSERT_EQUAL(move_button.icon_state, "running", "The HUD must show running after toggling back.")
 	TEST_ASSERT_EQUAL(route.delay, max(run_delay, world.tick_lag), "The same route must return to running speed.")
@@ -393,7 +395,7 @@
 	var/obj/item/tanya_chassis/stock = allocate(/obj/item/tanya_chassis, relay)
 	TEST_ASSERT(relay.launch(stock, get_step(home, NORTH)), "The pilot droid must deploy.")
 	var/mob/living/basic/tanya_droid/unit = relay.droids[1]
-	var/mob/living/carbon/human/outsider = allocate(/mob/living/carbon/human, home)
+	var/mob/living/carbon/human/outsider = allocate(/mob/living/carbon/human/consistent, home)
 	var/mob/eye/camera/remote/tanya/eye = new(watch_tile, relay)
 	relay.camera_eye = eye
 	TEST_ASSERT_EQUAL(length(SScameras.cameras), camera_count, "Droid bodies and the relay eye must not appear in the station camera registry.")
@@ -429,7 +431,7 @@
 	var/turf/nearby = get_step(home, EAST)
 	var/mob/living/basic/tanya_droid/unit = allocate(/mob/living/basic/tanya_droid/assault, home)
 	var/datum/action/cooldown/tanya_grasp/grasp = locate() in unit.actions
-	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human, nearby)
+	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human/consistent, nearby)
 	var/obj/item/food/breadslice/plain/bread = allocate(/obj/item/food/breadslice/plain, home)
 	var/datum/component/edible/food = bread.GetComponent(/datum/component/edible)
 	TEST_ASSERT(grasp.Activate(bread), "The manipulator must pick up food.")
