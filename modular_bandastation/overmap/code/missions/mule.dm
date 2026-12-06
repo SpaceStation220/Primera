@@ -102,6 +102,7 @@
 
 /datum/job/away_mission/mule
 	abstract_type = /datum/job/away_mission/mule
+	paycheck = 0
 	supervisors = "капитаном судна"
 	outfit = /datum/outfit/job/mule
 	policy_override = ROLE_SPACE_PIRATE
