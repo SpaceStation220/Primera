@@ -1,0 +1,21 @@
+/// Side mouse buttons arrive from the map in MouseDown/MouseUp/Click: this is how Dream Seeker 516 reports them.
+/datum/unit_test/keybindings_mouse_buttons/Run()
+	TEST_ASSERT_EQUAL(mouse_event_side_button_key("icon-x=1;icon-y=32;xbutton1=1;button=xbutton1;screen-loc=6:1,5:32"), MOUSE_SIDE_BUTTON_BACK, "back button did not map to Mouse4")
+	TEST_ASSERT_EQUAL(mouse_event_side_button_key("icon-x=1;icon-y=32;xbutton2=1;button=xbutton2;screen-loc=6:1,5:32"), MOUSE_SIDE_BUTTON_FORWARD, "forward button did not map to Mouse5")
+	TEST_ASSERT_EQUAL(mouse_event_side_button_key("xbutton1=1;shift=1;button=xbutton1"), MOUSE_SIDE_BUTTON_BACK, "Shift + side button dropped the mouse button")
+	TEST_ASSERT_NULL(mouse_event_side_button_key("icon-x=1;icon-y=32;left=1;button=left;screen-loc=6:1,5:32"), "LMB was treated as a side button")
+	TEST_ASSERT_NULL(mouse_event_side_button_key("right=1;button=right"), "RMB was treated as a side button")
+	TEST_ASSERT_NULL(mouse_event_side_button_key("middle=1;button=middle"), "MMB was treated as a side button")
+	TEST_ASSERT_NULL(mouse_event_side_button_key("left=1;xbutton1=1;button=left"), "LMB with held side button was treated as a side button")
+	TEST_ASSERT_NULL(mouse_event_side_button_key(null), "null params returned a mouse button")
+
+	TEST_ASSERT(keybind_is_mouse_button("Mouse4"), "Mouse4 was not recognized as a mouse button")
+	TEST_ASSERT(keybind_is_mouse_button("ShiftMouse5"), "Shift+Mouse5 was not recognized as a mouse button")
+	TEST_ASSERT(keybind_is_mouse_button("AltCtrlMouse4"), "Alt+Ctrl+Mouse4 was not recognized as a mouse button")
+	for(var/key in list("M", "CtrlM", "Numpad4", "F5", "Northeast", "Space"))
+		TEST_ASSERT(!keybind_is_mouse_button(key), "key [key] was falsely recognized as a mouse button")
+
+	var/list/zero_loc = get_loc_from_mousepos(0, 0, 0, 0, null)
+	TEST_ASSERT_NULL(zero_loc[1], "zero window size should return a null turf")
+	var/list/null_loc = get_loc_from_mousepos(null, null, null, null, null)
+	TEST_ASSERT_NULL(null_loc[1], "null coordinates should not fail with division by zero")

@@ -111,3 +111,18 @@ GAME_VERB_NATIVE_INSTANT(/client, keyUp, "keyUp", null, _key as text, mousepos_x
 	mob.focus?.key_up(_key, src)
 	mob.update_mouse_pointer()
 
+/// Returns the keybinding key for a side mouse button event, or null. Dream Seeker 516 sends it in map MouseDown/MouseUp/Click as button=xbutton1/xbutton2.
+/proc/mouse_event_side_button_key(params)
+	if(!params)
+		return null
+	if(findtext(params, "button=xbutton1"))
+		return MOUSE_SIDE_BUTTON_BACK
+	if(findtext(params, "button=xbutton2"))
+		return MOUSE_SIDE_BUTTON_FORWARD
+	return null
+
+/// Treat each mouse press as fresh so a button cannot get stuck if its release happened outside the map.
+/client/proc/mouse_side_button_down(key)
+	if(keys_held[key])
+		keyUp(key, 0, 0, 0, 0)
+	keyDown(key, 0, 0, 0, 0)

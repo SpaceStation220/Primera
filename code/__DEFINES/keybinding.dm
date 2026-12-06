@@ -5,6 +5,10 @@
 #define COMSIG_KB_EMOTE "keybinding_emote_down"
 #define UNBOUND_KEY "Unbound"
 
+/// Side mouse buttons in keybindings: "back" and "forward"
+#define MOUSE_SIDE_BUTTON_BACK "Mouse4"
+#define MOUSE_SIDE_BUTTON_FORWARD "Mouse5"
+
 ///Signal sent when a keybind is deactivated
 #define DEACTIVATE_KEYBIND(A) "[A]_DEACTIVATED"
 

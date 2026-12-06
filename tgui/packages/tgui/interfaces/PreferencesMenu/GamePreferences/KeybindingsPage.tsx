@@ -2,6 +2,7 @@ import { range, sortBy } from 'es-toolkit';
 import { Component } from 'react';
 import { resolveAsset } from 'tgui/assets';
 import { useBackend } from 'tgui/backend';
+import { setupMouseButtonCapture } from 'tgui/mouseButtons';
 import {
   Button,
   KeyListener,
@@ -12,7 +13,6 @@ import type { KeyEvent } from 'tgui-core/events';
 import { fetchRetry } from 'tgui-core/http';
 import { isEscape, KEY } from 'tgui-core/keys';
 import type { BooleanLike } from 'tgui-core/react';
-
 import { LoadingScreen } from '../../common/LoadingScreen';
 import { Preference } from '../components/Preference';
 import type { PreferencesMenuData } from '../types';
@@ -230,6 +230,8 @@ function getKeybindingNodes(
 }
 export class KeybindingsPage extends Component<any, KeybindingsPageState> {
   cancelNextKeyUp?: number;
+  cleanupMouseCapture?: () => void;
+  mouseCaptured = false;
   keybindingOnClicks: Record<string, (() => void)[]> = {};
   lastKeybinds?: PreferencesMenuData['keybindings'];
 
@@ -249,9 +251,23 @@ export class KeybindingsPage extends Component<any, KeybindingsPageState> {
   componentDidMount() {
     this.populateSelectedKeybindings();
     this.populateKeybindings();
+    this.cleanupMouseCapture = setupMouseButtonCapture(
+      () => Boolean(this.state.rebindingHotkey) && !this.mouseCaptured,
+      (combo) => {
+        this.mouseCaptured = true;
+        this.setRebindingHotkey(combo);
+      },
+    );
+  }
+
+  componentWillUnmount() {
+    this.cleanupMouseCapture?.();
   }
 
   componentDidUpdate() {
+    if (!this.state.rebindingHotkey) {
+      this.mouseCaptured = false;
+    }
     const { data } = useBackend<PreferencesMenuData>();
     // keybindings is static data, so it'll pass `===` checks.
     // This'll change when resetting to defaults.
@@ -347,6 +363,7 @@ export class KeybindingsPage extends Component<any, KeybindingsPageState> {
     if (!this.keybindingOnClicks[keybindingId][slot]) {
       this.keybindingOnClicks[keybindingId][slot] = () => {
         if (this.state.rebindingHotkey === undefined) {
+          this.mouseCaptured = false;
           this.setState({
             lastKeyboardEvent: undefined,
             rebindingHotkey: [keybindingId, slot],
