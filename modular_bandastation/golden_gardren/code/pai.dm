@@ -23,14 +23,14 @@
 	host = mech
 	online = !!pai.client
 	RegisterSignals(card, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(on_card_moved))
-	RegisterSignal(pai, COMSIG_QDELETING, PROC_REF(on_pai_deleted))
+	RegisterSignal(pai, COMSIG_QDELETING, PROC_REF(eject_card))
 	RegisterSignal(pai, COMSIG_MOB_LOGIN, PROC_REF(on_login))
 	RegisterSignal(pai, COMSIG_MOB_LOGOUT, PROC_REF(on_logout))
 	RegisterSignal(pai, COMSIG_PAI_TRY_FOLD_OUT, PROC_REF(block_holoform))
 	RegisterSignal(pai, COMSIG_MOVABLE_MOVED, PROC_REF(on_pai_moved))
 	RegisterSignal(pai, COMSIG_MOB_CLICKON, PROC_REF(on_click))
 	RegisterSignal(pai, COMSIG_MOB_SAY, PROC_REF(on_say))
-	RegisterSignals(pai, list(SIGNAL_ADDTRAIT(TRAIT_INCAPACITATED), SIGNAL_REMOVETRAIT(TRAIT_INCAPACITATED)), PROC_REF(on_availability_changed))
+	RegisterSignals(pai, list(SIGNAL_ADDTRAIT(TRAIT_INCAPACITATED), SIGNAL_REMOVETRAIT(TRAIT_INCAPACITATED)), PROC_REF(refresh))
 	select_controls = new
 	select_controls.link = src
 	select_controls.Grant(pai)
@@ -39,15 +39,14 @@
 		combined = frame
 		golden = frame.docked_golden
 		gardren = frame.docked_gardren
-		watch_mech(golden)
-		watch_mech(gardren)
 	else
 		home = mech
 		if(istype(mech, /obj/vehicle/sealed/mecha/golden))
 			golden = mech
 		else
 			gardren = mech
-	watch_mech(mech)
+	for(var/obj/vehicle/sealed/mecha/golden_gardren_base/linked_mech as anything in list(golden, gardren, combined))
+		watch_mech(linked_mech)
 	selected = mech
 	refresh()
 
@@ -55,11 +54,8 @@
 	release_controls()
 	QDEL_NULL(select_controls)
 	for(var/obj/vehicle/sealed/mecha/golden_gardren_base/mech as anything in list(golden, gardren, combined))
-		unwatch_mech(mech)
-	if(card)
-		UnregisterSignal(card, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
-	if(pai)
-		UnregisterSignal(pai, list(COMSIG_QDELETING, COMSIG_MOB_LOGIN, COMSIG_MOB_LOGOUT, COMSIG_PAI_TRY_FOLD_OUT, COMSIG_MOVABLE_MOVED, COMSIG_MOB_CLICKON, COMSIG_MOB_SAY, SIGNAL_ADDTRAIT(TRAIT_INCAPACITATED), SIGNAL_REMOVETRAIT(TRAIT_INCAPACITATED)))
+		if(mech?.pai_link == src)
+			mech.pai_link = null
 	card = null
 	pai = null
 	host = null
@@ -75,7 +71,7 @@
 		return
 	mech.pai_link = src
 	RegisterSignal(mech, COMSIG_QDELETING, PROC_REF(on_mech_deleted))
-	RegisterSignal(mech, COMSIG_MOVABLE_MOVED, PROC_REF(on_availability_changed))
+	RegisterSignal(mech, COMSIG_MOVABLE_MOVED, PROC_REF(refresh))
 
 /datum/golden_gardren_pai/proc/unwatch_mech(obj/vehicle/sealed/mecha/golden_gardren_base/mech)
 	if(mech?.pai_link != src)
@@ -99,12 +95,12 @@
 		return NONE
 	if(mech != combined)
 		return role_available(mech, VEHICLE_CONTROL_DRIVE) ? FULL_MECHA_CONTROL : NONE
-	if(role_available(mech, preferred_seat))
-		return preferred_seat == VEHICLE_CONTROL_DRIVE ? GOLDEN_GARDREN_MAIN_SEAT : GOLDEN_GARDREN_WEAPONS_SEAT
-	var/other_seat = preferred_seat == VEHICLE_CONTROL_DRIVE ? VEHICLE_CONTROL_EQUIPMENT : VEHICLE_CONTROL_DRIVE
-	if(role_available(mech, other_seat))
-		return other_seat == VEHICLE_CONTROL_DRIVE ? GOLDEN_GARDREN_MAIN_SEAT : GOLDEN_GARDREN_WEAPONS_SEAT
-	return NONE
+	var/seat = preferred_seat
+	if(!role_available(mech, seat))
+		seat = seat == VEHICLE_CONTROL_DRIVE ? VEHICLE_CONTROL_EQUIPMENT : VEHICLE_CONTROL_DRIVE
+		if(!role_available(mech, seat))
+			return NONE
+	return seat == VEHICLE_CONTROL_DRIVE ? GOLDEN_GARDREN_MAIN_SEAT : GOLDEN_GARDREN_WEAPONS_SEAT
 
 /datum/golden_gardren_pai/proc/flags_for(obj/vehicle/sealed/mecha/golden_gardren_base/mech, mob/user)
 	if(user == pai && mech == controlled && control_flags == available_flags(mech))
@@ -112,6 +108,7 @@
 	return NONE
 
 /datum/golden_gardren_pai/proc/refresh()
+	SIGNAL_HANDLER
 	if(transferring)
 		return
 	var/obj/vehicle/sealed/mecha/golden_gardren_base/target = combined || selected
@@ -191,18 +188,10 @@
 	online = FALSE
 	refresh()
 
-/datum/golden_gardren_pai/proc/on_availability_changed()
-	SIGNAL_HANDLER
-	refresh()
-
 /datum/golden_gardren_pai/proc/on_card_moved()
 	SIGNAL_HANDLER
 	if(!transferring && (QDELETED(card) || card.loc != host))
 		qdel(src)
-
-/datum/golden_gardren_pai/proc/on_pai_deleted()
-	SIGNAL_HANDLER
-	eject_card()
 
 /datum/golden_gardren_pai/proc/on_pai_moved()
 	SIGNAL_HANDLER
@@ -242,6 +231,7 @@
 	refresh()
 
 /datum/golden_gardren_pai/proc/eject_card()
+	SIGNAL_HANDLER
 	var/obj/item/pai_card/ejected = card
 	var/turf/drop_turf = get_turf(host)
 	var/was_installed = ejected?.loc == host
@@ -249,8 +239,11 @@
 	if(was_installed && !QDELETED(ejected) && drop_turf)
 		ejected.forceMove(drop_turf)
 
+/datum/golden_gardren_pai/proc/can_connect_pair(obj/vehicle/sealed/mecha/golden/left, obj/vehicle/sealed/mecha/gardren/right)
+	return (!golden || golden == left) && (!gardren || gardren == right) && (!left.pai_link || left.pai_link == src) && (!right.pai_link || right.pai_link == src)
+
 /datum/golden_gardren_pai/proc/connect_pair(obj/vehicle/sealed/mecha/golden/left, obj/vehicle/sealed/mecha/gardren/right)
-	if((golden && golden != left) || (gardren && gardren != right) || (left.pai_link && left.pai_link != src) || (right.pai_link && right.pai_link != src))
+	if(!can_connect_pair(left, right))
 		return FALSE
 	golden = left
 	gardren = right
@@ -267,19 +260,21 @@
 		preferred_seat = VEHICLE_CONTROL_DRIVE
 	else if(left_operator == pai)
 		preferred_seat = VEHICLE_CONTROL_EQUIPMENT
-	host = frame
 	watch_mech(frame)
-	card.forceMove(host)
-	transferring = FALSE
-	refresh()
+	finish_transfer(frame)
 
 /datum/golden_gardren_pai/proc/split_from_frame(obj/vehicle/sealed/mecha/golden_gardren_base/next_control)
 	release_controls()
 	unwatch_mech(combined)
 	combined = null
-	host = home || gardren
-	selected = next_control || host
-	card.forceMove(host)
+	var/obj/vehicle/sealed/mecha/golden_gardren_base/carrier = home || gardren
+	selected = next_control || carrier
+	finish_transfer(carrier)
+
+/datum/golden_gardren_pai/proc/finish_transfer(obj/vehicle/sealed/mecha/golden_gardren_base/carrier)
+	if(carrier)
+		host = carrier
+		card.forceMove(host)
 	transferring = FALSE
 	refresh()
 

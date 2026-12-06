@@ -104,24 +104,18 @@
 		playsound(src, 'sound/machines/warning-buzzer.ogg', 75, FALSE)
 
 /obj/vehicle/sealed/mecha/golden_gardren/proc/assemble(obj/vehicle/sealed/mecha/golden/golden, obj/vehicle/sealed/mecha/gardren/gardren, mob/living/golden_pilot, mob/living/gardren_pilot)
-	if(golden_pilot == gardren_pilot || golden_gardren_pairing_blocker(golden, gardren) || !golden_gardren_pilot_ready(golden, golden_pilot) || !golden_gardren_pilot_ready(gardren, gardren_pilot))
+	if(golden_pilot == gardren_pilot || !golden_gardren_pilot_ready(golden, golden_pilot) || !golden_gardren_pilot_ready(gardren, gardren_pilot) || golden_gardren_pairing_blocker(golden, gardren))
 		return FALSE
 	var/datum/golden_gardren_pai/link = golden.pai_link || gardren.pai_link
 	var/mob/living/gardren_crew = gardren.find_seat_occupant(VEHICLE_CONTROL_DRIVE)
 	var/mob/living/golden_crew = golden.find_seat_occupant(VEHICLE_CONTROL_DRIVE)
 	if(link)
 		link.transferring = TRUE
-	if(gardren_crew && !gardren.transfer_pilot(src, gardren_crew))
-		if(link)
-			link.transferring = FALSE
-			link.refresh()
-		return FALSE
-	if(golden_crew && !golden.transfer_pilot(src, golden_crew))
-		if(gardren_crew)
+	var/gardren_transferred = !gardren_crew || gardren.transfer_pilot(src, gardren_crew)
+	if(!gardren_transferred || (golden_crew && !golden.transfer_pilot(src, golden_crew)))
+		if(gardren_transferred && gardren_crew)
 			transfer_pilot(gardren, gardren_crew)
-		if(link)
-			link.transferring = FALSE
-			link.refresh()
+		link?.finish_transfer()
 		return FALSE
 	assign_seat(gardren_crew, main_seat = TRUE)
 	assign_seat(golden_crew, main_seat = FALSE)

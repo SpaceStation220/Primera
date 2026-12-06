@@ -64,10 +64,10 @@
 /obj/vehicle/sealed/mecha/golden_gardren_base/on_mouseclick(mob/user, atom/target, list/modifiers)
 	if(pai_link && IS_UNCONSCIOUS(user))
 		return COMSIG_MOB_CANCEL_CLICKON
-	if(ispAI(user) && !(mecha_control_flags(user) & (VEHICLE_CONTROL_MELEE | VEHICLE_CONTROL_EQUIPMENT)))
-		return COMSIG_MOB_CANCEL_CLICKON
-	if(ispAI(user) && LAZYACCESS(modifiers, MIDDLE_CLICK) && !(mecha_control_flags(user) & VEHICLE_CONTROL_EQUIPMENT))
-		return COMSIG_MOB_CANCEL_CLICKON
+	if(ispAI(user))
+		var/required_flags = LAZYACCESS(modifiers, MIDDLE_CLICK) ? VEHICLE_CONTROL_EQUIPMENT : (VEHICLE_CONTROL_MELEE | VEHICLE_CONTROL_EQUIPMENT)
+		if(!(mecha_control_flags(user) & required_flags))
+			return COMSIG_MOB_CANCEL_CLICKON
 	var/datum/component/golden_gardren_ejection/ejection = GetComponent(/datum/component/golden_gardren_ejection)
 	if(ejection?.handle_click(user, target))
 		return COMSIG_MOB_CANCEL_CLICKON
@@ -99,6 +99,14 @@
 	for(var/mob/occupant as anything in occupants)
 		if(occupants[occupant] & control_flag)
 			return occupant
+	return null
+
+/obj/vehicle/sealed/mecha/golden_gardren_base/proc/seat_operator(flags)
+	var/mob/living/occupant = find_seat_occupant(flags)
+	if(golden_gardren_pilot_ready(src, occupant))
+		return occupant
+	if(pai_link?.flags_for(src, pai_link.pai) & flags)
+		return pai_link.pai
 	return null
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/mecha_control_flags(mob/user)

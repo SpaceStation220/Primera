@@ -797,7 +797,7 @@
 	TEST_ASSERT(link.connect_pair(golden, gardren), "The pAI did not link the pair")
 	TEST_ASSERT_NULL(link.controlled, "The pAI took control from an awake operator")
 	driver.SetUnconscious(10 SECONDS, ignore_canstun = TRUE)
-	TEST_ASSERT_EQUAL(golden_gardren_pilot(gardren), pai, "The pAI could not act as Gardren's operator")
+	TEST_ASSERT_EQUAL(gardren.seat_operator(VEHICLE_CONTROL_DRIVE), pai, "The pAI could not act as Gardren's operator")
 	TEST_ASSERT_NULL(golden_gardren_combine_blocker(golden, gardren), "A physical operator and pAI could not attempt to assemble")
 	var/revision = link.revision
 	driver.SetUnconscious(0, ignore_canstun = TRUE)

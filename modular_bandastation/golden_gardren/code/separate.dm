@@ -6,11 +6,8 @@
 
 /datum/action/vehicle/sealed/mecha/golden_gardren_separate/Trigger(mob/clicker, trigger_flags)
 	. = ..()
-	if(!.)
-		return
-	if(!istype(chassis, /obj/vehicle/sealed/mecha/golden_gardren) || !golden_gardren_pilot_ready(chassis, owner))
-		return
-	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_try_separate), chassis, owner)
+	if(. && istype(chassis, /obj/vehicle/sealed/mecha/golden_gardren) && golden_gardren_pilot_ready(chassis, owner))
+		INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_try_separate), chassis, owner)
 
 /obj/vehicle/sealed/mecha/golden_gardren/proc/separate_blocker(ignore_busy = FALSE, check_exit = TRUE)
 	if(QDELETED(docked_golden) || QDELETED(docked_gardren))
@@ -30,14 +27,6 @@
 		return "для разделения нужны два оператора, способных управлять"
 	if(check_exit && !golden_gardren_find_exit_turf(src, first_available = TRUE))
 		return "нет места для разделения"
-	return null
-
-/obj/vehicle/sealed/mecha/golden_gardren/proc/seat_operator(flags)
-	var/mob/living/occupant = find_seat_occupant(flags)
-	if(golden_gardren_pilot_ready(src, occupant))
-		return occupant
-	if(pai_link?.flags_for(src, pai_link.pai) & flags)
-		return pai_link.pai
 	return null
 
 /proc/golden_gardren_try_separate(obj/vehicle/sealed/mecha/golden_gardren/combined, mob/living/initiator)
