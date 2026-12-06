@@ -1,18 +1,30 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
 "aa" = (
-/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
-	dir = 1
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/turf_decal/tile/neutral/half/contrasted{
+	dir = 4
 	},
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 10
+/obj/structure/table/reinforced,
+/obj/item/stack/sheet/glass{
+	amount = 20
 	},
-/obj/structure/cable,
-/obj/effect/turf_decal/tile/neutral/fourcorners,
+/obj/item/stack/sheet/plastitaniumglass{
+	amount = 20
+	},
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
 "ab" = (
-/turf/open/space/basic,
-/area/space/overmap_flight)
+/obj/structure/rack,
+/obj/item/storage/toolbox/emergency,
+/obj/item/wrench,
+/obj/item/radio/intercom/directional/south,
+/obj/item/food/chocolatebar,
+/obj/effect/turf_decal/tile/blue/anticorner/contrasted{
+	dir = 8
+	},
+/obj/structure/extinguisher_cabinet/directional/west,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/bridge)
 "ac" = (
 /obj/effect/turf_decal/bot,
 /obj/machinery/atmospherics/pipe/smart/simple/dark/visible,
@@ -26,23 +38,21 @@
 /turf/closed/wall/mineral/plastitanium,
 /area/shuttle/overmap_ship/raven/life_support)
 "ae" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 10
+/obj/machinery/door/poddoor/shutters/radiation/preopen{
+	id = "raven_core_shutters"
 	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple{
-	dir = 5;
+/obj/machinery/atmospherics/pipe/heat_exchanging/junction/layer2{
+	dir = 8;
 	pipe_color = "#00FFFF";
-	piping_layer = 2;
 	color = "#00FFFF"
 	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple{
-	dir = 5;
+/obj/effect/spawner/structure/window/reinforced/plasma,
+/obj/machinery/atmospherics/pipe/heat_exchanging/junction/layer4{
+	dir = 8;
 	pipe_color = "#00FFFF";
-	piping_layer = 4;
 	color = "#00FFFF"
 	},
-/obj/structure/window/reinforced/plasma/spawner/directional/south,
-/turf/open/floor/engine,
+/turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/combustion)
 "af" = (
 /obj/machinery/door/poddoor/preopen{
@@ -56,15 +66,17 @@
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/engines)
 "ag" = (
-/obj/effect/decal/cleanable/dirt,
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 10
+/obj/effect/turf_decal/tile/neutral/half/contrasted{
+	dir = 8
 	},
-/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
-	dir = 1
+/obj/structure/table/reinforced,
+/obj/machinery/microwave{
+	pixel_y = 15
 	},
-/obj/structure/cable,
-/obj/effect/turf_decal/tile/neutral/fourcorners,
+/obj/item/storage/box/donkpockets{
+	pixel_y = 10;
+	pixel_x = 11
+	},
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
 "ah" = (
@@ -91,21 +103,9 @@
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/engineering)
 "ak" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	dir = 8
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	dir = 8;
-	piping_layer = 4
-	},
-/obj/structure/window/reinforced/plasma/spawner/directional/south,
+/obj/structure/cable/layer1,
+/obj/effect/turf_decal/stripes/full,
+/obj/machinery/atmospherics/components/binary/overmap_fusion_core,
 /turf/open/floor/engine,
 /area/shuttle/overmap_ship/raven/combustion)
 "al" = (
@@ -131,11 +131,32 @@
 	},
 /area/shuttle/overmap_ship/raven/medbay)
 "ao" = (
-/obj/machinery/computer/overmap_fusion_monitor{
-	dir = 4
+/obj/machinery/button/door/directional/north{
+	id = "raven_core_shutters";
+	name = "Core Shutters";
+	pixel_x = -6
 	},
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/power)
+/obj/effect/turf_decal/stripes/line{
+	dir = 9
+	},
+/obj/machinery/button/door/directional/north{
+	id = "engine_windows";
+	name = "Engine Shuttlers";
+	pixel_x = 6
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 6;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF";
+	dir = 6
+	},
+/obj/structure/cable,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/raven/combustion)
 "ap" = (
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
@@ -147,64 +168,31 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/life_support)
 "aq" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 8
-	},
-/obj/effect/turf_decal/stripes/line{
-	dir = 5
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/manifold/layer2{
-	dir = 1;
-	pipe_color = "#00FFFF";
-	color = "#00FFFF"
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/manifold/layer2{
-	dir = 1;
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	piping_layer = 4
-	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/combustion)
+/turf/template_noop,
+/area/template_noop)
 "ar" = (
 /obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
 	dir = 1
 	},
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/life_support)
-"as" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 6
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple{
-	dir = 9;
-	color = "#00FFFF";
-	pipe_color = "#00FFFF";
-	piping_layer = 2
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple{
-	dir = 9;
-	color = "#00FFFF";
-	pipe_color = "#00FFFF";
-	piping_layer = 4
-	},
-/obj/structure/window/reinforced/plasma/spawner/directional/south,
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/combustion)
 "at" = (
 /obj/effect/turf_decal/stripes/line{
-	dir = 8
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
 	dir = 1
 	},
 /obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
 	pipe_color = "#00FFFF";
 	color = "#00FFFF";
-	dir = 1;
-	piping_layer = 4
+	dir = 4
+	},
+/obj/structure/cable,
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 4
 	},
 /turf/open/floor/engine,
 /area/shuttle/overmap_ship/raven/combustion)
@@ -221,24 +209,27 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
 "aw" = (
-/obj/effect/turf_decal/tile/neutral/fourcorners,
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 4
+/obj/effect/turf_decal/stripes/line{
+	dir = 5
 	},
-/obj/structure/chair/comfy/shuttle/tactical{
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
+/obj/structure/cable,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/airlock_port_aft)
+"ax" = (
+/obj/effect/turf_decal/tile/neutral/fourcorners,
+/obj/structure/rack,
+/obj/item/storage/toolbox/emergency,
+/obj/item/radio,
+/obj/item/clothing/mask/gas,
+/obj/item/tank/internals/emergency_oxygen{
+	pixel_x = 3
+	},
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
 	dir = 4
 	},
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
-"ax" = (
-/obj/effect/turf_decal/tile/blue/anticorner/contrasted{
-	dir = 1
-	},
-/obj/structure/chair/comfy/shuttle/tactical{
-	dir = 8
-	},
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/bridge)
 "ay" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/atmospherics/components/trinary/filter/on/layer2{
@@ -247,22 +238,17 @@
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/life_support)
 "az" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 4
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
+/obj/structure/cable/layer1,
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
 	dir = 1
 	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	dir = 1;
-	piping_layer = 4
+/obj/machinery/atmospherics/pipe/smart/manifold4w/green/visible,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10
 	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/combustion)
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/power)
 "aA" = (
 /obj/structure/closet/wall/fire/directional/north,
 /obj/structure/closet/crate/specimen,
@@ -270,15 +256,30 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
 "aB" = (
-/obj/effect/turf_decal/tile/neutral/fourcorners,
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 8
+/obj/effect/turf_decal/stripes/line{
+	dir = 9
 	},
-/obj/structure/chair/comfy/shuttle/tactical{
-	dir = 8
-	},
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
+/obj/structure/cable,
 /turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/hallway)
+/area/shuttle/overmap_ship/raven/airlock_starboard_aft)
+"aC" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 10
+	},
+/obj/structure/window/reinforced/plasma/spawner/directional/south,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 5;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF";
+	dir = 5
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/raven/combustion)
 "aD" = (
 /obj/machinery/computer/monitor{
 	dir = 8
@@ -332,30 +333,21 @@
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/life_support)
 "aK" = (
-/turf/open/floor/plating/airless,
-/area/shuttle/overmap_ship/raven/engines)
+/obj/effect/turf_decal/tile/blue{
+	dir = 8
+	},
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/bridge)
 "aL" = (
 /turf/closed/wall/mineral/plastitanium,
 /area/shuttle/overmap_ship/raven/airlock_port_fore)
 "aM" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	dir = 8
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	dir = 8;
-	piping_layer = 4
-	},
-/obj/machinery/atmospherics/pipe/smart/simple/dark/visible,
-/obj/structure/window/reinforced/plasma/spawner/directional/south,
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/combustion)
+/obj/machinery/power/shuttle_engine/large/standard,
+/turf/open/floor/engine/airless,
+/area/shuttle/overmap_ship/raven/engines)
 "aN" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/turf_decal/bot,
@@ -366,12 +358,21 @@
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/life_support)
 "aO" = (
-/obj/structure/cable/layer1,
-/obj/effect/turf_decal/stripes/full,
-/obj/machinery/atmospherics/components/binary/overmap_fusion_core{
-	dir = 2;
-	pixel_x = 0;
-	pixel_y = 0
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF";
+	dir = 4
+	},
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
 	},
 /turf/open/floor/engine,
 /area/shuttle/overmap_ship/raven/combustion)
@@ -387,13 +388,13 @@
 /turf/open/floor/mineral/plastitanium/red/dark,
 /area/shuttle/overmap_ship/raven/brig)
 "aQ" = (
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 4
+/obj/effect/turf_decal/raven/four,
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 1
 	},
-/obj/machinery/atmospherics/pipe/smart/manifold4w/green/visible,
 /obj/structure/cable,
 /turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/power)
+/area/shuttle/overmap_ship/raven/bridge)
 "aR" = (
 /turf/closed/wall/mineral/plastitanium/nodiagonal,
 /area/shuttle/overmap_ship/raven/airlock_port_fore)
@@ -428,9 +429,7 @@
 /obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
 	dir = 1
 	},
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
+/obj/effect/turf_decal/stripes/line,
 /turf/open/floor/mineral/plastitanium/red,
 /area/shuttle/overmap_ship/raven/brig)
 "aV" = (
@@ -447,9 +446,7 @@
 /obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
 	dir = 1
 	},
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
+/obj/effect/turf_decal/stripes/line,
 /turf/open/floor/mineral/plastitanium/red,
 /area/shuttle/overmap_ship/raven/brig)
 "aX" = (
@@ -504,24 +501,15 @@
 	},
 /area/shuttle/overmap_ship/raven/medbay)
 "aZ" = (
-/obj/machinery/door/poddoor/shutters/radiation/preopen{
-	id = "raven_core_shutters"
+/obj/machinery/button/door/directional/south{
+	id = "raven_core_shutters";
+	name = "Core Shutters"
 	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/junction{
-	dir = 8;
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	piping_layer = 2
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/junction{
-	dir = 8;
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	piping_layer = 4
-	},
-/obj/effect/spawner/structure/window/reinforced/plasma,
-/turf/open/floor/plating,
-/area/shuttle/overmap_ship/raven/combustion)
+/obj/machinery/power/smes/engineering,
+/obj/structure/cable,
+/obj/effect/mapping_helpers/airalarm/tlv_no_checks,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/power)
 "ba" = (
 /obj/effect/turf_decal/tile/neutral/fourcorners,
 /obj/structure/closet/wall/directional/east,
@@ -576,9 +564,7 @@
 "bc" = (
 /obj/effect/turf_decal/bot_white,
 /obj/effect/decal/cleanable/dirt,
-/obj/machinery/computer/overmap_transponder/raven{
-	dir = 2
-	},
+/obj/machinery/computer/overmap_transponder/raven,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
 "bd" = (
@@ -590,37 +576,48 @@
 /turf/closed/wall/mineral/plastitanium,
 /area/shuttle/overmap_ship/raven/airlock_port_aft)
 "bf" = (
-/obj/structure/rack,
-/obj/item/storage/toolbox/emergency,
-/obj/item/wrench,
-/obj/item/radio/intercom/directional/south,
-/obj/item/food/chocolatebar,
-/obj/effect/turf_decal/tile/blue/anticorner/contrasted{
-	dir = 8
-	},
-/obj/structure/cable,
-/obj/structure/extinguisher_cabinet/directional/west,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/bridge)
-"bg" = (
-/obj/effect/turf_decal/tile/blue{
-	dir = 8
-	},
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+/obj/effect/turf_decal/tile/neutral/fourcorners,
+/obj/structure/chair/comfy/shuttle/tactical{
 	dir = 4
 	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/hallway)
+"bg" = (
+/obj/effect/turf_decal/bot,
+/obj/effect/decal/cleanable/dirt,
+/obj/structure/closet/l3closet/expedition,
+/obj/machinery/power/apc/auto_name/directional/north,
+/obj/structure/cable,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/airlock_port_aft)
+"bh" = (
+/obj/effect/turf_decal/tile/blue/anticorner/contrasted{
+	dir = 1
+	},
+/obj/structure/chair/comfy/shuttle/tactical{
+	dir = 8
+	},
 /obj/structure/cable,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
-"bh" = (
-/obj/machinery/atmospherics/components/unary/outlet_injector/on/layer2{
-	dir = 1
-	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/engines)
 "bi" = (
 /turf/closed/wall/mineral/plastitanium/nodiagonal,
 /area/shuttle/overmap_ship/raven/airlock_port_aft)
+"bj" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/structure/window/reinforced/plasma/spawner/directional/south,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 8;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF";
+	dir = 8
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/raven/combustion)
 "bk" = (
 /obj/machinery/door/airlock/external/ruin,
 /obj/effect/mapping_helpers/airlock/cyclelink_helper{
@@ -642,41 +639,19 @@
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/airlock_starboard_aft)
 "bm" = (
-/obj/machinery/door/airlock/external/ruin,
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 10
-	},
-/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
-	dir = 1
-	},
-/obj/effect/mapping_helpers/airlock/cyclelink_helper{
-	dir = 8
-	},
-/obj/effect/mapping_helpers/airlock/autoname,
+/obj/effect/turf_decal/bot,
+/obj/structure/closet/l3closet/expedition,
 /obj/structure/cable,
-/obj/effect/mapping_helpers/airlock/access/all/expedition/general,
-/turf/open/floor/plating,
-/area/shuttle/overmap_ship/raven/airlock_port_aft)
+/obj/machinery/power/apc/auto_name/directional/north,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/airlock_starboard_aft)
 "bn" = (
-/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
-	dir = 1
+/obj/machinery/computer/overmap_fusion_monitor{
+	dir = 4
 	},
-/obj/effect/turf_decal/stripes/line{
-	dir = 1
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	dir = 8
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	dir = 8;
-	piping_layer = 4
-	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/combustion)
+/obj/machinery/airalarm/directional/west,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/power)
 "bo" = (
 /obj/machinery/door/airlock/overmap_docking/ship{
 	dir = 8
@@ -696,22 +671,14 @@
 /obj/docking_port/mobile/overmap_ship{
 	area_type = /area/shuttle/overmap_ship/raven;
 	name = "Raven";
-	ship_class = "medium";
 	shuttle_id = "stationtrauma_space_raven"
 	},
 /obj/effect/mapping_helpers/airlock/access/all/expedition/general,
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/airlock_port_aft)
 "bq" = (
-/obj/structure/cable,
-/obj/machinery/power/apc/auto_name/directional/west,
-/obj/machinery/portable_atmospherics/canister/tritium,
-/obj/machinery/atmospherics/components/unary/portables_connector/visible{
-	dir = 4
-	},
-/obj/effect/turf_decal/stripes/full,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/power)
+/turf/open/floor/engine/airless,
+/area/shuttle/overmap_ship/raven/engines)
 "br" = (
 /obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
 	dir = 10
@@ -725,12 +692,9 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/power)
 "bt" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 8
-	},
-/obj/structure/cable,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/power)
+/obj/machinery/power/shuttle_engine/propulsion/standard,
+/turf/open/floor/engine/airless,
+/area/shuttle/overmap_ship/raven/engines)
 "bu" = (
 /turf/closed/wall/mineral/plastitanium,
 /area/shuttle/overmap_ship/raven/brig)
@@ -779,9 +743,14 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
 "bA" = (
-/obj/machinery/power/shuttle_engine/large/standard,
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/engines)
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/layer_manifold/cyan/visible/layer2{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/engineering)
 "bB" = (
 /obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
 	dir = 10
@@ -814,9 +783,11 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/power)
 "bF" = (
-/obj/structure/cable/layer1,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/power)
+/obj/machinery/atmospherics/components/unary/outlet_injector/on/layer2{
+	dir = 1
+	},
+/turf/open/floor/engine/airless,
+/area/shuttle/overmap_ship/raven/engines)
 "bG" = (
 /obj/machinery/door/airlock/overmap_docking/ship{
 	dir = 4
@@ -834,42 +805,20 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
 "bI" = (
-/obj/structure/cable/layer1,
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 10
+/obj/machinery/overmap_bluespace_drive{
+	charges = 2
 	},
-/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
-	dir = 1
-	},
-/obj/effect/turf_decal/stripes/line{
-	dir = 1
-	},
-/obj/machinery/atmospherics/pipe/smart/manifold4w/green/visible,
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	dir = 8
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	dir = 8;
-	piping_layer = 4
-	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/combustion)
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/power)
 "bJ" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 4
+/obj/effect/turf_decal/bot_white,
+/obj/machinery/firealarm/directional/east,
+/obj/machinery/atmospherics/components/unary/thermomachine/freezer/on{
+	dir = 1;
+	piping_layer = 2
 	},
-/obj/machinery/power/apc/auto_name/directional/north,
-/obj/structure/cable,
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 4
-	},
-/obj/machinery/light/directional/north,
-/turf/open/floor/plating,
-/area/shuttle/overmap_ship/raven/airlock_port_fore)
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/engineering)
 "bK" = (
 /obj/effect/turf_decal/bot,
 /obj/structure/rack,
@@ -933,24 +882,12 @@
 /turf/open/floor/engine,
 /area/shuttle/overmap_ship/raven/combustion)
 "bR" = (
-/obj/effect/turf_decal/stripes/line{
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
 	dir = 4
 	},
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 10
-	},
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
-	dir = 1
-	},
-/obj/machinery/door/airlock/external/ruin,
-/obj/effect/mapping_helpers/airlock/autoname,
-/obj/effect/mapping_helpers/airlock/access/all/expedition/general,
+/obj/machinery/light/directional/north,
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/airlock_port_fore)
-"bS" = (
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/engines)
 "bT" = (
 /obj/effect/turf_decal/stripes/line{
 	dir = 10
@@ -977,23 +914,22 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
 "bW" = (
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 10
-	},
 /obj/effect/turf_decal/stripes/line{
-	dir = 1
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
 	dir = 8
 	},
 /obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
 	pipe_color = "#00FFFF";
 	color = "#00FFFF";
-	dir = 8;
-	piping_layer = 4
+	dir = 1
 	},
+/obj/machinery/power/apc/auto_name/directional/west,
+/obj/effect/mapping_helpers/apc/full_charge,
+/obj/structure/cable,
 /turf/open/floor/engine,
 /area/shuttle/overmap_ship/raven/combustion)
 "bX" = (
@@ -1004,19 +940,15 @@
 	},
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/life_support)
-"bY" = (
-/obj/machinery/power/shuttle_engine/propulsion/standard,
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/engines)
 "bZ" = (
-/obj/structure/cable/layer1,
-/obj/machinery/power/terminal{
-	dir = 4;
-	cable_layer = 1
+/obj/machinery/atmospherics/components/unary/ship_engine_heater,
+/obj/structure/window/reinforced/plasma/spawner/directional/north,
+/obj/machinery/door/poddoor/preopen{
+	id = "engine_windows";
+	name = "Engines Blast Door"
 	},
-/obj/structure/cable,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/power)
+/turf/open/floor/engine/airless,
+/area/shuttle/overmap_ship/raven/engines)
 "ca" = (
 /obj/effect/turf_decal/tile/blue/half/contrasted{
 	dir = 1
@@ -1031,32 +963,23 @@
 /area/shuttle/overmap_ship/raven/hallway)
 "cc" = (
 /obj/effect/turf_decal/stripes/line{
-	dir = 8
+	dir = 4
 	},
 /obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
 	dir = 10
-	},
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
-	dir = 1
 	},
 /obj/machinery/door/airlock/external/ruin,
 /obj/effect/mapping_helpers/airlock/autoname,
 /obj/effect/mapping_helpers/airlock/access/all/expedition/general,
 /turf/open/floor/plating,
-/area/shuttle/overmap_ship/raven/airlock_starboard_fore)
+/area/shuttle/overmap_ship/raven/airlock_port_fore)
 "cd" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 8
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10
 	},
-/obj/machinery/power/apc/auto_name/directional/north,
-/obj/structure/cable,
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 8
-	},
-/obj/machinery/light/directional/north,
-/turf/open/floor/plating,
-/area/shuttle/overmap_ship/raven/airlock_starboard_fore)
+/obj/effect/turf_decal/tile/neutral/fourcorners,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/hallway)
 "ce" = (
 /obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,
 /turf/open/floor/plating,
@@ -1092,8 +1015,7 @@
 	pixel_y = 3
 	},
 /obj/item/storage/field_bolts{
-	pixel_x = 5;
-	pixel_y = 0
+	pixel_x = 5
 	},
 /obj/machinery/recharger{
 	active_power_usage = 0;
@@ -1105,28 +1027,16 @@
 /area/shuttle/overmap_ship/raven/brig)
 "ch" = (
 /obj/machinery/atmospherics/components/unary/thermomachine/heater/on{
-	dir = 2;
 	piping_layer = 4
 	},
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/life_support)
 "ci" = (
 /obj/effect/decal/cleanable/dirt,
-/obj/effect/turf_decal/tile/neutral/half/contrasted{
-	dir = 4
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10
 	},
-/obj/machinery/light/directional/south,
-/obj/structure/table/reinforced,
-/obj/item/stack/sheet/glass{
-	amount = 20;
-	pixel_x = 0;
-	pixel_y = 0
-	},
-/obj/item/stack/sheet/plastitaniumglass{
-	amount = 20;
-	pixel_x = 0;
-	pixel_y = 0
-	},
+/obj/effect/turf_decal/tile/neutral/fourcorners,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
 "cj" = (
@@ -1138,15 +1048,6 @@
 	},
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/life_support)
-"ck" = (
-/obj/machinery/atmospherics/components/unary/ship_engine_heater,
-/obj/structure/window/reinforced/plasma/spawner/directional/north,
-/obj/machinery/door/poddoor/preopen{
-	id = "engine_windows";
-	name = "Engines Blast Door"
-	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/engines)
 "cl" = (
 /obj/machinery/door/airlock/security/glass{
 	name = "Holding Area"
@@ -1164,17 +1065,9 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/brig)
 "cm" = (
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 10
-	},
-/obj/effect/turf_decal/stripes/white/line{
-	dir = 8
-	},
-/obj/machinery/atmospherics/pipe/layer_manifold/cyan/visible/layer4{
-	dir = 8
-	},
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/engineering)
+/obj/effect/turf_decal/tile/neutral/fourcorners,
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/raven/combustion)
 "cn" = (
 /obj/machinery/door/airlock/medical/glass{
 	name = "Escape Shuttle Infirmary"
@@ -1192,34 +1085,21 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
 "cp" = (
-/obj/machinery/button/door/directional/north{
-	id = "raven_core_shutters";
-	name = "Core Shutters"
-	},
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 4
-	},
 /obj/effect/turf_decal/stripes/line{
-	dir = 9
+	dir = 5
 	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple{
-	dir = 6;
+/obj/machinery/atmospherics/pipe/heat_exchanging/manifold/layer2{
+	dir = 1;
 	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/manifold/layer4{
+	dir = 1;
 	color = "#00FFFF";
-	piping_layer = 2
+	pipe_color = "#00FFFF"
 	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple{
-	dir = 6;
-	pipe_color = "#00FFFF";
-	color = "#00FFFF";
-	piping_layer = 4
-	},
-/obj/machinery/button/door/directional/north{
-	id = "engine_windows";
-	name = "Engine Shuttlers";
-	pixel_y = 38;
-	pixel_x = 0
-	},
+/obj/machinery/airalarm/directional/north,
+/obj/effect/mapping_helpers/airalarm/tlv_no_checks,
 /turf/open/floor/engine,
 /area/shuttle/overmap_ship/raven/combustion)
 "cq" = (
@@ -1274,16 +1154,29 @@
 /area/shuttle/overmap_ship/raven/brig)
 "cv" = (
 /obj/structure/cable/layer1,
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 10
-	},
 /obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
 	dir = 1
 	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
 /obj/machinery/atmospherics/pipe/smart/manifold4w/green/visible,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/power)
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF";
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10
+	},
+/obj/structure/cable,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/raven/combustion)
 "cw" = (
 /obj/machinery/light/directional/south,
 /obj/effect/turf_decal/tile/blue/anticorner/contrasted,
@@ -1360,24 +1253,53 @@
 /turf/open/floor/iron/white/corner,
 /area/shuttle/overmap_ship/raven/medbay)
 "cG" = (
-/obj/machinery/airalarm/directional/north,
-/obj/machinery/overmap_bluespace_drive{
-	charges = 2
+/obj/machinery/door/firedoor,
+/obj/machinery/door/airlock/highsecurity,
+/obj/machinery/door/poddoor/shutters/radiation/preopen{
+	id = "raven_core_shutters"
 	},
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/power)
+/obj/structure/cable/layer1,
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold4w/green/visible,
+/obj/effect/mapping_helpers/airlock/access/all/expedition/general,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/structure/plasticflaps/kitchen,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10
+	},
+/obj/structure/cable,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/raven/combustion)
 "cH" = (
-/obj/effect/turf_decal/bot_white,
-/obj/machinery/firealarm/directional/east,
-/obj/machinery/atmospherics/components/unary/thermomachine/freezer/on{
-	dir = 1;
-	piping_layer = 2
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
 	},
-/obj/effect/turf_decal/stripes/white/line{
-	dir = 4
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10
 	},
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/engineering)
+/obj/machinery/door/airlock/external/ruin,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/effect/mapping_helpers/airlock/access/all/expedition/general,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/raven/airlock_starboard_fore)
+"cI" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/atmospherics/pipe/smart/simple/dark/visible,
+/obj/structure/window/reinforced/plasma/spawner/directional/south,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 8;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF";
+	dir = 8
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/raven/combustion)
 "cJ" = (
 /obj/effect/turf_decal/tile/neutral/fourcorners,
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
@@ -1428,9 +1350,7 @@
 /area/shuttle/overmap_ship/raven/life_support)
 "cQ" = (
 /obj/effect/turf_decal/bot_white,
-/obj/machinery/computer/overmap_combat_power_console{
-	dir = 2
-	},
+/obj/machinery/computer/overmap_combat_power_console,
 /obj/structure/cable,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
@@ -1453,10 +1373,25 @@
 /obj/item/radio/intercom/directional/west,
 /turf/closed/wall/mineral/plastitanium/nodiagonal,
 /area/shuttle/overmap_ship/raven/medbay)
-"cU" = (
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 2
+"cT" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 6
 	},
+/obj/structure/window/reinforced/plasma/spawner/directional/south,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 9;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF";
+	dir = 9
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/raven/combustion)
+"cU" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2,
 /obj/effect/turf_decal/stripes/corner{
 	dir = 1
 	},
@@ -1491,38 +1426,28 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/airlock_starboard_aft)
 "cX" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 5
-	},
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 2
+	dir = 8
 	},
-/obj/machinery/power/apc/auto_name/directional/north,
-/obj/structure/cable,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/airlock_port_aft)
-"cY" = (
+/obj/machinery/light/directional/north,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/raven/airlock_starboard_fore)
+"da" = (
 /obj/effect/turf_decal/stripes/line{
-	dir = 9
+	dir = 8
 	},
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 2
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
 	},
-/obj/machinery/power/apc/auto_name/directional/north,
-/obj/structure/cable,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/airlock_starboard_aft)
-"cZ" = (
-/obj/effect/turf_decal/bot,
-/obj/effect/decal/cleanable/dirt,
-/obj/structure/closet/l3closet/expedition,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/airlock_port_aft)
-"db" = (
-/obj/effect/turf_decal/bot,
-/obj/structure/closet/l3closet/expedition,
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/airlock_starboard_aft)
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF";
+	dir = 1
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/raven/combustion)
 "dc" = (
 /obj/effect/turf_decal/stripes/line{
 	dir = 10
@@ -1532,6 +1457,20 @@
 "dd" = (
 /turf/open/floor/mineral/plastitanium/red,
 /area/shuttle/overmap_ship/raven/brig)
+"de" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/raven/combustion)
 "df" = (
 /obj/item/scalpel{
 	pixel_y = 12
@@ -1553,6 +1492,31 @@
 	dir = 5
 	},
 /area/shuttle/overmap_ship/raven/medbay)
+"dg" = (
+/obj/machinery/power/terminal{
+	dir = 8;
+	cable_layer = 1
+	},
+/obj/structure/cable/layer1,
+/obj/structure/sign/warning/cold_temp/directional/south,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/power)
+"dh" = (
+/obj/machinery/door/airlock/external/ruin,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 1
+	},
+/obj/effect/mapping_helpers/airlock/cyclelink_helper{
+	dir = 8
+	},
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/structure/cable,
+/obj/effect/mapping_helpers/airlock/access/all/expedition/general,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/raven/life_support)
 "di" = (
 /obj/machinery/overmap_combat_power,
 /obj/structure/cable,
@@ -1637,9 +1601,7 @@
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/engineering)
 "dp" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 2
-	},
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
 /obj/effect/turf_decal/stripes/corner,
 /obj/effect/turf_decal/stripes/corner{
 	dir = 4
@@ -1765,6 +1727,14 @@
 	},
 /turf/open/floor/iron,
 /area/shuttle/overmap_ship/raven/medbay)
+"dE" = (
+/obj/structure/cable/layer1,
+/obj/machinery/power/terminal{
+	dir = 4;
+	cable_layer = 1
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/power)
 "dF" = (
 /obj/structure/extinguisher_cabinet/directional/east,
 /turf/open/floor/plating,
@@ -1779,24 +1749,16 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/life_support)
 "dH" = (
-/obj/machinery/door/firedoor,
-/obj/machinery/door/airlock/highsecurity,
-/obj/machinery/door/poddoor/shutters/radiation/preopen{
-	id = "raven_core_shutters"
+/obj/structure/cable,
+/obj/machinery/power/apc/auto_name/directional/west,
+/obj/machinery/portable_atmospherics/canister/tritium,
+/obj/machinery/atmospherics/components/unary/portables_connector/visible{
+	dir = 4
 	},
-/obj/structure/cable/layer1,
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 10
-	},
-/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
-	dir = 1
-	},
-/obj/machinery/atmospherics/pipe/smart/manifold4w/green/visible,
-/obj/effect/mapping_helpers/airlock/access/all/expedition/general,
-/obj/effect/mapping_helpers/airlock/autoname,
-/obj/structure/plasticflaps/kitchen,
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/raven/combustion)
+/obj/effect/turf_decal/stripes/full,
+/obj/effect/mapping_helpers/apc/full_charge,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/power)
 "dI" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/machinery/stasis,
@@ -1805,10 +1767,11 @@
 	dir = 4
 	},
 /area/shuttle/overmap_ship/raven/medbay)
-"dJ" = (
-/obj/effect/turf_decal/tile/neutral/fourcorners,
-/turf/closed/wall/mineral/plastitanium/nodiagonal,
-/area/shuttle/overmap_ship/raven/life_support)
+"dK" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/green/visible,
+/obj/structure/cable,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/power)
 "dL" = (
 /obj/effect/spawner/structure/window/reinforced/plasma,
 /obj/machinery/door/poddoor/shutters/radiation/preopen{
@@ -1818,16 +1781,7 @@
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/combustion)
 "dM" = (
-/obj/machinery/button/door/directional/south{
-	id = "raven_core_shutters";
-	name = "Core Shutters"
-	},
-/obj/machinery/power/smes/engineering,
 /obj/structure/cable,
-/obj/machinery/airalarm/directional/south{
-	pixel_y = -37
-	},
-/obj/effect/mapping_helpers/airalarm/tlv_no_checks,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/power)
 "dN" = (
@@ -1843,14 +1797,17 @@
 /obj/structure/window/reinforced/plasma/spawner/directional/south,
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/raven/engineering)
-"dR" = (
-/obj/machinery/power/terminal{
-	dir = 8;
-	cable_layer = 1
+"dO" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 4
 	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/raven/power)
+"dP" = (
 /obj/structure/cable/layer1,
-/obj/structure/cable,
-/obj/structure/sign/warning/cold_temp/directional/south,
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
+	},
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/power)
 "dS" = (
@@ -1914,9 +1871,7 @@
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/life_support)
 "dY" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 2
-	},
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
 /obj/machinery/airalarm/directional/east,
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 10
@@ -2040,13 +1995,6 @@
 /obj/machinery/recharger,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
-"hW" = (
-/obj/effect/turf_decal/raven/four,
-/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
-	dir = 1
-	},
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/bridge)
 "iq" = (
 /obj/effect/turf_decal/bot_white,
 /obj/machinery/computer/overmap_navigation,
@@ -2085,9 +2033,6 @@
 	},
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/bridge)
-"jb" = (
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/power)
 "jh" = (
 /obj/effect/turf_decal/tile/blue,
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
@@ -2190,21 +2135,6 @@
 "kH" = (
 /turf/closed/wall/mineral/plastitanium,
 /area/shuttle/overmap_ship/raven/medbay)
-"kP" = (
-/obj/effect/turf_decal/tile/neutral/half/contrasted{
-	dir = 8
-	},
-/obj/machinery/light/directional/south,
-/obj/structure/table/reinforced,
-/obj/machinery/microwave{
-	pixel_y = 15
-	},
-/obj/item/storage/box/donkpockets{
-	pixel_y = 10;
-	pixel_x = 11
-	},
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/hallway)
 "kQ" = (
 /turf/closed/wall/mineral/plastitanium/nodiagonal,
 /area/shuttle/overmap_ship/raven/airlock_starboard_aft)
@@ -2233,17 +2163,6 @@
 	},
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
-"me" = (
-/obj/effect/turf_decal/tile/neutral/fourcorners,
-/obj/structure/rack,
-/obj/item/storage/toolbox/emergency,
-/obj/item/radio,
-/obj/item/clothing/mask/gas,
-/obj/item/tank/internals/emergency_oxygen{
-	pixel_x = 3
-	},
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/raven/hallway)
 "mh" = (
 /obj/effect/turf_decal/tile/neutral/fourcorners,
 /turf/open/floor/iron/dark,
@@ -2254,14 +2173,9 @@
 	},
 /obj/structure/table/reinforced,
 /obj/item/stack/sheet/mineral/plastitanium{
-	amount = 50;
-	pixel_x = 0;
-	pixel_y = 0
+	amount = 50
 	},
-/obj/item/stack/sheet/iron/fifty{
-	pixel_x = 0;
-	pixel_y = 0
-	},
+/obj/item/stack/sheet/iron/fifty,
 /obj/machinery/light/directional/north,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
@@ -2312,9 +2226,6 @@
 /obj/structure/cable,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/raven/hallway)
-"mv" = (
-/turf/open/space/basic,
-/area/space)
 "mK" = (
 /obj/effect/turf_decal/stripes/white/end{
 	dir = 8
@@ -2362,18 +2273,18 @@
 /area/shuttle/overmap_ship/raven/combustion)
 
 (1,1,1) = {"
-ab
-ab
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
+aq
+aq
 bu
 bu
 aR
 bo
 aL
-ab
+aq
 be
 bi
 bp
@@ -2381,29 +2292,29 @@ bi
 bk
 bi
 bi
-ab
-mv
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
+aq
+aq
 "}
 (2,1,1) = {"
-ab
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
+aq
 bu
 bD
 aP
 aR
-bJ
+bR
 aR
 ce
 dA
-cZ
-cX
+bg
+aw
 cV
 bP
 bx
@@ -2412,27 +2323,27 @@ ey
 cP
 ey
 ad
-ab
-ab
+aq
+aq
 "}
 (3,1,1) = {"
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
 bu
 bD
 cg
 dc
 bD
-bR
+cc
 aR
 mi
-ci
+aa
 dA
-bi
-bm
-bi
+dA
+dh
+ey
 ey
 ey
 aN
@@ -2440,22 +2351,22 @@ fo
 bL
 ey
 aI
-ab
+aq
 "}
 (4,1,1) = {"
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
 bD
 cu
 cU
 aU
 bw
-aa
+cd
 mn
 mj
-me
+ax
 cf
 ce
 dW
@@ -2466,11 +2377,11 @@ bM
 ar
 aJ
 ey
-bS
-bA
+bq
+aM
 "}
 (5,1,1) = {"
-ab
+aq
 gy
 gy
 gz
@@ -2492,9 +2403,9 @@ cj
 ah
 ay
 cA
-ck
-bS
-bS
+bZ
+bq
+bq
 "}
 (6,1,1) = {"
 gy
@@ -2508,7 +2419,7 @@ cR
 bw
 mu
 cL
-aB
+co
 co
 mj
 hd
@@ -2519,14 +2430,14 @@ dF
 br
 hi
 cA
-ck
-bY
-ab
+bZ
+bt
+aq
 "}
 (7,1,1) = {"
 gy
 bc
-ax
+bh
 dv
 gz
 bD
@@ -2537,25 +2448,25 @@ cB
 hM
 hM
 hM
-dA
 hM
-dJ
+hM
+cm
 ai
-dJ
+cm
 am
 am
 am
 dl
-ck
-bY
-ab
+bZ
+bt
+aq
 "}
 (8,1,1) = {"
 gy
 hT
 bH
-bg
-bf
+aK
+ab
 gz
 hD
 bD
@@ -2563,25 +2474,25 @@ aA
 cB
 hM
 bs
-ao
-bq
+bn
+dH
 ct
 am
-cp
-at
-at
-at
-ae
+ao
+bW
+da
+da
+aC
 dx
-ck
-bS
-bA
+bZ
+bq
+aM
 "}
 (9,1,1) = {"
 gy
 bz
 ca
-hW
+aQ
 bd
 cr
 mK
@@ -2590,19 +2501,19 @@ cb
 cB
 dS
 di
-jb
-aQ
-dR
+dO
+dK
+dg
 aV
-bn
+at
 bQ
 bQ
 bQ
-ak
+bj
 dx
 aE
-aK
-bS
+bq
+bq
 "}
 (10,1,1) = {"
 gy
@@ -2619,17 +2530,17 @@ by
 bB
 bE
 aT
+az
+cG
 cv
-dH
-bI
 NP
-aO
+ak
 bQ
-aM
+cI
 dx
 af
-bh
-ab
+bF
+aq
 "}
 (11,1,1) = {"
 gy
@@ -2644,19 +2555,19 @@ ds
 cB
 dS
 dw
-bF
-bt
-bZ
+dP
+dM
+dE
 dL
-bW
+aO
 bQ
 bQ
 bQ
-ak
+bj
 Zi
 aE
-bS
-bA
+bq
+aM
 "}
 (12,1,1) = {"
 gy
@@ -2670,20 +2581,20 @@ jj
 dt
 cB
 hM
-cG
+bI
 aD
 bC
-dM
+aZ
 am
-aq
-az
-az
-az
-as
+cp
+de
+de
+de
+cT
 Zi
-ck
-bS
-bS
+bZ
+bq
+bq
 "}
 (13,1,1) = {"
 gy
@@ -2697,20 +2608,20 @@ cS
 jB
 cB
 hM
-dA
 hM
 hM
 hM
-jF
-aZ
-jF
+hM
+am
+ae
+am
 am
 am
 am
 ac
-ck
-bY
-ab
+bZ
+bt
+aq
 "}
 (14,1,1) = {"
 gy
@@ -2725,22 +2636,22 @@ jR
 mu
 dy
 cK
-aw
+bf
 md
 hd
 dZ
-cm
+bA
 bN
 au
 cM
 kb
 aj
-ck
-bY
-ab
+bZ
+bt
+aq
 "}
 (15,1,1) = {"
-ab
+aq
 gy
 gy
 gz
@@ -2762,21 +2673,21 @@ ko
 ko
 kp
 aj
-ck
-bS
-bA
+bZ
+bq
+aM
 "}
 (16,1,1) = {"
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
 jj
 df
 dD
 dB
 jR
-ag
+ci
 mp
 mh
 cJ
@@ -2784,31 +2695,31 @@ ba
 ce
 dn
 dk
-cH
+bJ
 bb
 cN
 kE
 bv
 jF
-bS
-bS
+bq
+bq
 "}
 (17,1,1) = {"
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
 kH
 jj
 dI
 cF
 jj
-cc
+cH
 kW
 mm
-kP
+ag
 dA
-kQ
+dA
 do
 jF
 jF
@@ -2818,24 +2729,24 @@ aG
 dN
 jF
 aI
-ab
+aq
 "}
 (18,1,1) = {"
-ab
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
+aq
 kH
 jj
 aY
 kW
-cd
+cX
 kW
 ce
 dA
-db
-cY
+bm
+aB
 cW
 bT
 bK
@@ -2844,22 +2755,22 @@ jF
 ls
 jF
 cz
-ab
-ab
+aq
+aq
 "}
 (19,1,1) = {"
-ab
-ab
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
+aq
+aq
 kH
 kH
 kW
 bG
 lt
-ab
+aq
 lv
 kQ
 bl
@@ -2867,10 +2778,10 @@ kQ
 bl
 kQ
 bi
-ab
-mv
-ab
-ab
-ab
-ab
+aq
+aq
+aq
+aq
+aq
+aq
 "}

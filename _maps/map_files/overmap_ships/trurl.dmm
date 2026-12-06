@@ -23,15 +23,6 @@
 	},
 /turf/open/floor/iron/smooth,
 /area/shuttle/overmap_ship/trurl/armory)
-"ab" = (
-/obj/machinery/computer/overmap_dock_controller/medium{
-	dir = 2;
-	dock_name = "Трурль — причал M-1";
-	site_id = "trurl_m1";
-	name = "Контроллер причала M Трурля"
-	},
-/turf/open/floor/iron/dark/smooth_large,
-/area/shuttle/overmap_ship/trurl/fore)
 "ac" = (
 /obj/effect/turf_decal/line/dark_blue/line{
 	dir = 1
@@ -479,21 +470,6 @@
 /obj/structure/table/wood/fancy/royalblack,
 /turf/open/floor/carpet/green,
 /area/shuttle/overmap_ship/trurl/srt)
-"bd" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
-/obj/machinery/atmospherics/pipe/smart/manifold4w/dark/visible/layer4,
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	dir = 8;
-	pipe_color = "#00FFFF";
-	color = "#00FFFF"
-	},
-/obj/machinery/atmospherics/pipe/smart/simple/dark/visible{
-	dir = 9
-	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/trurl/reactor)
 "be" = (
 /obj/effect/turf_decal/stripes/full,
 /obj/machinery/atmospherics/pipe/smart/simple/dark/visible{
@@ -561,13 +537,6 @@
 	},
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/trurl/srt)
-"bm" = (
-/obj/structure/overmap_autocannon_barrel/capital/muzzle{
-	dir = 4
-	},
-/obj/structure/fans/tiny,
-/turf/open/floor/plating,
-/area/shuttle/overmap_ship/trurl/ferry)
 "bn" = (
 /obj/effect/turf_decal/line/blue/line/contrasted{
 	dir = 4
@@ -650,6 +619,15 @@
 	},
 /obj/machinery/atmospherics/pipe/smart/simple/dark/visible{
 	dir = 8
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/trurl/reactor)
+"bx" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 8;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
 	},
 /turf/open/floor/engine,
 /area/shuttle/overmap_ship/trurl/reactor)
@@ -736,42 +714,6 @@
 /obj/structure/hedge/opaque,
 /turf/open/floor/iron/dark/diagonal,
 /area/shuttle/overmap_ship/trurl/srt/brief_srt)
-"bK" = (
-/obj/effect/turf_decal/stripes/white/end{
-	color = "#6b8cc4";
-	dir = 8
-	},
-/obj/structure/table/reinforced,
-/obj/item/storage/pill_bottle/sansufentanyl{
-	pixel_x = 11;
-	pixel_y = 6
-	},
-/obj/item/storage/pill_bottle/mutadone{
-	pixel_x = 9;
-	pixel_y = 0
-	},
-/obj/item/storage/pill_bottle/stimulant{
-	pixel_x = 11;
-	pixel_y = -7
-	},
-/obj/item/storage/medkit/surgery_syndie{
-	pixel_x = -5;
-	pixel_y = 7
-	},
-/obj/item/storage/medkit/surgery_syndie{
-	pixel_x = -5;
-	pixel_y = 12
-	},
-/obj/item/storage/medkit/surgery_kit{
-	pixel_x = -4;
-	pixel_y = -5
-	},
-/obj/item/storage/medkit/surgery/cmo{
-	pixel_x = -7;
-	pixel_y = -1
-	},
-/turf/open/floor/iron/smooth_large,
-/area/shuttle/overmap_ship/trurl/armory)
 "bL" = (
 /obj/effect/turf_decal/siding/wideplating/dark/corner,
 /obj/effect/turf_decal/siding/wood{
@@ -1184,6 +1126,17 @@
 /obj/machinery/door/airlock/highsecurity,
 /turf/open/floor/engine,
 /area/shuttle/overmap_ship/trurl/reactor)
+"cE" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/dark/visible/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/dark/visible,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 8;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/trurl/reactor)
 "cF" = (
 /turf/closed/indestructible/riveted,
 /area/shuttle/overmap_ship/trurl/ferry)
@@ -1199,12 +1152,29 @@
 /obj/structure/light_fake/spot/directional/south,
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/trurl/engine)
+"cI" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/dark/visible/layer4,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 8;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/dark/visible{
+	dir = 9
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/trurl/reactor)
 "cJ" = (
 /obj/effect/turf_decal/siding/wood/end{
 	dir = 8
 	},
 /turf/open/floor/wood/large,
 /area/shuttle/overmap_ship/trurl/cabin/soo)
+"cK" = (
+/obj/machinery/atmospherics/pipe/multiz/dark/visible/layer4,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/trurl/reactor)
 "cL" = (
 /obj/effect/spawner/random/engineering/canister,
 /obj/effect/turf_decal/bot_red,
@@ -1217,6 +1187,14 @@
 /obj/effect/spawner/random/trash/graffiti,
 /turf/open/floor/plating,
 /area/shuttle/overmap_ship/trurl/maintance)
+"cN" = (
+/obj/machinery/computer/overmap_dock_controller/medium{
+	dock_name = "Трурль — причал M-1";
+	site_id = "trurl_m1";
+	name = "Контроллер причала M Трурля"
+	},
+/turf/open/floor/iron/dark/smooth_large,
+/area/shuttle/overmap_ship/trurl/fore)
 "cO" = (
 /obj/effect/turf_decal/line/dark_blue/anticorner/stripes{
 	dir = 8
@@ -1252,6 +1230,33 @@
 /obj/effect/turf_decal/tile/dark_blue/full,
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/trurl/hallway)
+"cS" = (
+/obj/machinery/atmospherics/pipe/multiz/dark/hidden/layer4,
+/turf/closed/indestructible/riveted,
+/area/shuttle/overmap_ship/trurl/engine)
+"cT" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/dark,
+/obj/structure/table/reinforced,
+/obj/item/flashlight/lamp{
+	pixel_x = -6;
+	pixel_y = 10
+	},
+/obj/effect/decal/cleanable/dirt,
+/obj/item/reagent_containers/syringe/lethal/execution{
+	pixel_x = 5
+	},
+/obj/item/reagent_containers/syringe/bioterror{
+	pixel_x = 8;
+	pixel_y = 7
+	},
+/obj/item/toy/figure/mime{
+	pixel_x = -9;
+	pixel_y = -4;
+	name = "Йебок";
+	desc = "..."
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/trurl/prison)
 "cU" = (
 /obj/structure/table/glass,
 /obj/item/book/manual/wiki/security_space_law{
@@ -1281,6 +1286,30 @@
 	},
 /turf/open/floor/wood,
 /area/shuttle/overmap_ship/trurl/admin)
+"cV" = (
+/obj/item/stack/package_wrap,
+/obj/item/hand_labeler{
+	pixel_y = 13;
+	pixel_x = 1
+	},
+/obj/structure/table,
+/obj/effect/turf_decal/bot,
+/obj/item/hand_labeler_refill{
+	pixel_x = -8;
+	pixel_y = 6
+	},
+/obj/effect/turf_decal/tile/brown/anticorner/contrasted{
+	dir = 4
+	},
+/obj/structure/light_fake/small/directional/east,
+/obj/item/toy/figure/qm{
+	pixel_y = -6;
+	name = "Уолтер";
+	desc = "Он найдет вас и доставит вам Депешу.";
+	toysay = "ВАМ ДЕПЕША!!!"
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/trurl/supply)
 "cW" = (
 /obj/structure/closet/crate/bin,
 /obj/structure/light_fake/spot/directional/east,
@@ -1313,6 +1342,41 @@
 	},
 /turf/open/floor/wood/large,
 /area/shuttle/overmap_ship/trurl/conference_room)
+"da" = (
+/obj/effect/turf_decal/stripes/white/end{
+	color = "#6b8cc4";
+	dir = 8
+	},
+/obj/structure/table/reinforced,
+/obj/item/storage/pill_bottle/sansufentanyl{
+	pixel_x = 11;
+	pixel_y = 6
+	},
+/obj/item/storage/pill_bottle/mutadone{
+	pixel_x = 9
+	},
+/obj/item/storage/pill_bottle/stimulant{
+	pixel_x = 11;
+	pixel_y = -7
+	},
+/obj/item/storage/medkit/surgery_syndie{
+	pixel_x = -5;
+	pixel_y = 7
+	},
+/obj/item/storage/medkit/surgery_syndie{
+	pixel_x = -5;
+	pixel_y = 12
+	},
+/obj/item/storage/medkit/surgery_kit{
+	pixel_x = -4;
+	pixel_y = -5
+	},
+/obj/item/storage/medkit/surgery/cmo{
+	pixel_x = -7;
+	pixel_y = -1
+	},
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/armory)
 "db" = (
 /obj/structure/window/reinforced/spawner/directional/east,
 /obj/structure/chair/sofa/left{
@@ -1347,6 +1411,40 @@
 	},
 /turf/open/floor/carpet/black,
 /area/shuttle/overmap_ship/trurl/courtroom)
+"de" = (
+/obj/structure/light_fake/spot/directional/south,
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 1;
+	color = "#6b8cc4"
+	},
+/obj/effect/turf_decal/stripes/white/line{
+	color = "#6b8cc4"
+	},
+/obj/structure/table/reinforced,
+/obj/item/storage/medkit/advanced{
+	pixel_x = -6
+	},
+/obj/item/storage/medkit/advanced{
+	pixel_x = 8
+	},
+/obj/item/storage/medkit/regular{
+	pixel_x = -6;
+	pixel_y = 4
+	},
+/obj/item/storage/medkit/regular{
+	pixel_x = -6;
+	pixel_y = 9
+	},
+/obj/item/storage/medkit/tactical_lite{
+	pixel_x = 8;
+	pixel_y = 4
+	},
+/obj/item/storage/medkit/tactical_lite{
+	pixel_x = 8;
+	pixel_y = 9
+	},
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/armory)
 "df" = (
 /obj/effect/turf_decal/line/dark_blue/line{
 	dir = 8
@@ -1362,6 +1460,44 @@
 	dir = 1
 	},
 /area/shuttle/overmap_ship/trurl/hallway)
+"dh" = (
+/obj/effect/turf_decal/stripes/white/end{
+	color = "#6b8cc4";
+	dir = 4
+	},
+/obj/structure/table/reinforced,
+/obj/item/storage/medkit/toxin{
+	pixel_x = -5
+	},
+/obj/item/storage/medkit/brute{
+	pixel_y = 4;
+	pixel_x = -5
+	},
+/obj/item/storage/medkit/fire{
+	pixel_y = 8;
+	pixel_x = -5
+	},
+/obj/item/storage/medkit/o2{
+	pixel_x = -5;
+	pixel_y = 12
+	},
+/obj/item/storage/medkit/toxin{
+	pixel_x = 10
+	},
+/obj/item/storage/medkit/brute{
+	pixel_y = 4;
+	pixel_x = 10
+	},
+/obj/item/storage/medkit/fire{
+	pixel_y = 8;
+	pixel_x = 10
+	},
+/obj/item/storage/medkit/o2{
+	pixel_x = 10;
+	pixel_y = 12
+	},
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/armory)
 "di" = (
 /obj/machinery/door/airlock/centcom,
 /obj/effect/mapping_helpers/airlock/access/all/admin/captain,
@@ -1390,10 +1526,6 @@
 /obj/machinery/duct,
 /turf/open/floor/iron/dark/textured_half,
 /area/shuttle/overmap_ship/trurl/hallway)
-"dl" = (
-/obj/structure/fans/tiny,
-/turf/open/floor/plating,
-/area/shuttle/overmap_ship/trurl/ferry)
 "dm" = (
 /obj/effect/turf_decal/siding/wood/end{
 	dir = 1
@@ -1437,6 +1569,15 @@
 /obj/structure/window/reinforced/spawner/directional/east,
 /turf/open/floor/wood,
 /area/shuttle/overmap_ship/trurl/courtroom)
+"ds" = (
+/obj/structure/overmap_autocannon_barrel/capital/muzzle{
+	dir = 4
+	},
+/obj/machinery/atmos_shield_gen/active{
+	dir = 1
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/trurl/ferry)
 "dt" = (
 /obj/structure/window/reinforced/spawner/directional/west,
 /obj/structure/chair/sofa/left{
@@ -1503,6 +1644,12 @@
 	dir = 1
 	},
 /area/shuttle/overmap_ship/trurl/hallway)
+"dB" = (
+/obj/structure/overmap_autocannon_barrel/capital/muzzle{
+	dir = 4
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/trurl/ferry)
 "dC" = (
 /obj/structure/stairs/east,
 /turf/open/floor/iron/dark/smooth_large,
@@ -1709,6 +1856,38 @@
 /obj/effect/mapping_helpers/airlock/cutaiwire,
 /turf/open/floor/iron/white,
 /area/shuttle/overmap_ship/trurl/hospital)
+"eh" = (
+/obj/structure/table/reinforced,
+/obj/item/storage/toolbox/electrical{
+	pixel_x = 9;
+	pixel_y = -1
+	},
+/obj/item/storage/toolbox/mechanical{
+	pixel_x = 9;
+	pixel_y = 7
+	},
+/obj/item/storage/toolbox/emergency{
+	pixel_x = 9;
+	pixel_y = 15
+	},
+/obj/effect/turf_decal/stripes/end{
+	dir = 8
+	},
+/obj/effect/spawner/random/engineering/tool_advanced,
+/obj/effect/spawner/random/engineering/tool_advanced,
+/obj/item/extinguisher/mini{
+	pixel_x = -12;
+	pixel_y = 13
+	},
+/obj/item/storage/belt/utility/full/powertools/rcd{
+	pixel_x = -7;
+	pixel_y = -6
+	},
+/obj/item/storage/belt/utility/full/powertools{
+	pixel_x = -7
+	},
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/armory)
 "ei" = (
 /obj/structure/light_fake/spot/directional/west,
 /obj/effect/turf_decal/line/dark_blue,
@@ -1775,6 +1954,25 @@
 /obj/effect/turf_decal/siding/wood/end,
 /turf/open/floor/wood,
 /area/shuttle/overmap_ship/trurl/courtroom)
+"ep" = (
+/obj/structure/table/reinforced,
+/obj/machinery/cell_charger{
+	pixel_x = 2;
+	pixel_y = 14
+	},
+/obj/machinery/recharger{
+	pixel_x = -9
+	},
+/obj/machinery/recharger{
+	pixel_x = 9
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/obj/effect/turf_decal/stripes/line,
+/obj/machinery/recharger,
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/armory)
 "eq" = (
 /obj/structure/table/wood/fancy/black,
 /obj/effect/turf_decal/siding/wood{
@@ -1801,6 +1999,60 @@
 	},
 /turf/open/floor/wood,
 /area/shuttle/overmap_ship/trurl/admin)
+"er" = (
+/obj/effect/turf_decal/stripes/white/end{
+	color = "#6b8cc4";
+	dir = 8
+	},
+/obj/structure/table/reinforced,
+/obj/item/storage/medkit/tactical/premium{
+	pixel_y = -1
+	},
+/obj/item/storage/medkit/tactical{
+	pixel_y = 7
+	},
+/obj/item/storage/medkit/tactical{
+	pixel_y = 11
+	},
+/obj/item/storage/medkit/tactical{
+	pixel_y = 15
+	},
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/armory)
+"es" = (
+/obj/structure/table/reinforced,
+/obj/item/bodybag/environmental/nanotrasen{
+	pixel_x = -8
+	},
+/obj/item/bodybag/environmental/nanotrasen{
+	pixel_y = 8;
+	pixel_x = -8
+	},
+/obj/item/bodybag/environmental/nanotrasen{
+	pixel_y = 16;
+	pixel_x = -8
+	},
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 1;
+	color = "#6b8cc4"
+	},
+/obj/effect/turf_decal/stripes/white/line{
+	color = "#6b8cc4"
+	},
+/obj/item/bodybag/stasis{
+	pixel_x = 6;
+	pixel_y = 10
+	},
+/obj/item/bodybag/stasis{
+	pixel_x = 6;
+	pixel_y = 2
+	},
+/obj/item/bodybag/stasis{
+	pixel_x = 6;
+	pixel_y = -6
+	},
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/armory)
 "et" = (
 /obj/structure/window/reinforced/spawner/directional/west,
 /obj/effect/spawner/random/vending/colavend,
@@ -1827,17 +2079,6 @@
 "ew" = (
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/trurl/maintance)
-"ex" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	dir = 8;
-	pipe_color = "#00FFFF";
-	color = "#00FFFF"
-	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/trurl/reactor)
 "ey" = (
 /obj/machinery/computer/camera_advanced{
 	dir = 4
@@ -1857,6 +2098,37 @@
 	dir = 1
 	},
 /area/shuttle/overmap_ship/trurl/hallway)
+"eA" = (
+/obj/effect/turf_decal/stripes/white/end{
+	color = "#6b8cc4";
+	dir = 4
+	},
+/obj/structure/table/reinforced,
+/obj/item/gun/medbeam{
+	pixel_y = 13;
+	pixel_x = 9
+	},
+/obj/item/gun/medbeam{
+	pixel_y = 4;
+	pixel_x = 9
+	},
+/obj/item/mod/module/medbeam{
+	pixel_x = 9;
+	pixel_y = -4
+	},
+/obj/item/bodybag/bluespace{
+	pixel_x = -9
+	},
+/obj/item/bodybag/bluespace{
+	pixel_x = -9;
+	pixel_y = 7
+	},
+/obj/item/bodybag/bluespace{
+	pixel_x = -9;
+	pixel_y = 15
+	},
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/armory)
 "eB" = (
 /turf/open/floor/iron/stairs/left{
 	color = "#45464a"
@@ -1878,6 +2150,38 @@
 	dir = 8
 	},
 /area/shuttle/overmap_ship/trurl/supplypod/loading/ert)
+"eE" = (
+/obj/structure/overmap_autocannon_barrel/capital/muzzle{
+	dir = 4
+	},
+/obj/machinery/atmos_shield_gen/active,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/trurl/ferry)
+"eF" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/obj/structure/table/reinforced,
+/obj/item/storage/lockbox/loyalty{
+	pixel_x = -7;
+	pixel_y = 8
+	},
+/obj/item/storage/lockbox/clusterbang{
+	pixel_x = 8;
+	pixel_y = 8
+	},
+/obj/item/storage/box/gum/happiness{
+	pixel_x = -6;
+	pixel_y = 3
+	},
+/obj/item/storage/lockbox/loyalty{
+	pixel_x = -7
+	},
+/obj/item/storage/lockbox/loyalty{
+	pixel_x = 8
+	},
+/turf/open/floor/iron/smooth,
+/area/shuttle/overmap_ship/trurl/armory)
 "eG" = (
 /obj/effect/spawner/structure/window/reinforced/plasma,
 /turf/open/floor/plating,
@@ -1908,6 +2212,28 @@
 	},
 /turf/open/floor/iron/dark/smooth_edge,
 /area/shuttle/overmap_ship/trurl/hallway)
+"eK" = (
+/obj/effect/turf_decal/stripes/line{
+	dir = 4
+	},
+/obj/structure/table/reinforced,
+/obj/item/storage/toolbox/emergency{
+	pixel_x = 6;
+	pixel_y = 9
+	},
+/obj/item/storage/toolbox/mechanical{
+	pixel_x = 6
+	},
+/obj/item/extinguisher/mini{
+	pixel_x = -9;
+	pixel_y = 7
+	},
+/obj/item/extinguisher/mini{
+	pixel_x = -9;
+	pixel_y = -3
+	},
+/turf/open/floor/iron/smooth,
+/area/shuttle/overmap_ship/trurl/armory)
 "eL" = (
 /obj/machinery/modular_computer/preset/id/centcom{
 	dir = 8
@@ -1919,6 +2245,45 @@
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/trurl/hallway)
+"eM" = (
+/obj/effect/turf_decal/stripes/line,
+/obj/structure/rack,
+/obj/item/tank/internals/emergency_oxygen/double{
+	pixel_x = 11;
+	pixel_y = 12
+	},
+/obj/item/tank/internals/emergency_oxygen/double{
+	pixel_x = 11;
+	pixel_y = 6
+	},
+/obj/item/tank/internals/emergency_oxygen/double{
+	pixel_x = 11
+	},
+/obj/item/tank/internals/emergency_oxygen/double{
+	pixel_x = 11;
+	pixel_y = -6
+	},
+/obj/item/tank/internals/emergency_oxygen/double{
+	pixel_x = -1;
+	pixel_y = -6
+	},
+/obj/item/tank/internals/emergency_oxygen/double{
+	pixel_x = -1
+	},
+/obj/item/tank/internals/emergency_oxygen/double{
+	pixel_x = -1;
+	pixel_y = 6
+	},
+/obj/item/tank/internals/emergency_oxygen/double{
+	pixel_x = -1;
+	pixel_y = 12
+	},
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/armory)
+"eN" = (
+/obj/machinery/deepfryer,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/trurl/bar)
 "eO" = (
 /obj/effect/turf_decal/delivery,
 /obj/effect/light_emitter/podbay,
@@ -1936,6 +2301,39 @@
 	dir = 4
 	},
 /area/shuttle/overmap_ship/trurl/ert)
+"eQ" = (
+/obj/structure/table/reinforced,
+/obj/machinery/button/door/indestructible{
+	pixel_x = -5;
+	id = "CC_Mech_1";
+	name = "Combat Exosuit Storage";
+	pixel_y = -3;
+	req_access = list("cent_captain")
+	},
+/obj/machinery/button/door/indestructible{
+	pixel_x = 6;
+	name = "Civil Exosuit Storage";
+	id = "CC_Mech_2";
+	pixel_y = -3;
+	req_access = list("cent_captain")
+	},
+/obj/structure/window/reinforced/spawner/directional/south,
+/obj/item/toy/figure/dsquad{
+	pixel_x = 14;
+	pixel_y = 5;
+	name = "Командир 'Бум-Бум'";
+	desc = "Старик что взорвал немало станций.. Конечно же лишь в игре."
+	},
+/obj/machinery/button/door/indestructible{
+	name = "Engineering Supplies";
+	id = "CC_Engineering_Supplies";
+	req_access = list("cent_captain");
+	pixel_x = 7;
+	pixel_y = 12
+	},
+/obj/item/paper/fluff/centcom/armory,
+/turf/open/floor/iron/smooth_large,
+/area/shuttle/overmap_ship/trurl/briefing)
 "eR" = (
 /obj/effect/turf_decal/tile/brown,
 /obj/effect/turf_decal/stripes/line{
@@ -1943,6 +2341,23 @@
 	},
 /turf/open/floor/iron,
 /area/shuttle/overmap_ship/trurl/supply)
+"eS" = (
+/obj/structure/table/glass,
+/obj/item/paper_bin{
+	pixel_x = 7;
+	pixel_y = 5
+	},
+/obj/item/pen{
+	pixel_x = -7;
+	pixel_y = 6
+	},
+/obj/effect/turf_decal/siding/wood/end,
+/obj/structure/transmitter/centcom{
+	display_name = "Центральное Командование";
+	pixel_y = 6
+	},
+/turf/open/floor/wood,
+/area/shuttle/overmap_ship/trurl/admin)
 "eT" = (
 /obj/structure/light_fake/spot/directional/north,
 /turf/open/floor/plating,
@@ -1981,6 +2396,26 @@
 	},
 /turf/open/floor/iron,
 /area/shuttle/overmap_ship/trurl/supply)
+"eY" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 1
+	},
+/obj/effect/turf_decal/tile/dark/fourcorners{
+	alpha = 50
+	},
+/obj/effect/turf_decal/line/dark_blue/anticorner/stripes/contrasted{
+	dir = 8
+	},
+/obj/docking_port/mobile/overmap_ship{
+	name = "Трурль";
+	shuttle_id = "overmap_trurl";
+	ship_class = "capital";
+	can_land = 0;
+	spawn_sector_x = 1100;
+	spawn_sector_y = 100
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/trurl/control)
 "fb" = (
 /obj/structure/extinguisher_cabinet/directional/north,
 /turf/open/floor/iron/smooth_edge{
@@ -2467,42 +2902,6 @@
 	dir = 4
 	},
 /area/shuttle/overmap_ship/trurl/srt)
-"gL" = (
-/obj/structure/table/reinforced,
-/obj/machinery/button/door/indestructible{
-	pixel_x = -5;
-	id = "CC_Mech_1";
-	name = "Combat Exosuit Storage";
-	pixel_y = -3;
-	req_access = list("cent_captain")
-	},
-/obj/machinery/button/door/indestructible{
-	pixel_x = 6;
-	name = "Civil Exosuit Storage";
-	id = "CC_Mech_2";
-	pixel_y = -3;
-	req_access = list("cent_captain")
-	},
-/obj/structure/window/reinforced/spawner/directional/south{
-	pixel_x = 0;
-	pixel_y = 0
-	},
-/obj/item/toy/figure/dsquad{
-	pixel_x = 14;
-	pixel_y = 5;
-	name = "Командир 'Бум-Бум'";
-	desc = "Старик что взорвал немало станций.. Конечно же лишь в игре."
-	},
-/obj/machinery/button/door/indestructible{
-	name = "Engineering Supplies";
-	id = "CC_Engineering_Supplies";
-	req_access = list("cent_captain");
-	pixel_x = 7;
-	pixel_y = 12
-	},
-/obj/item/paper/fluff/centcom/armory,
-/turf/open/floor/iron/smooth_large,
-/area/shuttle/overmap_ship/trurl/briefing)
 "gM" = (
 /turf/open/floor/iron/smooth_edge{
 	dir = 1
@@ -3010,27 +3409,6 @@
 /obj/effect/turf_decal/line/dark_green,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/trurl/control)
-"hW" = (
-/obj/structure/chair/comfy/shuttle{
-	dir = 1
-	},
-/obj/effect/turf_decal/tile/dark/fourcorners{
-	alpha = 50
-	},
-/obj/effect/turf_decal/line/dark_blue/anticorner/stripes/contrasted{
-	dir = 8
-	},
-/obj/docking_port/mobile/overmap_ship{
-	name = "Трурль";
-	shuttle_id = "overmap_trurl";
-	ship_class = "capital";
-	can_land = 0;
-	dir = 1;
-	spawn_sector_x = 1100;
-	spawn_sector_y = 100
-	},
-/turf/open/floor/iron/dark,
-/area/shuttle/overmap_ship/trurl/control)
 "hX" = (
 /obj/machinery/computer/camera_advanced{
 	dir = 4
@@ -3166,31 +3544,6 @@
 	},
 /turf/open/floor/carpet/black,
 /area/shuttle/overmap_ship/trurl/cabin/captain)
-"it" = (
-/obj/item/stack/package_wrap,
-/obj/item/hand_labeler{
-	pixel_y = 13;
-	pixel_x = 1
-	},
-/obj/structure/table,
-/obj/effect/turf_decal/bot,
-/obj/item/hand_labeler_refill{
-	pixel_x = -8;
-	pixel_y = 6
-	},
-/obj/effect/turf_decal/tile/brown/anticorner/contrasted{
-	dir = 4
-	},
-/obj/structure/light_fake/small/directional/east,
-/obj/item/toy/figure/qm{
-	pixel_x = 0;
-	pixel_y = -6;
-	name = "Уолтер";
-	desc = "Он найдет вас и доставит вам Депешу.";
-	toysay = "ВАМ ДЕПЕША!!!"
-	},
-/turf/open/floor/iron,
-/area/shuttle/overmap_ship/trurl/supply)
 "iu" = (
 /obj/effect/light_emitter/podbay,
 /obj/effect/turf_decal/stripes/line{
@@ -4225,38 +4578,6 @@
 	},
 /turf/open/floor/iron,
 /area/shuttle/overmap_ship/trurl/supply)
-"lK" = (
-/obj/effect/turf_decal/stripes/white/end{
-	color = "#6b8cc4";
-	dir = 4
-	},
-/obj/structure/table/reinforced,
-/obj/item/gun/medbeam{
-	pixel_y = 13;
-	pixel_x = 9
-	},
-/obj/item/gun/medbeam{
-	pixel_y = 4;
-	pixel_x = 9
-	},
-/obj/item/mod/module/medbeam{
-	pixel_x = 9;
-	pixel_y = -4
-	},
-/obj/item/bodybag/bluespace{
-	pixel_x = -9;
-	pixel_y = 0
-	},
-/obj/item/bodybag/bluespace{
-	pixel_x = -9;
-	pixel_y = 7
-	},
-/obj/item/bodybag/bluespace{
-	pixel_x = -9;
-	pixel_y = 15
-	},
-/turf/open/floor/iron/smooth_large,
-/area/shuttle/overmap_ship/trurl/armory)
 "lM" = (
 /obj/structure/cable/layer1,
 /obj/machinery/atmospherics/components/unary/ship_engine_heater{
@@ -4412,30 +4733,6 @@
 	dir = 1
 	},
 /area/shuttle/overmap_ship/trurl/ferry)
-"ml" = (
-/obj/machinery/atmospherics/pipe/smart/manifold4w/dark,
-/obj/structure/table/reinforced,
-/obj/item/flashlight/lamp{
-	pixel_x = -6;
-	pixel_y = 10
-	},
-/obj/effect/decal/cleanable/dirt,
-/obj/item/reagent_containers/syringe/lethal/execution{
-	pixel_x = 5;
-	pixel_y = 0
-	},
-/obj/item/reagent_containers/syringe/bioterror{
-	pixel_x = 8;
-	pixel_y = 7
-	},
-/obj/item/toy/figure/mime{
-	pixel_x = -9;
-	pixel_y = -4;
-	name = "Йебок";
-	desc = "..."
-	},
-/turf/open/floor/plating,
-/area/shuttle/overmap_ship/trurl/prison)
 "mn" = (
 /obj/effect/turf_decal/bot_white,
 /obj/structure/closet/crate/secure/weapon,
@@ -4629,24 +4926,6 @@
 /obj/effect/turf_decal/line/dark_blue,
 /turf/open/floor/iron/smooth,
 /area/shuttle/overmap_ship/trurl/armory)
-"mK" = (
-/obj/structure/table/glass,
-/obj/item/paper_bin{
-	pixel_x = 7;
-	pixel_y = 5
-	},
-/obj/item/pen{
-	pixel_x = -7;
-	pixel_y = 6
-	},
-/obj/effect/turf_decal/siding/wood/end,
-/obj/structure/transmitter/centcom{
-	display_name = "Центральное Командование";
-	pixel_x = 0;
-	pixel_y = 6
-	},
-/turf/open/floor/wood,
-/area/shuttle/overmap_ship/trurl/admin)
 "mL" = (
 /obj/structure/chair/sofa/right/brown{
 	dir = 1
@@ -4675,29 +4954,6 @@
 /obj/structure/light_fake/floor,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/trurl/control)
-"mR" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 4
-	},
-/obj/structure/table/reinforced,
-/obj/item/storage/toolbox/emergency{
-	pixel_x = 6;
-	pixel_y = 9
-	},
-/obj/item/storage/toolbox/mechanical{
-	pixel_x = 6;
-	pixel_y = 0
-	},
-/obj/item/extinguisher/mini{
-	pixel_x = -9;
-	pixel_y = 7
-	},
-/obj/item/extinguisher/mini{
-	pixel_x = -9;
-	pixel_y = -3
-	},
-/turf/open/floor/iron/smooth,
-/area/shuttle/overmap_ship/trurl/armory)
 "mS" = (
 /obj/effect/turf_decal/siding/dark/corner,
 /obj/effect/turf_decal/siding/dark/corner{
@@ -5469,46 +5725,6 @@
 /obj/effect/turf_decal/tile/dark/fourcorners,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/trurl/courtroom)
-"pr" = (
-/obj/effect/turf_decal/stripes/white/end{
-	color = "#6b8cc4";
-	dir = 4
-	},
-/obj/structure/table/reinforced,
-/obj/item/storage/medkit/toxin{
-	pixel_x = -5;
-	pixel_y = 0
-	},
-/obj/item/storage/medkit/brute{
-	pixel_y = 4;
-	pixel_x = -5
-	},
-/obj/item/storage/medkit/fire{
-	pixel_y = 8;
-	pixel_x = -5
-	},
-/obj/item/storage/medkit/o2{
-	pixel_x = -5;
-	pixel_y = 12
-	},
-/obj/item/storage/medkit/toxin{
-	pixel_x = 10;
-	pixel_y = 0
-	},
-/obj/item/storage/medkit/brute{
-	pixel_y = 4;
-	pixel_x = 10
-	},
-/obj/item/storage/medkit/fire{
-	pixel_y = 8;
-	pixel_x = 10
-	},
-/obj/item/storage/medkit/o2{
-	pixel_x = 10;
-	pixel_y = 12
-	},
-/turf/open/floor/iron/smooth_large,
-/area/shuttle/overmap_ship/trurl/armory)
 "pt" = (
 /obj/structure/table/wood/fancy/black,
 /obj/effect/turf_decal/siding/wood/end{
@@ -6104,39 +6320,6 @@
 	dir = 1
 	},
 /area/shuttle/overmap_ship/trurl/ferry)
-"rh" = (
-/obj/structure/table/reinforced,
-/obj/item/storage/toolbox/electrical{
-	pixel_x = 9;
-	pixel_y = -1
-	},
-/obj/item/storage/toolbox/mechanical{
-	pixel_x = 9;
-	pixel_y = 7
-	},
-/obj/item/storage/toolbox/emergency{
-	pixel_x = 9;
-	pixel_y = 15
-	},
-/obj/effect/turf_decal/stripes/end{
-	dir = 8
-	},
-/obj/effect/spawner/random/engineering/tool_advanced,
-/obj/effect/spawner/random/engineering/tool_advanced,
-/obj/item/extinguisher/mini{
-	pixel_x = -12;
-	pixel_y = 13
-	},
-/obj/item/storage/belt/utility/full/powertools/rcd{
-	pixel_x = -7;
-	pixel_y = -6
-	},
-/obj/item/storage/belt/utility/full/powertools{
-	pixel_x = -7;
-	pixel_y = 0
-	},
-/turf/open/floor/iron/smooth_large,
-/area/shuttle/overmap_ship/trurl/armory)
 "ri" = (
 /obj/effect/turf_decal/line/dark_blue/line{
 	dir = 4
@@ -6677,43 +6860,6 @@
 	},
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/trurl/control)
-"sT" = (
-/obj/effect/turf_decal/stripes/line,
-/obj/structure/rack,
-/obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = 11;
-	pixel_y = 12
-	},
-/obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = 11;
-	pixel_y = 6
-	},
-/obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = 11;
-	pixel_y = 0
-	},
-/obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = 11;
-	pixel_y = -6
-	},
-/obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = -1;
-	pixel_y = -6
-	},
-/obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = -1;
-	pixel_y = 0
-	},
-/obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = -1;
-	pixel_y = 6
-	},
-/obj/item/tank/internals/emergency_oxygen/double{
-	pixel_x = -1;
-	pixel_y = 12
-	},
-/turf/open/floor/iron/smooth_large,
-/area/shuttle/overmap_ship/trurl/armory)
 "sV" = (
 /obj/structure/railing/corner/end{
 	dir = 8
@@ -6758,41 +6904,6 @@
 /obj/structure/window/fulltile,
 /turf/open/floor/grass,
 /area/shuttle/overmap_ship/trurl/bar)
-"ta" = (
-/obj/structure/table/reinforced,
-/obj/item/bodybag/environmental/nanotrasen{
-	pixel_x = -8;
-	pixel_y = 0
-	},
-/obj/item/bodybag/environmental/nanotrasen{
-	pixel_y = 8;
-	pixel_x = -8
-	},
-/obj/item/bodybag/environmental/nanotrasen{
-	pixel_y = 16;
-	pixel_x = -8
-	},
-/obj/effect/turf_decal/stripes/white/line{
-	dir = 1;
-	color = "#6b8cc4"
-	},
-/obj/effect/turf_decal/stripes/white/line{
-	color = "#6b8cc4"
-	},
-/obj/item/bodybag/stasis{
-	pixel_x = 6;
-	pixel_y = 10
-	},
-/obj/item/bodybag/stasis{
-	pixel_x = 6;
-	pixel_y = 2
-	},
-/obj/item/bodybag/stasis{
-	pixel_x = 6;
-	pixel_y = -6
-	},
-/turf/open/floor/iron/smooth_large,
-/area/shuttle/overmap_ship/trurl/armory)
 "tb" = (
 /obj/effect/turf_decal/line/dark_blue/line{
 	dir = 8
@@ -8507,30 +8618,6 @@
 	},
 /turf/open/floor/wood,
 /area/shuttle/overmap_ship/trurl/cabin/soo)
-"yF" = (
-/obj/effect/turf_decal/stripes/white/end{
-	color = "#6b8cc4";
-	dir = 8
-	},
-/obj/structure/table/reinforced,
-/obj/item/storage/medkit/tactical/premium{
-	pixel_y = -1;
-	pixel_x = 0
-	},
-/obj/item/storage/medkit/tactical{
-	pixel_y = 7;
-	pixel_x = 0
-	},
-/obj/item/storage/medkit/tactical{
-	pixel_y = 11;
-	pixel_x = 0
-	},
-/obj/item/storage/medkit/tactical{
-	pixel_x = 0;
-	pixel_y = 15
-	},
-/turf/open/floor/iron/smooth_large,
-/area/shuttle/overmap_ship/trurl/armory)
 "yI" = (
 /obj/structure/table/wood/fancy/royalblack,
 /obj/item/paper_bin,
@@ -9204,33 +9291,6 @@
 /obj/structure/closet/crate/medical,
 /turf/open/floor/iron/dark/smooth_large,
 /area/shuttle/overmap_ship/trurl/supply)
-"AK" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 8
-	},
-/obj/structure/table/reinforced,
-/obj/item/storage/lockbox/loyalty{
-	pixel_x = -7;
-	pixel_y = 8
-	},
-/obj/item/storage/lockbox/clusterbang{
-	pixel_x = 8;
-	pixel_y = 8
-	},
-/obj/item/storage/box/gum/happiness{
-	pixel_x = -6;
-	pixel_y = 3
-	},
-/obj/item/storage/lockbox/loyalty{
-	pixel_x = -7;
-	pixel_y = 0
-	},
-/obj/item/storage/lockbox/loyalty{
-	pixel_x = 8;
-	pixel_y = 0
-	},
-/turf/open/floor/iron/smooth,
-/area/shuttle/overmap_ship/trurl/armory)
 "AN" = (
 /obj/structure/light_fake/spot/directional/west,
 /obj/effect/turf_decal/line/dark_blue{
@@ -10333,42 +10393,6 @@
 "Et" = (
 /obj/machinery/vending/wallmed,
 /turf/closed/indestructible/riveted,
-/area/shuttle/overmap_ship/trurl/armory)
-"Eu" = (
-/obj/structure/light_fake/spot/directional/south,
-/obj/effect/turf_decal/stripes/white/line{
-	dir = 1;
-	color = "#6b8cc4"
-	},
-/obj/effect/turf_decal/stripes/white/line{
-	color = "#6b8cc4"
-	},
-/obj/structure/table/reinforced,
-/obj/item/storage/medkit/advanced{
-	pixel_y = 0;
-	pixel_x = -6
-	},
-/obj/item/storage/medkit/advanced{
-	pixel_y = 0;
-	pixel_x = 8
-	},
-/obj/item/storage/medkit/regular{
-	pixel_x = -6;
-	pixel_y = 4
-	},
-/obj/item/storage/medkit/regular{
-	pixel_x = -6;
-	pixel_y = 9
-	},
-/obj/item/storage/medkit/tactical_lite{
-	pixel_x = 8;
-	pixel_y = 4
-	},
-/obj/item/storage/medkit/tactical_lite{
-	pixel_x = 8;
-	pixel_y = 9
-	},
-/turf/open/floor/iron/smooth_large,
 /area/shuttle/overmap_ship/trurl/armory)
 "Ev" = (
 /obj/effect/decal/cleanable/dirt,
@@ -12882,12 +12906,6 @@
 	},
 /turf/open/floor/carpet/black,
 /area/shuttle/overmap_ship/trurl/courtroom)
-"Lt" = (
-/obj/machinery/atmospherics/pipe/multiz/dark/visible/layer4{
-	dir = 2
-	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/trurl/reactor)
 "Lu" = (
 /obj/structure/chair/comfy/corp{
 	dir = 4
@@ -12967,19 +12985,6 @@
 	dir = 1
 	},
 /area/shuttle/overmap_ship/trurl/hallway)
-"LB" = (
-/obj/effect/turf_decal/stripes/line{
-	dir = 2
-	},
-/obj/machinery/atmospherics/pipe/smart/manifold4w/dark/visible/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/dark/visible,
-/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
-	dir = 8;
-	pipe_color = "#00FFFF";
-	color = "#00FFFF"
-	},
-/turf/open/floor/engine,
-/area/shuttle/overmap_ship/trurl/reactor)
 "LC" = (
 /obj/structure/railing/platform/corner{
 	dir = 4
@@ -15973,30 +15978,6 @@
 /obj/machinery/fax/admin,
 /turf/open/floor/mineral/plastitanium/pod/dark,
 /area/shuttle/overmap_ship/trurl/cabin/soo)
-"Vk" = (
-/obj/structure/table/reinforced,
-/obj/machinery/cell_charger{
-	pixel_x = 2;
-	pixel_y = 14
-	},
-/obj/machinery/recharger{
-	pixel_x = -9;
-	pixel_y = 0
-	},
-/obj/machinery/recharger{
-	pixel_x = 9;
-	pixel_y = 0
-	},
-/obj/effect/turf_decal/stripes/line{
-	dir = 1
-	},
-/obj/effect/turf_decal/stripes/line,
-/obj/machinery/recharger{
-	pixel_x = 0;
-	pixel_y = 0
-	},
-/turf/open/floor/iron/smooth_large,
-/area/shuttle/overmap_ship/trurl/armory)
 "Vl" = (
 /obj/effect/turf_decal/tile/dark_blue/full,
 /turf/open/floor/iron/dark/smooth_large,
@@ -16803,12 +16784,6 @@
 	},
 /turf/open/floor/iron/smooth,
 /area/shuttle/overmap_ship/trurl/armory)
-"Xz" = (
-/obj/machinery/atmospherics/pipe/multiz/dark/hidden/layer4{
-	dir = 2
-	},
-/turf/closed/indestructible/riveted,
-/area/shuttle/overmap_ship/trurl/engine)
 "XA" = (
 /obj/structure/railing/corner{
 	dir = 4
@@ -17416,13 +17391,6 @@
 	},
 /turf/open/floor/wood/large,
 /area/shuttle/overmap_ship/trurl/cabin)
-"YY" = (
-/obj/machinery/deepfryer{
-	pixel_x = 0;
-	pixel_y = 0
-	},
-/turf/open/floor/iron,
-/area/shuttle/overmap_ship/trurl/bar)
 "Za" = (
 /obj/structure/railing/corner{
 	color = "#A1662F";
@@ -28322,7 +28290,7 @@ oB
 tc
 tc
 tc
-ex
+bx
 ae
 Hh
 Hh
@@ -28468,13 +28436,13 @@ Hh
 at
 ao
 Cu
-Lt
+cK
 wl
 ll
 rN
 bN
 tc
-LB
+cE
 yC
 Hh
 Hh
@@ -28626,7 +28594,7 @@ ch
 tc
 tc
 be
-bd
+cI
 ae
 Hh
 Hh
@@ -30821,7 +30789,7 @@ Hh
 Hh
 Hh
 Ym
-ab
+cN
 Ie
 Ie
 Ie
@@ -47737,7 +47705,7 @@ az
 az
 kP
 az
-YY
+eN
 qP
 az
 Cy
@@ -48326,7 +48294,7 @@ xO
 QG
 gb
 EQ
-mK
+eS
 QG
 Nm
 cU
@@ -49124,7 +49092,7 @@ qv
 qv
 CH
 qv
-it
+cV
 Pg
 Pg
 rD
@@ -51022,7 +50990,7 @@ Hh
 yq
 rO
 iW
-hW
+eY
 kC
 Yq
 uA
@@ -51269,7 +51237,7 @@ AS
 La
 gl
 Mb
-Xz
+cS
 Xq
 Zz
 Fr
@@ -51703,7 +51671,7 @@ CG
 IZ
 EN
 CG
-rh
+eh
 Jo
 av
 Vo
@@ -51855,7 +51823,7 @@ CG
 Bx
 Cc
 CG
-Vk
+ep
 Bx
 Bx
 Lv
@@ -52290,7 +52258,7 @@ DK
 ka
 ui
 Ew
-gL
+eQ
 SJ
 Qa
 Ms
@@ -52302,7 +52270,7 @@ Py
 VE
 Yv
 EB
-mR
+eK
 NA
 fo
 Vq
@@ -52453,7 +52421,7 @@ gM
 Py
 VE
 Yv
-sT
+eM
 Si
 xR
 Et
@@ -52608,7 +52576,7 @@ Yv
 WW
 Xy
 aa
-AK
+eF
 XW
 vf
 Ig
@@ -52919,10 +52887,10 @@ CG
 Wx
 if
 CG
-yF
+er
 Bx
 Bx
-bK
+da
 CG
 Pr
 QY
@@ -53071,10 +53039,10 @@ CG
 Cc
 Bx
 CG
-ta
+es
 va
 Bx
-Eu
+de
 CG
 SI
 VG
@@ -53223,10 +53191,10 @@ CG
 fp
 AG
 CG
-lK
+eA
 iV
 Jy
-pr
+dh
 CG
 Au
 uz
@@ -53689,7 +53657,7 @@ zV
 zV
 zV
 ks
-ml
+cT
 nJ
 Bt
 za
@@ -55950,19 +55918,19 @@ fq
 fq
 cF
 cF
-bm
-dl
-bm
-dl
-bm
+eE
+FS
+dB
+FS
+ds
 cF
 iN
 cF
-bm
-dl
-bm
-dl
-bm
+eE
+FS
+dB
+FS
+ds
 cF
 Eb
 Hh
