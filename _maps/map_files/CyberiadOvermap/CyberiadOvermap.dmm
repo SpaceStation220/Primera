@@ -10181,6 +10181,7 @@
 	codes_txt = "delivery;dir=1";
 	location = "Medbay"
 	},
+/obj/effect/turf_decal/bot,
 /turf/open/floor/iron/white,
 /area/station/medical/medbay/lobby)
 "csV" = (
@@ -16536,6 +16537,7 @@
 /obj/effect/mapping_helpers/airlock/autoname,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/effect/mapping_helpers/airlock/access/all/command/minisat,
 /turf/open/floor/iron/dark,
 /area/station/engineering/hallway)
 "dQM" = (
@@ -20683,6 +20685,7 @@
 /obj/machinery/door/airlock/engineering/glass,
 /obj/effect/mapping_helpers/airlock/autoname,
 /obj/effect/mapping_helpers/airlock/access/all/engineering/general,
+/obj/effect/mapping_helpers/airlock/access/all/command/minisat,
 /turf/open/floor/iron/dark,
 /area/station/engineering/hallway)
 "eRj" = (
@@ -50368,6 +50371,7 @@
 /obj/machinery/door/airlock/engineering/glass,
 /obj/effect/mapping_helpers/airlock/autoname,
 /obj/effect/mapping_helpers/airlock/access/all/engineering/general,
+/obj/effect/mapping_helpers/airlock/access/all/command/minisat,
 /turf/open/floor/iron/dark,
 /area/station/engineering/hallway)
 "lGT" = (
@@ -55487,7 +55491,9 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/structure/disposalpipe/segment,
-/obj/machinery/door/airlock/corporate,
+/obj/machinery/door/airlock/corporate{
+	id_tag = "magis_door"
+	},
 /obj/effect/mapping_helpers/airlock/autoname,
 /obj/machinery/door/firedoor,
 /obj/effect/landmark/navigate_destination,
@@ -65369,6 +65375,7 @@
 /obj/machinery/atmospherics/pipe/smart/simple/cyan/hidden/layer5{
 	dir = 5
 	},
+/obj/effect/mapping_helpers/airlock/access/all/command/minisat,
 /turf/open/floor/iron,
 /area/station/engineering/hallway)
 "phb" = (
@@ -68920,11 +68927,18 @@
 /obj/machinery/button/door/directional/east{
 	id = "Magistrate office";
 	name = "Magistrate Office Shutters Control";
-	req_access = list("magistrate")
+	req_access = list("magistrate");
+	pixel_y = -5
 	},
 /obj/item/megaphone{
 	pixel_x = 6;
 	pixel_y = 5
+	},
+/obj/machinery/button/door/directional/east{
+	pixel_y = 5;
+	id = "magis_door";
+	name = s;
+	req_access = list("magistrate")
 	},
 /turf/open/floor/carpet/black,
 /area/station/command/heads_quarters/magistrate)
@@ -77971,11 +77985,6 @@
 /obj/structure/cable,
 /turf/open/floor/iron/dark,
 /area/station/science/breakroom)
-"sdY" = (
-/obj/effect/turf_decal/trimline/blue/filled/corner,
-/obj/effect/turf_decal/bot,
-/turf/open/floor/iron/white,
-/area/station/medical/medbay/lobby)
 "seh" = (
 /obj/structure/chair/sofa/bench/left{
 	dir = 8
@@ -98163,6 +98172,7 @@
 /obj/machinery/atmospherics/pipe/smart/simple/cyan/hidden/layer5{
 	dir = 10
 	},
+/obj/effect/mapping_helpers/airlock/access/all/command/minisat,
 /turf/open/floor/iron,
 /area/station/engineering/hallway)
 "wUN" = (
@@ -206371,7 +206381,7 @@ gMN
 kQI
 hDR
 csI
-sdY
+nfS
 ahI
 nTe
 iKn
