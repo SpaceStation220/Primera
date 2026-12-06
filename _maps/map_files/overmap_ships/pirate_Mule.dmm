@@ -2106,7 +2106,7 @@
 	req_one_access = list()
 	},
 /obj/machinery/door/poddoor/preopen{
-	id = "mule_bridge"
+	id = "mule_cell_shutter"
 	},
 /obj/effect/mapping_helpers/airlock/autoname,
 /turf/open/floor/mineral/plastitanium/pod/light,
@@ -2176,9 +2176,8 @@
 /area/shuttle/overmap_ship/mule/bridge)
 "ZO" = (
 /obj/machinery/button/door/directional/east{
-	id = "mule_cell";
-	name = "Cell Door Button";
-	normaldoorcontrol = 1;
+	id = "mule_cell_shutter";
+	name = "Cell Shutter Button";
 	pixel_y = 5
 	},
 /obj/machinery/button/door/directional/east{
