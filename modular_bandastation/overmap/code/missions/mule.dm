@@ -297,11 +297,34 @@
 
 /// The captain starts in pirate armor and deploys the MOD manually after removing it.
 /obj/item/mod/control/pre_equipped/traitor/mule
+	theme = /datum/mod_theme/syndicate/corsair
 	activate_on_outfit_equip = FALSE
+
+/datum/mod_theme/syndicate/corsair
+	name = "corsair"
+	default_skin = "corsair"
+
+/datum/mod_theme/syndicate/corsair/New()
+	var/list/base_skin = variants["syndicate"]
+	var/list/corsair = base_skin.Copy()
+	corsair[MOD_ICON_OVERRIDE] = 'modular_bandastation/overmap/icons/pirate_captain_obj.dmi'
+	corsair[MOD_WORN_ICON_OVERRIDE] = 'modular_bandastation/overmap/icons/pirate_captain_mob.dmi'
+	variants = list("corsair" = corsair)
+	return ..()
 
 /// Keep a plain equipment label when the crew's identity is imprinted or forged.
 /obj/item/modular_computer/pda/crew/mule/UpdateDisplay()
 	name = initial(name)
+
+/// Print this hull's chosen registration without changing the shared trim or canonical job.
+/datum/outfit/job/mule/post_equip(mob/living/carbon/human/equipped, visuals_only = FALSE)
+	if(!visuals_only)
+		var/obj/docking_port/mobile/overmap_ship/vessel = SSshuttle.get_containing_shuttle(equipped)
+		var/ship_name = vessel?.overmap_ship?.away_ship_name
+		var/obj/item/card/id/card = equipped.wear_id
+		if(ship_name && istype(card))
+			card.assignment = replacetext(card.assignment, "«Мула»", "«[ship_name]»")
+	return ..()
 
 /// Map-only bedding that selects the uppermost bed on its tile before normal tucking.
 /obj/item/bedsheet/pirate/upper

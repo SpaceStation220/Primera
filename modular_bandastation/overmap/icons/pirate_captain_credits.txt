@@ -1,0 +1,3 @@
+Pirate captain MOD (pirate_captain_mob.dmi, pirate_captain_obj.dmi)
+Design: user-provided pirate captain sketch and its approved concept.
+Pixel adaptation uses the Syndicate MOD sprites in icons/{mob,obj}/clothing/modsuit/mod_clothing.dmi from this repository.

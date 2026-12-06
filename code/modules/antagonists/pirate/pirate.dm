@@ -15,7 +15,10 @@
 /datum/antagonist/pirate/greet()
 	. = ..()
 	if(istype(get_area(owner.current), /area/shuttle/overmap_ship/mule))
-		to_chat(owner, span_bold("Вы — космический пират на борту «Мула». Защищайте корабль, грабьте станцию и доставляйте добычу на корабельную грузовую площадку."))
+		var/obj/docking_port/mobile/overmap_ship/vessel = SSshuttle.get_containing_shuttle(owner.current)
+		var/ship_name = vessel?.overmap_ship?.away_ship_name
+		var/location = ship_name ? " на борту «[html_encode(ship_name)]»" : ""
+		to_chat(owner, span_bold("Вы — космический пират[location]. Защищайте корабль, грабьте станцию и продавайте добычу через корабельную грузовую площадку."))
 	else
 		to_chat(owner, "<B>The station refused to pay for your protection. Protect the ship, siphon the credits from the station, and raid it for even more loot.</B>")
 	owner.announce_objectives()

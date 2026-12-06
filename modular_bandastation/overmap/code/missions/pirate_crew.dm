@@ -95,7 +95,7 @@
 		var/obj/effect/mob_spawn/ghost_role/human/pirate/mule/spawner = new(destination)
 		spawner.outfit = job.outfit
 		spawner.spawner_job_path = job.type
-		spawner.rank = job.title
+		spawner.rank = replacetext(job.title, " «Мула»", "")
 		spawner.pirate_team = crew
 		var/mob/living/pirate = spawner.create_from_ghost(candidate)
 		qdel(spawner)
