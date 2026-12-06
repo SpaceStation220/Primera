@@ -137,6 +137,7 @@
 	head = /obj/item/clothing/head/costume/pirate/bandana/armored
 	id = /obj/item/card/id/advanced/chameleon
 	id_trim = /datum/id_trim/chameleon/mule
+	belt = /obj/item/modular_computer/pda/crew/mule
 	ear_right = /obj/item/radio/headset/mule
 	back = /obj/item/storage/backpack
 
@@ -224,7 +225,7 @@
 	id_trim = /datum/id_trim/chameleon/mule/engineer
 	name = "Mule engineer"
 	belt = /obj/item/storage/belt/utility/full
-	l_pocket = /obj/item/modular_computer/pda/crew
+	l_pocket = /obj/item/modular_computer/pda/crew/mule
 	pda_slot = ITEM_SLOT_LPOCKET
 	gloves = /obj/item/clothing/gloves/color/yellow
 	glasses = /obj/item/clothing/glasses/welding/up
@@ -251,7 +252,6 @@
 
 /// Crew communications use the same tunable frequency as the ship's intercoms.
 /obj/item/radio/headset/mule
-	name = "гарнитура экипажа «Мула»"
 	freerange = TRUE
 
 /obj/item/radio/headset/mule/Initialize(mapload)
@@ -298,3 +298,7 @@
 /// The captain starts in pirate armor and deploys the MOD manually after removing it.
 /obj/item/mod/control/pre_equipped/traitor/mule
 	activate_on_outfit_equip = FALSE
+
+/// Keep a plain equipment label when the crew's identity is imprinted or forged.
+/obj/item/modular_computer/pda/crew/mule/UpdateDisplay()
+	name = initial(name)

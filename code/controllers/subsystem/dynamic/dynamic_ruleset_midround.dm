@@ -187,7 +187,7 @@
 	if(chosen_gang.paid_off)
 		return
 
-	var/list/candidates = SSpolling.poll_ghost_candidates("Хотите стать ПИРАТОМ — антагонистом станции? Грабьте станцию и продавайте добычу с экипажем корабля ([chosen_gang.name]).", check_jobban = list(ROLE_TRAITOR, ROLE_SPACE_PIRATE, ROLE_SYNDICATE), alert_pic = /obj/item/claymore/cutlass, role_name_text = "pirate crew")
+	var/list/candidates = SSpolling.poll_ghost_candidates("Do you wish to be considered for a [span_notice("pirate crew of [chosen_gang.name]?")]", check_jobban = list(ROLE_TRAITOR, ROLE_SPACE_PIRATE, ROLE_SYNDICATE), alert_pic = /obj/item/claymore/cutlass, role_name_text = "pirate crew")
 	shuffle_inplace(candidates)
 	if(SSmapping.current_map?.overmap)
 		var/datum/pirate_crew_selection/selection = new(candidates)
