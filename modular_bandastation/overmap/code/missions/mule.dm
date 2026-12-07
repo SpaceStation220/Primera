@@ -296,13 +296,20 @@
 /datum/id_trim/chameleon/mule/crew
 	assignment = "Член экипажа «Мула»"
 
-/// The corsair theme shares the Syndicate suit's protection and modules.
+/// The corsair suit uses the security MOD's protection.
 /datum/mod_theme/syndicate/corsair
+	parent_type = /datum/mod_theme/security
 	name = "corsair"
 	default_skin = "corsair"
 
+/datum/mod_theme/syndicate/corsair/New()
+	variants = variants.Copy()
+	variants["corsair"] = variants["security"]
+	. = ..()
+
 /// The captain starts with the pirate MOD folded.
 /obj/item/mod/control/pre_equipped/traitor/mule
+	parent_type = /obj/item/mod/control/pre_equipped/security
 	theme = /datum/mod_theme/syndicate/corsair
 	applied_skin = "corsair"
 	activate_on_outfit_equip = FALSE
