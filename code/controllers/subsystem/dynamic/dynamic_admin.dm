@@ -37,7 +37,14 @@ ADMIN_VERB(dynamic_panel, R_ADMIN, "Dynamic Panel", "Mess with dynamic.", ADMIN_
 
 	data["ruleset_count"] = list()
 	for(var/category in SSdynamic.rulesets_to_spawn)
-		data["ruleset_count"][category] = max(SSdynamic.rulesets_to_spawn[category], 0)
+		if(category != ROUNDSTART)
+			data["ruleset_count"][category] = max(SSdynamic.rulesets_to_spawn[category], 0)
+
+	data["roundstart_budget"] = list(
+		"override" = SSdynamic.rulesets_to_spawn[ROUNDSTART],
+		"initial" = SSdynamic.base_rulesets_to_spawn[ROUNDSTART],
+		"spent" = SSdynamic.roundstart_points_spent,
+	)
 
 	data["full_config"] = SSdynamic.get_config()
 	data["config_even_enabled"] = CONFIG_GET(flag/dynamic_config_enabled) && length(data["full_config"])
@@ -127,7 +134,7 @@ ADMIN_VERB(dynamic_panel, R_ADMIN, "Dynamic Panel", "Mess with dynamic.", ADMIN_
 			if(length(SSdynamic.queued_rulesets) < index)
 				return
 			var/datum/dynamic_ruleset/ruleset = SSdynamic.queued_rulesets[index]
-			if(!ruleset)
+			if(!ruleset || (istype(ruleset, /datum/dynamic_ruleset/roundstart) && SSticker.current_state >= GAME_STATE_SETTING_UP))
 				return
 			SSdynamic.unqueue_ruleset(ruleset)
 			message_admins("[key_name_admin(ui.user)] removed [ruleset.config_tag] from the dynamic ruleset queue.")
@@ -136,7 +143,7 @@ ADMIN_VERB(dynamic_panel, R_ADMIN, "Dynamic Panel", "Mess with dynamic.", ADMIN_
 			return TRUE
 		if("add_queued_ruleset")
 			var/datum/dynamic_ruleset/ruleset_path = text2path(params["ruleset_type"])
-			if(!ruleset_path)
+			if(!ruleset_path || (ispath(ruleset_path, /datum/dynamic_ruleset/roundstart) && SSticker.current_state >= GAME_STATE_SETTING_UP))
 				return
 			SSdynamic.queue_ruleset(ruleset_path)
 			message_admins("[key_name_admin(ui.user)] added [initial(ruleset_path.config_tag)] to the dynamic ruleset queue.")
@@ -147,20 +154,38 @@ ADMIN_VERB(dynamic_panel, R_ADMIN, "Dynamic Panel", "Mess with dynamic.", ADMIN_
 			return TRUE
 		if("add_ruleset_category_count")
 			var/category = params["ruleset_category"]
-			if(!category)
+			if(category == ROUNDSTART || !(category in SSdynamic.rulesets_to_spawn))
 				return
-			SSdynamic.rulesets_to_spawn[category] += 1
+			SSdynamic.rulesets_to_spawn[category] = max(0, SSdynamic.rulesets_to_spawn[category]) + 1
 			message_admins("[key_name_admin(ui.user)] added 1 to the [category] ruleset category.")
 			log_admin("[key_name_admin(ui.user)] added 1 to the [category] ruleset category.")
 			return TRUE
 		if("set_ruleset_category_count")
 			var/category = params["ruleset_category"]
 			var/count = params["ruleset_count"]
-			if(!category || !isnum(count))
+			if(category == ROUNDSTART || !(category in SSdynamic.rulesets_to_spawn) || !isnum(count) || count < 0)
 				return
 			SSdynamic.rulesets_to_spawn[category] = count
 			message_admins("[key_name_admin(ui.user)] set the [category] ruleset category to [count].")
 			log_admin("[key_name_admin(ui.user)] set the [category] ruleset category to [count].")
+			return TRUE
+		if("set_roundstart_budget")
+			if(SSticker.current_state >= GAME_STATE_SETTING_UP)
+				return
+			var/current_budget = max(0, SSdynamic.rulesets_to_spawn[ROUNDSTART])
+			var/budget = tgui_input_number(ui.user, "Enter the roundstart budget in points.", "Roundstart Budget", current_budget, min_value = 0, round_value = TRUE, ui_state = ADMIN_STATE(R_ADMIN))
+			if(isnull(budget) || budget < 0 || !check_rights(R_ADMIN) || SSticker.current_state >= GAME_STATE_SETTING_UP)
+				return
+			SSdynamic.rulesets_to_spawn[ROUNDSTART] = budget
+			message_admins("[key_name_admin(ui.user)] set the roundstart budget to [budget] points.")
+			log_admin("[key_name_admin(ui.user)] set the roundstart budget to [budget] points.")
+			return TRUE
+		if("reset_roundstart_budget")
+			if(SSticker.current_state >= GAME_STATE_SETTING_UP)
+				return
+			SSdynamic.rulesets_to_spawn[ROUNDSTART] = -1
+			message_admins("[key_name_admin(ui.user)] restored the automatic roundstart budget.")
+			log_admin("[key_name_admin(ui.user)] restored the automatic roundstart budget.")
 			return TRUE
 		if("execute_ruleset")
 			var/datum/dynamic_ruleset/ruleset_path = text2path(params["ruleset_type"])
@@ -193,13 +218,13 @@ ADMIN_VERB(dynamic_panel, R_ADMIN, "Dynamic Panel", "Mess with dynamic.", ADMIN_
 			message_admins("[key_name_admin(ui.user)] re-enabled all rulesets.")
 			log_admin("[key_name_admin(ui.user)] re_enabled all rulesets.")
 		if("set_tier")
-			if(SSdynamic.current_tier && SSticker.HasRoundStarted())
+			if(SSticker.current_state >= GAME_STATE_SETTING_UP)
 				return TRUE
 			var/list/tiers = list()
 			for(var/datum/dynamic_tier/tier as anything in subtypesof(/datum/dynamic_tier))
-				tiers[tier::config_tag] = tier
+				tiers[tier::name] = tier
 			var/picked = tgui_input_list(ui.user, "Pick a dynamic tier before the game starts", "Pick tier", tiers, ui_state = ADMIN_STATE(R_ADMIN))
-			if(picked && !SSticker.HasRoundStarted())
+			if(picked && tiers[picked] && SSticker.current_state < GAME_STATE_SETTING_UP)
 				SSdynamic.set_tier(tiers[picked])
 				message_admins("[key_name_admin(ui.user)] set the dynamic tier to [picked].")
 				log_admin("[key_name_admin(ui.user)] set the dynamic tier to [picked].")

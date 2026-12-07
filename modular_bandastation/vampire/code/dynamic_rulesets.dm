@@ -1,4 +1,5 @@
 /datum/dynamic_ruleset/roundstart/vampire
+	roundstart_cost = 15
 	name = "Vampires"
 	config_tag = "Roundstart Vampire"
 	preview_antag_datum = /datum/antagonist/vampire
@@ -13,7 +14,7 @@
 	. = ..()
 	if(!.)
 		return
-	var/species_type = candidate_client.prefs.read_preference(/datum/preference/choiced/species)
+	var/species_type = get_candidate_species(candidate, candidate_client)
 	var/datum/species/species = GLOB.species_prototypes[species_type]
 
 	if(!species.is_vampire_compatible())

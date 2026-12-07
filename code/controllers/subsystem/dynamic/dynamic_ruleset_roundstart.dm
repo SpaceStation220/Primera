@@ -1,13 +1,60 @@
 /datum/dynamic_ruleset/roundstart
-	// We can pick multiple of a roundstart ruleset to "scale up" (spawn more of the same type of antag)
-	// Set this to FALSE if you DON'T want this ruleset to "scale up"
 	repeatable = TRUE
-	/// If TRUE, the ruleset will be the only one selected for roundstart
+	/// This ruleset can only be rolled before any other automatic ruleset.
 	var/solo = FALSE
+	/// Points charged per antagonist, or for the whole ruleset if it has no candidates.
+	var/roundstart_cost = 10
+	/// Preserve the ruleset's minimum team and maximum team sizes in an automatic purchase.
+	var/roundstart_team = FALSE
+	/// Job assigned before spawn when this ruleset needs a specific body or spawn point.
+	var/datum/job/forced_roundstart_job
+	/// Automatic modes select among jobs already assigned by the station draw.
+	var/station_jobs_assigned = FALSE
+	/// Cached compatible-job filter for the assigned roster.
+	var/list/station_job_blacklist
+
+/datum/dynamic_ruleset/roundstart/set_config_value(new_var, new_val)
+	if(new_var == NAMEOF(src, roundstart_cost) && (!isnum(new_val) || new_val < 1 || round(new_val) != new_val))
+		log_dynamic("Invalid roundstart cost for [config_tag]: [new_val]")
+		return FALSE
+	return ..()
+
+/datum/dynamic_ruleset/roundstart/prepare_for_role(datum/mind/candidate)
+	// Token holders receive invader jobs only after checkout.
+	if(forced_roundstart_job && !station_jobs_assigned && !antag_token_ckey)
+		LAZYSET(SSjob.forced_occupations, candidate, forced_roundstart_job)
+
+/datum/dynamic_ruleset/roundstart/finalize_candidate_jobs(list/mob/dead/new_player/candidates)
+	if(!station_jobs_assigned)
+		return TRUE
+	if(type in SSdynamic.admin_disabled_rulesets)
+		return FALSE
+	for(var/mob/dead/new_player/candidate as anything in candidates)
+		if(QDELETED(candidate) || !candidate.is_ready_to_play() || !GET_CLIENT(candidate) || candidate.mind?.assigned_role?.faction != FACTION_STATION)
+			return FALSE
+		if(candidate.mind.assigned_role.title in station_job_blacklist)
+			return FALSE
+
+	if(forced_roundstart_job && (ruleset_flags & RULESET_INVADER))
+		return SSjob.assign_roundstart_invader_jobs(candidates, src)
+	return TRUE
+
+/// Automatic modes use the profile the job subsystem reserved for the player.
+/datum/dynamic_ruleset/roundstart/proc/get_candidate_species(mob/candidate, client/candidate_client)
+	var/mob/dead/new_player/lobby = candidate
+	if(station_jobs_assigned && lobby.assigned_job_character?.species)
+		return lobby.assigned_job_character.species
+	return candidate_client.prefs.read_preference(/datum/preference/choiced/species)
 
 /datum/dynamic_ruleset/roundstart/is_valid_candidate(mob/candidate, client/candidate_client)
 	if(isnull(candidate.mind))
 		return FALSE
+	if(station_jobs_assigned)
+		if(candidate.mind.assigned_role?.faction != FACTION_STATION)
+			return FALSE
+		station_job_blacklist ||= get_blacklisted_roles()
+		if(candidate.mind.assigned_role.title in station_job_blacklist)
+			return FALSE
 	if(SEND_SIGNAL(SSjob, COMSIG_CHECK_ROUNDSTART_ANTAG_CANDIDATE, src, candidate) & BLOCK_ROUNDSTART_ANTAG_CANDIDATE)
 		return FALSE
 	// Checks that any other roundstart ruleset hasn't already picked this guy
@@ -48,6 +95,8 @@
 	candidate.add_antag_datum(/datum/antagonist/traitor)
 
 /datum/dynamic_ruleset/roundstart/space_ninja
+	roundstart_cost = 45
+	forced_roundstart_job = /datum/job/space_ninja
 	name = "Space Ninja"
 	config_tag = "Roundstart Space Ninja"
 	preview_antag_datum = /datum/antagonist/ninja
@@ -61,11 +110,6 @@
 
 /datum/dynamic_ruleset/roundstart/space_ninja/can_be_selected()
 	return ..() && !(locate(/datum/dynamic_ruleset/roundstart/space_ninja) in SSdynamic.antag_token_rulesets) && !isnull(get_ninja_spawn())
-
-/datum/dynamic_ruleset/roundstart/space_ninja/prepare_for_role(datum/mind/candidate)
-	if(antag_token_ckey)
-		return // The token holder receives this job only after checkout.
-	LAZYSET(SSjob.forced_occupations, candidate, /datum/job/space_ninja)
 
 /datum/dynamic_ruleset/roundstart/space_ninja/execute()
 	// Other roundstart roles already reserved their players. Wait until their datums are attached.
@@ -84,6 +128,8 @@
 		new /obj/effect/temp_visual/dir_setting/ninja/phase(get_turf(candidate.current), candidate.current.dir)
 
 /datum/dynamic_ruleset/roundstart/malf_ai
+	roundstart_cost = 45
+	forced_roundstart_job = /datum/job/ai
 	name = "Malfunctioning AI"
 	config_tag = "Roundstart Malfunctioning AI"
 	pref_flag = ROLE_MALF
@@ -103,10 +149,11 @@
 	return list()
 
 /datum/dynamic_ruleset/roundstart/malf_ai/is_valid_candidate(mob/candidate, client/candidate_client)
-	return ..() && ruleset_forced_job_check(candidate, candidate_client, /datum/job/ai)
-
-/datum/dynamic_ruleset/roundstart/malf_ai/prepare_for_role(datum/mind/candidate)
-	LAZYSET(SSjob.forced_occupations, candidate, /datum/job/ai)
+	if(!..())
+		return FALSE
+	if(station_jobs_assigned)
+		return istype(candidate.mind.assigned_role, /datum/job/ai)
+	return ruleset_forced_job_check(candidate, candidate_client, /datum/job/ai)
 
 /datum/dynamic_ruleset/roundstart/malf_ai/assign_role(datum/mind/candidate)
 	candidate.add_antag_datum(/datum/antagonist/malf_ai)
@@ -127,6 +174,7 @@
 	candidate.add_antag_datum(/datum/antagonist/brother)
 
 /datum/dynamic_ruleset/roundstart/changeling
+	roundstart_cost = 15
 	name = "Changelings"
 	config_tag = "Roundstart Changeling"
 	preview_antag_datum = /datum/antagonist/changeling
@@ -142,6 +190,7 @@
 // They have their static, so unlike blood worms who spawn in the middle of the round, they just kinda tend to do nothing. So having at least 2 is ideal.
 // This way, if one ends up being a fluke, the other can hopefully pick up the slack. It's a semi-rare event, so having a massive chance to just fizzle out isn't ideal.
 /datum/dynamic_ruleset/roundstart/blood_worm
+	roundstart_cost = 20
 	name = "Blood Worms"
 	config_tag = "Roundstart Blood Worm"
 	preview_antag_datum = /datum/antagonist/blood_worm
@@ -155,7 +204,7 @@
 	if (!..())
 		return FALSE
 
-	var/species_type = candidate_client.prefs.read_preference(/datum/preference/choiced/species)
+	var/species_type = get_candidate_species(candidate, candidate_client)
 	var/datum/species/species = GLOB.species_prototypes[species_type]
 
 	return !(TRAIT_NOBLOOD in species.inherent_traits)
@@ -173,6 +222,7 @@
 	worm.enter_host(host, silent = TRUE, gain_progress = FALSE)
 
 /datum/dynamic_ruleset/roundstart/heretic
+	roundstart_cost = 25
 	name = "Heretics"
 	config_tag = "Roundstart Heretics"
 	preview_antag_datum = /datum/antagonist/heretic
@@ -185,6 +235,8 @@
 	candidate.add_antag_datum(/datum/antagonist/heretic)
 
 /datum/dynamic_ruleset/roundstart/wizard
+	roundstart_cost = 50
+	forced_roundstart_job = /datum/job/space_wizard
 	name = "Wizard"
 	config_tag = "Roundstart Wizard"
 	preview_antag_datum = /datum/antagonist/wizard
@@ -201,9 +253,6 @@
 	ruleset_lazy_templates = list(LAZY_TEMPLATE_KEY_WIZARDDEN)
 	repeatable = FALSE
 
-/datum/dynamic_ruleset/roundstart/wizard/prepare_for_role(datum/mind/candidate)
-	LAZYSET(SSjob.forced_occupations, candidate, /datum/job/space_wizard)
-
 /datum/dynamic_ruleset/roundstart/wizard/assign_role(datum/mind/candidate)
 	candidate.add_antag_datum(/datum/antagonist/wizard) // moves to lair for us
 
@@ -216,6 +265,8 @@
 	return TRUE
 
 /datum/dynamic_ruleset/roundstart/blood_cult
+	roundstart_cost = 12
+	roundstart_team = TRUE
 	name = "Blood Cult"
 	config_tag = "Roundstart Blood Cult"
 	preview_antag_datum = /datum/antagonist/cult
@@ -277,6 +328,9 @@
 	return TRUE
 
 /datum/dynamic_ruleset/roundstart/nukies
+	roundstart_cost = 12
+	roundstart_team = TRUE
+	forced_roundstart_job = /datum/job/nuclear_operative
 	name = "Nuclear Operatives"
 	config_tag = "Roundstart Nukeops"
 	preview_antag_datum = /datum/antagonist/nukeop
@@ -292,11 +346,6 @@
 	min_antag_cap = list("denominator" = 18, "offset" = 1)
 	ruleset_lazy_templates = list(LAZY_TEMPLATE_KEY_NUKIEELEVATOR)
 	repeatable = FALSE
-
-/datum/dynamic_ruleset/roundstart/nukies/prepare_for_role(datum/mind/candidate)
-	// they all get the normal operative job, even the leader. (leader's job is updated when they get the antag datum)
-	// all this ultimately matters for is 1. ensuring they *don't* get a normal job and 2. spawning them in the elevator
-	LAZYSET(SSjob.forced_occupations, candidate, /datum/job/nuclear_operative)
 
 /datum/dynamic_ruleset/roundstart/nukies/execute()
 	. = ..()
@@ -414,14 +463,12 @@
 			SSticker.news_report = OPERATIVE_SKIRMISH
 
 /datum/dynamic_ruleset/roundstart/nukies/clown
+	forced_roundstart_job = /datum/job/nuclear_operative/clown_operative
 	name = "Clown Operatives"
 	config_tag = "Roundstart Clownops"
 	preview_antag_datum = /datum/antagonist/nukeop/clownop
 	pref_flag = ROLE_CLOWN_OPERATIVE
 	weight = 0
-
-/datum/dynamic_ruleset/roundstart/nukies/clown/prepare_for_role(datum/mind/candidate)
-	LAZYSET(SSjob.forced_occupations, candidate, /datum/job/nuclear_operative/clown_operative)
 
 /datum/dynamic_ruleset/roundstart/nukies/clown/assign_role(datum/mind/candidate, datum/team/nuke_team, datum/mind/most_experienced)
 	if(most_experienced == candidate)
@@ -430,6 +477,8 @@
 		candidate.add_antag_datum(/datum/antagonist/nukeop/clownop)
 
 /datum/dynamic_ruleset/roundstart/revolution
+	roundstart_cost = 30
+	roundstart_team = TRUE
 	name = "Revolution"
 	config_tag = "Roundstart Revolution"
 	preview_antag_datum = /datum/antagonist/rev/head
@@ -507,6 +556,7 @@
 	message_admins("[config_tag]: All headrevs were ineligible after the timer expired, and no replacements could be found. Ruleset canceled.")
 
 /datum/dynamic_ruleset/roundstart/spies
+	roundstart_cost = 12
 	name = "Spies"
 	config_tag = "Roundstart Spies"
 	preview_antag_datum = /datum/antagonist/spy
@@ -537,6 +587,7 @@
 		SSdynamic.rulesets_to_spawn[category] = 0
 
 /datum/dynamic_ruleset/roundstart/meteor
+	roundstart_cost = 30
 	name = "Meteor"
 	config_tag = "Meteor"
 	weight = 0

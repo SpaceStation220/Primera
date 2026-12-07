@@ -8,6 +8,12 @@
 /// Configuring "latejoin" type rulesets
 #define LATEJOIN "latejoin"
 
+/// Chance to concentrate the roundstart budget into one antagonist type.
+#define DYNAMIC_ROUNDSTART_MONO_CHANCE 50
+
+/// Earliest round time for an automatic heavy midround roll.
+#define DYNAMIC_HEAVY_MIDROUND_MIN_TIME (110 MINUTES)
+
 /// Lower end for how many of a ruleset type can be selected
 #define LOW_END "low"
 /// Upper end for how many of a ruleset type can be selected

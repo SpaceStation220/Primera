@@ -298,10 +298,61 @@ SUBSYSTEM_DEF(job)
 		QDEL_NULL(player.assigned_job_character)
 		player.assigned_job_character = selection
 
+	commit_role_assignment(player, job, latejoin)
+	return TRUE
+
+/// Finalize a validated role without repeating eligibility checks.
+/datum/controller/subsystem/job/proc/commit_role_assignment(mob/dead/new_player/player, datum/job/job, latejoin = FALSE)
+	PRIVATE_PROC(TRUE)
+
 	job_debug("AR: Role now set and assigned - [player] is [job.title], JCP:[job.current_positions], JPL:[latejoin ? job.total_positions : job.spawn_positions]")
 	player.mind.set_assigned_role(job)
 	unassigned -= player
 	job.current_positions++
+
+/**
+ * Transfer a whole automatic invader team from the completed station draw before spawning.
+ * Keep the original assignments if any selected player cannot take the invader job.
+ */
+/datum/controller/subsystem/job/proc/assign_roundstart_invader_jobs(list/mob/dead/new_player/players, datum/dynamic_ruleset/roundstart/ruleset)
+	var/datum/job/job = get_job_type(ruleset.forced_roundstart_job)
+	if(!job || job.faction == FACTION_STATION)
+		return FALSE
+
+	var/list/player_minds = list()
+	var/list/player_clients = list()
+	for(var/mob/dead/new_player/player as anything in players)
+		if(QDELETED(player) || !player.client || !player.is_ready_to_play() || player.mind?.assigned_role?.faction != FACTION_STATION)
+			return FALSE
+		player_minds[player] = player.mind
+		player_clients[player] = player.client
+		if(check_job_eligibility(player, job, "Dynamic invader") != JOB_AVAILABLE)
+			return FALSE
+
+	if(ruleset.type in SSdynamic.admin_disabled_rulesets)
+		return FALSE
+
+	// Ban checks above can yield. Resolve every current character slot before changing any job.
+	var/list/selections = list()
+	for(var/mob/dead/new_player/player as anything in players)
+		if(QDELETED(player) || player.mind != player_minds[player] || player.client != player_clients[player] \
+			|| !player.is_ready_to_play() || player.mind.assigned_role?.faction != FACTION_STATION \
+			|| (SEND_SIGNAL(src, COMSIG_CHECK_JOB_ASSIGNMENT, player, job) & BLOCK_JOB_ASSIGNMENT))
+			QDEL_LIST_ASSOC_VAL(selections)
+			return FALSE
+
+		var/datum/job_character_selection/selection = player.client.prefs.select_job_character(job)
+		selections[player] = selection
+		if(selection.get_eligibility(job) != JOB_AVAILABLE)
+			QDEL_LIST_ASSOC_VAL(selections)
+			return FALSE
+
+	for(var/mob/dead/new_player/player as anything in players)
+		var/datum/job/previous_job = player.mind.assigned_role
+		previous_job.current_positions--
+		QDEL_NULL(player.assigned_job_character)
+		player.assigned_job_character = selections[player]
+		commit_role_assignment(player, job)
 	return TRUE
 
 /datum/controller/subsystem/job/proc/find_occupation_candidates(datum/job/job, level = 0)
