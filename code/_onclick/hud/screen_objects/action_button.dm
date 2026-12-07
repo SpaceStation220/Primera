@@ -58,7 +58,11 @@
 		return FALSE
 
 	var/list/modifiers = params2list(params)
+	var/side_button = LAZYACCESS(modifiers, BUTTON)
+	if(side_button == BUTTON4 || side_button == BUTTON5)
+		return FALSE
 	if(LAZYACCESS(modifiers, ALT_CLICK))
+		closeToolTip(usr)
 		linked_action?.begin_creating_bind(src, usr)
 		return TRUE
 	if(LAZYACCESS(modifiers, SHIFT_CLICK))
@@ -106,7 +110,7 @@
 	return ..()
 
 /atom/movable/screen/movable/action_button/proc/update_tooltip(mob/user)
-	if(user?.client?.tooltips?.last_target != src)
+	if(!user?.client?.tooltips?.is_open || user.client.tooltips.last_target != src)
 		return
 	updateToolTip(user, title = name, content = desc)
 

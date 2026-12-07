@@ -1305,6 +1305,7 @@ GAME_VERB(/client, toggle_fullscreen, "Toggle Fullscreen", "OOC")
 
 /// Clears the client's screen, aside from ones that opt out
 /client/proc/clear_screen()
+	tooltips?.hide()
 	for (var/object in screen)
 		if (istype(object, /atom/movable/screen))
 			var/atom/movable/screen/screen_object = object

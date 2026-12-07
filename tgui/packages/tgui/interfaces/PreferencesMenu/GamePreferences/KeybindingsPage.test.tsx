@@ -9,6 +9,7 @@ import {
 } from 'bun:test';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as actions from 'tgui/events/act';
+import { bus } from 'tgui/events/listeners';
 import { gameDataAtom, resetStore, store } from 'tgui/events/store';
 import { setupMouseButtonPassthrough } from 'tgui/mouseButtons';
 import * as http from 'tgui-core/http';
@@ -215,5 +216,43 @@ describe('KeybindingsPage side mouse button capture', () => {
       ['KeyDown "Mouse5" 0 0 0 0'],
       ['KeyUp "Mouse5" 0 0 0 0'],
     ]);
+  });
+
+  it('captures server-forwarded side mouse button combos when cursor leaves preferences window', async () => {
+    const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
+    const sendMessage = spyOn(Byond, 'sendMessage');
+    spyOn(http, 'fetchRetry').mockResolvedValue({
+      json: async () => keybindingsAsset,
+    } as Response);
+
+    store.set(gameDataAtom, {
+      keybindings: {
+        say: ['F3', 'T'],
+      },
+    });
+
+    render(<KeybindingsPage />);
+
+    const slotButton = await screen.findByText('F3');
+    fireEvent.click(slotButton);
+
+    expect(sendMessage).toHaveBeenCalledWith('keybind/capturing', {
+      capturing: true,
+    });
+
+    act(() => {
+      bus.dispatch({
+        type: 'keybind/capture',
+        payload: { combo: 'AltMouse5' },
+      });
+    });
+
+    expect(sendAct).toHaveBeenCalledWith('set_keybindings', {
+      keybind_name: 'say',
+      hotkeys: ['AltMouse5', 'T'],
+    });
+    expect(sendMessage).toHaveBeenCalledWith('keybind/capturing', {
+      capturing: false,
+    });
   });
 });

@@ -2,6 +2,11 @@ import { range, sortBy } from 'es-toolkit';
 import { Component } from 'react';
 import { resolveAsset } from 'tgui/assets';
 import { useBackend } from 'tgui/backend';
+import {
+  capturedKeybindAtom,
+  store,
+  subscribeCapturedKeybind,
+} from 'tgui/events/store';
 import { setupMouseButtonCapture } from 'tgui/mouseButtons';
 import {
   Button,
@@ -231,6 +236,7 @@ function getKeybindingNodes(
 export class KeybindingsPage extends Component<any, KeybindingsPageState> {
   cancelNextKeyUp?: number;
   cleanupMouseCapture?: () => void;
+  cleanupStoreCapture?: () => void;
   mouseCaptured = false;
   keybindingOnClicks: Record<string, (() => void)[]> = {};
   lastKeybinds?: PreferencesMenuData['keybindings'];
@@ -251,22 +257,41 @@ export class KeybindingsPage extends Component<any, KeybindingsPageState> {
   componentDidMount() {
     this.populateSelectedKeybindings();
     this.populateKeybindings();
+    const isCapturing = () =>
+      Boolean(this.state.rebindingHotkey) && !this.mouseCaptured;
+    const completeCapture = (combo: string) => {
+      this.mouseCaptured = true;
+      this.setRebindingHotkey(combo);
+    };
     this.cleanupMouseCapture = setupMouseButtonCapture(
-      () => Boolean(this.state.rebindingHotkey) && !this.mouseCaptured,
-      (combo) => {
-        this.mouseCaptured = true;
-        this.setRebindingHotkey(combo);
-      },
+      isCapturing,
+      completeCapture,
+    );
+    this.cleanupStoreCapture = subscribeCapturedKeybind(
+      isCapturing,
+      completeCapture,
     );
   }
 
   componentWillUnmount() {
     this.cleanupMouseCapture?.();
+    this.cleanupStoreCapture?.();
+    if (this.state.rebindingHotkey) {
+      Byond.sendMessage('keybind/capturing', { capturing: false });
+    }
   }
 
-  componentDidUpdate() {
+  componentDidUpdate(_prevProps, prevState: KeybindingsPageState) {
     if (!this.state.rebindingHotkey) {
       this.mouseCaptured = false;
+    }
+    const wasCapturing = Boolean(prevState.rebindingHotkey);
+    const isCapturing = Boolean(this.state.rebindingHotkey);
+    if (wasCapturing !== isCapturing) {
+      if (isCapturing) {
+        store.set(capturedKeybindAtom, null);
+      }
+      Byond.sendMessage('keybind/capturing', { capturing: isCapturing });
     }
     const { data } = useBackend<PreferencesMenuData>();
     // keybindings is static data, so it'll pass `===` checks.
