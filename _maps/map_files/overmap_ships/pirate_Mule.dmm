@@ -1459,7 +1459,7 @@
 /turf/open/floor/mineral/plastitanium/pod/light,
 /area/shuttle/overmap_ship/mule/bridge)
 "IJ" = (
-/obj/machinery/holopad/ship,
+/obj/machinery/holopad/ship/mule,
 /obj/effect/turf_decal/tile/red/fourcorners,
 /turf/open/floor/iron/dark,
 /area/shuttle/overmap_ship/mule/bridge)

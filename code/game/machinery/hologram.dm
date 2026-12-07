@@ -351,9 +351,15 @@ Possible to do for anyone motivated enough:
 			if(usr.loc == loc)
 				var/list/callnames = list()
 				for(var/I in holopads)
-					var/area/A = get_area(I)
-					if(A && holocall_reachable(I))
-						LAZYADD(callnames[A], I)
+					var/obj/machinery/holopad/target = I
+					var/area/A = get_area(target)
+					if(A && target != src && holocall_reachable(target))
+						if(istype(target, /obj/machinery/holopad/ship/mule))
+							var/obj/docking_port/mobile/overmap_ship/vessel = SSshuttle.get_containing_shuttle(target)
+							var/label = "[vessel?.name || A.name] — голопад [REF(target)]"
+							LAZYADD(callnames[label], target)
+						else
+							LAZYADD(callnames[A], target)
 				callnames -= get_area(src)
 				var/result = tgui_input_list(usr, "Choose an area to call", "Holocall", sort_names(callnames))
 				if(isnull(result))

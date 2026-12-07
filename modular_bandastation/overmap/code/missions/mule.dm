@@ -331,3 +331,7 @@
 			if(bed.pixel_y > pixel_y)
 				pixel_y = bed.pixel_y
 	return ..()
+
+/// Individually addressable shipboard holopad.
+/obj/machinery/holopad/ship/mule
+	name = "ship holopad"
