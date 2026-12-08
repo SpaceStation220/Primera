@@ -24,20 +24,22 @@ SUBSYSTEM_DEF(dynamic)
 	var/datum/dynamic_tier/current_tier
 	/// The config for dynamic loaded from the toml file
 	var/list/dynamic_config = list()
-	/// Tracks how many of each ruleset category is yet to be spawned
+	/// Remaining antagonist rulesets per category, except roundstart which stores points.
 	var/list/rulesets_to_spawn = list(
 		ROUNDSTART = -1,
 		LIGHT_MIDROUND = -1,
 		HEAVY_MIDROUND = -1,
 		LATEJOIN = -1,
 	)
-	/// Tracks the number of rulesets to spawn at game start (for admin reference)
+	/// Initial budget per category in its corresponding unit.
 	var/list/base_rulesets_to_spawn = list(
 		ROUNDSTART = 0,
 		LIGHT_MIDROUND = 0,
 		HEAVY_MIDROUND = 0,
 		LATEJOIN = 0,
 	)
+	/// Points spent on the automatic roundstart draw.
+	var/roundstart_points_spent = 0
 	/// Cooldown for when we are allowed to spawn light rulesets
 	COOLDOWN_DECLARE(light_ruleset_start)
 	/// Cooldown for when we are allowed to spawn heavy rulesets
@@ -99,16 +101,17 @@ SUBSYSTEM_DEF(dynamic)
 	var/config_value = dynamic_config?[config_tag]?[var_name]
 	return isnull(config_value) ? default_value : config_value
 
-/**
- * Selects which rulesets are to run at roundstart, and sets them up
- *
- * Note: This proc can sleep (due to lazyloading of templates)!
- */
-/datum/controller/subsystem/dynamic/proc/select_roundstart_antagonists()
+/// Prepare admin-queued modes and paid tokens before jobs, so they can reserve jobs and seats.
+/datum/controller/subsystem/dynamic/proc/prepare_roundstart_overrides()
 	load_config()
 	SEND_SIGNAL(src, COMSIG_DYNAMIC_PRE_ROUNDSTART, dynamic_config)
-	// we start by doing a dry run of the job selection process to detect antag rollers
+
+	var/has_queued_mode = !!(locate(/datum/dynamic_ruleset/roundstart) in queued_rulesets)
+	if(!has_queued_mode && (!antag_tokens_enabled || !length(SScentral.antag_token_requests)))
+		return FALSE
+
 	SSjob.divide_occupations(pure = TRUE, allow_all = TRUE)
+	var/station_population = 0
 
 	var/list/antag_candidates = list()
 	// anyone who was readied up and NOT unassigned is a potential candidate (even those who have no antag preferences)
@@ -117,6 +120,8 @@ SUBSYSTEM_DEF(dynamic)
 			if(is_unassigned_job(player.mind.assigned_role) && player.client?.prefs.has_away_job_preferences())
 				continue
 			antag_candidates += player
+			if(player.mind.assigned_role?.faction == FACTION_STATION)
+				station_population++
 
 	// anyone unassigned are potential antag rollers, so we need to warn them
 	for(var/mob/dead/new_player/player as anything in SSjob.unassigned)
@@ -134,25 +139,13 @@ SUBSYSTEM_DEF(dynamic)
 			along with 'return to lobby if job is unavailable' enabled and has [player.client.prefs.be_special.len] antag preferences enabled. \
 			They will be unable to qualify for any roundstart antagonist role. These are their job preferences - [job_data.Join(" | ")]")
 
-	var/num_real_players = length(antag_candidates)
-	// now select a tier (if admins didn't)
-	// this also calculates the number of rulesets to spawn
-	if(!current_tier)
-		pick_tier(num_real_players)
-	// put rulesets in the queue (if admins didn't)
-	// this will even handle the case in which the tier wants 0 roundstart rulesets
-	if(!length(queued_rulesets))
-		for(var/ruleset in pick_roundstart_rulesets(antag_candidates))
-			queue_ruleset(ruleset)
-	// we got what we needed, reset so we can do real job selection later
-	// reset only happens AFTER roundstart selection so we can verify stuff like "can we get 3 heads of staff for revs?"
 	SSjob.reset_occupations()
 	prepare_antag_token_rulesets(antag_candidates)
 	// finally, run through the queue and prepare rulesets for execution
 	// (actual execution, ie assigning antags, will happen after job assignment)
 	for(var/datum/dynamic_ruleset/roundstart/ruleset in queued_rulesets)
 		// NOTE: !! THIS CAN SLEEP !!
-		if(!ruleset.prepare_execution( num_real_players, antag_candidates ))
+		if(!ruleset.prepare_execution(station_population, antag_candidates))
 			log_dynamic("Roundstart: Selected ruleset [ruleset.config_tag], but preparation failed! [ruleset.log_data]")
 			unqueue_ruleset(ruleset)
 			qdel(ruleset)
@@ -161,15 +154,50 @@ SUBSYSTEM_DEF(dynamic)
 		// Just logs who was selected at roundstart
 		for(var/datum/mind/selected as anything in ruleset.selected_minds)
 			log_dynamic("Roundstart: [key_name(selected)] has been selected for [ruleset.config_tag].")
-
-		rulesets_to_spawn[ROUNDSTART] -= 1
-	// and start ticking
-	COOLDOWN_START(src, light_ruleset_start, current_tier.ruleset_type_settings[LIGHT_MIDROUND][TIME_THRESHOLD])
-	COOLDOWN_START(src, heavy_ruleset_start, current_tier.ruleset_type_settings[HEAVY_MIDROUND][TIME_THRESHOLD])
-	COOLDOWN_START(src, latejoin_ruleset_start, current_tier.ruleset_type_settings[LATEJOIN][TIME_THRESHOLD])
 	antag_token_candidates = null
+	return has_queued_mode
 
-	return TRUE
+/// Roll the roundstart lineup after the job subsystem has assigned station and away jobs.
+/datum/controller/subsystem/dynamic/proc/select_roundstart_antagonists(has_queued_mode)
+	if(!current_tier)
+		set_tier(/datum/dynamic_tier/lowmedium)
+
+	var/list/mob/dead/new_player/antag_candidates = list()
+	for(var/mob/dead/new_player/player as anything in GLOB.new_player_list)
+		if(player.is_ready_to_play() && GET_CLIENT(player) && (player.mind?.assigned_role?.faction == FACTION_STATION))
+			antag_candidates += player
+
+	var/station_population = length(antag_candidates)
+	var/budget = rulesets_to_spawn[ROUNDSTART]
+	if(budget == -1)
+		budget = floor(station_population * current_tier.roundstart_points_per_player)
+	base_rulesets_to_spawn[ROUNDSTART] = budget
+	roundstart_points_spent = 0
+	if(!has_queued_mode && budget > 0)
+		for(var/datum/dynamic_ruleset/roundstart/paid as anything in antag_token_rulesets)
+			for(var/datum/mind/reserved_mind as anything in paid.selected_minds)
+				antag_candidates -= reserved_mind.current
+		var/list/candidate_weights = list()
+		if(prob(DYNAMIC_ROUNDSTART_MONO_CHANCE))
+			roundstart_points_spent = roll_roundstart_rulesets(station_population, antag_candidates, budget, candidate_weights, mono = TRUE)
+		if(!roundstart_points_spent)
+			roundstart_points_spent = roll_roundstart_rulesets(station_population, antag_candidates, budget, candidate_weights)
+		for(var/datum/dynamic_ruleset/roundstart/picked in queued_rulesets)
+			for(var/datum/mind/selected as anything in picked.selected_minds)
+				if(selected.assigned_role.faction != FACTION_STATION)
+					station_population--
+
+	rulesets_to_spawn[ROUNDSTART] = 0
+	initialize_ruleset_budget(LIGHT_MIDROUND, station_population)
+	initialize_ruleset_budget(HEAVY_MIDROUND, station_population)
+	initialize_ruleset_budget(LATEJOIN, station_population)
+	log_roundstart_budget(station_population)
+
+/// Anchor the cooldowns to the actual start, after characters have spawned.
+/datum/controller/subsystem/dynamic/proc/start_ruleset_cooldowns()
+	COOLDOWN_START(src, light_ruleset_start, current_tier.ruleset_type_settings[LIGHT_MIDROUND][TIME_THRESHOLD])
+	COOLDOWN_START(src, heavy_ruleset_start, max(DYNAMIC_HEAVY_MIDROUND_MIN_TIME, current_tier.ruleset_type_settings[HEAVY_MIDROUND][TIME_THRESHOLD]))
+	COOLDOWN_START(src, latejoin_ruleset_start, current_tier.ruleset_type_settings[LATEJOIN][TIME_THRESHOLD])
 
 /datum/controller/subsystem/dynamic/proc/load_config()
 	PRIVATE_PROC(TRUE)
@@ -185,49 +213,41 @@ SUBSYSTEM_DEF(dynamic)
 
 	dynamic_config = json_decode(result["content"])
 
-/// Sets the tier to the typepath passed in
-/datum/controller/subsystem/dynamic/proc/set_tier(picked_tier, population = length(GLOB.player_list))
+/// Set the lobby's chaos tier. Budget rolls wait for real job assignments.
+/datum/controller/subsystem/dynamic/proc/set_tier(picked_tier)
+	get_config()
+	QDEL_NULL(current_tier)
 	current_tier = new picked_tier(dynamic_config)
 
-	for(var/category in current_tier.ruleset_type_settings)
-		var/list/range = current_tier.ruleset_type_settings[category] || list()
-		var/low_end = range[LOW_END] || 0
-		var/high_end = range[HIGH_END] || 0
+/// Roll the population-scaled budget unless an admin assigned this category a count.
+/datum/controller/subsystem/dynamic/proc/initialize_ruleset_budget(category, station_population)
+	PRIVATE_PROC(TRUE)
 
-		if(population <= (range[HALF_RANGE_POP_THRESHOLD] || 0))
+	if(rulesets_to_spawn[category] == -1)
+		var/list/range = current_tier.ruleset_type_settings[category]
+		var/low_end = range[LOW_END]
+		var/high_end = range[HIGH_END]
+
+		if(station_population <= range[HALF_RANGE_POP_THRESHOLD])
 			high_end = max(low_end, ceil(high_end * 0.25))
-		else if(population <= (range[FULL_RANGE_POP_THRESHOLD] || 0))
+		else if(station_population <= range[FULL_RANGE_POP_THRESHOLD])
 			high_end = max(low_end, ceil(high_end * 0.5))
 
 		rulesets_to_spawn[category] = rand(low_end, high_end)
-		base_rulesets_to_spawn[category] = rulesets_to_spawn[category]
+	base_rulesets_to_spawn[category] = rulesets_to_spawn[category]
 
-/// Picks what tier we are going to use for this round and sets up all the corresponding variables and ranges
-/datum/controller/subsystem/dynamic/proc/pick_tier(roundstart_population = 0)
+/// Record the initial budget using the assigned station roster.
+/datum/controller/subsystem/dynamic/proc/log_roundstart_budget(roundstart_population)
 	PRIVATE_PROC(TRUE)
 
-	var/list/tier_weighted = list()
-	for(var/datum/dynamic_tier/tier_datum as anything in subtypesof(/datum/dynamic_tier))
-		var/tier_pop = GET_DYNAMIC_CONFIG(tier_datum, min_pop)
-		if(roundstart_population < tier_pop)
-			continue
-
-		var/tier_weight = GET_DYNAMIC_CONFIG(tier_datum, weight)
-		if(tier_weight <= 0)
-			continue
-
-		tier_weighted[tier_datum] = tier_weight
-
-	set_tier(pick_weight(tier_weighted), roundstart_population)
-
-	var/roundstart_spawn = rulesets_to_spawn[ROUNDSTART]
-	var/light_midround_spawn = rulesets_to_spawn[LIGHT_MIDROUND]
-	var/heavy_midround_spawn = rulesets_to_spawn[HEAVY_MIDROUND]
-	var/latejoin_spawn = rulesets_to_spawn[LATEJOIN]
+	var/roundstart_budget = base_rulesets_to_spawn[ROUNDSTART]
+	var/light_midround_spawn = base_rulesets_to_spawn[LIGHT_MIDROUND]
+	var/heavy_midround_spawn = base_rulesets_to_spawn[HEAVY_MIDROUND]
+	var/latejoin_spawn = base_rulesets_to_spawn[LATEJOIN]
 
 	log_dynamic("Selected tier: [current_tier.tier]")
-	log_dynamic("- Roundstart population: [roundstart_population]")
-	log_dynamic("- Roundstart ruleset count: [roundstart_spawn]")
+	log_dynamic("- Station crew assigned: [roundstart_population]")
+	log_dynamic("- Roundstart points spent: [roundstart_points_spent]/[roundstart_budget]")
 	log_dynamic("- Light midround ruleset count: [light_midround_spawn]")
 	log_dynamic("- Heavy midround ruleset count: [heavy_midround_spawn]")
 	log_dynamic("- Latejoin ruleset count: [latejoin_spawn]")
@@ -239,74 +259,87 @@ SUBSYSTEM_DEF(dynamic)
 			"server_name" = CONFIG_GET(string/serversqlname),
 			"tier" = current_tier.tier,
 			"player_count" = roundstart_population,
-			"roundstart_ruleset_count" = roundstart_spawn,
+			"roundstart_budget" = roundstart_budget,
+			"roundstart_points_spent" = roundstart_points_spent,
 			"light_midround_ruleset_count" = light_midround_spawn,
 			"heavy_midround_ruleset_count" = heavy_midround_spawn,
 			"latejoin_ruleset_count" = latejoin_spawn,
 		),
 	)
 
-/// Gets a weighted list of roundstart rulesets
-/datum/controller/subsystem/dynamic/proc/get_roundstart_rulesets(list/antag_candidates)
+/// Buy candidates from a shared budget and return the points actually spent.
+/datum/controller/subsystem/dynamic/proc/roll_roundstart_rulesets(station_population, list/antag_candidates, budget, list/candidate_weights, mono = FALSE)
 	PRIVATE_PROC(TRUE)
 
+	var/list/datum/dynamic_ruleset/roundstart/rulesets_weighted = list()
 	var/list/datum/dynamic_ruleset/roundstart/rulesets = list()
 	for(var/ruleset_type in subtypesof(/datum/dynamic_ruleset/roundstart))
 		var/datum/dynamic_ruleset/roundstart/ruleset = new ruleset_type(dynamic_config)
-		rulesets[ruleset] = ruleset.get_weight(length(antag_candidates), current_tier.tier)
+		var/weight = ruleset.get_weight(station_population, current_tier.tier)
+		if(weight > 0 && (!mono || (ruleset.repeatable && !ruleset.solo)))
+			ruleset.station_jobs_assigned = TRUE
+			rulesets_weighted[ruleset] = weight
+			rulesets += ruleset
+		else
+			qdel(ruleset)
 
-	return rulesets
-
-/// Picks as many roundstart rulesets as we are allowed to spawn, returns them
-/datum/controller/subsystem/dynamic/proc/pick_roundstart_rulesets(list/antag_candidates)
-	PRIVATE_PROC(TRUE)
-
-	if(rulesets_to_spawn[ROUNDSTART] <= 0)
-		return list()
-
-	var/list/rulesets_weighted = get_roundstart_rulesets(antag_candidates)
-	var/total_weight = 0
-	for(var/ruleset in rulesets_weighted)
-		total_weight += rulesets_weighted[ruleset]
-	if(total_weight <= 0)
-		log_dynamic("Roundstart: No rulesets to pick from!")
-		return list()
-
-	var/list/picked_rulesets = list()
-	while(rulesets_to_spawn[ROUNDSTART] > 0)
-		if(!length(rulesets_weighted) || total_weight <= 0)
-			log_dynamic("Roundstart: No more rulesets to pick from with [rulesets_to_spawn[ROUNDSTART]] left!")
-			break
-		rulesets_to_spawn[ROUNDSTART] -= 1
-		var/datum/dynamic_ruleset/roundstart/picked_ruleset = pick_weight(rulesets_weighted)
-		log_dynamic("Roundstart: Ruleset [picked_ruleset.config_tag] (Chance: [round(rulesets_weighted[picked_ruleset] / total_weight * 100, 0.01)]%)")
-		if(picked_ruleset.solo)
-			log_dynamic("Roundstart: Ruleset is a solo ruleset. Cancelling other picks.")
-			QDEL_LIST(picked_rulesets)
-			total_weight -= rulesets_weighted[picked_ruleset] // BANDASTATION ADDITION: Repeatable rulesets fix
-			rulesets_weighted -= picked_ruleset
-			picked_rulesets += picked_ruleset.type
-			break
-		if(current_tier.tier != DYNAMIC_TIER_HIGH && (picked_ruleset.ruleset_flags & RULESET_HIGH_IMPACT))
-			for(var/datum/dynamic_ruleset/roundstart/high_impact_ruleset as anything in rulesets_weighted)
-				if(!(high_impact_ruleset.ruleset_flags & RULESET_HIGH_IMPACT))
-					continue
-				total_weight -= rulesets_weighted[high_impact_ruleset]
-				rulesets_weighted -= high_impact_ruleset
-		if(!picked_ruleset.repeatable)
-			total_weight -= rulesets_weighted[picked_ruleset] // BANDASTATION ADDITION: Repeatable rulesets fix
-			rulesets_weighted -= picked_ruleset
-			picked_rulesets += picked_ruleset.type
+	var/spent = 0
+	var/high_impact_picked = FALSE
+	while(spent < budget && length(rulesets_weighted))
+		var/datum/dynamic_ruleset/roundstart/picked = pick_weight(rulesets_weighted)
+		var/affordable = floor((budget - spent) / picked.roundstart_cost)
+		if(!affordable || (spent && picked.solo) || (high_impact_picked && (picked.ruleset_flags & RULESET_HIGH_IMPACT) && current_tier.tier != DYNAMIC_TIER_HIGH))
+			rulesets_weighted -= picked
 			continue
 
-		rulesets_weighted[picked_ruleset] -= picked_ruleset.repeatable_weight_decrease
-		total_weight -= picked_ruleset.repeatable_weight_decrease
-		picked_rulesets += picked_ruleset.type
-		// Rulesets are not singletons. Queue_ruleset() will make them one.
+		var/min_candidates = picked.min_antag_cap ? 1 : 0
+		var/max_candidates = (mono && min_candidates) ? affordable : min_candidates
+		if(picked.roundstart_team)
+			min_candidates = picked.get_antag_cap(station_population, picked.min_antag_cap)
+			max_candidates = min(affordable, picked.get_antag_cap(station_population, picked.max_antag_cap || picked.min_antag_cap))
 
-	// clean up unused rulesets
-	QDEL_LIST(rulesets_weighted)
-	return picked_rulesets
+		if(max_candidates < min_candidates)
+			rulesets_weighted -= picked
+			continue
+
+		var/previous_count = length(picked.selected_minds)
+		if(!picked.prepare_execution(station_population, antag_candidates, min_candidates, max_candidates, candidate_weights))
+			log_dynamic("Roundstart: Unable to prepare [picked.config_tag]. [picked.log_data]")
+			rulesets_weighted -= picked
+			continue
+
+		queued_rulesets |= picked
+		var/new_count = length(picked.selected_minds)
+		var/cost = max(1, new_count - previous_count) * picked.roundstart_cost
+		spent += cost
+		log_dynamic("Roundstart: [picked.config_tag] used [cost] points ([spent]/[budget] spent).")
+		for(var/index in previous_count + 1 to new_count)
+			var/datum/mind/selected = picked.selected_minds[index]
+			log_dynamic("Roundstart: [key_name(selected)] has been selected for [picked.config_tag].")
+
+		if(mono || picked.solo)
+			break
+		high_impact_picked = high_impact_picked || (picked.ruleset_flags & RULESET_HIGH_IMPACT)
+		if(picked.repeatable && min_candidates && !picked.roundstart_team)
+			rulesets_weighted[picked] = max(1, rulesets_weighted[picked] - picked.repeatable_weight_decrease)
+		else
+			rulesets_weighted -= picked
+
+	rulesets -= queued_rulesets
+	QDEL_LIST(rulesets)
+	if(!spent)
+		log_dynamic("Roundstart: No affordable and eligible [mono ? "mono " : ""]mode for [station_population] station players.")
+	return spent
+
+/// Count distinct players with a station job, including station latejoins.
+/datum/controller/subsystem/dynamic/proc/get_assigned_station_population()
+	PRIVATE_PROC(TRUE)
+
+	var/list/station_players = list()
+	for(var/datum/mind/player as anything in SSticker.minds)
+		if(player.key && player.assigned_role?.faction == FACTION_STATION)
+			station_players[ckey(player.key)] = TRUE
+	return length(station_players)
 
 /datum/controller/subsystem/dynamic/proc/get_advisory_report()
 	var/shown_tier = current_tier.tier
@@ -342,7 +375,7 @@ SUBSYSTEM_DEF(dynamic)
 	midround_admin_reroll = FALSE
 	COOLDOWN_RESET(src, midround_admin_cancel_period)
 
-	var/player_count = get_active_player_count(afk_check = TRUE)
+	var/player_count = get_assigned_station_population()
 	var/list/rulesets_weighted = get_midround_rulesets(player_count, range)
 	var/datum/dynamic_ruleset/midround/picked_ruleset = pick_weight(rulesets_weighted)
 	if(isnull(picked_ruleset))
@@ -435,7 +468,7 @@ SUBSYSTEM_DEF(dynamic)
 			return FALSE
 
 	// NOTE: !! THIS CAN SLEEP !!
-	if(!running.prepare_execution(get_active_player_count(afk_check = TRUE), running.collect_candidates()))
+	if(!running.prepare_execution(get_assigned_station_population(), running.collect_candidates()))
 		if(alert_admins_on_fail)
 			message_admins("Midround (forced): Forced ruleset [running.config_tag], but preparation failed! [running.log_data]")
 		log_dynamic("Midround (forced): Forced ruleset [running.config_tag], but preparation failed! [running.log_data]")
@@ -460,7 +493,7 @@ SUBSYSTEM_DEF(dynamic)
 	// because they're generally forced by events or admins (and thus have higher priority)
 	for(var/datum/dynamic_ruleset/latejoin/queued in queued_rulesets)
 		// NOTE: !! THIS CAN SLEEP !!
-		if(!queued.prepare_execution(get_active_player_count(afk_check = TRUE), list(latejoiner)))
+		if(!queued.prepare_execution(get_assigned_station_population(), list(latejoiner)))
 			message_admins("Latejoin (forced): Queued ruleset [queued.config_tag] failed to prepare! It remains queued for next latejoin. (<a href='byond://?src=[REF(src)];admin_dequeue=[REF(queued)]'>REMOVE FROM QUEUE</a>)")
 			log_dynamic("Latejoin (forced): Queued ruleset [queued.config_tag] failed to prepare! It remains queued for next latejoin.")
 			continue
@@ -490,7 +523,7 @@ SUBSYSTEM_DEF(dynamic)
 		log_dynamic("Latejoin: Ruleset chance failed ([latejoin_chance]% chance)")
 		return FALSE
 
-	var/player_count = get_active_player_count(afk_check = TRUE)
+	var/player_count = get_assigned_station_population()
 	var/list/rulesets_weighted = get_latejoin_rulesets(player_count)
 	// Note, we make no effort to actually pick a valid ruleset here
 	// We pick a ruleset, and they player might not even have that antag selected. And that's fine
@@ -694,18 +727,16 @@ SUBSYSTEM_DEF(dynamic)
 
 		data += "\[\"[tier.config_tag]\"\]\n"
 		data += "name = \"[tier.name]\"\n"
-		data += "min_pop = [tier.min_pop]\n"
-		data += "weight = [tier.weight]\n"
+		data += "roundstart_points_per_player = [tier.roundstart_points_per_player]\n"
 		data += "advisory_report = \"[tier.advisory_report]\"\n"
 		for(var/range in tier.ruleset_type_settings)
 			data += "ruleset_type_settings.[range].[LOW_END] = [tier.ruleset_type_settings[range]?[LOW_END] || 0]\n"
 			data += "ruleset_type_settings.[range].[HIGH_END] = [tier.ruleset_type_settings[range]?[HIGH_END] || 0]\n"
 			data += "ruleset_type_settings.[range].[HALF_RANGE_POP_THRESHOLD] = [tier.ruleset_type_settings[range]?[HALF_RANGE_POP_THRESHOLD] || 0]\n"
 			data += "ruleset_type_settings.[range].[FULL_RANGE_POP_THRESHOLD] = [tier.ruleset_type_settings[range]?[FULL_RANGE_POP_THRESHOLD] || 0]\n"
-			if(range != ROUNDSTART)
-				data += "ruleset_type_settings.[range].[TIME_THRESHOLD] = [(tier.ruleset_type_settings[range]?[TIME_THRESHOLD] || 0) / 60 / 10]\n"
-				data += "ruleset_type_settings.[range].[EXECUTION_COOLDOWN_LOW] = [(tier.ruleset_type_settings[range]?[EXECUTION_COOLDOWN_LOW] || 0) / 60 / 10]\n"
-				data += "ruleset_type_settings.[range].[EXECUTION_COOLDOWN_HIGH] = [(tier.ruleset_type_settings[range]?[EXECUTION_COOLDOWN_HIGH] || 0) / 60 / 10]\n"
+			data += "ruleset_type_settings.[range].[TIME_THRESHOLD] = [(tier.ruleset_type_settings[range]?[TIME_THRESHOLD] || 0) / 60 / 10]\n"
+			data += "ruleset_type_settings.[range].[EXECUTION_COOLDOWN_LOW] = [(tier.ruleset_type_settings[range]?[EXECUTION_COOLDOWN_LOW] || 0) / 60 / 10]\n"
+			data += "ruleset_type_settings.[range].[EXECUTION_COOLDOWN_HIGH] = [(tier.ruleset_type_settings[range]?[EXECUTION_COOLDOWN_HIGH] || 0) / 60 / 10]\n"
 
 		data += "\n"
 		qdel(tier)
@@ -747,6 +778,9 @@ SUBSYSTEM_DEF(dynamic)
 				data += "max_antag_cap = [ruleset.max_antag_cap]\n"
 			else
 				data += "# max_antag_cap = min_antag_cap\n"
+		if(istype(ruleset, /datum/dynamic_ruleset/roundstart))
+			var/datum/dynamic_ruleset/roundstart/roundstart = ruleset
+			data += "roundstart_cost = [roundstart.roundstart_cost]\n"
 		data += "repeatable_weight_decrease = [ruleset.repeatable_weight_decrease]\n"
 		data += "repeatable = [ruleset.repeatable]\n"
 		data += "minimum_required_age = [ruleset.minimum_required_age]\n"
