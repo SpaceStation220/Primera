@@ -1,14 +1,18 @@
-/// Updates the limb id of a bodypart if the mob is wearing digitigrade squishing clothing
+/// Updates the limb appearance and bodyshape when wearing digitigrade squishing clothing
 /datum/component/digitigrade_limb
 	/// Id when wearing digitigrade squishing clothing
 	var/squashed_id
 	/// Id when not wearing digitigrade squishing clothing
 	var/free_id
+	/// Optional static sprite resource for the squashed form.
+	VAR_PRIVATE/squashed_icon
+	/// Optional static sprite resource for the free form. Used together with squashed_icon.
+	VAR_PRIVATE/free_icon
 
 	/// Lazylist of refs that are squishing this limb
 	VAR_PRIVATE/list/squashing_us
 
-/datum/component/digitigrade_limb/Initialize(squashed_id, free_id)
+/datum/component/digitigrade_limb/Initialize(squashed_id, free_id, squashed_icon, free_icon)
 	if(!istype(parent, /obj/item/bodypart/leg))
 		return COMPONENT_INCOMPATIBLE
 
@@ -17,6 +21,8 @@
 
 	src.squashed_id = squashed_id
 	src.free_id = free_id || initial(limb.limb_id)
+	src.squashed_icon = squashed_icon
+	src.free_icon = free_icon
 
 	RegisterSignal(parent, COMSIG_BODYPART_UPDATED, PROC_REF(update_limb_id_comsig))
 	RegisterSignal(parent, COMSIG_BODYPART_ATTACHED, PROC_REF(on_attach))
@@ -36,6 +42,11 @@
 	if(!QDELING(parent) && ishuman(limb.owner))
 		on_remove(limb, limb.owner)
 	limb.bodytype &= ~BODYTYPE_DIGITIGRADE
+	// Unlike organic digitigrade limbs, static-icon variants can lose this component while alive.
+	if(free_icon && !QDELING(parent))
+		limb.set_bodypart_static_icon(squashed_icon)
+		limb.remove_bodyshape(BODYSHAPE_DIGITIGRADE)
+		limb.owner?.synchronize_bodytypes()
 	return ..()
 
 /datum/component/digitigrade_limb/proc/on_attach(obj/item/bodypart/limb, mob/living/carbon/new_limb_owner)
@@ -44,6 +55,14 @@
 	RegisterSignal(new_limb_owner, COMSIG_MOB_EQUIPPED_ITEM, PROC_REF(equipped_item))
 	RegisterSignal(new_limb_owner, COMSIG_MOB_DROPPED_ITEM, PROC_REF(unequipped_item))
 	RegisterSignal(new_limb_owner, COMSIG_CARBON_ITEM_COVERAGE_CHANGED, PROC_REF(coverage_changed))
+	if(free_icon)
+		// Ownership is already assigned when dynamically adding this component. Do not redraw
+		// until the entire equipped-item set has been inspected and bodytypes are synchronized.
+		for(var/obj/item/equipped as anything in new_limb_owner.get_equipped_items())
+			if((new_limb_owner.get_slot_by_item(equipped) & equipped.slot_flags) && item_squishes_limb(equipped, new_limb_owner))
+				LAZYOR(squashing_us, REF(equipped))
+		update_limb_id(sprite_update = FALSE)
+		return
 	for(var/obj/item/equipped as anything in new_limb_owner.get_equipped_items())
 		if(equipped_item(new_limb_owner, equipped, new_limb_owner.get_slot_by_item(equipped)))
 			LAZYOR(squashing_us, REF(equipped))
@@ -55,7 +74,10 @@
 	UnregisterSignal(old_limb_owner, COMSIG_MOB_DROPPED_ITEM)
 	UnregisterSignal(old_limb_owner, COMSIG_CARBON_ITEM_COVERAGE_CHANGED)
 	LAZYNULL(squashing_us)
-	update_limb_id()
+	// Static-icon components are removed in clear_ownership(), after the removal signal.
+	// Do not redraw a departing leg in its temporary free form.
+	if(!free_icon)
+		update_limb_id()
 
 /datum/component/digitigrade_limb/proc/equipped_item(mob/living/carbon/equipper, obj/item/equipped_item, slot)
 	SIGNAL_HANDLER
@@ -104,7 +126,7 @@
 
 	return FALSE
 
-/// This is just ran on update_limb() to ensure we always have the correct ID
+/// Runs on update_limb() to ensure the limb uses the correct ID and sprite resource
 /datum/component/digitigrade_limb/proc/update_limb_id_comsig()
 	SIGNAL_HANDLER
 	update_limb_id(sprite_update = FALSE)
@@ -116,18 +138,24 @@
 	free_id = initial(replacement.limb_id)
 	replacement.TakeComponent(src)
 
+/// Updates the limb form; redraws only when the ID or static resource changes.
 /datum/component/digitigrade_limb/proc/update_limb_id(sprite_update = TRUE)
 	var/obj/item/bodypart/limb = parent
 	var/old_id = limb.limb_id
+	var/icon_changed = FALSE
 	if(LAZYLEN(squashing_us))
 		limb.limb_id = squashed_id
+		if(free_icon)
+			icon_changed = limb.set_bodypart_static_icon(squashed_icon)
 		limb.remove_bodyshape(BODYSHAPE_DIGITIGRADE)
 
 	else
 		limb.limb_id = free_id
+		if(free_icon)
+			icon_changed = limb.set_bodypart_static_icon(free_icon)
 		limb.add_bodyshape(BODYSHAPE_DIGITIGRADE)
 
-	if(!sprite_update || old_id == limb.limb_id)
+	if(!sprite_update || (old_id == limb.limb_id && !icon_changed))
 		return
 
 	if(isnull(limb.owner))

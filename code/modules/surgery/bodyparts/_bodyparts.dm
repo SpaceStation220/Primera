@@ -1829,6 +1829,14 @@
 		LAZYREMOVE(applied_items, category)
 		SEND_SIGNAL(gone, COMSIG_ITEM_UNAPPLIED_FROM_LIMB, src)
 
+/// Changes the static sprite resource without redrawing or changing the limb's identity.
+/// Returns TRUE if the resource changed; the caller is responsible for updating the appearance.
+/obj/item/bodypart/proc/set_bodypart_static_icon(new_icon)
+	if(icon_static == new_icon)
+		return FALSE
+	icon_static = new_icon
+	return TRUE
+
 ///A multi-purpose setter for all things immediately important to the icon and iconstate of the limb.
 /obj/item/bodypart/proc/change_appearance(icon, id, greyscale, dimorphic)
 	var/icon_holder
