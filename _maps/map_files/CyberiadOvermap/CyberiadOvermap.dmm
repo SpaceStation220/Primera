@@ -40654,8 +40654,6 @@
 /obj/machinery/cell_charger{
 	pixel_y = 3
 	},
-/obj/machinery/requests_console/directional/south,
-/obj/effect/mapping_helpers/requests_console/assistance,
 /obj/effect/turf_decal/tile/brown/anticorner/contrasted{
 	dir = 8
 	},
@@ -86330,6 +86328,13 @@
 /obj/structure/cable,
 /obj/effect/turf_decal/tile/brown/half/contrasted{
 	dir = 8
+	},
+/obj/effect/mapping_helpers/requests_console/assistance,
+/obj/effect/mapping_helpers/requests_console/information,
+/obj/effect/mapping_helpers/requests_console/supplies,
+/obj/machinery/requests_console/directional/west{
+	department = "Cargo";
+	name = "Quartermaster's Desk Requests Console"
 	},
 /turf/open/floor/iron,
 /area/station/cargo/office)
