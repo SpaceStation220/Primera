@@ -55,11 +55,13 @@
 	if(!isstack(tool))
 		return NONE
 	var/obj/item/stack/our_stack = tool
-	var/table_type = get_table_type(our_stack)
+	var/obj/structure/table/table_type = get_table_type(our_stack)
 	if(isnull(table_type))
 		return NONE
 
-	if(our_stack.get_amount() < 1)
+	// Match the table top cost to the amount returned on deconstruction.
+	var/required_amount = initial(table_type.buildstackamount)
+	if(our_stack.get_amount() < required_amount)
 		balloon_alert(user, "нужно больше материала!")
 		return ITEM_INTERACT_BLOCKING
 
@@ -83,7 +85,7 @@
 			balloon_alert(user, "[object.name] is in the way!")
 			return ITEM_INTERACT_BLOCKING
 
-	if(!our_stack.use(1))
+	if(QDELETED(src) || QDELETED(our_stack) || !our_stack.use(required_amount))
 		return ITEM_INTERACT_BLOCKING
 
 	new table_type(loc, src, our_stack)

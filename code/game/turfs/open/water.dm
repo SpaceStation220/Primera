@@ -319,3 +319,340 @@
 
 /turf/open/water/hot_spring/lavaland_atmos
 	initial_gas_mix = LAVALAND_DEFAULT_ATMOS
+
+// Modular jacuzzi, Primera. Each module holds 50 units of ordinary water.
+#define JACUZZI_CAPACITY 50
+
+// Decorative rim stores only an item type. Do not apply material datums to the turf.
+/proc/jacuzzi_rim_icon(material_type)
+	switch(material_type)
+		if(/obj/item/stack/sheet/bronze)
+			return 'icons/turf/floors/jacuzzi_brass.dmi'
+		if(/obj/item/stack/sheet/mineral/gold)
+			return 'icons/turf/floors/jacuzzi_gold.dmi'
+		if(/obj/item/stack/sheet/runed_metal)
+			return 'icons/turf/floors/jacuzzi_runed.dmi'
+		if(/obj/item/stack/sheet/mineral/uranium)
+			return 'icons/turf/floors/jacuzzi_uranium.dmi'
+		if(/obj/item/stack/sheet/mineral/silver)
+			return 'icons/turf/floors/jacuzzi_silver.dmi'
+		if(/obj/item/stack/sheet/mineral/adamantine)
+			return 'icons/turf/floors/jacuzzi_adamantine.dmi'
+		if(/obj/item/stack/sheet/mineral/bananium)
+			return 'icons/turf/floors/jacuzzi_bananium.dmi'
+		if(/obj/item/stack/sheet/mineral/diamond)
+			return 'icons/turf/floors/jacuzzi_diamond.dmi'
+		if(/obj/item/stack/ore/bluespace_crystal, /obj/item/stack/ore/bluespace_crystal/refined, /obj/item/stack/ore/bluespace_crystal/artificial, /obj/item/stack/sheet/bluespace_crystal)
+			return 'icons/turf/floors/jacuzzi_bluespace.dmi'
+		if(/obj/item/stack/sheet/mineral/sandstone)
+			return 'icons/turf/floors/jacuzzi_sandstone.dmi'
+	return null
+
+/proc/jacuzzi_get_rim(turf/open/target)
+	if(istype(target, /turf/open/floor/jacuzzi))
+		var/turf/open/floor/jacuzzi/module = target
+		return module.rim_material
+	if(istype(target, /turf/open/water/hot_spring/jacuzzi))
+		var/turf/open/water/hot_spring/jacuzzi/module = target
+		return module.rim_material
+	return null
+
+/proc/jacuzzi_set_rim(turf/open/target, material_type)
+	if(istype(target, /turf/open/floor/jacuzzi))
+		var/turf/open/floor/jacuzzi/module = target
+		module.rim_material = material_type
+	else if(istype(target, /turf/open/water/hot_spring/jacuzzi))
+		var/turf/open/water/hot_spring/jacuzzi/module = target
+		module.rim_material = material_type
+	else
+		return
+	var/rim_icon = jacuzzi_rim_icon(material_type)
+	target.icon = rim_icon ? rim_icon : 'icons/turf/floors/jacuzzi.dmi'
+
+/proc/jacuzzi_apply_rim(turf/open/target, obj/item/tool, mob/living/user)
+	if(!istype(tool, /obj/item/stack))
+		return NONE
+	var/obj/item/stack/material_stack = tool
+	var/new_material = material_stack.merge_type
+	if(!jacuzzi_rim_icon(new_material))
+		return NONE
+	if(material_stack.is_cyborg)
+		return ITEM_INTERACT_BLOCKING
+	var/old_material = jacuzzi_get_rim(target)
+	if(old_material == new_material)
+		to_chat(user, span_notice("This module already has that decorative rim."))
+		return ITEM_INTERACT_BLOCKING
+	if(!material_stack.use(1))
+		return ITEM_INTERACT_BLOCKING
+	jacuzzi_set_rim(target, new_material)
+	if(old_material)
+		new old_material(target, 1)
+	playsound(target, 'sound/items/weapons/genhit.ogg', 50, TRUE)
+	to_chat(user, span_notice("You change the decorative rim of the jacuzzi."))
+	return ITEM_INTERACT_SUCCESS
+
+/proc/jacuzzi_rim_examine(turf/open/target)
+	var/obj/item/stack/material_type = jacuzzi_get_rim(target)
+	if(material_type)
+		return span_notice("Decorative rim: [initial(material_type.singular_name)]. The material is returned when removed.")
+	return span_notice("Apply a decorative material to change the color of the rim.")
+
+
+/proc/jacuzzi_valid_ground(turf/open/target)
+	if(!istype(target) || target.density || isgroundlessturf(target))
+		return FALSE
+	if(istype(target, /turf/open/floor/plating))
+		return !target.overfloor_placed && !target.broken && !target.burnt
+	if(!istype(target, /turf/open/misc))
+		return FALSE
+	var/ground_type = LOWER_TEXT(target.type)
+	var/ground_name = LOWER_TEXT(target.name)
+	if(findtext(ground_type, "basalt") || findtext(ground_type, "snow") || findtext(ground_type, "ice") || findtext(ground_type, "lava") || findtext(ground_type, "shale"))
+		return FALSE
+	return findtext(ground_type, "sand") || findtext(ground_type, "dirt") || findtext(ground_type, "soil") || findtext(ground_type, "grass") || findtext(ground_name, "sand") || findtext(ground_name, "dirt") || findtext(ground_name, "soil")
+
+/obj/item/stack/tile/jacuzzi/place_tile(turf/open/floor/plating/target_plating, mob/user)
+	return place_jacuzzi(target_plating, user)
+
+/obj/item/stack/tile/jacuzzi/proc/place_jacuzzi(turf/open/target, mob/user)
+	if(!jacuzzi_valid_ground(target))
+		to_chat(user, span_warning("This module requires bare plating, soil or sand."))
+		return null
+	for(var/obj/blocker in target)
+		if(blocker.density || length(blocker.buckled_mobs))
+			to_chat(user, span_warning("Something is in the way!"))
+			return null
+	if(!use(1))
+		return null
+	var/turf/open/floor/jacuzzi/placed = target.place_on_top(/turf/open/floor/jacuzzi, flags = CHANGETURF_INHERIT_AIR)
+	if(!istype(placed))
+		return null
+	QUEUE_SMOOTH(placed)
+	QUEUE_SMOOTH_NEIGHBORS(placed)
+	playsound(placed, 'sound/items/weapons/genhit.ogg', 50, TRUE)
+	return placed
+
+/turf/open/floor/jacuzzi
+	name = "modular jacuzzi"
+	desc = "A modular heated bath with a textured metal bottom."
+	icon = 'icons/turf/floors/jacuzzi.dmi'
+	icon_state = "jacuzzi_dry-0"
+	base_icon_state = "jacuzzi_dry"
+	floor_tile = /obj/item/stack/tile/jacuzzi
+	smoothing_flags = SMOOTH_BITMASK
+	smoothing_groups = SMOOTH_GROUP_TURF_OPEN + SMOOTH_GROUP_JACUZZI_DRY
+	canSmoothWith = SMOOTH_GROUP_JACUZZI_DRY
+	tiled_turf = FALSE
+	rcd_proof = TRUE
+	var/water_amount = 0
+	var/rim_material
+
+/turf/open/floor/jacuzzi/Initialize(mapload)
+	. = ..()
+	if(rim_material)
+		jacuzzi_set_rim(src, rim_material)
+	QUEUE_SMOOTH(src)
+
+/turf/open/floor/jacuzzi/examine(mob/user)
+	. = ..()
+	. += jacuzzi_rim_examine(src)
+	. += span_notice("Right-click with an empty open container to scoop up to 10 units of water.")
+	. += span_notice("Water: [water_amount]/[JACUZZI_CAPACITY] units. Use a crowbar to remove this module.")
+
+/turf/open/floor/jacuzzi/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	var/rim_result = jacuzzi_apply_rim(src, tool, user)
+	if(rim_result)
+		return rim_result
+	if(LAZYACCESS(modifiers, RIGHT_CLICK) && istype(tool, /obj/item/reagent_containers))
+		return jacuzzi_scoop_water(src, tool, user)
+	if(istype(tool, /obj/item/reagent_containers))
+		var/obj/item/reagent_containers/container = tool
+		if(container.is_open_container())
+			return fill_jacuzzi(container, user)
+	return ..()
+
+/turf/open/floor/jacuzzi/proc/fill_jacuzzi(obj/item/reagent_containers/container, mob/living/user)
+	if(!container.reagents || !container.reagents.total_volume)
+		return ITEM_INTERACT_BLOCKING
+	var/available = container.reagents.get_reagent_amount(/datum/reagent/water)
+	if(available <= 0 || available < container.reagents.total_volume - 0.001)
+		to_chat(user, span_warning("Only ordinary, unmixed water can be poured into the jacuzzi."))
+		return ITEM_INTERACT_BLOCKING
+	var/amount = min(available, JACUZZI_CAPACITY - water_amount, container.amount_per_transfer_from_this)
+	if(amount <= 0)
+		return ITEM_INTERACT_BLOCKING
+	amount = container.reagents.remove_reagent(/datum/reagent/water, amount)
+	if(amount <= 0)
+		return ITEM_INTERACT_BLOCKING
+	var/new_amount = min(JACUZZI_CAPACITY, water_amount + amount)
+	playsound(src, 'sound/effects/slosh.ogg', 25, TRUE)
+	to_chat(user, span_notice("You pour [amount] units of water into the jacuzzi ([new_amount]/[JACUZZI_CAPACITY])."))
+	var/old_rim = rim_material
+	var/turf/open/result = src
+	if(new_amount >= JACUZZI_CAPACITY)
+		result = ChangeTurf(/turf/open/water/hot_spring/jacuzzi, flags = CHANGETURF_INHERIT_AIR)
+	else if(!istype(src, /turf/open/floor/jacuzzi/partial))
+		var/turf/open/floor/jacuzzi/partial/new_partial = ChangeTurf(/turf/open/floor/jacuzzi/partial, flags = CHANGETURF_INHERIT_AIR)
+		new_partial.water_amount = new_amount
+		result = new_partial
+	else
+		water_amount = new_amount
+	jacuzzi_set_rim(result, old_rim)
+	QUEUE_SMOOTH(result)
+	QUEUE_SMOOTH_NEIGHBORS(result)
+	return ITEM_INTERACT_SUCCESS
+
+/turf/open/floor/jacuzzi/partial
+	icon_state = "jacuzzi_partial"
+	base_icon_state = "jacuzzi_partial"
+	smoothing_flags = NONE
+	smoothing_groups = SMOOTH_GROUP_TURF_OPEN
+	canSmoothWith = null
+
+// Prevent the normal instantaneous tile-replacement shortcut.
+/turf/open/floor/jacuzzi/try_replace_tile(obj/item/stack/tile/tile, mob/user, list/modifiers)
+	to_chat(user, span_warning("Remove the jacuzzi module with a crowbar first."))
+
+/turf/open/floor/jacuzzi/pry_tile(obj/item/tool, mob/user, silent = FALSE)
+	if(tool.tool_behaviour != TOOL_CROWBAR || !user)
+		return null
+	return jacuzzi_pry(src, tool, user)
+
+/turf/open/floor/jacuzzi/crowbar_act(mob/living/user, obj/item/tool)
+	jacuzzi_pry(src, tool, user)
+	return TRUE
+
+// Inherit the real immersion, steam, regeneration, washing and mood logic.
+/turf/open/water/hot_spring/jacuzzi
+	name = "modular jacuzzi"
+	desc = "A modular heated bath filled with warm water."
+	icon = 'icons/turf/floors/jacuzzi.dmi'
+	icon_state = "jacuzzi_full-0"
+	base_icon_state = "jacuzzi_full"
+	baseturfs = /turf/open/floor/plating
+	turf_flags = IS_SOLID | NO_RUST
+	overfloor_placed = TRUE
+	underfloor_accessibility = UNDERFLOOR_HIDDEN
+	smoothing_flags = SMOOTH_BITMASK
+	smoothing_groups = SMOOTH_GROUP_TURF_OPEN + SMOOTH_GROUP_JACUZZI_FULL
+	canSmoothWith = SMOOTH_GROUP_JACUZZI_FULL
+	// A manufactured bath is not an unlimited source of reagents or fish.
+	fishing_datum = null
+	reagent_to_extract = null
+	var/rim_material
+
+/turf/open/water/hot_spring/jacuzzi/Initialize(mapload)
+	. = ..()
+	if(rim_material)
+		jacuzzi_set_rim(src, rim_material)
+	// Native hot spring initialization randomizes pool_1..4 and applies a filter
+	// to the entire turf. Our DMI animates only the water, leaving the rim still.
+	remove_filter("hot_spring_waves")
+	icon_state = "jacuzzi_full-0"
+	QUEUE_SMOOTH(src)
+
+/turf/open/water/hot_spring/jacuzzi/examine(mob/user)
+	. = ..()
+	. += jacuzzi_rim_examine(src)
+	. += span_notice("Right-click with an empty open container to scoop up to 10 units of water.")
+	. += span_notice("Water: [JACUZZI_CAPACITY]/[JACUZZI_CAPACITY] units. Use a crowbar to remove this module.")
+
+/turf/open/water/hot_spring/jacuzzi/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	var/rim_result = jacuzzi_apply_rim(src, tool, user)
+	if(rim_result)
+		return rim_result
+	if(LAZYACCESS(modifiers, RIGHT_CLICK) && istype(tool, /obj/item/reagent_containers))
+		return jacuzzi_scoop_water(src, tool, user)
+	if(istype(tool, /obj/item/reagent_containers))
+		to_chat(user, span_warning("This module is already full."))
+		return ITEM_INTERACT_BLOCKING
+	return ..()
+
+/turf/open/water/hot_spring/jacuzzi/crowbar_act(mob/living/user, obj/item/tool)
+	jacuzzi_pry(src, tool, user)
+	return TRUE
+
+/turf/open/water/hot_spring/jacuzzi/Destroy()
+	// During ChangeTurf, occupants still report this turf as their loc.
+	// Explicitly clear the native status rather than letting it linger.
+	for(var/mob/living/occupant in src)
+		if(occupant.has_status_effect(/datum/status_effect/washing_regen/hot_spring))
+			dip_out(occupant)
+	return ..()
+
+/proc/jacuzzi_pry(turf/open/target, obj/item/tool, mob/user)
+	var/original_type = target.type
+	var/datum/weakref/target_ref = WEAKREF(target)
+	to_chat(user, span_notice("You begin prying up the jacuzzi module..."))
+	tool.play_tool_sound(target, 80)
+	if(!do_after(user, 3 SECONDS, target = target))
+		return null
+	if(target_ref.resolve() != target || target.type != original_type)
+		return null
+	var/water = 0
+	if(istype(target, /turf/open/water/hot_spring/jacuzzi))
+		water = JACUZZI_CAPACITY
+	else if(istype(target, /turf/open/floor/jacuzzi))
+		var/turf/open/floor/jacuzzi/dry = target
+		water = dry.water_amount
+	else
+		return null
+	var/old_rim = jacuzzi_get_rim(target)
+	var/turf/open/underlying = target.ScrapeAway(flags = CHANGETURF_INHERIT_AIR)
+	if(!istype(underlying) || istype(underlying, /turf/open/floor/jacuzzi) || istype(underlying, /turf/open/water/hot_spring/jacuzzi))
+		return null
+	new /obj/item/stack/tile/jacuzzi(underlying)
+	if(old_rim)
+		new old_rim(underlying, 1)
+	if(water > 0 && !isgroundlessturf(underlying) && !isnoslipturf(underlying))
+		underlying.MakeSlippery(TURF_WET_WATER, 10 SECONDS, min(water * 1.5 SECONDS, 60 SECONDS))
+	QUEUE_SMOOTH_NEIGHBORS(underlying)
+	to_chat(user, span_notice("You remove the jacuzzi module."))
+	return underlying
+
+// JACUZZI V3: finite RMB scooping
+/proc/jacuzzi_scoop_water(turf/open/target, obj/item/container, mob/living/user)
+	if(!container.is_open_container() || !container.reagents)
+		to_chat(user, span_warning("You need an open container to scoop water."))
+		return ITEM_INTERACT_BLOCKING
+	if(container.reagents.total_volume > 0)
+		to_chat(user, span_warning("Empty the container before scooping water."))
+		return ITEM_INTERACT_BLOCKING
+	var/water = 0
+	if(istype(target, /turf/open/water/hot_spring/jacuzzi))
+		water = JACUZZI_CAPACITY
+	else if(istype(target, /turf/open/floor/jacuzzi))
+		var/turf/open/floor/jacuzzi/module = target
+		water = module.water_amount
+	else
+		return ITEM_INTERACT_BLOCKING
+	if(water <= 0)
+		to_chat(user, span_warning("This jacuzzi module is empty."))
+		return ITEM_INTERACT_BLOCKING
+	var/amount = min(10, water, container.reagents.maximum_volume - container.reagents.total_volume)
+	if(amount <= 0)
+		return ITEM_INTERACT_BLOCKING
+	// Primera's add_reagent returns the actual volume accepted, not a boolean.
+	var/transferred = container.reagents.add_reagent(/datum/reagent/water, amount)
+	if(transferred <= 0)
+		return ITEM_INTERACT_BLOCKING
+	var/remaining = max(0, water - transferred)
+	playsound(target, 'sound/effects/slosh.ogg', 25, TRUE)
+	to_chat(user, span_notice("You scoop [transferred] units of water from the jacuzzi ([remaining]/[JACUZZI_CAPACITY] remaining)."))
+	// Preserve the existing baseturf stack and air when changing the top turf.
+	var/old_rim = jacuzzi_get_rim(target)
+	var/turf/open/floor/jacuzzi/result
+	if(remaining <= 0)
+		result = target.ChangeTurf(/turf/open/floor/jacuzzi, flags = CHANGETURF_INHERIT_AIR)
+	else if(istype(target, /turf/open/floor/jacuzzi/partial))
+		result = target
+	else
+		result = target.ChangeTurf(/turf/open/floor/jacuzzi/partial, flags = CHANGETURF_INHERIT_AIR)
+	if(istype(result))
+		result.water_amount = remaining
+		jacuzzi_set_rim(result, old_rim)
+		QUEUE_SMOOTH(result)
+		QUEUE_SMOOTH_NEIGHBORS(result)
+	return ITEM_INTERACT_SUCCESS
+
+#undef JACUZZI_CAPACITY

@@ -414,3 +414,22 @@
 /turf/closed/wall/mineral/plastitanium/copy_turf_state(turf/copy_to_turf, shuttle_move)
 	. = ..()
 	copy_to_turf.transform = transform
+
+// Skrellian wall.
+
+/turf/closed/wall/mineral/titanium/skrellian
+	name = "skrellian wall"
+	desc = "A Skrellian shuttle wall clad in aquatic-toned plastitanium panels."
+	icon = 'icons/turf/walls/skrellian_wall.dmi'
+	icon_state = "skrellian_wall-0"
+	base_icon_state = "skrellian_wall"
+	sheet_type = /obj/item/stack/wall_filling/plastitanium/skrellian
+	sheet_amount = 1
+	custom_materials = list(/datum/material/alloy/plastitanium = SHEET_MATERIAL_AMOUNT * 2)
+
+
+/turf/closed/wall/mineral/titanium/skrellian/nodiagonal
+	smoothing_flags = SMOOTH_BITMASK
+
+/turf/closed/wall/mineral/titanium/skrellian/overspace
+	fixed_underlay = list("space" = TRUE)

@@ -414,3 +414,10 @@
 
 /obj/item/lighter/greyscale/empty
 	spawns_with_reagent = FALSE
+
+/obj/item/lighter/skrellian
+	name = "skrellian Zippo lighter"
+	desc = "A mint-green Zippo lighter bearing the blue emblem of the Skrellian Empire."
+	overlay_state = "skrellian"
+	icon_preview = 'icons/obj/cigarettes.dmi'
+	icon_state_preview = "lighter_overlay_skrellian"
