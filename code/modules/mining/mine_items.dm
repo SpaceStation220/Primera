@@ -125,6 +125,16 @@
 	shuttleId = "mining_common"
 	possible_destinations = "commonmining_home;lavaland_common_away;landing_zone_dock;mining_public"
 
+/obj/machinery/computer/shuttle/mining/common/Initialize(mapload)
+	. = ..()
+	if(SSmapping.current_map?.overmap)
+		possible_destinations = "commonmining_home;lavaland_common_away;mining_diner"
+
+/obj/docking_port/mobile/mining_common/enterTransit()
+	. = ..()
+	if(mode == SHUTTLE_CALL && previous && (previous.shuttle_id == "mining_diner" || destination?.shuttle_id == "mining_diner"))
+		setTimer(55 SECONDS * engine_coeff)
+
 /obj/docking_port/stationary/mining_home
 	name = "SS13: Mining Dock"
 	shuttle_id = "mining_home"

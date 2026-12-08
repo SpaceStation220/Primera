@@ -31,7 +31,7 @@
 /obj/machinery/door/airlock/titanium{
 	name = "Lavaland Shuttle Airlock"
 	},
-/obj/docking_port/mobile{
+/obj/docking_port/mobile/mining_common{
 	dir = 8;
 	shuttle_id = "mining_common";
 	name = "lavaland shuttle";
