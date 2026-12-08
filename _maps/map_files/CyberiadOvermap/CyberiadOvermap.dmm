@@ -69075,7 +69075,7 @@
 /obj/machinery/button/door/directional/east{
 	pixel_y = 5;
 	id = "magis_door";
-	name = s;
+	name = "Magistrate Office door Control";
 	req_access = list("magistrate")
 	},
 /turf/open/floor/carpet/black,
