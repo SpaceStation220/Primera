@@ -51,6 +51,9 @@
 	var/datum/dynamic_tier/original_tier
 	var/original_points_spent
 	var/original_weighted_selection
+	var/original_job_protection
+	var/list/original_joinable_jobs
+	var/list/original_job_positions = list()
 
 /datum/unit_test/dynamic_point_budget/Destroy()
 	QDEL_LIST(SSdynamic.queued_rulesets)
@@ -63,6 +66,10 @@
 	SSdynamic.roundstart_points_spent = original_points_spent
 	SSjob.prevented_occupations = original_job_restrictions
 	CONFIG_SET(flag/antag_weighted_selection, original_weighted_selection)
+	CONFIG_SET(flag/protect_roles_from_antagonist, original_job_protection)
+	SSjob.joinable_occupations = original_joinable_jobs
+	for(var/datum/job/job as anything in original_job_positions)
+		job.current_positions = original_job_positions[job]
 	for(var/mob/dead/new_player/lobby as anything in GLOB.new_player_list)
 		var/datum/client_interface/mock = lobby.mock_client
 		if(!mock)
@@ -75,17 +82,15 @@
 	. = ..()
 	GLOB.new_player_list = original_lobby
 
-/datum/unit_test/dynamic_point_budget/proc/add_volunteer(role, station_job = TRUE)
+/datum/unit_test/dynamic_point_budget/proc/add_volunteer(role, job_type = /datum/job/station_engineer)
 	var/mob/dead/new_player/lobby = allocate(/mob/dead/new_player)
 	lobby.mind_initialize()
 	lobby.ready = PLAYER_READY_TO_PLAY
-	if(station_job)
-		lobby.mind.set_assigned_role(SSjob.get_job_type(/datum/job/station_engineer))
-	else
-		lobby.mind.set_assigned_role(SSjob.get_job_type(/datum/job/space_wizard))
+	lobby.mind.set_assigned_role(SSjob.get_job_type(job_type))
 	var/datum/client_interface/dynamic_budget/client = allocate(/datum/client_interface/dynamic_budget)
 	var/datum/preferences/preferences = allocate(/datum/preferences, client)
 	client.prefs = preferences
+	preferences.db_flags |= DB_FLAG_EXEMPT
 	client.mob = lobby
 	client.ban_cache = list()
 	lobby.mock_client = client
@@ -105,6 +110,8 @@
 	original_points_spent = SSdynamic.roundstart_points_spent
 	original_job_restrictions = SSjob.prevented_occupations
 	original_weighted_selection = CONFIG_GET(flag/antag_weighted_selection)
+	original_job_protection = CONFIG_GET(flag/protect_roles_from_antagonist)
+	original_joinable_jobs = SSjob.joinable_occupations
 
 	GLOB.new_player_list = list()
 	SSdynamic.queued_rulesets = list()
@@ -117,7 +124,7 @@
 	CONFIG_SET(flag/antag_weighted_selection, FALSE)
 
 	add_volunteer(ROLE_TRAITOR)
-	add_volunteer(ROLE_TRAITOR, station_job = FALSE)
+	add_volunteer(ROLE_TRAITOR, /datum/job/away_mission/diner/waiter)
 	SSdynamic.rulesets_to_spawn[ROUNDSTART] = -1
 	SSdynamic.select_roundstart_antagonists(FALSE)
 	TEST_ASSERT_EQUAL(SSdynamic.base_rulesets_to_spawn[ROUNDSTART], 1, "Only the assigned station player should fund the budget, with no minimum award.")
@@ -161,3 +168,45 @@
 	TEST_ASSERT_EQUAL(SSdynamic.roundstart_points_spent, 24, "The full team must charge both members to the shared budget.")
 	var/datum/dynamic_ruleset/roundstart/blood_cult/cult = locate() in SSdynamic.queued_rulesets
 	TEST_ASSERT_EQUAL(length(cult?.selected_minds), 2, "The affordable team must meet its minimum size.")
+
+
+	QDEL_LIST(SSdynamic.queued_rulesets)
+	for(var/mob/dead/new_player/lobby as anything in GLOB.new_player_list)
+		lobby.ready = PLAYER_NOT_READY
+
+	CONFIG_SET(flag/protect_roles_from_antagonist, TRUE)
+	var/datum/job/security = SSjob.get_job_type(/datum/job/security_officer)
+	var/datum/job/engineer = SSjob.get_job_type(/datum/job/station_engineer)
+	original_job_positions[security] = security.current_positions
+	original_job_positions[engineer] = engineer.current_positions
+	security.current_positions = 1
+	engineer.current_positions = 0
+	SSjob.joinable_occupations = list(security, engineer)
+
+	var/mob/dead/new_player/volunteer = add_volunteer(ROLE_TRAITOR, /datum/job/security_officer)
+	volunteer.mock_client.prefs.job_preferences[security.title] = JP_HIGH
+	volunteer.mock_client.prefs.job_preferences[engineer.title] = JP_MEDIUM
+	SSdynamic.admin_disabled_rulesets = subtypesof(/datum/dynamic_ruleset/roundstart) - /datum/dynamic_ruleset/roundstart/traitor
+	SSdynamic.dynamic_config = list("Roundstart Traitor" = list("min_pop" = 0, "roundstart_cost" = 10, "blacklisted_roles" = list(JOB_ASSISTANT)))
+	SSdynamic.rulesets_to_spawn[ROUNDSTART] = 10
+	SSdynamic.select_roundstart_antagonists(FALSE)
+
+	traitor = locate() in SSdynamic.queued_rulesets
+	TEST_ASSERT(volunteer.mind in traitor?.selected_minds, "A security assignment must not exclude an eligible traitor from the draw.")
+	TEST_ASSERT_EQUAL(volunteer.mind.assigned_role, engineer, "The selected traitor should receive their available compatible preferred profession.")
+	TEST_ASSERT_EQUAL(security.current_positions, 0, "The reassignment should free the original security slot.")
+	TEST_ASSERT_EQUAL(engineer.current_positions, 1, "The reassignment should reserve the engineer slot.")
+	TEST_ASSERT_EQUAL(SSdynamic.roundstart_points_spent, 10, "Charge only after the station reassignment succeeds.")
+
+	QDEL_LIST(SSdynamic.queued_rulesets)
+	volunteer.mind.set_assigned_role(security)
+	QDEL_NULL(volunteer.assigned_job_character)
+	security.current_positions = 1
+	engineer.current_positions = engineer.spawn_positions
+	var/filled_engineer_positions = engineer.current_positions
+	SSdynamic.rulesets_to_spawn[ROUNDSTART] = 10
+	SSdynamic.select_roundstart_antagonists(FALSE)
+	TEST_ASSERT_EQUAL(SSdynamic.roundstart_points_spent, 0, "A protected candidate without a compatible vacancy must not spend any points.")
+	TEST_ASSERT_EQUAL(volunteer.mind.assigned_role, security, "A failed purchase must preserve the initial profession.")
+	TEST_ASSERT_EQUAL(security.current_positions, 1, "A failed purchase must leave the original slot occupied.")
+	TEST_ASSERT_EQUAL(engineer.current_positions, filled_engineer_positions, "The reassignment must not overbook a full profession.")

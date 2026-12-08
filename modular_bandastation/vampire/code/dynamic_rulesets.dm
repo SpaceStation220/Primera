@@ -10,15 +10,10 @@
 	blacklisted_roles = list(JOB_CHAPLAIN, JOB_HEAD_OF_PERSONNEL)
 
 // Only "normal" blood species are allowed to be vampires
-/datum/dynamic_ruleset/roundstart/vampire/is_valid_candidate(mob/candidate, client/candidate_client)
-	. = ..()
-	if(!.)
-		return
-	var/species_type = get_candidate_species(candidate, candidate_client)
+/datum/dynamic_ruleset/roundstart/vampire/is_roundstart_profile_allowed(client/candidate_client, datum/job_character_selection/selection)
+	var/species_type = get_candidate_species(candidate_client, selection)
 	var/datum/species/species = GLOB.species_prototypes[species_type]
-
-	if(!species.is_vampire_compatible())
-		return FALSE
+	return species?.is_vampire_compatible()
 
 /datum/dynamic_ruleset/roundstart/vampire/assign_role(datum/mind/candidate)
 	candidate.add_antag_datum(/datum/antagonist/vampire)

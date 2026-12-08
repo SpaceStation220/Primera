@@ -10,8 +10,6 @@
 	var/datum/job/forced_roundstart_job
 	/// Automatic modes select among jobs already assigned by the station draw.
 	var/station_jobs_assigned = FALSE
-	/// Cached compatible-job filter for the assigned roster.
-	var/list/station_job_blacklist
 
 /datum/dynamic_ruleset/roundstart/set_config_value(new_var, new_val)
 	if(new_var == NAMEOF(src, roundstart_cost) && (!isnum(new_val) || new_val < 1 || round(new_val) != new_val))
@@ -27,24 +25,20 @@
 /datum/dynamic_ruleset/roundstart/finalize_candidate_jobs(list/mob/dead/new_player/candidates)
 	if(!station_jobs_assigned)
 		return TRUE
-	if(type in SSdynamic.admin_disabled_rulesets)
-		return FALSE
-	for(var/mob/dead/new_player/candidate as anything in candidates)
-		if(QDELETED(candidate) || !candidate.is_ready_to_play() || !GET_CLIENT(candidate) || candidate.mind?.assigned_role?.faction != FACTION_STATION)
-			return FALSE
-		if(candidate.mind.assigned_role.title in station_job_blacklist)
-			return FALSE
-
+	var/datum/job/invader_job
 	if(forced_roundstart_job && (ruleset_flags & RULESET_INVADER))
-		return SSjob.assign_roundstart_invader_jobs(candidates, src)
+		invader_job = SSjob.get_job_type(forced_roundstart_job)
+		if(!invader_job || invader_job.faction == FACTION_STATION)
+			return FALSE
+	return SSjob.assign_roundstart_antagonist_jobs(candidates, src, invader_job)
+
+/// Whether this ruleset can use the character profile reserved for the assigned job.
+/datum/dynamic_ruleset/roundstart/proc/is_roundstart_profile_allowed(client/candidate_client, datum/job_character_selection/selection)
 	return TRUE
 
-/// Automatic modes use the profile the job subsystem reserved for the player.
-/datum/dynamic_ruleset/roundstart/proc/get_candidate_species(mob/candidate, client/candidate_client)
-	var/mob/dead/new_player/lobby = candidate
-	if(station_jobs_assigned && lobby.assigned_job_character?.species)
-		return lobby.assigned_job_character.species
-	return candidate_client.prefs.read_preference(/datum/preference/choiced/species)
+/// Return the selected profile's species, or the lobby profile's species before jobs are assigned.
+/datum/dynamic_ruleset/roundstart/proc/get_candidate_species(client/candidate_client, datum/job_character_selection/selection)
+	return selection?.species || candidate_client.prefs.read_preference(/datum/preference/choiced/species)
 
 /datum/dynamic_ruleset/roundstart/is_valid_candidate(mob/candidate, client/candidate_client)
 	if(isnull(candidate.mind))
@@ -52,9 +46,8 @@
 	if(station_jobs_assigned)
 		if(candidate.mind.assigned_role?.faction != FACTION_STATION)
 			return FALSE
-		station_job_blacklist ||= get_blacklisted_roles()
-		if(candidate.mind.assigned_role.title in station_job_blacklist)
-			return FALSE
+	else if(!is_roundstart_profile_allowed(candidate_client))
+		return FALSE
 	if(SEND_SIGNAL(SSjob, COMSIG_CHECK_ROUNDSTART_ANTAG_CANDIDATE, src, candidate) & BLOCK_ROUNDSTART_ANTAG_CANDIDATE)
 		return FALSE
 	// Checks that any other roundstart ruleset hasn't already picked this guy
@@ -200,11 +193,8 @@
 	max_antag_cap = list("denominator" = 29) // +1 blood worm per 30 pop.
 	repeatable = FALSE // Yeah no.
 
-/datum/dynamic_ruleset/roundstart/blood_worm/is_valid_candidate(mob/living/candidate, client/candidate_client)
-	if (!..())
-		return FALSE
-
-	var/species_type = get_candidate_species(candidate, candidate_client)
+/datum/dynamic_ruleset/roundstart/blood_worm/is_roundstart_profile_allowed(client/candidate_client, datum/job_character_selection/selection)
+	var/species_type = get_candidate_species(candidate_client, selection)
 	var/datum/species/species = GLOB.species_prototypes[species_type]
 
 	return !(TRAIT_NOBLOOD in species.inherent_traits)

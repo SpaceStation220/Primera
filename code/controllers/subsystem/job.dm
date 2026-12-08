@@ -311,49 +311,127 @@ SUBSYSTEM_DEF(job)
 	job.current_positions++
 
 /**
- * Transfer a whole automatic invader team from the completed station draw before spawning.
- * Keep the original assignments if any selected player cannot take the invader job.
+ * Resolve incompatible jobs for the selected automatic roundstart antagonists.
+ * Reserve every replacement before changing any seat so a failed team purchase leaves the station draw intact.
  */
-/datum/controller/subsystem/job/proc/assign_roundstart_invader_jobs(list/mob/dead/new_player/players, datum/dynamic_ruleset/roundstart/ruleset)
-	var/datum/job/job = get_job_type(ruleset.forced_roundstart_job)
-	if(!job || job.faction == FACTION_STATION)
-		return FALSE
-
+/datum/controller/subsystem/job/proc/assign_roundstart_antagonist_jobs(list/mob/dead/new_player/players, datum/dynamic_ruleset/roundstart/ruleset, datum/job/forced_job)
+	var/list/blacklisted_jobs = ruleset.get_blacklisted_roles()
 	var/list/player_minds = list()
 	var/list/player_clients = list()
+	var/list/original_jobs = list()
+	var/list/replacement_jobs = list()
+	var/list/reserved_station_slots = list()
 	for(var/mob/dead/new_player/player as anything in players)
-		if(QDELETED(player) || !player.client || !player.is_ready_to_play() || player.mind?.assigned_role?.faction != FACTION_STATION)
+		var/client/player_client = GET_CLIENT(player)
+		var/datum/job/current_job = player?.mind?.assigned_role
+		if(QDELETED(player) || !player_client || !player.is_ready_to_play() || current_job?.faction != FACTION_STATION)
 			return FALSE
 		player_minds[player] = player.mind
-		player_clients[player] = player.client
-		if(check_job_eligibility(player, job, "Dynamic invader") != JOB_AVAILABLE)
-			return FALSE
+		player_clients[player] = player_client
+		original_jobs[player] = current_job
+
+		var/datum/job/replacement = forced_job
+		if(replacement)
+			if(check_job_eligibility(player, replacement, "Dynamic invader") != JOB_AVAILABLE)
+				return FALSE
+		else if((current_job.title in blacklisted_jobs) || !ruleset.is_roundstart_profile_allowed(player_client, player.assigned_job_character))
+			replacement = find_roundstart_antagonist_job(player, ruleset, blacklisted_jobs, reserved_station_slots)
+			if(!replacement)
+				return FALSE
+			reserved_station_slots[replacement]++
+		if(replacement)
+			replacement_jobs[player] = replacement
 
 	if(ruleset.type in SSdynamic.admin_disabled_rulesets)
 		return FALSE
+	for(var/datum/job/job as anything in reserved_station_slots)
+		if(job.spawn_positions != -1 && job.current_positions + reserved_station_slots[job] > job.spawn_positions)
+			return FALSE
 
-	// Ban checks above can yield. Resolve every current character slot before changing any job.
+	blacklisted_jobs = ruleset.get_blacklisted_roles()
+	// Ban checks can yield. Revalidate the roster and resolve the current profiles before changing any job.
 	var/list/selections = list()
 	for(var/mob/dead/new_player/player as anything in players)
-		if(QDELETED(player) || player.mind != player_minds[player] || player.client != player_clients[player] \
-			|| !player.is_ready_to_play() || player.mind.assigned_role?.faction != FACTION_STATION \
-			|| (SEND_SIGNAL(src, COMSIG_CHECK_JOB_ASSIGNMENT, player, job) & BLOCK_JOB_ASSIGNMENT))
+		var/client/player_client = player_clients[player]
+		if(QDELETED(player) || player.mind != player_minds[player] || GET_CLIENT(player) != player_client \
+			|| !player.is_ready_to_play() || player.mind.assigned_role != original_jobs[player] \
+			|| !ruleset.is_valid_candidate(player, player_client))
 			QDEL_LIST_ASSOC_VAL(selections)
 			return FALSE
 
-		var/datum/job_character_selection/selection = player.client.prefs.select_job_character(job)
+		var/datum/job/replacement = replacement_jobs[player]
+		if(!replacement)
+			if((player.mind.assigned_role.title in blacklisted_jobs) || !ruleset.is_roundstart_profile_allowed(player_client, player.assigned_job_character))
+				QDEL_LIST_ASSOC_VAL(selections)
+				return FALSE
+			continue
+		if((replacement.title in blacklisted_jobs) || (replacement.title in LAZYACCESS(prevented_occupations, player.mind)) \
+			|| !replacement.can_access_donor_job(player_client) \
+			|| (SEND_SIGNAL(src, COMSIG_CHECK_JOB_ASSIGNMENT, player, replacement) & BLOCK_JOB_ASSIGNMENT))
+			QDEL_LIST_ASSOC_VAL(selections)
+			return FALSE
+
+		var/datum/job_character_selection/selection = player_client.prefs.select_job_character(replacement)
 		selections[player] = selection
-		if(selection.get_eligibility(job) != JOB_AVAILABLE)
+		if(selection.get_eligibility(replacement) != JOB_AVAILABLE || !ruleset.is_roundstart_profile_allowed(player_client, selection))
 			QDEL_LIST_ASSOC_VAL(selections)
 			return FALSE
 
-	for(var/mob/dead/new_player/player as anything in players)
-		var/datum/job/previous_job = player.mind.assigned_role
+	for(var/mob/dead/new_player/player as anything in replacement_jobs)
+		var/datum/job/previous_job = original_jobs[player]
 		previous_job.current_positions--
 		QDEL_NULL(player.assigned_job_character)
 		player.assigned_job_character = selections[player]
-		commit_role_assignment(player, job)
+		commit_role_assignment(player, replacement_jobs[player])
 	return TRUE
+
+/// Prefer free station jobs the player enabled, then use their normal roundstart fallback.
+/datum/controller/subsystem/job/proc/find_roundstart_antagonist_job(mob/dead/new_player/player, datum/dynamic_ruleset/roundstart/ruleset, list/blacklisted_jobs, list/reserved_slots)
+	PRIVATE_PROC(TRUE)
+
+	var/client/player_client = GET_CLIENT(player)
+	var/datum/preferences/preferences = player_client?.prefs
+	if(!preferences)
+		return null
+	var/list/job_preferences = preferences.job_preferences
+	var/fallback = preferences.read_preference(/datum/preference/choiced/jobless_role)
+	var/list/preferred_order = shuffle_and_sort_jobs_by_staffing_priority(joinable_occupations)
+	for(var/level in level_order)
+		for(var/datum/job/job as anything in preferred_order)
+			if(job_preferences[job.title] == level && can_transfer_roundstart_antagonist(player, job, ruleset, blacklisted_jobs, reserved_slots))
+				return job
+
+	var/datum/job/overflow_job = get_job_type(overflow_role)
+	if(fallback == BEOVERFLOW && can_transfer_roundstart_antagonist(player, overflow_job, ruleset, blacklisted_jobs, reserved_slots))
+		return overflow_job
+
+	var/list/fallback_jobs = (fallback == BERANDOMJOB) ? preferred_order : shuffle(joinable_occupations)
+	for(var/datum/job/job as anything in fallback_jobs)
+		if(job == overflow_job || (job.departments_bitflags & DEPARTMENT_BITFLAG_COMMAND) || job.required_donator_level)
+			continue
+		if(can_transfer_roundstart_antagonist(player, job, ruleset, blacklisted_jobs, reserved_slots))
+			return job
+
+	if(fallback != BEOVERFLOW && can_transfer_roundstart_antagonist(player, overflow_job, ruleset, blacklisted_jobs, reserved_slots))
+		return overflow_job
+	return null
+
+/// Check both the regular job requirements and the antagonist's compatibility for the prospective character.
+/datum/controller/subsystem/job/proc/can_transfer_roundstart_antagonist(mob/dead/new_player/player, datum/job/job, datum/dynamic_ruleset/roundstart/ruleset, list/blacklisted_jobs, list/reserved_slots)
+	PRIVATE_PROC(TRUE)
+
+	if(!job || job.faction != FACTION_STATION || (job.title in blacklisted_jobs) \
+		|| (job.spawn_positions != -1 && job.current_positions + reserved_slots[job] >= job.spawn_positions))
+		return FALSE
+	if(QDELETED(player) || !GET_CLIENT(player) || (SEND_SIGNAL(src, COMSIG_CHECK_JOB_ASSIGNMENT, player, job) & BLOCK_JOB_ASSIGNMENT))
+		return FALSE
+	if(check_job_eligibility(player, job, "Dynamic reassignment") != JOB_AVAILABLE)
+		return FALSE
+	var/client/player_client = GET_CLIENT(player)
+	var/datum/job_character_selection/selection = player_client.prefs.select_job_character(job)
+	var/compatible = ruleset.is_roundstart_profile_allowed(player_client, selection)
+	qdel(selection)
+	return compatible
 
 /datum/controller/subsystem/job/proc/find_occupation_candidates(datum/job/job, level = 0)
 	job_debug("FOC: Now running, Job: [job], Level: [job_priority_level_to_string(level)]")
@@ -1075,16 +1153,16 @@ SUBSYSTEM_DEF(job)
 		job_debug("[debug_prefix] Error: [get_job_unavailable_error_message(JOB_UNAVAILABLE_ANTAG_INCOMPAT, possible_job.title)], Player: [player][add_job_to_log ? ", Job: [possible_job]" : ""]")
 		return JOB_UNAVAILABLE_ANTAG_INCOMPAT
 
-	if(!possible_job.player_old_enough(player.client))
+	var/client/player_client = GET_CLIENT(player)
+	if(!possible_job.player_old_enough(player_client))
 		job_debug("[debug_prefix] Error: [get_job_unavailable_error_message(JOB_UNAVAILABLE_ACCOUNTAGE, possible_job.title)], Player: [player][add_job_to_log ? ", Job: [possible_job]" : ""]")
 		return JOB_UNAVAILABLE_ACCOUNTAGE
 
-	var/required_playtime_remaining = possible_job.required_playtime_remaining(player.client)
+	var/required_playtime_remaining = possible_job.required_playtime_remaining(player_client)
 	if(required_playtime_remaining)
 		job_debug("[debug_prefix] Error: [get_job_unavailable_error_message(JOB_UNAVAILABLE_PLAYTIME, possible_job.title)], Player: [player], MissingTime: [required_playtime_remaining][add_job_to_log ? ", Job: [possible_job]" : ""]")
 		return JOB_UNAVAILABLE_PLAYTIME
 
-	var/client/player_client = GET_CLIENT(player)
 	var/datum/mind/player_mind = player.mind
 	// The ban lookup can sleep, so resolve the player's current profile afterward.
 	if(possible_job.is_role_banned(player.ckey))
