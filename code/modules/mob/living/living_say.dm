@@ -515,19 +515,25 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 	if(imaginary_group)
 		listening |= imaginary_group
 
-	if(client) //client is so that ghosts don't have to listen to mice
-		for(var/mob/player_mob as anything in GLOB.player_list)
-			if(QDELETED(player_mob)) //Some times nulls and deleteds stay in this list. This is a workaround to prevent ic chat breaking for everyone when they do.
-				continue //Remove if underlying cause (likely byond issue) is fixed. See TG PR #49004.
-			if(player_mob.stat != DEAD) //not dead, not important
+	for(var/mob/player_mob as anything in GLOB.player_list)
+		if(QDELETED(player_mob)) //Some times nulls and deleteds stay in this list. This is a workaround to prevent ic chat breaking for everyone when they do.
+			continue //Remove if underlying cause (likely byond issue) is fixed. See TG PR #49004.
+		if(player_mob.stat != DEAD) //not dead, not important
+			continue
+		if(isobserver(player_mob))
+			var/mob/dead/observer/ghost = player_mob
+			if(ghost.cameraman?.can_see_source(src))
+				listening |= ghost
 				continue
-			if(player_mob.z != z || get_dist(player_mob, src) > 7) //they're out of range of normal hearing
-				if(is_speaker_whispering)
-					if(!(get_chat_toggles(player_mob.client) & CHAT_GHOSTWHISPER)) //they're whispering and we have hearing whispers at any range off
-						continue
-				else if(!(get_chat_toggles(player_mob.client) & CHAT_GHOSTEARS)) //they're talking normally and we have hearing at any range off
+		if(!client) // Ordinary ghosts do not receive distant NPC speech.
+			continue
+		if(player_mob.z != z || get_dist(player_mob, src) > 7) //they're out of range of normal hearing
+			if(is_speaker_whispering)
+				if(!(get_chat_toggles(player_mob.client) & CHAT_GHOSTWHISPER)) //they're whispering and we have hearing whispers at any range off
 					continue
-			listening |= player_mob
+			else if(!(get_chat_toggles(player_mob.client) & CHAT_GHOSTEARS)) //they're talking normally and we have hearing at any range off
+				continue
+		listening |= player_mob
 
 	var/tts_message_to_use = tts_message || message_raw
 
@@ -553,6 +559,10 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 	var/talk_icon_state = say_test(message_raw)
 	for(var/mob/M in listening)
 		if(M.client)
+			if(isobserver(M))
+				var/mob/dead/observer/ghost = M
+				if(ghost.cameraman?.clean_frame)
+					continue
 			if(!M.client.prefs.read_preference(/datum/preference/toggle/enable_runechat) || (SSlag_switch.measures[DISABLE_RUNECHAT] && !HAS_TRAIT(src, TRAIT_BYPASS_MEASURES)))
 				speech_bubble_recipients.Add(M.client)
 	var/image/say_popup = image('icons/mob/effects/talk.dmi', src, "[bubble_type][talk_icon_state]", FLY_LAYER)

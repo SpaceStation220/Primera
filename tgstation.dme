@@ -5388,6 +5388,8 @@
 #include "code\modules\mob\dead\new_player\poll.dm"
 #include "code\modules\mob\dead\new_player\preferences_setup.dm"
 #include "code\modules\mob\dead\observer\ghost_menu.dm"
+#include "code\modules\mob\dead\observer\cameraman.dm"
+#include "code\modules\mob\dead\observer\cameraman_recording.dm"
 #include "code\modules\mob\dead\observer\login.dm"
 #include "code\modules\mob\dead\observer\logout.dm"
 #include "code\modules\mob\dead\observer\observer.dm"
