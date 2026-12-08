@@ -443,6 +443,7 @@
 
 /obj/machinery/power/solar_control/Initialize(mapload)
 	. = ..()
+	enable_console_smoothing()
 	RegisterSignal(SSsun, COMSIG_SUN_MOVED, PROC_REF(timed_track))
 	connect_to_network()
 	if(powernet)

@@ -1,0 +1,19 @@
+Console smoothing sprites
+
+computer.dmi: computer-0 through computer-15 and their _broken states.
+modular_console.dmi: console-0 through console-15, broken-0 through broken-15, keyboard and keyboard_off.
+
+Original directional computer housings: Bay SS220 spriters (ImJustKisik), icons/obj/computer.dmi.
+https://github.com/ss220-space/Baystation12/pull/350
+BeeStation port and modular console sprites: RKz / Tsar-Salat and HowToLoLu / Dakae.
+https://github.com/BeeStation/BeeStation-Hornet/pull/9834
+Directional states, damage and separate keyboards: HowToLoLu, BeeStation.
+https://github.com/BeeStation/BeeStation-Hornet/pull/10015
+
+Extracted from icons/obj/{computer,modular_console}.dmi at ddf29d0777425d42ce91b3642daedb5564da90a6.
+BandaStation restored the missing east and west frames of computer-12_broken and broken-12
+from computer-0_broken and broken-0.
+The additional id_key_joined and id_key_joined_off overlays retain the keys from the existing
+BandaStation id_key sprites, cropped to the keyboard area so the standalone case does not cover a join.
+Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)
+https://creativecommons.org/licenses/by-sa/3.0/
