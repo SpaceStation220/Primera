@@ -30102,6 +30102,7 @@
 	},
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/turf_decal/bot_white,
+/obj/structure/sign/poster/contraband/random/directional/south,
 /turf/open/floor/iron,
 /area/station/cargo/warehouse)
 "gWs" = (
@@ -83246,10 +83247,8 @@
 /turf/open/floor/iron,
 /area/station/engineering/atmos)
 "tqQ" = (
-/obj/structure/sign/poster/contraband/random/directional/south,
-/obj/effect/spawner/random/structure/crate,
-/obj/effect/turf_decal/bot_white,
-/turf/open/floor/iron,
+/obj/effect/spawner/structure/window/reinforced,
+/turf/open/floor/plating,
 /area/station/cargo/warehouse)
 "tqT" = (
 /obj/effect/turf_decal/tile/green/half/contrasted{
@@ -188166,10 +188165,10 @@ wPD
 tLr
 dMR
 oXc
-oXc
-oXc
-oXc
-oXc
+spZ
+spZ
+spZ
+spZ
 oXc
 oXc
 oXc
@@ -188945,7 +188944,7 @@ tYD
 tYD
 tYD
 tYD
-oXc
+spZ
 qfY
 qcz
 coz
@@ -189202,7 +189201,7 @@ tYD
 tYD
 tYD
 tYD
-oXc
+spZ
 kAy
 rWh
 mOC
@@ -189459,7 +189458,7 @@ tYD
 tYD
 tYD
 tYD
-oXc
+spZ
 kAy
 fxi
 coz
@@ -189716,7 +189715,7 @@ tYD
 tYD
 tYD
 tYD
-oXc
+spZ
 mHX
 nbr
 vkV
@@ -189965,15 +189964,15 @@ nnV
 vOc
 tWl
 teB
+nrT
 tqQ
-beH
 tYD
 tYD
 tYD
 tYD
 tYD
 tYD
-oXc
+spZ
 mHX
 kEn
 coz
@@ -190223,7 +190222,7 @@ lGl
 teB
 vOc
 gLt
-beH
+tqQ
 tYD
 tYD
 tYD
@@ -191255,7 +191254,7 @@ lRl
 tYD
 tYD
 tYD
-oXc
+spZ
 aoW
 aoW
 oXc
@@ -191512,7 +191511,7 @@ lRl
 tYD
 tYD
 tYD
-oXc
+spZ
 pkb
 kOO
 oXc
