@@ -1,6 +1,7 @@
 /datum/action/vehicle/sealed/mecha/golden_gardren_cockpit
 	name = "Кабина"
 	desc = "Панель своего места: состояние машины и управление, доступное этому пилоту."
+	button_icon = 'modular_bandastation/golden_gardren/icons/actions.dmi'
 	button_icon_state = "mech_view_stats"
 
 /datum/action/vehicle/sealed/mecha/golden_gardren_cockpit/Trigger(mob/clicker, trigger_flags)

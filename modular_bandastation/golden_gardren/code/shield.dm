@@ -108,6 +108,7 @@
 /datum/action/vehicle/sealed/mecha/golden_gardren_shield
 	name = "Щит"
 	desc = "Поднять или опустить энергощит. Щит гасит урон собственным зарядом, тратит энергию батареи и после пробития долго восстанавливается."
+	button_icon = 'modular_bandastation/golden_gardren/icons/actions.dmi'
 	button_icon_state = "mech_defense_mode_off"
 
 /datum/action/vehicle/sealed/mecha/golden_gardren_shield/Trigger(mob/clicker, trigger_flags)

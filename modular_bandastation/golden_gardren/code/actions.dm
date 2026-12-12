@@ -11,6 +11,7 @@
 /datum/action/vehicle/sealed/mecha/golden_gardren_swap_seat
 	name = "Сменить место"
 	desc = "Перебраться на свободное место второго пилота."
+	button_icon = 'modular_bandastation/golden_gardren/icons/actions.dmi'
 	button_icon_state = "mech_seat_swap"
 
 /datum/action/vehicle/sealed/mecha/golden_gardren_swap_seat/Trigger(mob/clicker, trigger_flags)

@@ -53,6 +53,30 @@
 		var/obj/vehicle/sealed/mecha/golden_gardren_base/mech = allocate(mech_type)
 		assert_golden_gardren_loadout(mech)
 
+/datum/unit_test/golden_gardren_appearance
+
+/datum/unit_test/golden_gardren_appearance/Run()
+	for(var/mech_type in list(/obj/vehicle/sealed/mecha/golden, /obj/vehicle/sealed/mecha/gardren, /obj/vehicle/sealed/mecha/golden_gardren))
+		var/obj/vehicle/sealed/mecha/golden_gardren_base/mech = allocate(mech_type)
+		var/mob/living/carbon/human/consistent/pilot = allocate(/mob/living/carbon/human/consistent)
+		var/list/states = icon_states(mech.icon)
+		for(var/suffix in list("", "-open", "-glow", "-broken"))
+			TEST_ASSERT("[mech.base_icon_state][suffix]" in states, "Missing [mech.base_icon_state][suffix] in [mech.icon]")
+		check_cabin(mech, FALSE)
+		mech.mob_enter(pilot, silent = TRUE)
+		check_cabin(mech, TRUE)
+		mech.mob_exit(pilot, silent = TRUE)
+		check_cabin(mech, FALSE)
+
+/datum/unit_test/golden_gardren_appearance/proc/check_cabin(obj/vehicle/sealed/mecha/golden_gardren_base/mech, occupied)
+	var/expected_state = occupied ? mech.base_icon_state : "[mech.base_icon_state]-open"
+	TEST_ASSERT_EQUAL(mech.icon_state, expected_state, "Wrong cockpit state on [mech]")
+	var/glows = 0
+	for(var/mutable_appearance/overlay as anything in mech.overlays)
+		if(overlay.icon_state == "[mech.base_icon_state]-glow")
+			glows++
+	TEST_ASSERT_EQUAL(glows, occupied ? 1 : 0, "Wrong number of emissive overlays on [mech]")
+
 /datum/unit_test/golden_gardren_ammo_roundtrip
 
 /datum/unit_test/golden_gardren_ammo_roundtrip/Run()

@@ -281,8 +281,8 @@
 /datum/action/innate/golden_gardren_pai
 	name = "Резервное управление"
 	desc = "Выбрать свободное место или связанный мех."
-	button_icon = 'icons/mob/actions/actions_mecha.dmi'
-	button_icon_state = "mech_seat_swap"
+	button_icon = 'modular_bandastation/golden_gardren/icons/actions.dmi'
+	button_icon_state = "pai_control"
 	check_flags = AB_CHECK_CONSCIOUS
 	var/datum/golden_gardren_pai/link
 

@@ -84,6 +84,7 @@
 /datum/action/vehicle/sealed/mecha/golden_gardren_phasing
 	name = "Фазовый сдвиг"
 	desc = "Проходить сквозь стены и препятствия. Каждый шаг расходует заряд. Во время сдвига руки и оружие недоступны."
+	button_icon = 'modular_bandastation/golden_gardren/icons/actions.dmi'
 	button_icon_state = "mech_phasing_off"
 
 /datum/action/vehicle/sealed/mecha/golden_gardren_phasing/Trigger(mob/clicker, trigger_flags)
