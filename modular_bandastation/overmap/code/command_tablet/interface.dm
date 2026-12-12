@@ -41,6 +41,7 @@
 	if(ui_status(user, ui_state(user)) < UI_UPDATE)
 		return
 	ui = new(user, src, "CommandTablet", "Командный планшет")
+	ui.set_autoupdate(FALSE)
 	if(!ui.open())
 		qdel(ui)
 
