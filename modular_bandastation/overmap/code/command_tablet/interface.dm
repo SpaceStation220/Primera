@@ -25,10 +25,6 @@
 	QDEL_NULL(session)
 	return ..()
 
-/obj/item/command_tablet/dropped(mob/user, silent)
-	session?.logout()
-	return ..()
-
 /obj/item/command_tablet/attack_self(mob/user)
 	ui_interact(user)
 	return TRUE
@@ -65,7 +61,7 @@
 
 /obj/item/command_tablet/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	if(.)
+	if(. || loc != ui.user)
 		return
 	. = session.act(action, params, ui.user, src)
 	if(. && (action in list("sign_in", "sign_out", "select_catalog_hub")))
@@ -184,6 +180,8 @@
 
 /datum/command_tablet_session/proc/act(action, list/params, mob/user, obj/item/command_tablet/tablet)
 	if(action == "sign_out")
+		if(user_ref?.resolve() != user)
+			return FALSE
 		logout()
 		return TRUE
 	if(action == "sign_in")
@@ -277,6 +275,7 @@
 	var/admin = role == COMMAND_TABLET_CAPTAIN
 	var/adjunct = role == COMMAND_TABLET_ADJUTANT
 	var/can_write = !!role && !adjunct
+	var/show_notice = member || !record_ref
 	var/list/data = list(
 		"deviceId" = tablet?.serial,
 		"portable" = !!tablet,
@@ -291,8 +290,8 @@
 		"canAdmin" = admin,
 		"canCargo" = service.manages_cargo(role),
 		"adjunct" = adjunct,
-		"notice" = notice,
-		"noticeKind" = notice_kind,
+		"notice" = show_notice ? notice : null,
+		"noticeKind" = show_notice ? notice_kind : null,
 		"budgets" = list(),
 		"transferBudgets" = list(),
 		"crew" = list(),
@@ -425,6 +424,7 @@
 		)
 	return result
 
+/// Expose order decisions and prices according to this viewer's role in each request.
 /datum/command_tablet_service/proc/order_data(datum/record/crew/member, role, list/history_sources, cargo_logistics = FALSE)
 	var/list/result = list()
 	for(var/order_id in orders)
@@ -460,6 +460,13 @@
 				history_sources += list(order.history)
 			continue
 		var/obj/machinery/trade_hub_core/hub = order.hub_ref?.resolve()
+		var/list/offer_items = list()
+		for(var/pack_type in order.offer_items)
+			var/list/item = order.offer_items[pack_type]
+			if(!participant)
+				item = item.Copy()
+				item -= "unitPrice"
+			offer_items += list(item)
 		var/list/pickups = list()
 		if(is_cargo || cargo_queue)
 			for(var/pickup_id in order.pickups)
@@ -495,9 +502,9 @@
 			"reason" = participant ? order.reason : null,
 			"rejectionComment" = rejection?["reason"],
 			"hub" = hub?.name,
-			"pack" = order.pack_name,
-			"unitPrice" = participant ? order.unit_price : null,
-			"total" = participant && order.unit_price ? order.unit_price * (order.count - order.purchased) : null,
+			"offerItems" = offer_items,
+			"autoApproveLimit" = (manages_budget || is_requester) ? order.auto_approve_limit : null,
+			"total" = participant && length(offer_items) ? order.offer_total : null,
 			"expires" = order.expires ? round_timestamp("hh:mm", order.expires - SSticker.round_start_time) : null,
 			"pickups" = pickups,
 		)

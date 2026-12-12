@@ -24,9 +24,16 @@
 	var/reason
 	var/status = "submitted"
 	var/datum/weakref/hub_ref
-	var/pack_type
-	var/pack_name
-	var/unit_price
+	/// Current offer by catalogue key. Each product has a separate quantity, remaining stock to buy and price.
+	var/list/offer_items
+	/// Agreed cost of the packages still to buy under this offer.
+	var/offer_total = 0
+	/// Charges retained across replacement offers, including for a canceled remainder.
+	var/spent = 0
+	/// Only the first line holds the limit for the entire request and the person who authorized it.
+	var/auto_approve_limit
+	/// Recheck spending authority before reserving funds on behalf of this person.
+	var/datum/weakref/auto_approver
 	var/expires
 	var/reserved = 0
 	var/expiry_timer
@@ -114,6 +121,9 @@
 		return "Выберите другой отдел для исполнения заявки."
 	if(!length(destination))
 		return "Укажите место выдачи."
+	var/limit = command_tablet_number(params["autoApproveLimit"])
+	if(!isnull(params["autoApproveLimit"]) && (supplier != ACCOUNT_CAR || !limit))
+		return "Для автосогласования закупки укажите целый положительный лимит в кредитах."
 	var/self_request = personal || needs_review || !role
 	var/datum/record/crew/recipient = self_request ? member : crew_member(params["recipient"])
 	if(!self_request && !isnull(params["recipient"]) && (!recipient || !allows_employee(role, recipient)))
@@ -166,6 +176,9 @@
 			order.status = "department_review"
 		orders[order.id] = order
 	var/datum/command_tablet_order/first = orders[group_id]
+	first.auto_approve_limit = limit
+	if(limit && !needs_review)
+		first.auto_approver = WEAKREF(member)
 	if(reply)
 		reply["orderId"] = group_id
 	if(needs_review)
@@ -230,6 +243,7 @@
 		return (manages_budget || is_cargo) && (can_quote() || (station_stock && status == "in_progress"))
 	return manages_budget && (status in list("awaiting_supplier", "in_progress"))
 
+/// Apply a request, supplier or payment decision after checking the actor and current line state.
 /datum/command_tablet_service/proc/act_order(action, datum/record/crew/member, role, list/params, mob/user)
 	var/order_id = params["id"]
 	if(!istext(order_id))
@@ -251,6 +265,12 @@
 				return "Рассмотрение заявки недоступно."
 			if(!approve && !length(comment))
 				return "Укажите причину отказа."
+			if(approve && !isnull(params["autoApproveLimit"]))
+				if(!order.auto_approve_limit || params["autoApproveLimit"] != order.auto_approve_limit)
+					return "Проверьте лимит автосогласования заявки."
+				order.auto_approver = WEAKREF(member)
+			else
+				order.auto_approve_limit = null
 			var/event = approve ? "Глава согласовал заявку" : "Глава отклонил заявку"
 			order.append_event(event, member.name, comment, whole_order = TRUE)
 			if(approve)
@@ -277,12 +297,13 @@
 					deltimer(order.expiry_timer)
 					order.expiry_timer = null
 				order.hub_ref = null
-				order.pack_type = null
-				order.pack_name = null
-				order.unit_price = null
+				order.offer_items = null
+				order.offer_total = 0
 				order.expires = null
 			order.append_event(event, member.name, comment)
 			notify_order_source(order, order.requester_ref, "Заявка [order.label()] · [event]. [comment]", TRUE)
+			if(order.station_stock)
+				try_auto_approve(order)
 		if("fulfill_order")
 			if(!is_supplier || order.status != "in_progress")
 				return "Этот заказ недоступен для выдачи."
@@ -297,12 +318,10 @@
 		if("approve_order")
 			if(!approves_price || order.status != "proposed" || params["offerRevision"] != order.offer_revision || order.expires <= world.time || !order.hub_ref?.resolve())
 				return "Предложение уже недоступно."
-			var/amount = order.unit_price * (order.count - order.purchased)
+			var/amount = order.offer_total
 			if(!account?.command_tablet_reserve(amount))
 				return "Недостаточно свободных средств для резерва."
-			order.reserved = amount
-			order.status = "approved"
-			order.append_event("Лимит согласован", member.name, "[amount] кр. [comment]")
+			order.approve(member, comment)
 			notify_role(ACCOUNT_CAR, "Заявка [order.label()] согласована. Лимит [amount] кр.", tablet_alert = TRUE)
 		if("assign_pickup", "revoke_pickup")
 			var/expected_revision = params["offerRevision"]
@@ -316,6 +335,7 @@
 			if(cargo_order && !order.station_stock)
 				order.release_reservation()
 				order.append_event("Остаток отменён", member.name, comment)
+				try_auto_approve(order)
 			else
 				order.append_event("Заказ отменён", member.name, comment)
 				if(is_supplier)
@@ -343,7 +363,7 @@
 					return "Партия изменилась. Уточните узел и количество доставленного груза."
 				pickup["remaining"] -= count
 				pickup["revision"] = ++order.pickup_revision
-				source = " · [pickup["hub"]]"
+				source = " · [pickup["pack"]] · [pickup["hub"]]"
 				if(!pickup["remaining"])
 					order.pickups -= pickup_id
 			var/needs_receipt = order.delivered == order.received
@@ -368,24 +388,86 @@
 			return "Неизвестное действие."
 	return null
 
+/// Apply this line's share of a successful reservation.
+/datum/command_tablet_order/proc/approve(datum/record/crew/member, comment, automatic = FALSE)
+	reserved = offer_total
+	status = "approved"
+	append_event(automatic ? "Цена согласована автоматически" : "Лимит согласован", member.name, "[reserved] кр. [comment]")
+
+/// Wait for the full price, then reserve all outstanding proposals together or leave them for manual review.
+/datum/command_tablet_service/proc/try_auto_approve(datum/command_tablet_order/order)
+	var/datum/command_tablet_order/first = orders[order.group_id()]
+	if(!first?.auto_approve_limit)
+		return FALSE
+	var/datum/record/crew/approver = first.auto_approver?.resolve()
+	if(!approver || !can_approve_order(first, approver, get_role(approver)))
+		return FALSE
+	var/list/pending = list()
+	var/total = 0
+	var/to_reserve = 0
+	for(var/line_id in first.line_ids || list(first.id))
+		var/datum/command_tablet_order/line = orders[line_id]
+		total += line.spent + line.reserved
+		if(line.station_stock || line.status == "canceled" || line.purchased == line.count)
+			continue
+		if(!(line.status in list("proposed", "approved")) || line.expires <= world.time || !line.hub_ref?.resolve())
+			return FALSE
+		if(line.status == "proposed")
+			pending += line
+			to_reserve += line.offer_total
+	if(!to_reserve || total + to_reserve > first.auto_approve_limit)
+		return FALSE
+	var/datum/bank_account/account = first.funding_account()
+	if(!account?.command_tablet_reserve(to_reserve))
+		return FALSE
+	for(var/datum/command_tablet_order/line as anything in pending)
+		line.approve(approver, automatic = TRUE)
+	var/message = "Заявка №[first.id] согласована автоматически. Зарезервировано [to_reserve] кр."
+	notify_role(ACCOUNT_CAR, message, tablet_alert = TRUE)
+	notify_order_source(first, first.requester_ref, message, FALSE)
+	return TRUE
+
+/// Validate the entire replacement before releasing money or invalidating the existing offer.
 /datum/command_tablet_service/proc/propose_order(datum/command_tablet_order/order, datum/record/crew/member, list/params, mob/user)
 	if(order.supplier_role != ACCOUNT_CAR)
 		return "Для внутреннего заказа предложение цены недоступно."
 	var/hub_id = params["hub"]
-	var/pack_id = params["pack"]
-	var/unit_price = command_tablet_number(params["unitPrice"])
 	var/minutes = command_tablet_number(params["minutes"])
-	if(!istext(hub_id) || !istext(pack_id) || !unit_price || !minutes || minutes > 60)
-		return "Укажите узел, товар, цену и срок до 60 минут."
+	if(!istext(hub_id) || !minutes || minutes > 60)
+		return "Укажите узел и срок до 60 минут."
+	var/list/items = params["items"]
+	if(!islist(items) || !length(items) || length(items) > 20 || !isnum(params["offerRevision"]) || params["offerRevision"] != order.offer_revision)
+		return "Проверьте состав и версию предложения."
 	var/obj/machinery/trade_hub_core/hub = find_trade_hub(hub_id)
 	if(!hub?.ensure_catalog())
 		return "Этот узел недоступен."
-	var/pack_type = text2path(pack_id) || pack_id
-	var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_type]
-	if(order.department_id == COMMAND_TABLET_PERSONAL && (order.requested_pack != pack_id || !hub.is_public_order_pack(pack)))
-		return "Выберите заказанный общедоступный товар."
-	if(!hub.has_available_pack(pack_type, pack, hub.get_reputation(user)))
-		return "Этот товар сейчас недоступен в выбранном узле."
+	var/reputation = hub.get_reputation(user)
+	var/list/offer_items = list()
+	var/list/descriptions = list()
+	var/total = 0
+	var/remaining = order.count - order.purchased
+	for(var/list/item as anything in items)
+		if(!islist(item) || !istext(item["pack"]))
+			return "Выберите товар для каждой позиции."
+		var/count = command_tablet_number(item["count"])
+		var/unit_price = command_tablet_number(item["unitPrice"])
+		if(!count || count > remaining || !unit_price)
+			return "Проверьте количество и цену каждой позиции."
+		var/pack_id = item["pack"]
+		var/pack_type = text2path(pack_id) || pack_id
+		var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_type]
+		if(order.department_id == COMMAND_TABLET_PERSONAL && (order.requested_pack != pack_id || !hub.is_public_order_pack(pack)))
+			return "Выберите заказанный общедоступный товар."
+		if(!hub.has_available_pack(pack_type, pack, reputation))
+			return "Этот товар сейчас недоступен в выбранном узле."
+		if(offer_items[pack_type])
+			return "Объедините одинаковые товары в одну позицию."
+		offer_items[pack_type] = list("id" = "[pack_type]", "pack" = pack.name, "count" = count, "remaining" = count, "unitPrice" = unit_price)
+		remaining -= count
+		total += count * unit_price
+		descriptions += "[pack.name] × [count] по [unit_price] кр."
+	if(remaining)
+		return "Количество товаров должно совпадать с остатком по заявке."
 	var/needs_approval = order.status != "proposed" || order.expires <= world.time
 	order.release_reservation()
 	if(order.expiry_timer)
@@ -393,13 +475,14 @@
 	order.status = "proposed"
 	order.offer_revision++
 	order.pickup_assignees = null
-	order.pack_type = pack_type
-	order.pack_name = pack.name
+	order.offer_items = offer_items
+	order.offer_total = total
 	order.hub_ref = WEAKREF(hub)
-	order.unit_price = unit_price
 	order.expires = world.time + (minutes MINUTES)
 	order.expiry_timer = addtimer(CALLBACK(order, TYPE_PROC_REF(/datum/command_tablet_order, expire)), minutes MINUTES, TIMER_STOPPABLE)
-	order.append_event("Выставлено предложение", member.name, "[pack.name] · [hub.name] · [unit_price] кр. за ящик")
+	order.append_event("Выставлено предложение", member.name, "[hub.name] · [jointext(descriptions, ", ")] · итого [total] кр.")
+	if(try_auto_approve(order))
+		return null
 	var/message = "Для заявки [order.label()] выставлено предложение."
 	if(order.department_id == COMMAND_TABLET_PERSONAL)
 		notify_member(crew_member(order.requester_ref), message)
@@ -452,15 +535,17 @@
 /datum/command_tablet_service/proc/can_collect_order(datum/record/crew/member, datum/command_tablet_order/order)
 	return member && (manages_cargo(get_role(member)) || (order.pickup_assignees?[REF(member)] && is_pickup_worker(member)))
 
+/// Resolve the approved product at the issuing hub for the current operator.
 /proc/command_tablet_get_purchase(mob/user, obj/machinery/trade_hub_core/core, pack_type, order_id, token) as /datum/command_tablet_order
 	if(!istext(order_id) || !istext(token))
 		return null
 	var/datum/command_tablet_service/service = GLOB.command_tablets
 	var/datum/command_tablet_order/order = service.orders[order_id]
-	if(order?.status == "approved" && order.hub_ref?.resolve() == core && order.pack_type == pack_type && order.purchase_token() == token && service.can_collect_order(service.authenticated_member(user), order))
+	if(order?.status == "approved" && order.hub_ref?.resolve() == core && order.offer_items?[pack_type] && order.purchase_token(pack_type) == token && service.can_collect_order(service.authenticated_member(user), order))
 		return order
 	return null
 
+/// Give the terminal one purchase action per outstanding product.
 /proc/command_tablet_purchase_data(mob/user, obj/machinery/trade_hub_core/core)
 	var/list/available_orders = list()
 	var/datum/command_tablet_service/service = GLOB.command_tablets
@@ -469,43 +554,56 @@
 		return available_orders
 	for(var/order_id in service.orders)
 		var/datum/command_tablet_order/order = service.orders[order_id]
-		if(order.has_approved_pickup() && order.hub_ref?.resolve() == core && service.can_collect_order(member, order))
+		if(!order.has_approved_pickup() || order.hub_ref?.resolve() != core || !service.can_collect_order(member, order))
+			continue
+		for(var/pack_type in order.offer_items)
+			var/list/item = order.offer_items[pack_type]
+			if(!item["remaining"])
+				continue
 			available_orders += list(list(
 				"id" = order.id,
 				"groupId" = order.group_id(),
 				"title" = order.title,
-				"pack" = "[order.pack_type]",
-				"token" = order.purchase_token(),
-				"agreed_price" = order.unit_price,
-				"remaining" = order.count - order.purchased,
+				"pack" = item["id"],
+				"token" = order.purchase_token(pack_type),
+				"agreed_price" = item["unitPrice"],
+				"remaining" = item["remaining"],
 				"department" = order.funding_name(),
 				"destination" = order.destination,
 				"recipientName" = order.recipient_name,
 			))
 	return available_orders
 
-/datum/command_tablet_order/proc/purchase_token()
-	return "[id]:[offer_revision]:[purchased]"
+/// Bind a purchase to a specific product, revision and remaining quantity.
+/datum/command_tablet_order/proc/purchase_token(pack_type)
+	return "[id]:[offer_revision]:[pack_type]:[offer_items[pack_type]["remaining"]]"
 
+/// Check the live terms before generation and again at settlement.
 /datum/command_tablet_order/proc/validate_purchase(mob/user, obj/machinery/trade_hub_core/core, requested_pack_type, price, token)
 	var/datum/command_tablet_service/service = GLOB.command_tablets
-	if(status != "approved" || hub_ref?.resolve() != core || pack_type != requested_pack_type || !service.can_collect_order(service.authenticated_member(user), src))
+	var/list/item = offer_items?[requested_pack_type]
+	if(status != "approved" || hub_ref?.resolve() != core || !item || !service.can_collect_order(service.authenticated_member(user), src))
 		return "Нет действующего согласования для этой покупки."
 	if(department_id == COMMAND_TABLET_PERSONAL && (requested_pack != "[requested_pack_type]" || !core.is_public_order_pack(SSshuttle.trade_hub_supply_packs[requested_pack_type])))
 		return "Товар недоступен для личной закупки."
-	if(token != purchase_token())
+	if(token != purchase_token(requested_pack_type))
 		return "Заявка обновилась после предыдущей покупки или согласования."
-	if(world.time >= expires || purchased >= count)
+	if(world.time >= expires || purchased >= count || !item["remaining"])
 		return "Срок или количество по заявке исчерпаны."
+	var/unit_price = item["unitPrice"]
 	if(price <= 0 || price > unit_price || reserved < unit_price)
 		return "Цена выше согласованной или резерв исчерпан."
 	return null
 
+/// Settle one crate and keep undelivered batches separate across products and revised offers.
 /datum/command_tablet_order/proc/commit_purchase(mob/user, obj/machinery/trade_hub_core/core, requested_pack_type, price, atom/movable/shipment, token)
 	if(QDELETED(shipment) || validate_purchase(user, core, requested_pack_type, price, token))
 		return FALSE
 	var/datum/bank_account/account = funding_account()
 	var/datum/bank_account/department/cargo = SSeconomy.get_dep_account(ACCOUNT_CAR)
+	var/list/item = offer_items[requested_pack_type]
+	var/unit_price = item["unitPrice"]
+	var/pack_name = item["pack"]
 	var/markup = unit_price - price
 	if(markup && !cargo)
 		return FALSE
@@ -527,9 +625,12 @@
 			var/list/income = cargo.command_tablet_history[length(cargo.command_tablet_history)]
 			income["reference"] = group_id()
 	reserved -= unit_price
+	offer_total -= unit_price
+	spent += charge_amount
+	item["remaining"]--
 	var/needs_dispatch = purchased == delivered
 	purchased++
-	var/pickup_id = "[offer_revision]"
+	var/pickup_id = "[offer_revision]:[requested_pack_type]"
 	var/list/pickup = pickups[pickup_id]
 	if(!pickup)
 		pickup = list("id" = pickup_id, "hub" = core.name, "pack" = pack_name, "remaining" = 0)

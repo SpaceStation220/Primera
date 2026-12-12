@@ -19,7 +19,7 @@ import {
   orderGroupTitle,
   orderStates,
 } from './data';
-import { EntrySelect, Status } from './Fields';
+import { Credits, EntrySelect, Status } from './Fields';
 import { OrderForm, ProposalForm } from './OrderForms';
 import { OrderLine } from './OrderLine';
 import { useReturnScroll } from './useReturnScroll';
@@ -298,11 +298,12 @@ function CargoRoute({ group }: { group: OrderGroup }) {
         <span key={item.id}>
           {item.status === 'approved' &&
             !!item.hub &&
-            item.count > item.purchased && (
-              <span>
-                Закупить {item.count - item.purchased} шт. · {item.pack} ·{' '}
-                {item.hub}
-              </span>
+            item.offerItems?.map((product) =>
+              product.remaining ? (
+                <span key={product.id}>
+                  Закупить {product.remaining} шт. · {product.pack} · {item.hub}
+                </span>
+              ) : null,
             )}
           {item.pickups?.map((pickup) => (
             <span key={pickup.id}>
@@ -406,6 +407,12 @@ function OrderDetail(props: {
                 {first.reason}
               </LabeledList.Item>
             )}
+            {!!first.autoApproveLimit && (
+              <LabeledList.Item label="Автосогласование">
+                {awaitingReview ? 'Запрошено до ' : 'До '}
+                <Credits value={first.autoApproveLimit} /> за всю заявку
+              </LabeledList.Item>
+            )}
             {first.status === 'rejected' && !!first.rejectionComment && (
               <LabeledList.Item label="Причина отказа">
                 {first.rejectionComment}
@@ -452,7 +459,7 @@ function OrderDetail(props: {
       </Stack.Item>
       {!data.adjunct && !!first.canReview && (
         <Stack.Item>
-          <ReviewOrder id={group.id} />
+          <ReviewOrder id={group.id} limit={first.autoApproveLimit} />
         </Stack.Item>
       )}
       {!awaitingReview && first.status !== 'rejected' && (
@@ -471,15 +478,36 @@ function OrderDetail(props: {
   );
 }
 
-function ReviewOrder({ id }: { id: string }) {
+function ReviewOrder({ id, limit }: { id: string; limit?: number }) {
   const { act } = useBackend<CommandData>();
   const [comment, setComment] = useState('');
+  const [automatic, setAutomatic] = useState(false);
   return (
     <Section title="Согласование заявки">
+      {!!limit && (
+        <Box mb={1}>
+          <Button.Checkbox
+            color="default"
+            checked={automatic}
+            onClick={() => setAutomatic(!automatic)}
+          >
+            Разрешить автосогласование до <Credits value={limit} />
+          </Button.Checkbox>
+          <Box color="label" mt={0.5}>
+            Без этой отметки цены снабжения нужно будет утвердить вручную.
+          </Box>
+        </Box>
+      )}
       <Button
         className="CommandTablet__primary"
         icon="check"
-        onClick={() => act('review_order', { id, approve: true })}
+        onClick={() =>
+          act('review_order', {
+            id,
+            approve: true,
+            autoApproveLimit: automatic ? limit : undefined,
+          })
+        }
       >
         Согласовать и отправить исполнителю
       </Button>

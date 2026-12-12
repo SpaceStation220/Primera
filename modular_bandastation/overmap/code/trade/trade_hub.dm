@@ -408,9 +408,10 @@
 	if(success)
 		var/source = cash ? "personal cash" : (department_order ? "department order [order_id]" : "the cargo budget")
 		var/payment_source = cash ? "наличными" : (department_order ? "по заявке [order_id]" : "из бюджета карго")
-		message = "Выдан [pack.name]. Оплачено [payment_source]: [department_order ? department_order.unit_price : price] кр."
-		if(department_order && department_order.unit_price > price)
-			message += " Цена узла: [price] кр. Наценка снабжения: [department_order.unit_price - price] кр."
+		var/agreed_price = department_order ? department_order.offer_items[pack_type]["unitPrice"] : price
+		message = "Выдан [pack.name]. Оплачено [payment_source]: [agreed_price] кр."
+		if(agreed_price > price)
+			message += " Цена узла: [price] кр. Наценка снабжения: [agreed_price - price] кр."
 		investigate_log("Trade hub [hub_id] issued [pack_type] to [key_name(user)] for [price] credits from [source].", INVESTIGATE_CARGO)
 		if(pack.order_flags & ORDER_DANGEROUS)
 			message_admins("\A [pack.name] purchased at trade hub [hub_id] by [user ? ADMIN_LOOKUPFLW(user) : "server"] using [source].")
@@ -827,7 +828,7 @@
 	var/department_purchase = action == "buy" && payment == "department"
 	var/order_id = department_purchase && istext(params["order_id"]) ? params["order_id"] : null
 	var/order_token = department_purchase && istext(params["order_token"]) ? params["order_token"] : null
-	var/receipt_id = order_id || id
+	var/receipt_id = order_id ? "[order_id]:[id]" : id
 	if(department_purchase && (!length(order_id) || !length(order_token)))
 		return transaction_result(user, action, receipt_id, FALSE, "Выберите согласованную заявку.")
 	if(!isnull(payment) && payment != "cash" && payment != "cargo" && !department_purchase)

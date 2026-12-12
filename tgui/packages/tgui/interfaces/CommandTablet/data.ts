@@ -77,8 +77,14 @@ export type Order = {
   rejectionComment?: string;
   reason?: string;
   hub?: string;
-  pack?: string;
-  unitPrice?: number;
+  offerItems?: {
+    id: string;
+    pack: string;
+    count: number;
+    remaining: number;
+    unitPrice?: number;
+  }[];
+  autoApproveLimit?: number;
   total?: number;
   expires?: string;
   pickups?: OrderPickup[];
@@ -223,7 +229,7 @@ export const orderStates: Record<string, [string, string?]> = {
   revision_requested: ['На пересмотре', 'average'],
   offer_expired: ['Срок предложения истёк', 'average'],
   approved: ['Согласована', 'good'],
-  purchased: ['Закупается', 'primary'],
+  purchased: ['Ожидает доставки', 'primary'],
   ready: ['Готова к выдаче', 'primary'],
   received: ['Выдана', 'good'],
   rejected: ['Отклонена', 'bad'],

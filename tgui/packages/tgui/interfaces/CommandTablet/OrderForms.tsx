@@ -6,6 +6,7 @@ import {
   Input,
   LabeledList,
   Section,
+  Stack,
 } from 'tgui-core/components';
 import { useBackend } from '../../backend';
 import {
@@ -17,7 +18,7 @@ import {
   personalAccount,
   wholeNumber,
 } from './data';
-import { crewOption, EntrySelect } from './Fields';
+import { Credits, crewOption, EntrySelect } from './Fields';
 
 export function OrderForm(props: {
   sources: OrderSource[];
@@ -44,6 +45,7 @@ export function OrderForm(props: {
     [data.personalCatalog],
   );
   const [supplier, setSupplier] = useState(cargoSupplier.id);
+  const [limit, setLimit] = useState<string>();
   const [rows, setRows] = useState([
     { key: 0, title: '', pack: '', count: '1' },
   ]);
@@ -74,6 +76,8 @@ export function OrderForm(props: {
   const recipients = crew.filter((entry) => entry.canTask).map(crewOption);
   const waiting = !!requestId && requestId !== orderReply?.requestId;
   const cargoOrder = supplier === cargoSupplier.id;
+  const autoApprove = cargoOrder && limit !== undefined;
+  const autoApproveLimit = autoApprove ? wholeNumber(limit) : undefined;
 
   useEffect(() => {
     if (
@@ -111,6 +115,7 @@ export function OrderForm(props: {
               value={department}
               onChange={(id) => {
                 setDepartment(id);
+                setLimit(undefined);
                 if (
                   id === personalAccount ||
                   sources.find((entry) => entry.id === id)?.supplierRole ===
@@ -127,12 +132,15 @@ export function OrderForm(props: {
           <EntrySelect
             options={suppliers}
             value={supplier}
-            onChange={setSupplier}
+            onChange={(id) => {
+              setSupplier(id);
+              setLimit(undefined);
+            }}
             placeholder="Выберите отдел-исполнитель"
           />
           <Box color="label" mt={0.5} mb={0.5}>
             {personal
-              ? 'Снабжение предложит цену. Деньги на вашем счёте будут зарезервированы после вашего подтверждения.'
+              ? 'После согласования цены на вашем счёте будет зарезервирована сумма заказа.'
               : cargoOrder
                 ? 'Снабжение может выдать товар со станции или предложить закупку в торговом узле.'
                 : 'Отдел изготовит или выдаст товар из своих запасов. Оплата не требуется.'}
@@ -204,6 +212,36 @@ export function OrderForm(props: {
             <Icon name="plus" aria-hidden="true" /> Добавить позицию
           </button>
         </LabeledList.Item>
+        {cargoOrder && (
+          <LabeledList.Item label="Согласование цены">
+            <Button.Checkbox
+              color="default"
+              checked={autoApprove}
+              onClick={() => setLimit(autoApprove ? undefined : '')}
+            >
+              Согласовывать автоматически
+            </Button.Checkbox>
+            {autoApprove && (
+              <Box mt={0.5}>
+                До{' '}
+                <Input
+                  autoFocus
+                  alwaysUpdate
+                  width={9}
+                  aria-label="Лимит на всю заявку, кр."
+                  value={limit}
+                  onChange={setLimit}
+                />{' '}
+                кр. за всю заявку
+                <Box color="label" mt={0.5}>
+                  {!!source?.needsReview &&
+                    'Лимит должен одобрить глава отдела. '}
+                  Если сумма выше лимита, цену нужно согласовать вручную.
+                </Box>
+              </Box>
+            )}
+          </LabeledList.Item>
+        )}
         <LabeledList.Item label="Место выдачи">
           <Input
             alwaysUpdate
@@ -244,6 +282,7 @@ export function OrderForm(props: {
               (item) => !item.title || !item.count || (personal && !item.pack),
             ) ||
             !destination.trim() ||
+            (autoApprove && !autoApproveLimit) ||
             !source ||
             !suppliers.some((entry) => entry.id === supplier) ||
             waiting
@@ -258,6 +297,7 @@ export function OrderForm(props: {
               reason: reason.trim(),
               department,
               supplier,
+              autoApproveLimit,
               recipient: recipient || undefined,
             });
           }}
@@ -278,24 +318,68 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
   const { act, data } = useBackend<CommandData>();
   const { hubs = [] } = data;
   const [hub, setHub] = useState('');
-  const [pack, setPack] = useState('');
-  const [price, setPrice] = useState('');
+  const [offerRevision] = useState(order.offerRevision);
+  const [remaining] = useState(order.count - order.purchased);
+  const stale =
+    order.offerRevision !== offerRevision ||
+    order.count - order.purchased !== remaining;
+  const initialRow = { key: 0, pack: '', price: '', count: String(remaining) };
+  const [rows, setRows] = useState([initialRow]);
+  const nextRow = useRef(1);
   const [duration, setDuration] = useState('10');
   const hasHub = hubs.some((entry) => entry.id === hub);
   const catalogReady = hasHub && data.catalogHub === hub;
-  const catalog = catalogReady
-    ? (data.catalog ?? []).filter(
-        (entry) =>
-          !order.requestedPack ||
-          (entry.public && entry.id === order.requestedPack),
-      )
-    : [];
-  const unitPrice = wholeNumber(price);
+  const catalog = useMemo(() => {
+    if (!catalogReady || !data.catalog) return [];
+    if (!order.requestedPack) return data.catalog;
+    return data.catalog.filter(
+      (entry) => entry.public && entry.id === order.requestedPack,
+    );
+  }, [catalogReady, data.catalog, order.requestedPack]);
+  const selected = useMemo(() => new Set(rows.map((row) => row.pack)), [rows]);
+  const items = rows.map((row) => ({
+    pack: row.pack,
+    count: wholeNumber(row.count, 100),
+    unitPrice: wholeNumber(row.price),
+  }));
+  const quantity = items.reduce((sum, item) => sum + (item.count ?? 0), 0);
+  const total = items.reduce(
+    (sum, item) => sum + (item.count ?? 0) * (item.unitPrice ?? 0),
+    0,
+  );
+  const complete = items.every(
+    (item) =>
+      item.count &&
+      item.unitPrice &&
+      catalog.some((entry) => entry.id === item.pack),
+  );
   const minutes = wholeNumber(duration, 60);
-  const valid =
-    catalog.some((entry) => entry.id === pack) &&
-    unitPrice !== undefined &&
-    !!minutes;
+  const valid = !stale && complete && quantity === remaining && !!minutes;
+
+  function editRow(
+    key: number,
+    change: { pack?: string; count?: string; price?: string },
+  ) {
+    setRows((current) =>
+      current.map((row) => (row.key === key ? { ...row, ...change } : row)),
+    );
+  }
+
+  function addRow() {
+    const split = items.findIndex((item) => (item.count ?? 0) > 1);
+    if (quantity === remaining && split >= 0) {
+      editRow(rows[split].key, {
+        count: String(Number(rows[split].count) - 1),
+      });
+    }
+    const row = {
+      key: nextRow.current++,
+      pack: '',
+      price: '',
+      count: String(Math.max(1, remaining - quantity)),
+    };
+    setRows((current) => [...current, row]);
+  }
 
   return (
     <Section
@@ -307,8 +391,13 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
       }
     >
       <Box bold mb={1}>
-        {order.title} · {order.count - order.purchased} шт. к закупке
+        {order.title} · {remaining} шт. к закупке
       </Box>
+      {stale && (
+        <Box color="bad" mb={1}>
+          Заявка изменилась. Вернитесь к заявке и откройте предложение заново.
+        </Box>
+      )}
       <LabeledList>
         <LabeledList.Item label="Торговый узел">
           <EntrySelect
@@ -317,25 +406,79 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
             onChange={(nextHub) => {
               if (nextHub !== hub) {
                 setHub(nextHub);
-                setPack('');
-                setPrice('');
+                setRows([initialRow]);
               }
               act('select_catalog_hub', { hub: nextHub });
             }}
             placeholder={hubs.length ? 'Выберите узел' : 'Нет доступных узлов'}
           />
         </LabeledList.Item>
-        <LabeledList.Item label="Позиция каталога">
+        <LabeledList.Item label="Товары из каталога">
           {catalog.length ? (
-            <CatalogSelect
-              key={hub}
-              options={catalog}
-              value={pack}
-              onChange={(entry) => {
-                setPack(entry.id);
-                setPrice(String(entry.price));
-              }}
-            />
+            <>
+              {rows.map((row, index) => (
+                <Stack key={row.key} align="flex-start" mb={0.5}>
+                  <Stack.Item grow minWidth={0}>
+                    <CatalogSelect
+                      label={`Товар ${index + 1}`}
+                      options={catalog}
+                      exclude={selected}
+                      value={row.pack}
+                      onChange={(entry) =>
+                        editRow(row.key, {
+                          pack: entry.id,
+                          price: String(entry.price),
+                        })
+                      }
+                    />
+                  </Stack.Item>
+                  <Stack.Item>
+                    <Input
+                      alwaysUpdate
+                      width={4}
+                      aria-label={`Количество товара ${index + 1}`}
+                      value={row.count}
+                      onChange={(count) => editRow(row.key, { count })}
+                    />{' '}
+                    шт. ×{' '}
+                    <Input
+                      alwaysUpdate
+                      width={8}
+                      aria-label={`Цена за единицу товара ${index + 1}`}
+                      value={row.price}
+                      onChange={(price) => editRow(row.key, { price })}
+                    />{' '}
+                    кр.
+                  </Stack.Item>
+                  {rows.length > 1 && (
+                    <Stack.Item>
+                      <Button
+                        icon="xmark"
+                        aria-label={`Убрать позицию ${index + 1}`}
+                        tooltip="Убрать позицию"
+                        onClick={() =>
+                          setRows(rows.filter((item) => item.key !== row.key))
+                        }
+                      />
+                    </Stack.Item>
+                  )}
+                </Stack>
+              ))}
+              {!order.requestedPack && remaining > 1 && (
+                <Button
+                  icon="plus"
+                  disabled={
+                    rows.length >= Math.min(20, remaining, catalog.length)
+                  }
+                  onClick={addRow}
+                >
+                  Добавить позицию
+                </Button>
+              )}
+              <Box color="label" mt={0.5}>
+                При покупке разница с ценой узла поступит в бюджет снабжения.
+              </Box>
+            </>
           ) : (
             <Box color="label">
               <span role="status">
@@ -348,12 +491,19 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
             </Box>
           )}
         </LabeledList.Item>
-        <LabeledList.Item label="Цена за единицу, кр.">
-          <Input width={12} value={price} onChange={setPrice} />
-          <Box color="label" mt={0.5}>
-            При покупке разница с ценой узла поступит в бюджет снабжения.
-          </Box>
-        </LabeledList.Item>
+        {catalog.length > 0 && (
+          <LabeledList.Item label="Итого">
+            <Box inline bold color={quantity === remaining ? undefined : 'bad'}>
+              {quantity} из {remaining} шт.
+            </Box>
+            {complete && (
+              <>
+                {' · '}
+                <Credits value={total} />
+              </>
+            )}
+          </LabeledList.Item>
+        )}
         <LabeledList.Item label="Срок действия, мин.">
           <Input
             width={12}
@@ -372,8 +522,8 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
             act('propose_order', {
               id: order.id,
               hub,
-              pack,
-              unitPrice,
+              offerRevision,
+              items,
               minutes,
             });
             close();
@@ -388,19 +538,25 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
 
 function CatalogSelect<T extends Entry>(props: {
   options: T[];
+  exclude?: Set<string>;
   value: string;
   label?: string;
   onChange: (value: T) => void;
 }) {
-  const { options, value, onChange } = props;
+  const { options, exclude, value, onChange } = props;
   const inputRef = useRef<HTMLInputElement>(null);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const selected = options.find((entry) => entry.id === value);
   const results = useMemo(() => {
+    if (!searching) return [];
     const term = query.trim().toLowerCase();
-    return options.filter((entry) => entry.name.toLowerCase().includes(term));
-  }, [options, query]);
+    return options.filter(
+      (entry) =>
+        (entry.id === value || !exclude?.has(entry.id)) &&
+        entry.name.toLowerCase().includes(term),
+    );
+  }, [searching, options, exclude, value, query]);
 
   function closeSearch() {
     setSearching(false);

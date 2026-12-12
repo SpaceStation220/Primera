@@ -171,7 +171,7 @@ export function TradeHub() {
   const submitTrade: SubmitTrade = (action, id, button, quote) => {
     lastAction.current = {
       action,
-      id: quote && 'order_id' in quote ? quote.order_id : id,
+      id: quote && 'order_id' in quote ? `${quote.order_id}:${id}` : id,
       button,
       focused: document.activeElement === button,
     };
@@ -207,7 +207,9 @@ export function TradeHub() {
     (tab === 'buy'
       ? receipt.action === 'buy' &&
         (filtered.some((offer) => offer.id === receipt.id) ||
-          department_orders.some((order) => order.id === receipt.id))
+          department_orders.some(
+            (order) => `${order.id}:${order.pack}` === receipt.id,
+          ))
       : (activeView === 'requests' &&
           receipt.action === 'accept' &&
           sortedRequests.some((request) => request.id === receipt.id)) ||
@@ -387,8 +389,8 @@ export function TradeHub() {
                       {catalogOnly ? (
                         <>
                           <strong>Оплата из бюджета карго по заявке. </strong>
-                          Оформите её в командном планшете. После утверждения
-                          капитаном она появится в «Согласованных закупках».
+                          Оформите её в командном планшете. После согласования
+                          цены товары появятся в «Согласованных закупках».
                         </>
                       ) : (
                         <>
@@ -918,7 +920,7 @@ function DepartmentOrders({
         headings={['Заявка', 'Остаток', 'Цена за ящик', 'Действие']}
       >
         {orders.map((order) => (
-          <tbody key={order.id}>
+          <tbody key={`${order.id}:${order.pack}`}>
             <tr>
               <th scope="row">
                 №{order.groupId ?? order.id} · {order.title}
@@ -944,7 +946,7 @@ function DepartmentOrders({
                 <TradeAction
                   action="buy"
                   id={order.pack}
-                  name={order.title}
+                  name={order.goods || order.title}
                   label="Купить по заявке"
                   sharedReason={null}
                   reason={
@@ -967,9 +969,10 @@ function DepartmentOrders({
                 />
               </td>
             </tr>
-            {receipt?.action === 'buy' && receipt.id === order.id && (
-              <ReceiptRow receipt={receipt} columns={4} />
-            )}
+            {receipt?.action === 'buy' &&
+              receipt.id === `${order.id}:${order.pack}` && (
+                <ReceiptRow receipt={receipt} columns={4} />
+              )}
           </tbody>
         ))}
       </TradeTable>

@@ -31,7 +31,7 @@ export function OrderLine({
   const [pickupId, setPickupId] = useState('');
   const pickups = order.pickups ?? [];
   const pickup =
-    pickups.length === 1
+    pickups.length === 1 && !pickupId
       ? pickups[0]
       : pickups.find((entry) => entry.id === pickupId);
   const editable = !data.adjunct || !!order.isRequester;
@@ -48,6 +48,12 @@ export function OrderLine({
     ? (pickup?.remaining ?? 0)
     : order.purchased - order.delivered;
   const acceptable = order.delivered - order.received;
+  const receiver =
+    order.departmentId === personalAccount
+      ? 'Заявитель'
+      : order.recipientName
+        ? 'Получатель или распорядитель счёта'
+        : 'Распорядитель счёта';
   const count =
     enteredCount ??
     (cargoOrder && !order.stationStock ? '1' : String(Math.max(1, acceptable)));
@@ -102,6 +108,77 @@ export function OrderLine({
                 </Box>
               </Stack.Item>
             </Stack>
+            {order.purchased > order.delivered && (
+              <Box mt={0.75}>
+                Когда груз на месте выдачи, квартирмейстер или капитан отмечает
+                доставку на командном планшете.
+              </Box>
+            )}
+            {acceptable > 0 && (
+              <Box mt={0.75}>
+                К выдаче · {acceptable} шт. {receiver} подтверждает получение
+                после передачи груза.
+              </Box>
+            )}
+            {!!dispatchable && (pickups.length > 1 || !!pickupId) && (
+              <EntrySelect
+                options={pickups.map((entry) => ({
+                  id: entry.id,
+                  name: `${entry.remaining} шт. · ${entry.pack} · ${entry.hub}`,
+                }))}
+                value={pickupId}
+                onChange={(id) => {
+                  setPickupId(id);
+                  setCount(undefined);
+                }}
+                placeholder="Выберите партию для доставки"
+              />
+            )}
+            {!!(dispatchable || receivable) && (
+              <Box mt={1}>
+                <Box inline mr={1} color="label">
+                  Количество, шт.
+                </Box>
+                <Input width={6} value={count} onChange={setCount} />
+                {!!dispatchable && (
+                  <Button
+                    className={
+                      receivable ? undefined : 'CommandTablet__primary'
+                    }
+                    icon="truck"
+                    ml={1}
+                    disabled={!quantity || quantity > deliverable}
+                    onClick={() =>
+                      act('dispatch_order', {
+                        id: order.id,
+                        count: quantity,
+                        pickup: pickup?.id,
+                        expectedRevision: pickup?.revision,
+                      })
+                    }
+                  >
+                    Отметить доставку
+                  </Button>
+                )}
+                {!!receivable && (
+                  <Button
+                    className="CommandTablet__primary"
+                    icon="box-open"
+                    ml={1}
+                    disabled={!quantity || quantity > acceptable}
+                    onClick={() =>
+                      act('receive_order', {
+                        id: order.id,
+                        count: quantity,
+                        expectedReceived: order.received,
+                      })
+                    }
+                  >
+                    Подтвердить получение
+                  </Button>
+                )}
+              </Box>
+            )}
           </Section>
         </Stack.Item>
       )}
@@ -120,27 +197,38 @@ export function OrderLine({
       )}
       {!!order.hub && (
         <Stack.Item>
-          <Section title="Предложение снабжения">
+          <Section
+            title={
+              order.purchased === order.count
+                ? 'Состав закупки'
+                : 'Предложение снабжения'
+            }
+          >
             <LabeledList>
               <LabeledList.Item label="Торговый узел">
                 {order.hub}
               </LabeledList.Item>
-              {!!order.pack && (
-                <LabeledList.Item label="Позиция">
-                  {order.pack}
+              {order.offerItems?.map((item, index) => (
+                <LabeledList.Item key={item.id} label={`Позиция ${index + 1}`}>
+                  {item.pack} · {item.count} шт.
+                  {item.unitPrice != null && (
+                    <>
+                      {' × '}
+                      <Credits value={item.unitPrice} />
+                    </>
+                  )}
+                  {item.remaining < item.count &&
+                    (item.remaining
+                      ? ` · осталось купить ${item.remaining} шт.`
+                      : ' · закуплено')}
                 </LabeledList.Item>
-              )}
-              {order.unitPrice != null && (
-                <LabeledList.Item label="Цена за единицу">
-                  <Credits value={order.unitPrice} />
-                </LabeledList.Item>
-              )}
-              {order.total != null && (
+              ))}
+              {order.total != null && order.total > 0 && (
                 <LabeledList.Item label="К оплате за остаток">
                   <Credits value={order.total} />
                 </LabeledList.Item>
               )}
-              {!!order.expires && (
+              {!!order.expires && order.purchased < order.count && (
                 <LabeledList.Item label="Действует до">
                   {order.expires}
                 </LabeledList.Item>
@@ -167,8 +255,6 @@ export function OrderLine({
         offer ||
         approvable ||
         cancelable ||
-        dispatchable ||
-        receivable ||
         canAccept ||
         canDecline ||
         canFulfill
@@ -182,11 +268,9 @@ export function OrderLine({
                   ? 'Ответ исполнителя'
                   : canFulfill
                     ? 'Подготовка к выдаче'
-                    : receivable || dispatchable
-                      ? 'Передача груза'
-                      : approvable || offer
-                        ? 'Согласование'
-                        : 'Отмена заявки'
+                    : approvable || offer
+                      ? 'Согласование'
+                      : 'Отмена заявки'
             }
           >
             {!!canAccept && (
@@ -245,62 +329,6 @@ export function OrderLine({
             {!!approvable && insufficient && (
               <Box color="bad" mt={0.75}>
                 На счёте недостаточно свободных средств для резерва.
-              </Box>
-            )}
-            {!!dispatchable && pickups.length > 1 && (
-              <EntrySelect
-                options={pickups.map((entry) => ({
-                  id: entry.id,
-                  name: `${entry.hub} · ${entry.pack} · ${entry.remaining} шт.`,
-                }))}
-                value={pickupId}
-                onChange={setPickupId}
-                placeholder="Выберите партию для доставки"
-              />
-            )}
-            {!!(dispatchable || receivable) && (
-              <Box mt={1}>
-                <Box inline mr={1} color="label">
-                  Количество, шт.
-                </Box>
-                <Input width={6} value={count} onChange={setCount} />
-                {!!dispatchable && (
-                  <Button
-                    className={
-                      receivable ? undefined : 'CommandTablet__primary'
-                    }
-                    icon="truck"
-                    ml={1}
-                    disabled={!quantity || quantity > deliverable}
-                    onClick={() =>
-                      act('dispatch_order', {
-                        id: order.id,
-                        count: quantity,
-                        pickup: pickup?.id,
-                        expectedRevision: pickup?.revision,
-                      })
-                    }
-                  >
-                    Отметить доставку
-                  </Button>
-                )}
-                {!!receivable && (
-                  <Button
-                    className="CommandTablet__primary"
-                    icon="box-open"
-                    ml={1}
-                    disabled={!quantity || quantity > acceptable}
-                    onClick={() =>
-                      act('receive_order', {
-                        id: order.id,
-                        count: quantity,
-                        expectedReceived: order.received,
-                      })
-                    }
-                  >
-                    Подтвердить получение
-                  </Button>
-                )}
               </Box>
             )}
             {!!(cancelable || approvable || canDecline) && (
