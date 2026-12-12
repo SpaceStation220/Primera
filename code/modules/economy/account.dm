@@ -127,6 +127,8 @@
 				SSeconomy.bank_accounts_by_job[account_job.type] -= src
 		if(NAMEOF(src, account_balance))
 			add_log_to_history(var_value - old_balance, "Nanotrasen: Moderator Action")
+			if(. && old_balance != account_balance)
+				SEND_SIGNAL(src, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED)
 
 /**
  * Sets the bank_account to behave as though a CRAB-17 event is happening.
@@ -170,6 +172,7 @@
  * * id - the shared operation identifier in the department ledger
  */
 /datum/bank_account/proc/adjust_money(amount, reason, operation_type, actor, source, recipient, id)
+	SHOULD_CALL_PARENT(TRUE)
 	if((amount < 0 && has_money(-amount)) || amount > 0)
 		var/debt_collected = 0
 		if(account_debt > 0 && amount > 0)
@@ -184,6 +187,7 @@
 			add_log_to_history(amount, reason)
 		if(debt_collected)
 			pay_debt(debt_collected, FALSE)
+		SEND_SIGNAL(src, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED)
 		return TRUE
 	return FALSE
 
@@ -374,16 +378,20 @@
 
 /// Hold credits without altering the balance.
 /datum/bank_account/proc/command_tablet_reserve(amount)
+	SHOULD_CALL_PARENT(TRUE)
 	if(!IS_FINITE(amount) || amount <= 0 || amount != round(amount) || !has_money(amount))
 		return FALSE
 	command_tablet_reserved += amount
+	SEND_SIGNAL(src, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED)
 	return TRUE
 
 /// Make unused reserved credits available again.
 /datum/bank_account/proc/command_tablet_release(amount)
+	SHOULD_CALL_PARENT(TRUE)
 	if(!IS_FINITE(amount) || amount <= 0 || amount != round(amount) || amount > command_tablet_reserved)
 		return FALSE
 	command_tablet_reserved -= amount
+	SEND_SIGNAL(src, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED)
 	return TRUE
 
 /// Settle a purchase using its reserved credits instead of the available balance.

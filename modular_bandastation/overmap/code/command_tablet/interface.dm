@@ -18,9 +18,11 @@
 	serial = GLOB.command_tablets.new_id()
 	GLOB.command_tablets.tablets[serial] = WEAKREF(src)
 	session = new
+	GLOB.command_tablets.refresh_tablets("access")
 
 /obj/item/command_tablet/Destroy()
 	GLOB.command_tablets.tablets -= serial
+	GLOB.command_tablets.refresh_tablets("access")
 	SStgui.close_uis(src)
 	QDEL_NULL(session)
 	return ..()
@@ -38,6 +40,14 @@
 		ui = new(user, src, "CommandTablet", "Командный планшет")
 		ui.set_autoupdate(FALSE)
 		ui.open()
+
+/// Publish the final state once, even when one purchase changes several accounts and order lines.
+/obj/item/command_tablet/proc/queue_refresh()
+	if(length(open_uis))
+		addtimer(CALLBACK(src, PROC_REF(refresh_ui)), 1 TICKS, TIMER_UNIQUE)
+
+/obj/item/command_tablet/proc/refresh_ui()
+	SStgui.update_uis(src)
 
 /obj/item/command_tablet/ui_data(mob/user)
 	return session.get_data(user, src)
@@ -66,7 +76,7 @@
 	frozen = state
 	icon_state = frozen ? "command_tablet_frozen" : "command_tablet"
 	session.logout()
-	SStgui.update_uis(src)
+	refresh_ui()
 
 /datum/computer_file/program/command_tasks
 	filename = "command_tasks"
@@ -114,6 +124,9 @@
 	var/datum/weakref/card_ref
 	var/datum/weakref/record_ref
 	var/datum/weakref/catalog_hub_ref
+	var/datum/weakref/tablet_ref
+	/// Weak references let logout remove subscriptions without keeping deleted accounts alive.
+	var/list/watched_accounts
 	var/signed_role
 	var/notice
 	var/notice_kind
@@ -123,6 +136,12 @@
 	var/list/order_reply
 
 /datum/command_tablet_session/proc/logout()
+	for(var/datum/weakref/account_ref as anything in watched_accounts)
+		var/datum/bank_account/account = account_ref.resolve()
+		if(account)
+			UnregisterSignal(account, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED)
+	watched_accounts = null
+	tablet_ref = null
 	user_ref = null
 	card_ref = null
 	record_ref = null
@@ -170,8 +189,28 @@
 	card_ref = WEAKREF(card)
 	record_ref = WEAKREF(record)
 	if(tablet)
-		tablet.last_owner = record.name
+		if(tablet.last_owner != record.name)
+			tablet.last_owner = record.name
+			service.refresh_tablets("access")
+		tablet_ref = WEAKREF(tablet)
+		watch_account(card.registered_account)
+		for(var/datum/bank_account/department/account as anything in SSeconomy.departmental_accounts)
+			if(can_view_budget(account))
+				watch_account(account)
 	return null
+
+/datum/command_tablet_session/proc/can_view_budget(datum/bank_account/department/account)
+	return signed_role == COMMAND_TABLET_CAPTAIN || signed_role == COMMAND_TABLET_ADJUTANT || GLOB.command_tablets.can_spend(signed_role, account.department_id)
+
+/// Only subscribe to accounts shown to this tablet's signed-in user.
+/datum/command_tablet_session/proc/watch_account(datum/bank_account/account)
+	LAZYADD(watched_accounts, WEAKREF(account))
+	RegisterSignal(account, COMSIG_BANK_ACCOUNT_FUNDS_CHANGED, PROC_REF(on_funds_changed))
+
+/datum/command_tablet_session/proc/on_funds_changed(datum/bank_account/source)
+	SIGNAL_HANDLER
+	var/obj/item/command_tablet/tablet = tablet_ref?.resolve()
+	tablet?.queue_refresh()
 
 /datum/command_tablet_session/proc/act(action, list/params, mob/user, obj/item/command_tablet/tablet)
 	if(action == "sign_out")
@@ -321,10 +360,9 @@
 	if(!role)
 		return data
 	for(var/datum/bank_account/department/account as anything in SSeconomy.departmental_accounts)
-		var/spend = service.can_spend(role, account.department_id)
 		if(can_write && view_page == "payment")
 			data["transferBudgets"] += list(list("id" = account.department_id, "name" = account.account_holder))
-		if(!spend && !admin && !adjunct)
+		if(!can_view_budget(account))
 			continue
 		data["budgets"] += list(list(
 			"id" = account.department_id,
@@ -333,7 +371,7 @@
 			"balance" = account.account_balance,
 			"reserved" = account.command_tablet_reserved,
 			"available" = max(0, account.account_balance - account.command_tablet_reserved),
-			"canSpend" = spend,
+			"canSpend" = service.can_spend(role, account.department_id),
 		))
 		if(show_history)
 			history_sources += list(account.command_tablet_history)

@@ -36,6 +36,8 @@
 		"actor" = member.name,
 		"reference" = id,
 	))
+	if(GLOB.command_tablets.tasks[id] == src)
+		GLOB.command_tablets.refresh_tablets()
 
 /// Validate the entire selection before creating or altering a task.
 /datum/command_tablet_service/proc/task_assignees(role, targets, legacy_target)

@@ -91,6 +91,8 @@
 		"account" = department_id,
 	))
 	last_event_index = length(history)
+	if(GLOB.command_tablets.orders[id] == src)
+		GLOB.command_tablets.refresh_tablets()
 
 /datum/command_tablet_service
 	/// Departments with a leadership role that can receive an order.

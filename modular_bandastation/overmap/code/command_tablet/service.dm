@@ -215,7 +215,6 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 					assignments -= record_ref
 		assignments[target_ref] = role
 	record_event(revoke ? "Доступ отозван" : "Роль назначена", role_names[role], actor.name, target.name)
-	refresh_tablets()
 	return TRUE
 
 /datum/command_tablet_service/proc/record_event(event, reason, actor, target, reference)
@@ -227,13 +226,15 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 		"to" = target,
 		"reference" = reference,
 	))
+	refresh_tablets()
 
-/datum/command_tablet_service/proc/refresh_tablets()
+/// Orders and tasks affect navigation counters on every page. Device changes only affect the access page.
+/datum/command_tablet_service/proc/refresh_tablets(page)
 	for(var/serial in tablets)
 		var/datum/weakref/entry = tablets[serial]
 		var/obj/item/command_tablet/tablet = entry.resolve()
-		if(tablet)
-			SStgui.update_uis(tablet)
+		if(tablet && (!page || tablet.session.view_page == page))
+			tablet.queue_refresh()
 
 /datum/command_tablet_service/proc/notify_member(datum/record/crew/record, message, tablet_alert = FALSE)
 	var/datum/mind/mind = record_mind(record)
