@@ -33,17 +33,11 @@
 	return GLOB.inventory_state
 
 /obj/item/command_tablet/ui_interact(mob/user, datum/tgui/ui)
-	ui ||= SStgui.get_open_ui(user, src)
-	if(ui)
-		// Let TGUI close the old window and release its pool slot when the tablet leaves the inventory.
-		SStgui.try_update_ui(user, src, ui)
-		return
-	if(ui_status(user, ui_state(user)) < UI_UPDATE)
-		return
-	ui = new(user, src, "CommandTablet", "Командный планшет")
-	ui.set_autoupdate(FALSE)
-	if(!ui.open())
-		qdel(ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "CommandTablet", "Командный планшет")
+		ui.set_autoupdate(FALSE)
+		ui.open()
 
 /obj/item/command_tablet/ui_data(mob/user)
 	return session.get_data(user, src)
