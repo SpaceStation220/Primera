@@ -103,6 +103,10 @@
 /obj/machinery/trade_hub_core/proc/has_available_pack(pack_id, datum/supply_pack/pack, reputation, list/personal_access)
 	return stock[pack_id] > 0 && can_trade_pack(pack, personal_access, reputation)
 
+/// Personal tablet orders are limited to unrestricted, ordinary stock at this hub.
+/obj/machinery/trade_hub_core/proc/is_public_order_pack(datum/supply_pack/pack)
+	return supports_pack(pack) && !pack.access && !pack.access_any && !pack.access_view && !required_reputation(pack) && !(pack.order_flags & (ORDER_SPECIAL | ORDER_DANGEROUS))
+
 /** Import runtime-generated IDs only after the owning cargo registry is ready. */
 /obj/machinery/trade_hub_core/proc/ensure_catalog()
 	if(catalogue_initialized)
@@ -404,7 +408,9 @@
 	if(success)
 		var/source = cash ? "personal cash" : (department_order ? "department order [order_id]" : "the cargo budget")
 		var/payment_source = cash ? "наличными" : (department_order ? "по заявке [order_id]" : "из бюджета карго")
-		message = "Выдан [pack.name]. Оплачено [payment_source]: [price] кр."
+		message = "Выдан [pack.name]. Оплачено [payment_source]: [department_order ? department_order.unit_price : price] кр."
+		if(department_order && department_order.unit_price > price)
+			message += " Цена узла: [price] кр. Наценка снабжения: [department_order.unit_price - price] кр."
 		investigate_log("Trade hub [hub_id] issued [pack_type] to [key_name(user)] for [price] credits from [source].", INVESTIGATE_CARGO)
 		if(pack.order_flags & ORDER_DANGEROUS)
 			message_admins("\A [pack.name] purchased at trade hub [hub_id] by [user ? ADMIN_LOOKUPFLW(user) : "server"] using [source].")

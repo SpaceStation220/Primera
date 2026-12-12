@@ -7,6 +7,8 @@
 	var/account_holder = "Rusty Venture"
 	///How many credits are currently held in the bank account.
 	var/account_balance = 0
+	/// Credits held for approved orders, included in the balance but unavailable to other debits.
+	var/command_tablet_reserved = 0
 	///How many mining points (shaft miner credits) is held in the bank account, used for mining vendors.
 	var/mining_points = 0
 	/// Points for bit runner's vendor. Awarded for completing virtual domains.
@@ -154,7 +156,7 @@
  * * amount - the quantity of credits that will be reconciled with the account balance.
  */
 /datum/bank_account/proc/has_money(amount)
-	return account_balance >= amount
+	return account_balance - command_tablet_reserved >= amount
 
 /**
  * Adjusts the balance of a bank_account as well as sanitizes the numerical input.
@@ -360,8 +362,6 @@
 	account_holder = "Guild Credit Agency"
 	var/department_id = "REPLACE_ME"
 	add_to_accounts = FALSE
-	/// Credits held for approved department purchases, included in the balance but unavailable to other debits.
-	var/command_tablet_reserved = 0
 	/// Uncapped ledger of this round's department operations.
 	var/list/command_tablet_history = list()
 
@@ -372,25 +372,22 @@
 	SSeconomy.departmental_accounts += src
 	command_tablet_record(budget, "Стартовое начисление", "opening", source = "Нанотрейзен", recipient = account_holder)
 
-/datum/bank_account/department/has_money(amount)
-	return account_balance - command_tablet_reserved >= amount
-
 /// Hold credits without altering the balance.
-/datum/bank_account/department/proc/command_tablet_reserve(amount)
+/datum/bank_account/proc/command_tablet_reserve(amount)
 	if(!IS_FINITE(amount) || amount <= 0 || amount != round(amount) || !has_money(amount))
 		return FALSE
 	command_tablet_reserved += amount
 	return TRUE
 
 /// Make unused reserved credits available again.
-/datum/bank_account/department/proc/command_tablet_release(amount)
+/datum/bank_account/proc/command_tablet_release(amount)
 	if(!IS_FINITE(amount) || amount <= 0 || amount != round(amount) || amount > command_tablet_reserved)
 		return FALSE
 	command_tablet_reserved -= amount
 	return TRUE
 
 /// Settle a purchase using its reserved credits instead of the available balance.
-/datum/bank_account/department/proc/command_tablet_charge_reserved(amount, reason)
+/datum/bank_account/proc/command_tablet_charge_reserved(amount, reason)
 	if(account_balance < amount || !command_tablet_release(amount))
 		return FALSE
 	if(adjust_money(-amount, reason, "purchase", source = account_holder))

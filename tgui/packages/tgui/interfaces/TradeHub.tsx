@@ -68,6 +68,7 @@ type Data = {
     remaining: number;
     goods: string | null;
     price: number | null;
+    agreed_price: number;
     stock: number;
   }[];
   offers: {
@@ -932,10 +933,11 @@ function DepartmentOrders({
               </th>
               <td data-label="Остаток">{order.remaining} ящ.</td>
               <td data-label="Цена за ящик">
-                {order.price != null && (
-                  <strong className="TradeHub__number">
-                    {formatMoney(order.price)} кр.
-                  </strong>
+                <strong className="TradeHub__number">
+                  {formatMoney(order.agreed_price)} кр.
+                </strong>
+                {order.price != null && order.price !== order.agreed_price && (
+                  <small>Цена узла · {formatMoney(order.price)} кр.</small>
                 )}
               </td>
               <td>
@@ -949,9 +951,11 @@ function DepartmentOrders({
                     reason ||
                     (order.price == null
                       ? 'Товар недоступен.'
-                      : order.stock <= 0
-                        ? 'Распродано.'
-                        : null)
+                      : order.price > order.agreed_price
+                        ? 'Цена узла выше согласованной.'
+                        : order.stock <= 0
+                          ? 'Распродано.'
+                          : null)
                   }
                   submitTrade={(action, id, button) =>
                     submitTrade(action, id, button, {

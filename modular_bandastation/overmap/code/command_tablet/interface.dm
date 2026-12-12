@@ -53,13 +53,14 @@
 
 /obj/item/command_tablet/ui_static_data(mob/user)
 	var/datum/command_tablet_service/service = GLOB.command_tablets
-	var/is_cargo = session.active_record(user, src) && session.signed_role == ACCOUNT_CAR
+	var/is_cargo = session.active_record(user, src) && service.manages_cargo(session.signed_role)
 	var/obj/machinery/trade_hub_core/hub = is_cargo ? session.catalog_hub_ref?.resolve() : null
 	return list(
 		"catalog" = hub ? service.catalog_data(hub, user) : list(),
 		"catalogHub" = hub ? REF(hub) : null,
 		"hubs" = is_cargo ? service.hub_data() : list(),
 		"suppliers" = service.supplier_data(),
+		"personalCatalog" = service.personal_catalog(),
 	)
 
 /obj/item/command_tablet/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
@@ -106,7 +107,7 @@
 	return . + session.get_data(user, null)
 
 /datum/computer_file/program/command_tasks/ui_static_data(mob/user)
-	return list("suppliers" = GLOB.command_tablets.supplier_data())
+	return list("suppliers" = GLOB.command_tablets.supplier_data(), "personalCatalog" = GLOB.command_tablets.personal_catalog())
 
 /datum/computer_file/program/command_tasks/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
@@ -220,15 +221,15 @@
 		history_since = istext(params["since"]) && length(params["since"]) == 5 ? params["since"] : null
 		history_query = istext(params["query"]) ? trim(params["query"], MAX_MESSAGE_LEN + 1) : null
 		return TRUE
-	if(action == "select_catalog_hub" && tablet && role == ACCOUNT_CAR)
+	if(action == "select_catalog_hub" && tablet && service.manages_cargo(role))
 		catalog_hub_ref = WEAKREF(service.find_trade_hub(params["hub"]))
 		return TRUE
 	var/error
 	if(action == "update_task")
 		error = service.update_task(member, role, params)
-	else if(action == "receive_order")
+	else if(action in list("receive_order", "approve_order", "return_order", "cancel_order"))
 		error = service.act_order(action, member, role, params, user)
-	else if(action == "create_order" && (!tablet || (role && role != COMMAND_TABLET_ADJUTANT)))
+	else if(action == "create_order")
 		var/request_id = command_tablet_text(params["requestId"], 80)
 		if(request_id && order_reply?["requestId"] == request_id && order_reply["orderId"])
 			return TRUE
@@ -247,7 +248,7 @@
 				error = service.create_task(member, role, params)
 			if("transfer", "bonus")
 				error = service.transfer(member, role, params, action == "bonus")
-			if("review_order", "propose_order", "approve_order", "return_order", "cancel_order", "dispatch_order", "accept_order", "decline_order", "fulfill_order", "assign_pickup", "revoke_pickup")
+			if("review_order", "propose_order", "dispatch_order", "accept_order", "decline_order", "fulfill_order", "assign_pickup", "revoke_pickup")
 				error = service.act_order(action, member, role, params, user)
 			else
 				error = "Неизвестное действие."
@@ -288,7 +289,7 @@
 		"roleLabel" = admin && service.is_acting_captain(member) ? "ИО капитана" : (service.role_names[role] || "Сотрудник"),
 		"canWrite" = can_write,
 		"canAdmin" = admin,
-		"canCargo" = role == ACCOUNT_CAR,
+		"canCargo" = service.manages_cargo(role),
 		"adjunct" = adjunct,
 		"notice" = notice,
 		"noticeKind" = notice_kind,
@@ -314,12 +315,15 @@
 	var/cargo_logistics = !tablet && service.allows_employee(ACCOUNT_CAR, member)
 	data["cargoLogistics"] = cargo_logistics
 	data["orders"] = service.order_data(member, role, history_sources, cargo_logistics)
-	if(!tablet)
-		var/list/request_departments = list()
-		for(var/department_id in SSeconomy.department_accounts)
-			if(service.can_request_order(member, department_id))
-				request_departments += list(list("id" = department_id, "name" = SSeconomy.department_accounts[department_id], "supplierRole" = service.department_role(department_id)))
-		data["requestDepartments"] = request_departments
+	var/list/request_departments = list()
+	for(var/department_id in SSeconomy.department_accounts)
+		request_departments += list(list("id" = department_id, "name" = SSeconomy.department_accounts[department_id], "supplierRole" = service.department_role(department_id), "needsReview" = !service.can_manage_order_budget(role, department_id)))
+	var/datum/bank_account/personal = service.member_account(member)
+	if(personal)
+		request_departments += list(list("id" = COMMAND_TABLET_PERSONAL, "name" = "Личный счёт"))
+		data["personalAvailable"] = personal.account_balance - personal.command_tablet_reserved
+		data["preferredDepartment"] = personal.account_job?.paycheck_department
+	data["requestDepartments"] = request_departments
 	if(!role)
 		return data
 	for(var/datum/bank_account/department/account as anything in SSeconomy.departmental_accounts)
@@ -346,7 +350,7 @@
 				"name" = employee.name,
 				"rank" = employee.rank,
 				"canTask" = view_page != "access" && service.allows_employee(role, employee),
-				"canPickup" = view_page == "orders" && role == ACCOUNT_CAR && service.is_pickup_worker(employee),
+				"canPickup" = view_page == "orders" && service.manages_cargo(role) && service.is_pickup_worker(employee),
 			))
 	if(show_history)
 		if(admin || adjunct)
@@ -425,11 +429,11 @@
 	var/list/result = list()
 	for(var/order_id in orders)
 		var/datum/command_tablet_order/order = orders[order_id]
-		var/manages_budget = can_spend(role, order.department_id)
+		var/manages_budget = can_manage_order_budget(role, order.department_id) || is_order_payer(order, member)
 		var/cargo_order = order.supplier_role == ACCOUNT_CAR
 		var/sent_to_supplier = !(order.status in list("department_review", "rejected"))
-		var/is_supplier = role == order.supplier_role && sent_to_supplier
-		var/is_cargo = role == ACCOUNT_CAR && cargo_order
+		var/is_cargo = manages_cargo(role) && cargo_order
+		var/is_supplier = (role == order.supplier_role || is_cargo) && sent_to_supplier
 		var/is_recipient = order.recipient_ref == REF(member)
 		var/is_requester = order.requester_ref == REF(member)
 		var/participant = manages_budget || is_recipient || is_requester || is_supplier || (role in list(COMMAND_TABLET_CAPTAIN, COMMAND_TABLET_ADJUTANT))
@@ -440,15 +444,15 @@
 			"id" = order_id,
 			"groupId" = order.group_id(),
 			"status" = order.status,
-			"canReview" = order.can_review(member, manages_budget),
+			"canReview" = order.can_review(manages_budget),
 			"canPropose" = is_cargo && order.can_quote(),
 			"canAccept" = is_supplier && order.can_accept(),
 			"canDecline" = is_supplier && order.status == "awaiting_supplier",
 			"canFulfill" = is_supplier && order.status == "in_progress",
 			"canApprove" = order.status == "proposed" && order.expires > world.time && can_approve_order(order, member, role),
-			"canCancel" = order.can_cancel(role, manages_budget),
+			"canCancel" = order.can_cancel(is_cargo, manages_budget),
 			"canDispatch" = is_cargo && order.delivered < order.purchased,
-			"canReceive" = role != COMMAND_TABLET_ADJUTANT && (manages_budget || is_recipient) && order.received < order.delivered,
+			"canReceive" = (manages_budget || is_recipient) && order.received < order.delivered,
 		)
 		result += list(row)
 		if(!isnull(history_sources))
@@ -476,7 +480,7 @@
 			"purchased" = order.purchased,
 			"delivered" = order.delivered,
 			"received" = order.received,
-			"department" = cargo_order ? SSeconomy.department_accounts[order.department_id] : order_suppliers[department_role(order.department_id)],
+			"department" = cargo_order ? order.funding_name() : order_suppliers[department_role(order.department_id)],
 			"departmentId" = order.department_id,
 			"supplier" = order.supplier_role,
 			"supplierName" = order_suppliers[order.supplier_role],
@@ -485,6 +489,9 @@
 			"recipient" = order.recipient_ref,
 			"recipientName" = order.recipient_name,
 			"requesterName" = order.requester_name,
+			"isRequester" = is_requester,
+			"requestedPack" = order.requested_pack,
+			"offerRevision" = order.offer_revision,
 			"reason" = participant ? order.reason : null,
 			"rejectionComment" = rejection?["reason"],
 			"hub" = hub?.name,
@@ -523,10 +530,23 @@
 		var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
 		if(!hub.has_available_pack(pack_id, pack, reputation))
 			continue
-		result += list(list("id" = "[pack_id]", "name" = pack.name))
+		result += list(list("id" = "[pack_id]", "name" = pack.name, "price" = hub.purchase_price(pack.get_cost(), reputation), "public" = hub.is_public_order_pack(pack)))
+	return result
+
+/// Deduplicate public goods available at the station's hubs for the personal order picker.
+/datum/command_tablet_service/proc/personal_catalog()
+	var/list/result = list()
+	for(var/obj/machinery/trade_hub_core/hub as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/trade_hub_core))
+		if(!hub.ensure_catalog())
+			continue
+		for(var/pack_id in hub.stock)
+			var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
+			if(hub.stock[pack_id] > 0 && hub.is_public_order_pack(pack))
+				result["[pack_id]"] = pack.name
 	return result
 
 #undef COMMAND_TABLET_CAPTAIN
+#undef COMMAND_TABLET_PERSONAL
 #undef COMMAND_TABLET_ADJUTANT
 #undef COMMAND_TABLET_JUSTICE
 #undef COMMAND_TABLET_REPRESENTATIVE

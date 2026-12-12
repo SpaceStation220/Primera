@@ -1,4 +1,5 @@
 #define COMMAND_TABLET_CAPTAIN "captain"
+#define COMMAND_TABLET_PERSONAL "personal"
 #define COMMAND_TABLET_ADJUTANT "adjunct"
 #define COMMAND_TABLET_JUSTICE "justice"
 #define COMMAND_TABLET_REPRESENTATIVE "representative"

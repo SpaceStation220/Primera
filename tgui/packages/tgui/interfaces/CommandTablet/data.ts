@@ -6,8 +6,12 @@ export type Entry = {
 };
 
 export const cargoSupplier = { id: 'CAR', name: 'Снабжение' };
+export const personalAccount = 'personal';
 
-export type OrderSource = Entry & { supplierRole?: string };
+export type OrderSource = Entry & {
+  supplierRole?: string;
+  needsReview?: BooleanLike;
+};
 
 export type Budget = OrderSource & {
   balance: number;
@@ -67,6 +71,9 @@ export type Order = {
   destination: string;
   recipientName?: string;
   requesterName?: string;
+  isRequester?: BooleanLike;
+  requestedPack?: string;
+  offerRevision?: number;
   rejectionComment?: string;
   reason?: string;
   hub?: string;
@@ -176,6 +183,9 @@ export type CommandData = {
   budgets: Budget[];
   transferBudgets?: Entry[];
   requestDepartments?: OrderSource[];
+  personalCatalog?: Record<string, string>;
+  personalAvailable?: number;
+  preferredDepartment?: string;
   suppliers?: Entry[];
   orderReply?: { requestId: string; orderId?: string | null };
   crew: CrewMember[];
@@ -190,7 +200,7 @@ export type CommandData = {
   historyTypes?: Record<string, string> | [];
   historyAccounts?: BooleanLike;
   historyMoney?: BooleanLike;
-  catalog?: Entry[];
+  catalog?: (Entry & { price: number; public: BooleanLike })[];
   catalogHub?: string;
   hubs?: Entry[];
 };

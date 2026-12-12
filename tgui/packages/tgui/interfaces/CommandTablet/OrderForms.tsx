@@ -14,6 +14,7 @@ import {
   type Entry,
   type Order,
   type OrderSource,
+  personalAccount,
   wholeNumber,
 } from './data';
 import { crewOption, EntrySelect } from './Fields';
@@ -26,19 +27,40 @@ export function OrderForm(props: {
   const { act, data } = useBackend<CommandData>();
   const { crew = [], pda, orderReply } = data;
   const { sources, close, openOrder } = props;
-  const [department, setDepartment] = useState(sources[0]?.id ?? '');
+  const [department, setDepartment] = useState(
+    sources.find((source) => source.id === data.role)?.id ??
+      data.budgets?.find((budget) => budget.canSpend)?.id ??
+      sources.find((source) => source.id === data.preferredDepartment)?.id ??
+      sources[0]?.id ??
+      '',
+  );
+  const personal = department === personalAccount;
+  const publicGoods = useMemo(
+    () =>
+      Object.entries(data.personalCatalog ?? {}).map(([id, name]) => ({
+        id,
+        name,
+      })),
+    [data.personalCatalog],
+  );
   const [supplier, setSupplier] = useState(cargoSupplier.id);
-  const [rows, setRows] = useState([{ key: 0, title: '', count: '1' }]);
+  const [rows, setRows] = useState([
+    { key: 0, title: '', pack: '', count: '1' },
+  ]);
   const nextRow = useRef(1);
   const [destination, setDestination] = useState('');
   const [reason, setReason] = useState('');
   const [recipient, setRecipient] = useState('');
   const [requestId, setRequestId] = useState('');
   const items = rows.map((row) => ({
-    title: row.title.trim(),
+    title: personal ? data.personalCatalog?.[row.pack] : row.title.trim(),
+    pack: personal ? row.pack : undefined,
     count: wholeNumber(row.count, 100),
   }));
-  function editRow(key: number, change: { title?: string; count?: string }) {
+  function editRow(
+    key: number,
+    change: { title?: string; count?: string; pack?: string },
+  ) {
     setRows((current) =>
       current.map((row) => (row.key === key ? { ...row, ...change } : row)),
     );
@@ -46,7 +68,8 @@ export function OrderForm(props: {
   const source = sources.find((entry) => entry.id === department);
   const suppliers = (data.suppliers ?? [cargoSupplier]).filter(
     (entry) =>
-      entry.id === cargoSupplier.id || entry.id !== source?.supplierRole,
+      entry.id === cargoSupplier.id ||
+      (!personal && entry.id !== source?.supplierRole),
   );
   const recipients = crew.filter((entry) => entry.canTask).map(crewOption);
   const waiting = !!requestId && requestId !== orderReply?.requestId;
@@ -73,7 +96,7 @@ export function OrderForm(props: {
       }
     >
       <LabeledList>
-        <LabeledList.Item label="Заказчик">
+        <LabeledList.Item label="Счёт заказчика">
           {sources.length === 1 ? (
             cargoOrder ? (
               source?.name
@@ -89,13 +112,14 @@ export function OrderForm(props: {
               onChange={(id) => {
                 setDepartment(id);
                 if (
+                  id === personalAccount ||
                   sources.find((entry) => entry.id === id)?.supplierRole ===
-                  supplier
+                    supplier
                 ) {
                   setSupplier(cargoSupplier.id);
                 }
               }}
-              placeholder="Выберите отдел заказчика"
+              placeholder="Выберите счёт заказчика"
             />
           )}
         </LabeledList.Item>
@@ -107,24 +131,37 @@ export function OrderForm(props: {
             placeholder="Выберите отдел-исполнитель"
           />
           <Box color="label" mt={0.5} mb={0.5}>
-            {cargoOrder
-              ? 'Снабжение может выдать товар со станции или предложить закупку в торговом узле.'
-              : 'Отдел изготовит или выдаст товар из своих запасов. Оплата не требуется.'}
+            {personal
+              ? 'Снабжение предложит цену. Деньги на вашем счёте будут зарезервированы после вашего подтверждения.'
+              : cargoOrder
+                ? 'Снабжение может выдать товар со станции или предложить закупку в торговом узле.'
+                : 'Отдел изготовит или выдаст товар из своих запасов. Оплата не требуется.'}
           </Box>
         </LabeledList.Item>
         <LabeledList.Item label="Состав заявки">
           {rows.map((row, index) => (
             <div className="CommandTabletOps__orderInputs" key={row.key}>
-              <Input
-                autoFocus
-                alwaysUpdate
-                fluid
-                aria-label={`Название позиции ${index + 1}`}
-                maxLength={120}
-                value={row.title}
-                onChange={(title) => editRow(row.key, { title })}
-                placeholder="Название товара"
-              />
+              {personal ? (
+                <CatalogSelect
+                  label={`Выберите товар для позиции ${index + 1}`}
+                  options={publicGoods}
+                  value={row.pack}
+                  onChange={(entry) =>
+                    editRow(row.key, { pack: entry.id, title: entry.name })
+                  }
+                />
+              ) : (
+                <Input
+                  autoFocus
+                  alwaysUpdate
+                  fluid
+                  aria-label={`Название позиции ${index + 1}`}
+                  maxLength={120}
+                  value={row.title}
+                  onChange={(title) => editRow(row.key, { title })}
+                  placeholder="Название товара"
+                />
+              )}
               <Input
                 alwaysUpdate
                 fluid
@@ -155,7 +192,12 @@ export function OrderForm(props: {
             className="CommandTabletOps__editLine"
             disabled={rows.length >= 20}
             onClick={() => {
-              const row = { key: nextRow.current++, title: '', count: '1' };
+              const row = {
+                key: nextRow.current++,
+                title: '',
+                pack: '',
+                count: '1',
+              };
               setRows((current) => [...current, row]);
             }}
           >
@@ -181,7 +223,7 @@ export function OrderForm(props: {
             placeholder="Для какой работы нужен товар (необязательно)"
           />
         </LabeledList.Item>
-        {!pda && recipients.length > 0 && (
+        {!pda && !personal && !source?.needsReview && recipients.length > 0 && (
           <LabeledList.Item label="Получатель">
             <EntrySelect
               options={[{ id: '', name: 'Без назначения' }, ...recipients]}
@@ -198,7 +240,9 @@ export function OrderForm(props: {
           className="CommandTablet__primary"
           icon="paper-plane"
           disabled={
-            items.some((item) => !item.title || !item.count) ||
+            items.some(
+              (item) => !item.title || !item.count || (personal && !item.pack),
+            ) ||
             !destination.trim() ||
             !source ||
             !suppliers.some((entry) => entry.id === supplier) ||
@@ -220,7 +264,7 @@ export function OrderForm(props: {
         >
           {waiting
             ? 'Отправляем…'
-            : pda
+            : source?.needsReview
               ? 'На согласование главе'
               : 'Отправить заявку'}
         </Button>
@@ -239,7 +283,13 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
   const [duration, setDuration] = useState('10');
   const hasHub = hubs.some((entry) => entry.id === hub);
   const catalogReady = hasHub && data.catalogHub === hub;
-  const catalog = catalogReady ? (data.catalog ?? []) : [];
+  const catalog = catalogReady
+    ? (data.catalog ?? []).filter(
+        (entry) =>
+          !order.requestedPack ||
+          (entry.public && entry.id === order.requestedPack),
+      )
+    : [];
   const unitPrice = wholeNumber(price);
   const minutes = wholeNumber(duration, 60);
   const valid =
@@ -268,6 +318,7 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
               if (nextHub !== hub) {
                 setHub(nextHub);
                 setPack('');
+                setPrice('');
               }
               act('select_catalog_hub', { hub: nextHub });
             }}
@@ -280,7 +331,10 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
               key={hub}
               options={catalog}
               value={pack}
-              onChange={setPack}
+              onChange={(entry) => {
+                setPack(entry.id);
+                setPrice(String(entry.price));
+              }}
             />
           ) : (
             <Box color="label">
@@ -294,8 +348,11 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
             </Box>
           )}
         </LabeledList.Item>
-        <LabeledList.Item label="Лимит за единицу, кр.">
+        <LabeledList.Item label="Цена за единицу, кр.">
           <Input width={12} value={price} onChange={setPrice} />
+          <Box color="label" mt={0.5}>
+            При покупке разница с ценой узла поступит в бюджет снабжения.
+          </Box>
         </LabeledList.Item>
         <LabeledList.Item label="Срок действия, мин.">
           <Input
@@ -329,10 +386,11 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
   );
 }
 
-function CatalogSelect(props: {
-  options: Entry[];
+function CatalogSelect<T extends Entry>(props: {
+  options: T[];
   value: string;
-  onChange: (value: string) => void;
+  label?: string;
+  onChange: (value: T) => void;
 }) {
   const { options, value, onChange } = props;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -349,8 +407,8 @@ function CatalogSelect(props: {
     setQuery('');
   }
 
-  function choose(entry: Entry) {
-    onChange(entry.id);
+  function choose(entry: T) {
+    onChange(entry);
     closeSearch();
   }
 
@@ -369,7 +427,7 @@ function CatalogSelect(props: {
     >
       <Input
         ref={inputRef}
-        aria-label="Поиск по каталогу узла"
+        aria-label={props.label ?? 'Поиск по каталогу узла'}
         alwaysUpdate
         fluid
         placeholder={selected?.name ?? 'Найти товар'}

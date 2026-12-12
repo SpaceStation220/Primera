@@ -138,7 +138,7 @@ function Workspace() {
         </strong>
         {readOnly && (
           <span className="CommandTablet__readOnly">
-            <Icon name="eye" /> Только просмотр
+            <Icon name="eye" /> Бюджеты доступны для просмотра
           </span>
         )}
         {!!data.deviceId && (

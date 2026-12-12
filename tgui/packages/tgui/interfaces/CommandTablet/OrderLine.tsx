@@ -13,6 +13,7 @@ import {
   cargoSupplier,
   needsNewQuote,
   type Order,
+  personalAccount,
   wholeNumber,
 } from './data';
 import { Credits, crewOption, EntrySelect } from './Fields';
@@ -33,12 +34,12 @@ export function OrderLine({
     pickups.length === 1
       ? pickups[0]
       : pickups.find((entry) => entry.id === pickupId);
-  const editable = !data.adjunct;
+  const editable = !data.adjunct || !!order.isRequester;
   const offer = editable && order.canPropose;
   const approvable = editable && order.canApprove;
   const cancelable = editable && order.canCancel;
   const dispatchable = editable && order.canDispatch;
-  const receivable = editable && order.canReceive;
+  const receivable = order.canReceive;
   const canAccept = editable && order.canAccept;
   const canDecline = editable && order.canDecline;
   const canFulfill = editable && order.canFulfill;
@@ -51,9 +52,11 @@ export function OrderLine({
     enteredCount ??
     (cargoOrder && !order.stationStock ? '1' : String(Math.max(1, acceptable)));
   const quantity = wholeNumber(count);
-  const available = data.budgets?.find(
-    (budget) => budget.id === order.departmentId,
-  )?.available;
+  const available =
+    order.departmentId === personalAccount
+      ? data.personalAvailable
+      : data.budgets?.find((budget) => budget.id === order.departmentId)
+          ?.available;
   const insufficient =
     available != null && order.total != null && order.total > available;
 
@@ -133,7 +136,7 @@ export function OrderLine({
                 </LabeledList.Item>
               )}
               {order.total != null && (
-                <LabeledList.Item label="Лимит закупки">
+                <LabeledList.Item label="К оплате за остаток">
                   <Credits value={order.total} />
                 </LabeledList.Item>
               )}
@@ -228,7 +231,13 @@ export function OrderLine({
                 icon="check"
                 disabled={insufficient}
                 confirmContent="Утвердить и зарезервировать"
-                onClick={() => act('approve_order', { id: order.id })}
+                key={order.offerRevision}
+                onClick={() =>
+                  act('approve_order', {
+                    id: order.id,
+                    offerRevision: order.offerRevision,
+                  })
+                }
               >
                 Утвердить предложение
               </Button.Confirm>
@@ -333,6 +342,7 @@ export function OrderLine({
                     onClick={() =>
                       act('return_order', {
                         id: order.id,
+                        offerRevision: order.offerRevision,
                         comment: comment.trim(),
                       })
                     }

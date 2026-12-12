@@ -65,29 +65,32 @@ export function Orders(props: {
   const [selected, setSelected] = useState(props.reference ?? '');
   const [creating, setCreating] = useState(!!props.create);
   const sources = useMemo(
-    () =>
-      pda
-        ? (requestDepartments ?? [])
-        : budgets.filter((budget) => budget.canSpend),
-    [pda, requestDepartments, budgets],
+    () => requestDepartments ?? budgets.filter((budget) => budget.canSpend),
+    [requestDepartments, budgets],
   );
   const queues = useMemo(() => {
-    const accounts = new Set(sources.map((source) => source.id));
+    const accounts = new Set(
+      budgets.filter((budget) => budget.canSpend).map((budget) => budget.id),
+    );
     const all = groupOrders(orders).sort((a, b) => Number(b.id) - Number(a.id));
     return {
       all,
       incoming: all.filter(
         ({ items }) =>
-          (items[0].supplier || cargo.id) === data.role &&
+          ((items[0].supplier || cargo.id) === data.role ||
+            (data.canCargo && (items[0].supplier || cargo.id) === cargo.id)) &&
           items.some(
             (row) =>
               row.status !== 'department_review' && row.status !== 'rejected',
           ),
       ),
-      outgoing: all.filter(({ items }) => accounts.has(items[0].departmentId)),
+      outgoing: all.filter(
+        ({ items }) =>
+          items[0].isRequester || accounts.has(items[0].departmentId),
+      ),
       pending: all.filter(orderGroupActionLabel),
     };
-  }, [orders, data.role, sources]);
+  }, [orders, data.role, data.canCargo, budgets]);
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
     return queues[queue].flatMap((group) => {
@@ -119,8 +122,7 @@ export function Orders(props: {
     (entry) =>
       entry.id === selected || entry.items.some((item) => item.id === selected),
   );
-  const canCreate =
-    !!(pda || data.canWrite) && !data.adjunct && sources.length > 0;
+  const canCreate = sources.length > 0;
   const savePosition = useReturnScroll(
     creating && canCreate ? 'create' : group?.id,
   );
