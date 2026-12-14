@@ -9,7 +9,7 @@ GLOBAL_LIST_INIT(ipc_manufacturers, init_ipc_appearance_choices(/datum/ipc_manuf
 /// Intercept self-feeding before native mouth checks: the torso has a loading port, not a mouth.
 /datum/species/ipc/proc/on_food_load_click(mob/living/carbon/human/human, atom/target, list/modifiers)
 	SIGNAL_HANDLER
-	if(target != human || modifiers[RIGHT_CLICK] || modifiers[SHIFT_CLICK] || modifiers[CTRL_CLICK] || modifiers[ALT_CLICK])
+	if(target != human || !modifiers[LEFT_CLICK] || modifiers[RIGHT_CLICK] || modifiers[SHIFT_CLICK] || modifiers[CTRL_CLICK] || modifiers[ALT_CLICK])
 		return NONE
 	var/obj/item/bodypart/chest/robot/ipc/torso = human.get_bodypart(BODY_ZONE_CHEST)
 	var/obj/item/food/food = human.get_active_held_item()
@@ -31,8 +31,13 @@ GLOBAL_LIST_INIT(ipc_manufacturers, init_ipc_appearance_choices(/datum/ipc_manuf
 	load_ipc_food(human, food)
 	loading_food = FALSE
 
+/obj/item/bodypart/chest/robot/ipc/Exited(atom/movable/gone, direction)
+	. = ..()
+	if(gone in ipc_food_queue)
+		ipc_food_queue -= gone
+
 /obj/item/bodypart/chest/robot/ipc/Destroy()
-	for(var/obj/item/food/food as anything in ipc_food_queue)
+	for(var/obj/item/food/food as anything in ipc_food_queue.Copy())
 		food.forceMove(drop_location())
 	ipc_food_queue = null
 	return ..()
@@ -55,7 +60,7 @@ GLOBAL_LIST_INIT(ipc_manufacturers, init_ipc_appearance_choices(/datum/ipc_manuf
 	return TRUE
 
 /obj/item/bodypart/chest/robot/ipc/proc/process_ipc_food(mob/living/carbon/human/human, seconds_per_tick)
-	if(owner != human || human.stat == DEAD || ipc_manufacturer != /datum/ipc_manufacturer/zeng::name)
+	if(!length(ipc_food_queue) || owner != human || human.stat == DEAD || ipc_manufacturer != /datum/ipc_manufacturer/zeng::name)
 		return
 	var/obj/item/organ/heart/ipc/battery = human.get_organ_slot(ORGAN_SLOT_HEART)
 	if(!istype(battery) || (battery.organ_flags & (ORGAN_FAILING|ORGAN_EMP)))
@@ -295,6 +300,10 @@ GLOBAL_LIST_INIT(ipc_manufacturers, init_ipc_appearance_choices(/datum/ipc_manuf
 /datum/preference/choiced/ipc/limb
 	parent_type = /datum/preference/choiced/ipc/chassis
 	abstract_type = /datum/preference/choiced/ipc/limb
+
+/// Slots saved before individual limb selection used the torso model for all four limbs.
+/datum/preference/choiced/ipc/limb/create_informed_default_value(datum/preferences/preferences)
+	return preferences?.read_preference(/datum/preference/choiced/ipc/chassis) || ..()
 
 /datum/preference/choiced/ipc/limb/has_relevant_feature(datum/preferences/preferences)
 	return ..() && preferences.read_preference(/datum/preference/choiced/ipc/manufacturer) == /datum/ipc_manufacturer/con::name

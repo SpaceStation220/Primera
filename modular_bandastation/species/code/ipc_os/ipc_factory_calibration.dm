@@ -107,14 +107,14 @@
 		SStgui.update_uis(os)
 
 /obj/item/ipc_calibration_cable
-	name = "калибровочный кабель"
+	name = "IPC calibration cable"
 	desc = "Выдвижной разъём для экспериментальной калибровки фабрикаторов."
 	icon = 'modular_bandastation/species/icons/ipc/factory_tools.dmi'
 	icon_state = "ipc_calibration_l"
 	inhand_icon_state = "ipc_calibration"
 	lefthand_file = 'modular_bandastation/species/icons/ipc/factory_tools_left.dmi'
 	righthand_file = 'modular_bandastation/species/icons/ipc/factory_tools_right.dmi'
-	item_flags = ABSTRACT | NOBLUDGEON
+	item_flags = ABSTRACT|NOBLUDGEON|DROPDEL
 	var/datum/ipc_os_program/factory/calibration/program
 
 /obj/item/ipc_calibration_cable/Destroy()

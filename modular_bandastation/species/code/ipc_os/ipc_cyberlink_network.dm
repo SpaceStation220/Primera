@@ -1,13 +1,6 @@
 /datum/ipc_os_program/cyberlink
 	var/datum/weakref/bot_order_target
 
-/datum/ipc_os_program/cyberlink/proc/command_bots(mob/user)
-	var/list/bots = list()
-	for(var/mob/living/basic/bot/bot as anything in machine_targets())
-		if(istype(bot) && can_remote_ui(user, bot))
-			bots += list(list("id" = REF(bot), "name" = bot.name, "selected" = bot_order_target?.resolve() == bot))
-	return bots
-
 /datum/ipc_os_program/cyberlink/proc/order_bot(mob/user, turf/destination)
 	var/mob/living/basic/bot/bot = bot_order_target?.resolve()
 	var/turf/origin = get_turf(bot)
@@ -54,8 +47,8 @@
 	if(!valid(program.os.host) || QDELETED(active_camera) || !active_camera.can_use())
 		return targets
 	var/list/visible = visible_turfs()
-	for(var/obj/machinery/camera/candidate in SScameras.cameras)
-		if(candidate != active_camera && candidate.can_use() && length(candidate.network) && length(candidate.network - network) && (get_turf(candidate) in visible))
+	for(var/obj/machinery/camera/candidate as anything in SScameras.cameras)
+		if(candidate != active_camera && candidate.can_use() && (get_turf(candidate) in visible) && program.camera_accessible(candidate) && length(candidate.network - network))
 			targets += candidate
 	return targets
 
@@ -89,8 +82,8 @@
 	for(var/obj/machinery/camera/candidate as anything in transition_targets())
 		data += list(list("name" = candidate.c_tag, "ref" = REF(candidate)))
 	return data
-/datum/ipc_os_program/cyberlink/proc/relay_data()
+/datum/ipc_os_program/cyberlink/proc/relay_data(list/relayed)
 	var/list/data = list()
-	for(var/atom/movable/target as anything in relay_targets())
+	for(var/atom/movable/target as anything in relayed)
 		data += list(list("id" = REF(target), "name" = target.name, "authorized" = !!machine_authorized(target)))
 	return data

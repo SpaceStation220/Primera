@@ -26,7 +26,7 @@
 	if(!body_turf || !target_turf || body_turf.z != target_turf.z)
 		return FALSE
 	var/datum/ipc_cyberlink_pilot/reservation = target.ipc_neural_pilot?.resolve()
-	if(reservation && reservation != own_session)
+	if(reservation != own_session)
 		return FALSE
 	if(istype(target, /obj/vehicle/sealed/mecha))
 		var/obj/vehicle/sealed/mecha/mech = target
@@ -42,7 +42,9 @@
 	if(istype(security_bot) && !istype(security_bot.weapon, /obj/item/melee/baton/security))
 		return FALSE
 	if(own_session)
-		return bot.mind == own_session.source_mind && bot.ai_controller == own_session.bot_ai && own_session.bot_ai.forced_off && (!istype(security_bot) || (security_bot.weapon == own_session.baton && own_session.baton.loc == bot && own_session.baton.cell == own_session.adapter))
+		if(bot.mind != own_session.source_mind && (!own_session.transferring || bot.mind || bot.client))
+			return FALSE
+		return bot.ai_controller == own_session.bot_ai && own_session.bot_ai.forced_off && (!istype(security_bot) || (security_bot.weapon == own_session.baton && own_session.baton.loc == bot && own_session.baton.cell == own_session.adapter))
 	return !bot.client && !bot.mind
 
 /datum/ipc_os_program/cyberlink/proc/pilot_targets()
@@ -185,12 +187,17 @@
 	else
 		source_mind.transfer_to(controlled)
 		source_mind.original_character = original_character
+		transferring = FALSE
 		finish_handoff()
 	return !ending
 
 /datum/ipc_cyberlink_pilot/proc/transfer_client()
 	var/client/pilot_client = owner_client
-	if(ending || QDELETED(pilot_client) || pilot_client.mob != body || body.mind != source_mind || !program.os.is_operational())
+	// Native transfer would eject a player who entered the reserved target while the timer was pending.
+	if(ending || QDELETED(pilot_client) || QDELETED(body) || QDELETED(controlled) || QDELETED(source_mind) || pilot_client.mob != body || body.mind != source_mind || controlled.client || controlled.mind)
+		end()
+		return
+	if(program?.pilot != src || !program.running || !program.available() || !program.os.can_use(body) || get_turf(body) != body_origin || !program.pilot_ready(target, src))
 		end()
 		return
 	source_mind.key = pilot_client.key
@@ -199,7 +206,6 @@
 		source_mind.original_character = original_character
 
 /datum/ipc_cyberlink_pilot/proc/finish_handoff()
-	transferring = FALSE
 	return_action = new(src)
 	return_action.Grant(controlled)
 	controlled.reset_perspective(target)
@@ -254,6 +260,10 @@
 	if(transferring)
 		var/client/pilot_client = owner_client
 		if(istype(pilot_client) && pilot_client.mob == controlled && controlled.client == pilot_client && source_mind?.current == controlled)
+			transferring = FALSE
+			if(!valid())
+				end()
+				return
 			finish_handoff()
 		else if(world.time >= handoff_deadline)
 			end()

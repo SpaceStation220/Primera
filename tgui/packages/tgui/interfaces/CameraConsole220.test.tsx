@@ -42,5 +42,5 @@ it('offers only the gateways supplied by the neural server and requests a standa
 it('keeps ordinary security consoles free of neural routing controls', () => {
   store.set(gameDataAtom, cameraData);
   render(<CameraConsole220 />);
-  expect(screen.queryByText(/Нейронная сеть/)).toBeNull();
+  expect(screen.queryByText(/Camera Network ·/)).toBeNull();
 });

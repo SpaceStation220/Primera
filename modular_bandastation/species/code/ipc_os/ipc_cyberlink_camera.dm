@@ -1,12 +1,20 @@
 /datum/ipc_os_program/cyberlink
 	var/datum/ipc_cyberlink_camera/camera_session
 
+/// A camera's tag alone may identify an antagonist before the first routing attempt.
+/datum/ipc_os_program/cyberlink/proc/camera_accessible(obj/machinery/camera/camera)
+	if(QDELETED(camera) || !length(camera.network))
+		return FALSE
+	if((OPERATIVE_CAMERA_NET in camera.network) || (CAMERANET_NETWORK_ABDUCTOR in camera.network) || (CAMERANET_NETWORK_THUNDERDOME in camera.network))
+		return FALSE
+	return overmap_comms_in_range(os.host, camera)
+
 /datum/ipc_os_program/cyberlink/proc/camera_targets()
 	var/list/targets = list()
 	if(!running || !available() || !os.can_use(os.host) || camera_session || pilot)
 		return targets
 	for(var/obj/machinery/camera/camera as anything in SScameras.cameras)
-		if(camera.can_use() && length(camera.network))
+		if(camera.can_use() && camera_accessible(camera))
 			targets += camera
 	return targets
 
@@ -16,6 +24,8 @@
 	camera_session = new(src, entry)
 	if(os.host.client)
 		camera_session.ui_interact(os.host)
+		if(!camera_session)
+			return FALSE
 	ensure_link_processing()
 	return TRUE
 
@@ -44,7 +54,9 @@
 	var/obj/machinery/camera/source = entry?.resolve()
 	var/turf/location = get_turf(user)
 	var/turf/source_location = get_turf(source)
-	return program?.running && program.available() && program.os.can_use(user) && user == body?.resolve() && source?.can_use() && location && source_location
+	if(!program?.running || !program.available() || !program.os.can_use(user) || user != body?.resolve() || !source?.can_use() || !location || !source_location)
+		return FALSE
+	return program.camera_accessible(source) && (!active_camera || active_camera == source || program.camera_accessible(active_camera))
 
 /datum/ipc_cyberlink_camera/proc/tick(seconds_per_tick)
 	if(!valid(program.os.host))
@@ -90,14 +102,19 @@
 	return list(get_asset_datum(/datum/asset/simple/nanomaps))
 
 /datum/ipc_cyberlink_camera/ui_interact(mob/user, datum/tgui/ui)
+	ui ||= SStgui.get_open_ui(user, src)
+	if(ui)
+		SStgui.try_update_ui(user, src, ui)
+		return
 	if(!valid(user) || !user.client)
 		return
 	render_camera()
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "CameraConsole220", "Камеры · ChromieКnight 4.4")
-		ui.open()
-		screen.display_to(user, ui.window)
+	ui = new(user, src, "CameraConsole220", "Камеры · ChromieКnight 4.4")
+	if(!ui.open())
+		qdel(ui)
+		qdel(src)
+		return
+	screen.display_to(user, ui.window)
 
 /datum/ipc_cyberlink_camera/ui_static_data(mob/user)
 	return list("mapRef" = screen.assigned_map, "mapData" = SSmapping.get_map_ui_data())
@@ -106,7 +123,7 @@
 	var/list/data = list()
 	var/list/visible = visible_turfs()
 	for(var/obj/machinery/camera/camera as anything in SScameras.cameras)
-		if(!camera.c_tag || !length(camera.network & network) || (camera != active_camera && !(get_turf(camera) in visible)))
+		if(!camera.c_tag || !length(camera.network & network) || (camera != active_camera && !(get_turf(camera) in visible)) || !program.camera_accessible(camera))
 			continue
 		data += list(list("name" = camera.c_tag, "ref" = REF(camera), "x" = camera.x, "y" = camera.y, "z" = camera.z, "status" = camera.camera_enabled))
 	return data
@@ -137,7 +154,7 @@
 	if(!valid(ui.user) || action != "switch_camera")
 		return FALSE
 	var/obj/machinery/camera/selected = locate(params["camera"]) in SScameras.cameras
-	if(!selected?.can_use() || !length(selected.network & network) || (selected != active_camera && !(get_turf(selected) in visible_turfs())))
+	if(!selected?.can_use() || !length(selected.network & network) || !program.camera_accessible(selected) || (selected != active_camera && !(get_turf(selected) in visible_turfs())))
 		return FALSE
 	active_camera?.on_stop_watching(src)
 	active_camera = selected

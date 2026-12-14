@@ -1,6 +1,5 @@
-import '../styles/interfaces/HumanityArchive.scss';
-
 import { Button } from 'tgui-core/components';
+import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
@@ -11,16 +10,22 @@ type ArchiveData = {
   records: { label: string; text: string }[];
   anchor: string;
   keepsake?: string;
-  held: boolean;
-  can_bind: boolean;
-  ready: boolean;
+  held: BooleanLike;
+  can_bind: BooleanLike;
+  ready: BooleanLike;
 };
 
 const diagnoses = [
   ['Согласованность', 'Воспоминания отзываются при чтении.'],
   ['Фантомное расхождение', 'Распознано краткое запаздывание отклика.'],
-  ['Соматическая диссоциация', 'Некоторые ассоциации доступны лишь фрагментами.'],
-  ['Мнемоническое отчуждение', 'Записи извлечены. Личная значимость не установлена.'],
+  [
+    'Соматическая диссоциация',
+    'Некоторые ассоциации доступны лишь фрагментами.',
+  ],
+  [
+    'Мнемоническое отчуждение',
+    'Записи извлечены. Личная значимость не установлена.',
+  ],
 ];
 
 export function HumanityArchive() {
@@ -79,7 +84,9 @@ export function HumanityArchive() {
               )}
               {anchor === 'keepsake' && (
                 <Button disabled={!data.can_bind} onClick={() => act('bind')}>
-                  {data.keepsake ? 'Сменить фотографию' : 'Привязать фотографию'}
+                  {data.keepsake
+                    ? 'Сменить фотографию'
+                    : 'Привязать фотографию'}
                 </Button>
               )}
               <Button

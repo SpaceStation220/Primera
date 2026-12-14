@@ -76,15 +76,18 @@
 	return program && (result || (program.routing && program.routing_valid())) && program.ui_status(user, null) == UI_INTERACTIVE ? UI_INTERACTIVE : UI_CLOSE
 
 /datum/ipc_cyberlink_panel/ui_interact(mob/user, datum/tgui/ui)
+	ui ||= SStgui.get_open_ui(user, src)
+	if(ui)
+		SStgui.try_update_ui(user, src, ui)
+		return
 	if(ui_status(user, null) != UI_INTERACTIVE)
 		return
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "ChromieRouting", "Маршрутизация · ChromieКnight 4.4")
-		ui.open()
+	ui = new(user, src, "ChromieRouting", "Маршрутизация · ChromieКnight 4.4")
+	if(!ui.open())
+		qdel(ui)
 
 /datum/ipc_cyberlink_panel/ui_data(mob/user)
-	var/list/data = program.connection_data()
+	var/list/data = program.routing_data()
 	data["routing_result"] = result
 	return data
 

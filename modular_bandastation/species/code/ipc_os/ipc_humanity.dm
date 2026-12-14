@@ -19,7 +19,8 @@
 	var/candidate = 1
 	var/candidate_since = 0
 	var/saved_sanity
-	var/list/saved_quirks = list()
+	/// Detached quirk instances belong to the core until another chassis takes ownership.
+	var/list/datum/quirk/saved_quirks = list()
 	var/list/speakers = list()
 	var/conversation_since
 	var/next_social = 0
@@ -47,6 +48,7 @@
 /datum/ipc_os_program/humanity/available()
 	return os?.generation() == "III"
 
+/// Restore the engram without repeating one-time quirk rewards.
 /datum/ipc_os_program/humanity/proc/attach(mob/living/carbon/human/new_body)
 	if(body == new_body || !new_body || !available() || os.host != new_body)
 		return
@@ -58,8 +60,10 @@
 	body.remove_status_effect(/datum/status_effect/hallucination/sanity)
 	body.mob_mood.set_sanity(isnull(saved_sanity) ? 110 : saved_sanity, maximum = SANITY_MAXIMUM, override = TRUE)
 	refresh_speed()
-	for(var/quirk_type in saved_quirks)
-		body.add_quirk(quirk_type, add_unique = FALSE, announce = FALSE)
+	for(var/datum/quirk/quirk as anything in saved_quirks)
+		if(body.has_quirk(quirk.type) || !quirk.add_to_holder(body, quirk_transfer = TRUE))
+			qdel(quirk)
+	saved_quirks.Cut()
 	injured = body.health < body.maxHealth * 0.5
 	was_dead = body.stat == DEAD
 	candidate = stage
@@ -76,6 +80,7 @@
 	RegisterSignal(body, COMSIG_MOB_LOGOUT, PROC_REF(on_logout))
 	body.mob_mood?.update_mood_icon()
 
+/// Suspend transferable quirks while the core has no compatible chassis.
 /datum/ipc_os_program/humanity/proc/detach()
 	if(!body)
 		return
@@ -84,11 +89,11 @@
 	UnregisterSignal(body, list(COMSIG_LIVING_LIFE, COMSIG_MOVABLE_HEAR, COMSIG_CARBON_POST_REMOVE_LIMB, COMSIG_LIVING_HEALTH_UPDATE, COMSIG_LIVING_DEATH, COMSIG_LIVING_REVIVE, COMSIG_MOB_LOGOUT, COMSIG_MOB_LOGIN, COMSIG_CARBON_SANITY_UPDATE))
 	if(body.mob_mood)
 		saved_sanity = body.mob_mood.sanity
-	saved_quirks.Cut()
 	for(var/datum/quirk/quirk as anything in body.quirks?.Copy())
-		if(is_humanity_quirk(quirk.type))
-			saved_quirks += quirk.type
-			body.remove_quirk(quirk.type)
+		if((quirk.quirk_flags & QUIRK_NO_TRANSFER) || !is_humanity_quirk(quirk.type))
+			continue
+		quirk.remove_from_current_holder(quirk_transfer = TRUE)
+		saved_quirks += quirk
 	if(body.mob_mood)
 		body.mob_mood.set_enabled(FALSE)
 		body.mob_mood.humanity = null
@@ -99,6 +104,7 @@
 
 /datum/ipc_os_program/humanity/Destroy()
 	detach()
+	QDEL_LIST(saved_quirks)
 	keepsake = null
 	return ..()
 

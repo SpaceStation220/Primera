@@ -91,10 +91,15 @@
 	TEST_ASSERT_EQUAL(length(program.memory), 1, "Completed routing did not remember its concrete machine.")
 	TEST_ASSERT_EQUAL(door.req_access[1], ACCESS_HYDROPONICS, "Routing rewrote the physical door's access requirements.")
 	TEST_ASSERT("bolts" in program.machine_commands(door), "Extended door controls were missing.")
+	TEST_ASSERT(program.execute_machine(ipc, door, "shock"), "Could not apply a temporary door setting.")
+	var/obj/machinery/camera/camera = allocate(/obj/machinery/camera)
+	TEST_ASSERT(program.start_camera(camera), "Could not view a camera during temporary door access.")
 	access.expires_at = world.time - 1
 	program.process(0.2)
+	TEST_ASSERT_EQUAL(door.secondsElectrified, MACHINE_NOT_ELECTRIFIED, "Watching a camera prevented temporary door settings from expiring.")
 	TEST_ASSERT_NULL(program.access_for(door), "Expired capability remained usable.")
 	TEST_ASSERT_EQUAL(length(program.machine_commands(door)), 0, "Memory or held card granted permanent access.")
+	program.disconnect_link()
 	TEST_ASSERT(program.begin_routing(ipc, door, TRUE), "A second advanced attempt could not start.")
 	var/datum/ipc_routing_board/retained = program.routing
 	program.cancel_routing()

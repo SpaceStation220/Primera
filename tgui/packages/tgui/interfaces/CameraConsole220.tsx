@@ -329,7 +329,7 @@ const NeuralBotOrders = () => {
       {expanded && (
         <div
           className="ChromieKnight__grid"
-          style={{ gridTemplateColumns: `repeat(${maxX - minX + 1}, 24px)` }}
+          style={{ gridTemplateColumns: `repeat(${maxX - minX + 1}, 2rem)` }}
         >
           {tiles.map((tile) => (
             <button

@@ -170,14 +170,14 @@
 	return jaws.release_patient()
 
 /obj/item/ipc_guardian_jaw
-	name = "клешня Хранителя"
+	name = "Guardian claw"
 	desc = "Медицинская клешня спроектирована для фиксации пациента, стимуляции лёгких и прижигания лёгочных тканей."
 	icon = 'modular_bandastation/species/icons/ipc/factory_tools.dmi'
 	icon_state = "ipc_jaws_l"
 	inhand_icon_state = "ipc_jaws"
 	lefthand_file = 'modular_bandastation/species/icons/ipc/factory_tools_left.dmi'
 	righthand_file = 'modular_bandastation/species/icons/ipc/factory_tools_right.dmi'
-	item_flags = ABSTRACT | NOBLUDGEON
+	item_flags = ABSTRACT|NOBLUDGEON|DROPDEL
 	var/datum/ipc_os_program/factory/jaws/program
 
 /obj/item/ipc_guardian_jaw/Destroy()

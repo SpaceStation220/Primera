@@ -36,6 +36,11 @@
 	TEST_ASSERT_EQUAL(head.deserialize(/datum/ipc_chassis/xion::name, preferences), /datum/ipc_chassis/bishop::name, "An incompatible saved head was not migrated to the selected brand.")
 	preferences.value_cache[/datum/preference/choiced/ipc/manufacturer] = /datum/ipc_manufacturer/con::name
 	TEST_ASSERT(head.is_valid(/datum/ipc_chassis/xion::name, preferences), "CON could not combine manufacturers.")
+	preferences.value_cache[/datum/preference/choiced/ipc/chassis] = /datum/ipc_chassis/xion::name
+	var/list/saved_slot = preferences.get_save_data_for_savefile_identifier(PREFERENCE_CHARACTER)
+	saved_slot -= "ipc_left_arm"
+	preferences.value_cache -= /datum/preference/choiced/ipc/limb/left_arm
+	TEST_ASSERT_EQUAL(preferences.read_preference(/datum/preference/choiced/ipc/limb/left_arm), /datum/ipc_chassis/xion::name, "A legacy slot lost its original limb model.")
 	var/datum/preference/choiced/ipc/manufacturer/manufacturer = GLOB.preference_entries[/datum/preference/choiced/ipc/manufacturer]
 	TEST_ASSERT_EQUAL(manufacturer.deserialize("HEF", preferences), "CON", "Legacy HEF did not migrate to CON.")
 	var/datum/preference/choiced/ipc/generation/generation = GLOB.preference_entries[/datum/preference/choiced/ipc/generation]

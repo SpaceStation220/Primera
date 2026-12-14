@@ -38,6 +38,9 @@
 	var/obj/machinery/camera/first = allocate(/obj/machinery/camera, tile(2))
 	var/obj/machinery/camera/second = allocate(/obj/machinery/camera, tile(6))
 	var/obj/machinery/camera/far = allocate(/obj/machinery/camera, tile(24))
+	var/obj/machinery/camera/private_camera = allocate(/obj/machinery/camera, tile(3))
+	private_camera.network = list(OPERATIVE_CAMERA_NET)
+	TEST_ASSERT(!(private_camera in program.camera_targets()), "The neural camera directory disclosed operative bodycams.")
 	first.network = list("net-a")
 	second.network = list("net-b")
 	far.network = list("net-c")
@@ -51,6 +54,7 @@
 	TEST_ASSERT(program.start_camera(first), "Camera fixture could not enter its physical camera.")
 	var/datum/ipc_cyberlink_camera/session = program.camera_session
 	TEST_ASSERT(second in session.transition_targets(), "Visible other-network camera was not eligible.")
+	TEST_ASSERT(!(private_camera in session.transition_targets()), "A private bodycam became a network gateway.")
 	TEST_ASSERT(!(far in session.transition_targets()), "Off-screen camera became a network gateway.")
 	TEST_ASSERT(!program.begin_routing(body, far, TRUE), "Forged remote camera bypassed visibility.")
 	TEST_ASSERT(program.begin_routing(body, second, FALSE), "Standard network route failed to start.")
@@ -133,6 +137,11 @@
 	target.tick_during_open = null
 	TEST_ASSERT_EQUAL(target.ui_state(body), GLOB.ipc_remote_state, "Native console retained its adjacent-only UI state.")
 	TEST_ASSERT_EQUAL(target.ui_status(body, target.ui_state(body)), UI_INTERACTIVE, "Native atom status downgraded the open console to read-only.")
+	var/previous_flags = target.interaction_flags_machine
+	target.interaction_flags_machine |= INTERACT_MACHINE_REQUIRES_SILICON
+	var/restricted_status = target.ui_status(body, target.ui_state(body))
+	target.interaction_flags_machine = previous_flags
+	TEST_ASSERT_EQUAL(restricted_status, UI_UPDATE, "Remote reach bypassed the console's silicon-only restriction.")
 	var/datum/tgui/ui = allocate(/datum/tgui, body, target, "IpcOS")
 	ui.status = UI_INTERACTIVE
 	var/charge = body.nutrition
@@ -209,6 +218,11 @@
 	TEST_ASSERT(body.equip_to_slot_if_possible(card, ITEM_SLOT_ID), "Bot fixture ID could not be slotted.")
 	TEST_ASSERT(SEND_SIGNAL(body, COMSIG_MOB_CLICKON, bot, list(ALT_CLICK = TRUE)) & COMSIG_MOB_CANCEL_CLICKON, "Alt-click was not intercepted for an ordinary bot.")
 	TEST_ASSERT_NOTNULL(program.routing, "Alt-click on a medbot did not create its minigame with a valid slotted ID.")
+	solve_ipc_routing(program.routing)
+	TEST_ASSERT(body.dropItemToGround(card), "Could not remove the ID while routing.")
+	TEST_ASSERT(!program.submit_routing(body, program.attempt_id, 1), "A removed ID still authorized the solved bot route.")
+	TEST_ASSERT(!program.has_memory(bot), "The rejected route taught the core a permanent bot connection.")
+	TEST_ASSERT(body.equip_to_slot_if_possible(card, ITEM_SLOT_ID), "Could not re-equip the ID before checking cooldown.")
 	program.cancel_routing(TRUE)
 	TEST_ASSERT(program.routing_ready_at > world.time, "Failure lost its server cooldown.")
 	TEST_ASSERT(!program.begin_routing(body, bot, FALSE), "Failed route could immediately restart.")

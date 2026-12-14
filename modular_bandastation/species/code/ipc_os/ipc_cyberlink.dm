@@ -143,22 +143,31 @@
 	return TRUE
 
 /datum/ipc_os_program/cyberlink/ui_interact(mob/user, datum/tgui/ui)
+	ui ||= SStgui.get_open_ui(user, src)
+	if(ui)
+		SStgui.try_update_ui(user, src, ui)
+		return
 	if(ui_status(user, null) != UI_INTERACTIVE)
 		return
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "ChromieKnight", name)
-		ui.open()
+	ui = new(user, src, "ChromieKnight", name)
+	if(!ui.open())
+		qdel(ui)
 
 /datum/ipc_os_program/cyberlink/ui_data(mob/user)
+	if(ui_status(user, null) != UI_INTERACTIVE)
+		return list()
 	var/list/records = list()
 	var/list/targets = list()
 	var/list/cameras = list()
-	for(var/obj/machinery/camera/camera as anything in camera_targets())
+	var/list/direct_cameras = camera_targets()
+	for(var/obj/machinery/camera/camera as anything in direct_cameras)
 		cameras += list(list("id" = REF(camera), "name" = camera.c_tag || camera.name, "known" = has_memory(camera)))
 	for(var/atom/target as anything in scanner_targets())
 		targets += list(list("id" = REF(target), "name" = target.name))
-	var/list/nearby = connection_targets()
+	var/list/machines = machine_targets()
+	var/list/pilots = pilot_targets()
+	var/list/relayed = relay_targets()
+	var/list/nearby = machines | pilots | relayed | (camera_session ? camera_session.transition_targets() : direct_cameras)
 	var/list/active_devices = remote_panels.Copy()
 	for(var/atom/movable/device as anything in list(linked_target?.resolve(), pilot?.target, camera_session?.entry?.resolve(), camera_session?.active_camera))
 		if(device)
@@ -169,7 +178,7 @@
 		records += list(list("id" = REF(record), "name" = record.label, "category" = record.category, "available" = !!device, "reachable" = !!reachable, "target" = reachable ? REF(device) : null, "pilot_kind" = pilot_kind(device), "active" = device && (device in active_devices)))
 
 	var/list/data = list(
-		"command_bots" = command_bots(user),
+		"relay_targets" = relay_data(relayed),
 		"camera_targets" = cameras,
 		"active_devices" = length(active_devices),
 		"remote_enabled" = remote_enabled,
@@ -194,7 +203,8 @@
 		data["pilot_cost"] = round(charge_cost(pilot.periodic_cost()) * 100 / os.host.ipc_charge_capacity(), 0.01)
 		if(istype(pilot.target, /obj/vehicle/sealed/mecha))
 			data["pilot_integrity"] = round(100 * pilot.target.get_integrity_percentage())
-	data += connection_data()
+	data += connection_data(machines, pilots)
+	data += routing_data()
 	return data
 
 /datum/ipc_os_program/cyberlink/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)

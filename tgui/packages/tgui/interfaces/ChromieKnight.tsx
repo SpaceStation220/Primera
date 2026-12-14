@@ -1,6 +1,4 @@
-import '../styles/interfaces/ChromieKnight.scss';
-
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Box,
   Button,
@@ -9,50 +7,51 @@ import {
   Input,
   Section,
 } from 'tgui-core/components';
+import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
 type Data = {
-  remote_enabled: boolean;
+  remote_enabled: BooleanLike;
   active_devices: number;
-  command_bots?: { id: string; name: string; selected: boolean }[];
+  command_bots?: { id: string; name: string; selected: BooleanLike }[];
   routing_result?: 'success' | 'failure';
   linked_bot_pilot?: string;
   pilot_instructions?: string;
-  multitool_enabled?: boolean;
+  multitool_enabled?: BooleanLike;
   relay_name?: string;
-  relay_targets?: { id: string; name: string; authorized?: boolean }[];
-  camera_targets?: { id: string; name: string; known: boolean }[];
+  relay_targets?: { id: string; name: string; authorized?: BooleanLike }[];
+  camera_targets?: { id: string; name: string; known: BooleanLike }[];
   charge: number;
   temperature: number;
   memory: {
     id: string;
     name: string;
-    available: boolean;
+    available: BooleanLike;
     category?: string;
-    active?: boolean;
-    reachable?: boolean;
+    active?: BooleanLike;
+    reachable?: BooleanLike;
     target?: string;
     pilot_kind?: string;
   }[];
-  advanced?: boolean;
+  advanced?: BooleanLike;
   pilot_kind?: string;
   pilot_distance?: number;
   pilot_integrity?: number;
   pilot_cost?: number;
-  machine_link?: boolean;
+  machine_link?: BooleanLike;
   camera_network?: string[];
   buffer_name?: string;
   scanner_targets: { id: string; name: string }[];
   scan_cost: number;
-  last_scan?: { name: string; integrity?: number; powered?: boolean };
+  last_scan?: { name: string; integrity?: number; powered?: BooleanLike };
   devices: {
     id: string;
     name: string;
-    online: boolean;
-    slot_access: boolean;
-    known: boolean;
+    online: BooleanLike;
+    slot_access: BooleanLike;
+    known: BooleanLike;
     pilot_kind?: 'civilian' | 'combat' | 'secbot' | 'bot';
     access_left: number;
     commands: { id: string; name: string }[];
@@ -70,10 +69,10 @@ type Data = {
 type RoutingCell = {
   index: number;
   mask: number;
-  blocked: boolean;
-  locked: boolean;
+  blocked: BooleanLike;
+  locked: BooleanLike;
   output: number;
-  required: boolean;
+  required: BooleanLike;
 };
 
 export const energizedCells = (
@@ -200,7 +199,8 @@ export const RoutingGrid = () => {
                   r="9"
                   fill="none"
                   style={{
-                    stroke: cell.index === 1 ? '#67e59b' : '#ff9a9a',
+                    stroke:
+                      cell.index === 1 ? 'var(--ck-entry)' : 'var(--ck-exit)',
                     strokeWidth: 3,
                   }}
                 />
@@ -270,10 +270,22 @@ const categories = {
 export const ChromieKnight = () => {
   const { act, data } = useBackend<Data>();
   const [cameraQuery, setCameraQuery] = useState('');
+  const [cameraLimit, setCameraLimit] = useState(18);
+  const cameras = useMemo(() => {
+    const query = cameraQuery.trim().toLowerCase();
+    return (data.camera_targets ?? []).filter((camera) =>
+      camera.name.toLowerCase().includes(query),
+    );
+  }, [data.camera_targets, cameraQuery]);
   const [page, setPage] = useState<(typeof modules)[number]>('Обзор');
   const is = (name: typeof page) => page === name;
-  const pilotBots = data.devices.filter(
-    (device) => device.pilot_kind === 'secbot' || device.pilot_kind === 'bot',
+  const pilotBots = useMemo(
+    () =>
+      data.devices.filter(
+        (device) =>
+          device.pilot_kind === 'secbot' || device.pilot_kind === 'bot',
+      ),
+    [data.devices],
   );
   const possessBot = (target: string) => act('pilot_bot', { target });
   const memory = (kind: string) => {
@@ -298,7 +310,7 @@ export const ChromieKnight = () => {
                     : 'Утрачен'}
             </span>
             <span>
-              {r.reachable && !r.active && r.pilot_kind !== 'secbot' && (
+              {!!r.reachable && !r.active && r.pilot_kind !== 'secbot' && (
                 <Button
                   onClick={() =>
                     act('route', {
@@ -464,9 +476,9 @@ export const ChromieKnight = () => {
                   секьюриботов нужна продвинутая маршрутизация.
                 </Box>
                 <Box>
-                  Камеры: первое освоение — продвинутое, повторное —
-                  стандартное. Подключение без ограничения дальности. Переход в
-                  другую сеть — через видимую камеру и стандартный пазл.
+                  Для новой камеры нужна продвинутая маршрутизация. Изученная
+                  камера подключается сразу. Для перехода в другую сеть выберите
+                  видимую камеру и пройдите стандартную маршрутизацию.
                 </Box>
                 <Box>
                   Alt + ЛКМ — стандартная маршрутизация. Для обычных ботов и
@@ -569,32 +581,33 @@ export const ChromieKnight = () => {
                   <Section title="Точки входа">
                     <Input
                       value={cameraQuery}
-                      onChange={setCameraQuery}
+                      onChange={(query) => {
+                        setCameraQuery(query);
+                        setCameraLimit(18);
+                      }}
                       placeholder="Поиск камеры"
                       fluid
                     />
-                    {data.camera_targets
-                      .filter((camera) =>
-                        camera.name
-                          .toLowerCase()
-                          .includes(cameraQuery.trim().toLowerCase()),
-                      )
-                      .slice(0, 18)
-                      .map((camera) => (
-                        <div className="ck-row" key={camera.id}>
-                          <b>{camera.name}</b>
-                          <Button
-                            onClick={() =>
-                              act('route', {
-                                target: camera.id,
-                                advanced: !camera.known,
-                              })
-                            }
-                          >
-                            {camera.known ? 'Подключиться' : 'Маршрутизация'}
-                          </Button>
-                        </div>
-                      ))}
+                    {cameras.slice(0, cameraLimit).map((camera) => (
+                      <div className="ck-row" key={camera.id}>
+                        <b>{camera.name}</b>
+                        <Button
+                          onClick={() =>
+                            act('route', {
+                              target: camera.id,
+                              advanced: !camera.known,
+                            })
+                          }
+                        >
+                          {camera.known ? 'Подключиться' : 'Маршрутизация'}
+                        </Button>
+                      </div>
+                    ))}
+                    {cameras.length > cameraLimit && (
+                      <Button onClick={() => setCameraLimit(cameraLimit + 18)}>
+                        Показать ещё
+                      </Button>
+                    )}
                   </Section>
                 )}
               </>

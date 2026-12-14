@@ -175,9 +175,25 @@
 	if(!tackler)
 		tackler = os.host.AddComponent(/datum/component/tackler, stamina_cost = /obj/item/clothing/gloves/tackler::tackle_stam_cost, base_knockdown = /obj/item/clothing/gloves/tackler::base_knockdown, range = /obj/item/clothing/gloves/tackler::tackle_range, speed = /obj/item/clothing/gloves/tackler::tackle_speed, skill_mod = /obj/item/clothing/gloves/tackler::skill_mod, min_distance = /obj/item/clothing/gloves/tackler::min_distance)
 	tackler.ipc_program = src
+	RegisterSignals(os.host, list(COMSIG_MOB_EQUIPPED_ITEM, COMSIG_MOB_UNEQUIPPED_ITEM), PROC_REF(on_gloves_changed))
 	return TRUE
 
+/// The shared component survives glove removal. Both inventory signals fire before the glove slot is cleared.
+/datum/ipc_os_program/factory/tackle/proc/on_gloves_changed(mob/living/carbon/human/user, obj/item/clothing/gloves/tackler/gloves)
+	SIGNAL_HANDLER
+	if(!istype(gloves) || gloves != user.gloves)
+		return
+	var/worn = gloves.item_flags & IN_INVENTORY
+	tackler.stamina_cost = worn ? gloves.tackle_stam_cost : /obj/item/clothing/gloves/tackler::tackle_stam_cost
+	tackler.base_knockdown = worn ? gloves.base_knockdown : /obj/item/clothing/gloves/tackler::base_knockdown
+	tackler.range = worn ? gloves.tackle_range : /obj/item/clothing/gloves/tackler::tackle_range
+	tackler.speed = worn ? gloves.tackle_speed : /obj/item/clothing/gloves/tackler::tackle_speed
+	tackler.skill_mod = worn ? gloves.skill_mod : /obj/item/clothing/gloves/tackler::skill_mod
+	tackler.min_distance = worn ? gloves.min_distance : /obj/item/clothing/gloves/tackler::min_distance
+
 /datum/ipc_os_program/factory/tackle/stop()
+	if(running && os.host)
+		UnregisterSignal(os.host, list(COMSIG_MOB_EQUIPPED_ITEM, COMSIG_MOB_UNEQUIPPED_ITEM))
 	if(tackler)
 		tackler.ipc_program = null
 		var/obj/item/clothing/gloves/tackler/gloves = os.host?.gloves
@@ -216,6 +232,9 @@
 	return ..()
 
 /datum/ipc_os_program/factory/shield/tick(seconds_per_tick)
+	if(QDELETED(emitter) || !os.host.is_holding(emitter))
+		stop()
+		return
 	elapsed += seconds_per_tick
 	while(elapsed >= 20)
 		var/obj/item/organ/heart/ipc/battery = os.working_battery()
@@ -230,7 +249,7 @@
 			return
 
 /obj/item/shield/ipc_integrated
-	name = "встроенный силовой щит"
+	name = "integrated force shield"
 	icon = 'modular_bandastation/species/icons/ipc/integrated_shield.dmi'
 	icon_state = "ipc_shield"
 	inhand_icon_state = "ipc_shield"
@@ -239,7 +258,7 @@
 	slot_flags = NONE
 	block_chance = 35
 	breakable_by_damage = FALSE
-	item_flags = NONE
+	item_flags = DROPDEL
 	resistance_flags = INDESTRUCTIBLE
 	custom_materials = null
 

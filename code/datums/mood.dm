@@ -187,8 +187,7 @@
 
 /// Handles mood given by nutrition
 /datum/mood/proc/update_nutrition_moodlets()
-	var/mob/living/carbon/human/body = mob_parent
-	if(HAS_TRAIT(mob_parent, TRAIT_NOHUNGER) || (istype(body) && body.is_ipc_generation("III")))
+	if(humanity || HAS_TRAIT(mob_parent, TRAIT_NOHUNGER))
 		clear_mood_event(MOOD_CATEGORY_NUTRITION)
 		return FALSE
 
@@ -452,8 +451,7 @@
 	mood_screen_object.color = "#4b96c4"
 	RegisterSignal(hud, COMSIG_QDELETING, PROC_REF(unmodify_hud))
 	RegisterSignal(mood_screen_object, COMSIG_SCREEN_ELEMENT_CLICK, PROC_REF(hud_click))
-	var/mob/living/carbon/human/body = mob_parent
-	if(istype(body) && body.is_ipc_generation("III"))
+	if(humanity)
 		update_mood_icon()
 
 /// Removes the mood HUD object
@@ -487,7 +485,7 @@
 /datum/mood/proc/print_mood(mob/user)
 	var/msg = "[span_info("<EM>Мое текущее ментальное состояние:</EM>")]<br>"
 
-	if(!HAS_TRAIT(src, TRAIT_NOHUNGER))
+	if(!humanity && !HAS_TRAIT(mob_parent, TRAIT_NOHUNGER))
 		msg += span_notice("Мой текущий голод: ")
 		var/nutrition = mob_parent.nutrition
 		switch(nutrition)

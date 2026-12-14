@@ -11,15 +11,24 @@
 	if(!..())
 		return FALSE
 	RegisterSignal(os.host, COMSIG_LIVING_UNARMED_ATTACK, PROC_REF(on_hand))
+	RegisterSignal(os.core, COMSIG_ATOM_EXITED, PROC_REF(on_crate_exited))
 	return TRUE
 
 /datum/ipc_os_program/factory/cargo/stop()
 	if(running && os.host)
 		UnregisterSignal(os.host, COMSIG_LIVING_UNARMED_ATTACK)
+	if(running)
+		UnregisterSignal(os.core, COMSIG_ATOM_EXITED)
 	if(stored_crate)
 		stored_crate.forceMove(os.host ? os.host.drop_location() : get_turf(os.core))
 		stored_crate = null
 	return ..()
+
+/// External movement or deletion also frees the cargo slot.
+/datum/ipc_os_program/factory/cargo/proc/on_crate_exited(atom/source, atom/movable/gone)
+	SIGNAL_HANDLER
+	if(gone == stored_crate)
+		stored_crate = null
 
 /datum/ipc_os_program/factory/cargo/proc/on_hand(mob/source, atom/target, proximity, list/modifiers)
 	SIGNAL_HANDLER

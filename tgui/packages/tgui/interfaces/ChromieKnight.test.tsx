@@ -166,7 +166,14 @@ it('offers direct bot piloting without an ID and reconnects to learned cameras',
           slot_access: false,
         },
       ],
-      camera_targets: [{ id: 'cam', name: 'Камера ангара', known: true }],
+      camera_targets: [
+        ...Array.from({ length: 18 }, (_, i) => ({
+          id: String(i),
+          name: `Камера ${i}`,
+          known: 0,
+        })),
+        { id: 'cam', name: 'Камера ангара', known: 1 },
+      ],
     });
     render(<ChromieKnight />);
     fireEvent.click(screen.getByRole('button', { name: 'Боты' }));
@@ -180,6 +187,7 @@ it('offers direct bot piloting without an ID and reconnects to learned cameras',
     fireEvent.click(screen.getByText('Вселиться'));
     expect(send).toHaveBeenLastCalledWith('pilot_bot', { target: 'medbot' });
     fireEvent.click(screen.getByRole('button', { name: 'Camera Network' }));
+    fireEvent.click(screen.getByText('Показать ещё'));
     fireEvent.click(screen.getByText('Подключиться'));
     expect(send).toHaveBeenLastCalledWith('route', {
       target: 'cam',

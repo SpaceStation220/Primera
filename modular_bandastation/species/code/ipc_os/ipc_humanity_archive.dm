@@ -8,13 +8,15 @@
 	return available() && user == body && os.can_view(user) ? UI_INTERACTIVE : UI_CLOSE
 
 /datum/ipc_os_program/humanity/ui_interact(mob/user, datum/tgui/ui)
+	ui ||= SStgui.get_open_ui(user, src)
+	if(ui)
+		SStgui.try_update_ui(user, src, ui)
+		return
 	if(ui_status(user) != UI_INTERACTIVE)
 		return
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "HumanityArchive", name)
-		if(ui.open())
-			play_archive_sound()
+	ui = new(user, src, "HumanityArchive", name)
+	if(ui.open())
+		play_archive_sound()
 
 /// Never send the concealed text to the rendering client. Whole words preserve Unicode clusters.
 /datum/ipc_os_program/humanity/proc/read_record(label)

@@ -48,6 +48,8 @@
 	return running && activation_id == activation && os?.can_use(os.host) && !QDELETED(expected) && vessel == expected && expected.loc == os.core && !expected.reagents?.total_volume && os.host.nutrition >= os.host.ipc_charge_capacity() * 0.05
 
 /datum/ipc_os_program/factory/drinks/proc/brew(obj/item/reagent_containers/cup/expected, drink, activation)
+	if(activation != activation_id)
+		return
 	if(!valid_brew(expected, activation))
 		restore_vessel(expected)
 		return
@@ -55,7 +57,7 @@
 	audio.start()
 	animate(os.host, pixel_w = os.host.base_pixel_w + 1, pixel_z = os.host.base_pixel_z, time = 0.2 SECONDS, loop = -1)
 	animate(pixel_w = os.host.base_pixel_w - 1, pixel_z = os.host.base_pixel_z, time = 0.2 SECONDS)
-	if(do_after(os.host, 10 SECONDS, os.core, timed_action_flags = IGNORE_SLOWDOWNS|IGNORE_HELD_ITEM, extra_checks = CALLBACK(src, PROC_REF(valid_brew), expected, activation), ipc_fixed_duration = TRUE) && valid_brew(expected, activation))
+	if(do_after(os.host, 10 SECONDS, os.core, timed_action_flags = IGNORE_SLOWDOWNS|IGNORE_HELD_ITEM, interaction_key = "[REF(src)]:[activation]", extra_checks = CALLBACK(src, PROC_REF(valid_brew), expected, activation), ipc_fixed_duration = TRUE) && valid_brew(expected, activation))
 		var/product_type = recipe(drink)
 		var/obj/item/product = new product_type(os.host.drop_location())
 		var/obj/item/organ/heart/ipc/battery = os.working_battery()
@@ -63,7 +65,7 @@
 		qdel(expected)
 		os.host.put_in_hands(product)
 		restore_vessel(expected)
-	else if(vessel == expected)
+	else if(activation == activation_id)
 		restore_vessel(expected)
 
 /datum/ipc_os_program/factory/drinks/proc/restore_vessel(obj/item/reagent_containers/cup/expected)
@@ -73,6 +75,6 @@
 	QDEL_NULL(audio)
 	if(os.host)
 		animate(os.host, pixel_w = os.host.base_pixel_w, pixel_z = os.host.base_pixel_z, time = 0.2 SECONDS)
-	if(!QDELETED(expected))
+	if(!QDELETED(expected) && expected.loc == os.core)
 		expected.forceMove(os.host ? os.host.drop_location() : get_turf(os.core))
 		os.host?.put_in_hands(expected)

@@ -1,3 +1,4 @@
+/// A transplanted engram must recognize the original heirloom in the new chassis.
 /datum/unit_test/ipc_humanity_transplant/Run()
 	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human/consistent)
 	donor.set_species(/datum/species/ipc)
@@ -9,6 +10,12 @@
 	TEST_ASSERT(donor.mob_mood.enabled, "Gen III did not regain mood.")
 	TEST_ASSERT(donor.add_quirk(/datum/quirk/jolly, add_unique = FALSE, announce = FALSE), "Compatible quirk rejected.")
 	TEST_ASSERT(!donor.add_quirk(/datum/quirk/vegetarian, add_unique = FALSE, announce = FALSE), "Physiological quirk accepted.")
+	TEST_ASSERT(donor.add_quirk(/datum/quirk/item_quirk/family_heirloom, announce = FALSE), "Family Heirloom rejected.")
+	var/datum/quirk/item_quirk/family_heirloom/family = donor.get_quirk(/datum/quirk/item_quirk/family_heirloom)
+	var/obj/item/heirloom = family.heirloom?.resolve()
+	TEST_ASSERT_NOTNULL(heirloom, "The quirk did not create its heirloom.")
+	allocated += heirloom
+	donor.dropItemToGround(heirloom)
 	archive.records["Память"] = "Холодная вода на правой ладони."
 	archive.update_stage(SANITY_LEVEL_UNSTABLE)
 	TEST_ASSERT_EQUAL(archive.stage, 1, "A moment on the boundary caused a stage change.")
@@ -26,6 +33,11 @@
 	TEST_ASSERT_EQUAL(archive.body, recipient, "New owner did not receive their archive.")
 	TEST_ASSERT_EQUAL(recipient.mob_mood.sanity, 42, "Sanity was reset on transfer.")
 	TEST_ASSERT(recipient.has_quirk(/datum/quirk/jolly), "Compatible quirk did not follow the core.")
+	TEST_ASSERT(recipient.put_in_hands(heirloom), "The recipient could not recover the heirloom.")
+	family = recipient.get_quirk(/datum/quirk/item_quirk/family_heirloom)
+	TEST_ASSERT_NOTNULL(family, "Family Heirloom did not follow the core.")
+	family.process()
+	TEST_ASSERT_NOTNULL(recipient.mob_mood.get_mood_event("family_heirloom"), "The transplanted core did not recognize the original heirloom.")
 	TEST_ASSERT_EQUAL(archive.records["Память"], "Холодная вода на правой ладони.", "An original record changed.")
 	TEST_ASSERT(!length(archive.ui_data(donor)), "Old owner could still receive private records.")
 	recipient.mob_mood.update_nutrition_moodlets()

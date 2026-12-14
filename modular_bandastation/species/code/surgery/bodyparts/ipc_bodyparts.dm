@@ -37,9 +37,6 @@
 			limb_image.color = ipc_additive_color(species_color)
 
 /obj/item/bodypart/proc/ipc_receive_emp(severity)
-	var/mob/living/carbon/human/human = owner
-	if(istype(human) && human.get_ipc_os()?.generation() == "I")
-		human.Paralyze(severity == EMP_HEAVY ? 10 SECONDS : 5 SECONDS)
 	// The chassis resists the usual robotic limb paralysis; internal organs still receive EMPs.
 	receive_damage(burn = severity == EMP_HEAVY ? IPC_EMP_HEAVY_LIMB_DAMAGE : IPC_EMP_LIGHT_LIMB_DAMAGE)
 	do_sparks(number = 1, cardinal_only = FALSE, source = owner || src)

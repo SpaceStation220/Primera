@@ -36,7 +36,8 @@
 
 /datum/ipc_os_program/cyberlink/proc/connection_ready(atom/movable/target)
 	if(istype(target, /obj/machinery/camera))
-		return (target in camera_targets()) || (camera_session && (target in camera_session.transition_targets()))
+		var/obj/machinery/camera/camera = target
+		return camera.can_use() && camera_accessible(camera)
 	if(pilot_ready(target))
 		return TRUE
 	return machine_operational(target)
@@ -106,7 +107,18 @@
 
 /datum/ipc_os_program/cyberlink/proc/routing_valid()
 	var/atom/movable/target = routing_target?.resolve()
-	return routing && world.time < routing_deadline && connection_body?.resolve() == os.host && os.can_use(os.host) && !os.control_session && (target in connection_targets()) && connection_ready(target) && (!routing_pilot_kind || pilot_ready(target))
+	if(!routing || !target || world.time >= routing_deadline || connection_body?.resolve() != os.host || !os.can_use(os.host))
+		return FALSE
+	// Learned bots reconnect without a board. Only a network hop or a civilian mech can solve a standard board without an ID.
+	if(!routing.advanced && !routing_network && routing_pilot_kind != "civilian" && !slot_access(target))
+		return FALSE
+	if(routing_network)
+		return camera_session && (target in camera_session.transition_targets())
+	if(istype(target, /obj/machinery/camera))
+		return running && available() && !camera_session && !pilot && (target in SScameras.cameras) && connection_ready(target)
+	if(routing_pilot_kind)
+		return target in pilot_targets()
+	return (target in command_targets()) && machine_operational(target)
 
 /datum/ipc_os_program/cyberlink/proc/cancel_routing(failed = FALSE)
 	if(!routing)
@@ -202,6 +214,11 @@
 			cancel_routing(TRUE)
 		else if(!routing_valid())
 			cancel_routing()
+	for(var/datum/ipc_cyberlink_access/access as anything in accesses.Copy())
+		access.restore()
+		if(!access.target_ref.resolve() || (world.time >= access.expires_at && !access.owns_bolts && !access.owns_shock))
+			accesses -= access
+			qdel(access)
 	if(camera_session)
 		camera_session.tick(seconds_per_tick)
 		return
@@ -221,42 +238,54 @@
 			linked_target = relay_anchor
 		else
 			disconnect_link()
-	for(var/datum/ipc_cyberlink_access/access as anything in accesses.Copy())
-		access.restore()
-		if(!access.target_ref.resolve() || (world.time >= access.expires_at && !access.owns_bolts && !access.owns_shock))
-			accesses -= access
-			qdel(access)
 	if(!routing && !linked_target && !length(accesses) && !length(remote_panels))
 		link_processing = FALSE
 		return PROCESS_KILL
 
-/datum/ipc_os_program/cyberlink/proc/connection_data()
+/// A pilotable bot also has electronic controls. Send both capabilities in the same row.
+/datum/ipc_os_program/cyberlink/proc/connection_data(list/machines, list/pilots)
 	var/list/devices = list()
+	var/list/bots = list()
 	var/atom/connected = linked_target?.resolve()
 	if(pilot)
 		connected = pilot.target
 	if(camera_session)
 		connected = camera_session.entry.resolve()
-	for(var/atom/movable/target as anything in machine_targets())
+	for(var/atom/movable/target as anything in (machines | pilots))
+		var/kind = (target in pilots) ? pilot_kind(target) : null
 		var/list/buttons = list()
-		var/list/commands = machine_commands(target)
+		var/list/commands = (target in machines) ? machine_commands(target) : null
+		if(length(commands) && istype(target, /mob/living/basic/bot))
+			bots += list(list("id" = REF(target), "name" = target.name, "selected" = bot_order_target?.resolve() == target))
 		for(var/command in commands)
 			buttons += list(list("id" = command, "name" = commands[command]))
 		var/datum/ipc_cyberlink_access/access = access_for(target)
-		devices += list(list("id" = REF(target), "name" = target.name, "online" = !!machine_operational(target), "slot_access" = !!slot_access(target), "known" = has_memory(target), "commands" = buttons, "access_left" = access ? ceil((access.expires_at - world.time)/(1 SECONDS)) : 0))
-	for(var/atom/movable/target as anything in pilot_targets())
-		devices += list(list("id" = REF(target), "name" = target.name, "online" = TRUE, "pilot_kind" = pilot_kind(target), "slot_access" = pilot_kind(target) != "bot" || !!slot_access(target), "known" = has_memory(target), "commands" = list(), "access_left" = 0))
+		devices += list(list(
+			"id" = REF(target),
+			"name" = target.name,
+			"online" = !!kind || !!machine_operational(target),
+			"pilot_kind" = kind,
+			"slot_access" = (kind && kind != "bot") || !!slot_access(target),
+			"known" = has_memory(target),
+			"commands" = buttons,
+			"access_left" = access ? ceil((access.expires_at - world.time)/(1 SECONDS)) : 0,
+		))
 	return list(
 		"devices" = devices,
+		"command_bots" = bots,
 		"relay_name" = active_relay_anchor()?.name,
-		"relay_targets" = relay_data(),
+		"command_cooldown" = ceil(max(0, command_ready_at-world.time)/(1 SECONDS)),
+		"connected" = connected?.name,
+		"message" = link_message,
+	)
+
+/// Rotating a cell updates only the puzzle window and does not require the device directory.
+/datum/ipc_os_program/cyberlink/proc/routing_data()
+	return list(
 		"attempt" = attempt_id,
 		"phase" = routing?.phase,
 		"advanced" = routing?.advanced,
 		"board" = routing?.cell_data(),
 		"routing_left" = routing ? ceil(max(0, routing_deadline-world.time)/(1 SECONDS)) : 0,
 		"routing_cooldown" = ceil(max(0, routing_ready_at-world.time)/(1 SECONDS)),
-		"command_cooldown" = ceil(max(0, command_ready_at-world.time)/(1 SECONDS)),
-		"connected" = connected?.name,
-		"message" = link_message,
 	)
