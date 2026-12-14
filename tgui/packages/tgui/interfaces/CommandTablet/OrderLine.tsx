@@ -16,7 +16,7 @@ import {
   personalAccount,
   wholeNumber,
 } from './data';
-import { Credits, EntrySelect } from './Fields';
+import { buttonState, Credits, EntrySelect, ReasonField } from './Fields';
 
 export function OrderLine({
   order,
@@ -61,6 +61,13 @@ export function OrderLine({
   const available = data.budgets?.find(
     (budget) => budget.id === order.departmentId,
   )?.available;
+  const reasonLabel = canDecline
+    ? 'Причина отказа'
+    : approvable && cancelable
+      ? 'Причина пересмотра или отмены'
+      : approvable
+        ? 'Причина пересмотра'
+        : 'Причина отмены';
   const insufficient =
     available != null && order.total != null && order.total > available;
 
@@ -147,7 +154,12 @@ export function OrderLine({
                 <Box inline mr={1} color="label">
                   Количество, шт.
                 </Box>
-                <Input width={6} value={count} onChange={setCount} />
+                <Input
+                  width={6}
+                  aria-label="Количество, шт."
+                  value={count}
+                  onChange={setCount}
+                />
                 {!!dispatchable && (
                   <Button
                     className={
@@ -333,27 +345,18 @@ export function OrderLine({
               </Box>
             )}
             {!!(cancelable || approvable || canDecline) && (
-              <Box mt={1}>
-                <Input
-                  width={20}
-                  maxWidth="100%"
-                  maxLength={400}
-                  value={comment}
-                  onChange={setComment}
-                  placeholder={
-                    canDecline
-                      ? 'Причина отказа'
-                      : order.requestedPack
-                        ? 'Причина отмены'
-                        : 'Причина пересмотра или отмены'
-                  }
-                />
+              <ReasonField
+                label={reasonLabel}
+                placeholder="Укажите причину"
+                value={comment}
+                onChange={setComment}
+                maxLength={400}
+              >
                 {!!canDecline && (
                   <Button.Confirm
                     icon="xmark"
-                    ml={1}
                     color="bad"
-                    disabled={!comment.trim()}
+                    {...buttonState(!comment.trim())}
                     confirmContent="Подтвердить отказ"
                     onClick={() =>
                       act('decline_order', {
@@ -368,8 +371,7 @@ export function OrderLine({
                 {!!approvable && (
                   <Button
                     icon="rotate-left"
-                    ml={1}
-                    disabled={!comment.trim()}
+                    {...buttonState(!comment.trim())}
                     onClick={() =>
                       act('return_order', {
                         id: order.id,
@@ -384,9 +386,8 @@ export function OrderLine({
                 {!!cancelable && (
                   <Button.Confirm
                     icon="xmark"
-                    ml={1}
                     color="bad"
-                    disabled={!comment.trim()}
+                    {...buttonState(!comment.trim())}
                     confirmContent="Подтвердить отмену"
                     onClick={() =>
                       act('cancel_order', {
@@ -402,7 +403,7 @@ export function OrderLine({
                       : 'Отменить позицию'}
                   </Button.Confirm>
                 )}
-              </Box>
+              </ReasonField>
             )}
           </Section>
         </Stack.Item>

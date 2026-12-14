@@ -10,7 +10,7 @@ import {
 } from 'tgui-core/components';
 import { SearchBar } from '../common/SearchBar';
 import { type CommandData, wholeNumber } from './data';
-import { PriceRange } from './Fields';
+import { buttonState, PriceRange } from './Fields';
 
 export type CatalogProduct = NonNullable<CommandData['catalog']>[number];
 
@@ -86,7 +86,12 @@ export function OrderCatalog(props: {
         </Stack.Item>
         <Stack.Item grow minHeight={0}>
           <Stack fill>
-            <Stack.Item width="32%" maxWidth={16} overflowY="auto">
+            <Stack.Item
+              width="32%"
+              minWidth={12}
+              maxWidth={16}
+              overflowY="auto"
+            >
               <Tabs vertical>
                 {[...groups].map(([name, entries]) => (
                   <Tabs.Tab
@@ -134,10 +139,11 @@ export function OrderCatalog(props: {
                     key={id}
                     className="CommandTabletOps__product candystripe"
                   >
-                    <Stack align="center">
-                      <Stack.Item grow minWidth={0}>
+                    <Stack align="center" wrap="wrap">
+                      <Stack.Item grow basis="16rem" minWidth={0}>
                         <Button
                           className="CommandTabletOps__productInfo"
+                          {...buttonState()}
                           fluid
                           color="transparent"
                           aria-label={`Состав: ${name}`}
@@ -167,7 +173,7 @@ export function OrderCatalog(props: {
                           />
                         </Button>
                       </Stack.Item>
-                      <Stack.Item>
+                      <Stack.Item ml="auto">
                         {!!quantity && (
                           <>
                             <Button
@@ -192,16 +198,31 @@ export function OrderCatalog(props: {
                       </Stack.Item>
                     </Stack>
                     {open && (
-                      <Box px={0.5} pb={0.5}>
-                        {!!description && <Box mb={0.5}>{description}</Box>}
-                        <Box color="label">
-                          {contents.length ? 'Состав' : 'Состав не указан'}
-                        </Box>
-                        {contents.map((entry, index) => (
-                          <Box key={index}>
-                            {entry.amount || 1} × {entry.name}
+                      <Box p={0.5} lineHeight={1.4}>
+                        {!!description && (
+                          <Box color="label" mb={1}>
+                            {description}
                           </Box>
-                        ))}
+                        )}
+                        {contents.length ? (
+                          <Box className="CommandTabletOps__productContents">
+                            <Box bold mb={0.5}>
+                              В одной упаковке
+                            </Box>
+                            {contents.map((entry) => (
+                              <Stack key={entry.name} align="baseline" py={0.5}>
+                                <Stack.Item grow minWidth={0}>
+                                  {entry.name}
+                                </Stack.Item>
+                                <Stack.Item bold nowrap>
+                                  {entry.amount || 1} шт.
+                                </Stack.Item>
+                              </Stack>
+                            ))}
+                          </Box>
+                        ) : (
+                          <Box color="label">Состав не указан</Box>
+                        )}
                       </Box>
                     )}
                   </Box>

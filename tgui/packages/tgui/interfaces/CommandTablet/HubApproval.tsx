@@ -249,7 +249,7 @@ export function HubApproval(props: {
           Придётся дождаться пополнения запасов.
         </Box>
       )}
-      <Stack align="center" wrap="wrap" mt={0.75}>
+      <Stack align="center" wrap="wrap" gc={3} mt={2}>
         <Stack.Item>
           <Button
             className="CommandTablet__primary"
@@ -260,15 +260,25 @@ export function HubApproval(props: {
             Одобрить закупку
           </Button>
         </Stack.Item>
-        <Stack.Item grow>
-          {complete && (
-            <Box bold>
-              В резерв · <Credits value={total} />
-              {multiple && ` · Узлов — ${hubIds.size}`}
+        {complete && (
+          <Stack.Item>
+            <Box as="span" color="label" mr={1}>
+              В резерв
             </Box>
-          )}
-        </Stack.Item>
-        <Stack.Item>
+            <strong>
+              <Credits value={total} />
+            </strong>
+          </Stack.Item>
+        )}
+        {complete && multiple && (
+          <Stack.Item>
+            <Box as="span" color="label" mr={1}>
+              Узлов
+            </Box>
+            <strong>{hubIds.size}</strong>
+          </Stack.Item>
+        )}
+        <Stack.Item ml="auto">
           <Button
             icon="rotate"
             tooltip="Обновить цены и остатки"

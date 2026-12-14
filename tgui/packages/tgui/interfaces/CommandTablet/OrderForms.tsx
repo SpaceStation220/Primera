@@ -17,7 +17,13 @@ import {
   personalAccount,
   wholeNumber,
 } from './data';
-import { Credits, crewOption, EntrySelect, PriceRange } from './Fields';
+import {
+  buttonState,
+  Credits,
+  crewOption,
+  EntrySelect,
+  PriceRange,
+} from './Fields';
 import {
   type CatalogProduct,
   matchesProduct,
@@ -153,6 +159,25 @@ export function OrderForm(props: {
     );
   }
 
+  let issue = '';
+  if (!source || !suppliers.some((entry) => entry.id === supplier)) {
+    issue = 'Выберите счёт и исполнителя.';
+  } else if (!rows.length) {
+    issue = 'Добавьте товары из каталога.';
+  } else if (!direct && rows.some((row) => !row.title.trim())) {
+    issue = 'Укажите название каждой позиции.';
+  } else if (items.some((item) => !item.count)) {
+    issue = 'Количество каждой позиции — от 1 до 100 шт.';
+  } else if (!complete) {
+    issue = catalogReady
+      ? 'Проверьте доступность товаров.'
+      : 'Загружаем каталог…';
+  } else if (autoApprove && !autoApproveLimit) {
+    issue = 'Укажите лимит от 1 до 10 000 000 кр.';
+  } else if (!destination.trim()) {
+    issue = 'Укажите место выдачи.';
+  }
+
   return (
     <Section
       title="Новая заявка"
@@ -234,13 +259,16 @@ export function OrderForm(props: {
                 Открыть каталог
               </Button>
               <Box color="label" mt={0.5}>
-                Снабжение выберет узел для каждого товара и утвердит итоговую
-                сумму.
+                Снабжение выберет узлы и утвердит итоговую сумму.
               </Box>
             </Box>
           )}
           {rows.map((row, index) => (
-            <div className="CommandTabletOps__orderInputs" key={row.key}>
+            <div
+              className="CommandTabletOps__orderInputs"
+              data-catalog={direct}
+              key={row.key}
+            >
               {direct ? (
                 <Box bold style={{ overflowWrap: 'anywhere' }}>
                   {row.title}
@@ -330,6 +358,7 @@ export function OrderForm(props: {
             alwaysUpdate
             fluid
             maxLength={120}
+            aria-label="Место выдачи"
             value={destination}
             onChange={setDestination}
             placeholder="Где получить заказ"
@@ -339,9 +368,10 @@ export function OrderForm(props: {
           <Input
             fluid
             maxLength={400}
+            aria-label="Основание"
             value={reason}
             onChange={setReason}
-            placeholder="Для какой работы нужен товар (необязательно)"
+            placeholder="Цель заказа (необязательно)"
           />
         </LabeledList.Item>
         {!pda && !personal && !needsReview && recipients.length > 0 && (
@@ -368,6 +398,11 @@ export function OrderForm(props: {
           </Box>
         )}
       <Box mt={1}>
+        {!waiting && !!issue && (
+          <Box aria-live="polite" color="label" mb={0.5}>
+            {issue}
+          </Box>
+        )}
         {direct && complete && (
           <Box inline bold mr={1}>
             Итого · <PriceRange min={minTotal} max={maxTotal} />
@@ -376,14 +411,7 @@ export function OrderForm(props: {
         <Button
           className="CommandTablet__primary"
           icon="paper-plane"
-          disabled={
-            !complete ||
-            !destination.trim() ||
-            (autoApprove && !autoApproveLimit) ||
-            !source ||
-            !suppliers.some((entry) => entry.id === supplier) ||
-            waiting
-          }
+          {...buttonState(!!issue || waiting)}
           onClick={() => {
             const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
             setRequestId(id);
@@ -420,22 +448,31 @@ function CatalogCost({
   count?: number;
 }) {
   return (
-    <Box style={{ gridColumn: '1 / -1' }}>
+    <Stack
+      className="CommandTabletOps__catalogCost"
+      wrap="wrap"
+      justify="space-between"
+    >
       {minPrice && maxPrice ? (
         <>
-          <PriceRange min={minPrice} max={maxPrice} /> за шт.
+          <Stack.Item color="label">
+            <PriceRange min={minPrice} max={maxPrice} /> за шт.
+          </Stack.Item>
           {count && count > 1 && (
-            <>
-              {' '}
-              · <PriceRange min={minPrice * count} max={maxPrice * count} /> за
-              позицию
-            </>
+            <Stack.Item>
+              <Box as="span" color="label" mr={1}>
+                За {count} шт.
+              </Box>
+              <strong>
+                <PriceRange min={minPrice * count} max={maxPrice * count} />
+              </strong>
+            </Stack.Item>
           )}
         </>
       ) : (
         <Box color="bad">Товар недоступен. Уберите его из заявки.</Box>
       )}
-    </Box>
+    </Stack>
   );
 }
 

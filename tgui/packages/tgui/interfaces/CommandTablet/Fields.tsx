@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Box, Button, Dropdown, Section } from 'tgui-core/components';
+import { type ReactNode, useEffect } from 'react';
+import { Box, Button, Dropdown, Input, Section } from 'tgui-core/components';
 import { formatMoney } from 'tgui-core/format';
 import { useBackend } from '../../backend';
 import type { CrewMember, Entry } from './data';
@@ -80,6 +80,36 @@ export function EntrySelect(props: {
   );
 }
 
+// tgui-core renders Button as a focusable div, including the confirmation step.
+export function buttonState(disabled = false) {
+  return { role: 'button', disabled, 'aria-disabled': disabled };
+}
+
+export function ReasonField(props: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  maxLength: number;
+  children: ReactNode;
+}) {
+  const { label, placeholder, value, onChange, maxLength, children } = props;
+
+  return (
+    <Box className="CommandTablet__reason">
+      <Input
+        aria-label={label}
+        aria-required="true"
+        placeholder={placeholder}
+        maxLength={maxLength}
+        value={value}
+        onChange={onChange}
+      />
+      {children}
+    </Box>
+  );
+}
+
 export function Credits(props: { value: number; signed?: boolean }) {
   const { value, signed } = props;
   return (
@@ -93,8 +123,9 @@ export function Credits(props: { value: number; signed?: boolean }) {
 export function PriceRange({ min, max }: { min: number; max: number }) {
   if (min === max) return <Credits value={min} />;
   return (
-    <Box as="span" nowrap style={{ fontVariantNumeric: 'tabular-nums' }}>
-      {formatMoney(min)}–{formatMoney(max)} кр.
+    <Box as="span" style={{ fontVariantNumeric: 'tabular-nums' }}>
+      {formatMoney(min)}–<wbr />
+      <Credits value={max} />
     </Box>
   );
 }
@@ -106,7 +137,7 @@ export function Status(props: {
   const { value, states } = props;
   const [label, color] = states[value] ?? [value, 'label'];
   return (
-    <Box as="span" color={color}>
+    <Box as="span" className="CommandTablet__status" color={color}>
       {label}
     </Box>
   );

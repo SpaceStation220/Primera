@@ -87,7 +87,7 @@
 
   .CommandTabletOps__orderRow {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 18rem) auto;
     gap: 0.35rem 1rem;
     align-items: center;
     width: 100%;
@@ -115,6 +115,8 @@
 
   .CommandTabletOps__orderMeta {
     display: block;
+    font-size: var(--tablet-small);
+    margin-top: 0.2rem;
     color: var(--tablet-muted);
   }
 
@@ -124,6 +126,15 @@
     align-items: center;
     gap: 0.35rem;
     margin-bottom: 0.35rem;
+
+    &[data-catalog='true'] {
+      padding: 0.5rem 0.65rem;
+      background: var(--tablet-surface);
+    }
+  }
+
+  .CommandTabletOps__catalogCost {
+    grid-column: 1 / -1;
   }
 
   .CommandTabletOps__catalog {
@@ -165,6 +176,16 @@
     }
   }
 
+  .CommandTabletOps__productContents {
+    padding: 0.5rem 0.75rem 0.25rem;
+    background: var(--tablet-surface);
+    font-variant-numeric: tabular-nums;
+
+    .Stack + .Stack {
+      border-top: var(--border-thickness-tiny) solid var(--tablet-line);
+    }
+  }
+
   .CommandTabletOps__editLine {
     border: 0;
     border-radius: var(--button-border-radius);
@@ -179,17 +200,25 @@
     &:disabled { color: var(--tablet-muted); cursor: default; }
   }
 
+  .CommandTabletOps__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
   .CommandTabletOps__lineList {
-    margin-top: 0.75rem;
-    max-height: 17rem;
+    max-height: 22rem;
+    scroll-padding-top: 2.75rem;
     overflow-y: auto;
+    font-variant-numeric: tabular-nums;
   }
 
   .CommandTabletOps__lineRow {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem;
+    align-items: baseline;
+    gap: 0.25rem 0.8rem;
     width: 100%;
     padding: 0.45rem 0.65rem;
     border: 0;
@@ -197,8 +226,39 @@
     background: transparent;
     color: var(--color-text);
     font: inherit;
-    text-align: left;
+    text-align: right;
     overflow-wrap: anywhere;
+
+    > :first-child { text-align: left; }
+  }
+
+  .CommandTabletOps__lineList[data-prices='true'] .CommandTabletOps__lineRow {
+    grid-template-columns: minmax(0, 1fr) 6rem minmax(12rem, 27%);
+  }
+
+  .CommandTabletOps__columns {
+    position: sticky;
+    top: 0;
+    background: var(--tablet-surface);
+    color: var(--tablet-muted);
+    font-size: var(--tablet-small);
+  }
+
+  .CommandTabletOps__total {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin-top: 0.75rem;
+    color: var(--tablet-muted);
+    font-size: var(--tablet-small);
+
+    strong {
+      margin-left: auto;
+      color: var(--color-text);
+      font-size: 1.333rem;
+      text-align: right;
+    }
   }
 
   button.CommandTabletOps__lineRow {
@@ -247,7 +307,7 @@
   .CommandTabletOps__hubColumns,
   .CommandTabletOps__hubOffer .Button__content {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 7rem 6rem;
+    grid-template-columns: minmax(0, 1fr) 8.5rem 7.5rem;
     align-items: center;
     column-gap: 0.5rem;
     text-align: right;
@@ -271,12 +331,16 @@
 
   .CommandTabletOps__route {
     display: grid;
-    grid-template-columns: minmax(0, auto) auto minmax(0, 1fr);
-    gap: 1rem;
-    align-items: center;
-    padding: 0.65rem 0.8rem;
-    background: var(--tablet-raised);
-    overflow-wrap: anywhere;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 1rem;
+    margin: 0 0 1rem;
+
+    dt {
+      color: var(--tablet-muted);
+      font-size: var(--tablet-small);
+    }
+
+    dd { margin: 0; }
   }
 
   @media (max-width: 46rem) {
@@ -295,6 +359,19 @@
 
     .CommandTabletOps__orderInfo {
       grid-column: 1 / -1;
+    }
+
+    .CommandTabletOps__orderMeta {
+      margin-top: 0;
+    }
+
+    .CommandTabletOps__lineList[data-prices='true'] .CommandTabletOps__lineRow {
+      grid-template-columns: minmax(0, 1fr) 5rem 11.5rem;
+    }
+
+    .CommandTabletOps__route {
+      gap: 0.35rem 1rem;
+      margin-bottom: 0.65rem;
     }
   }
 }

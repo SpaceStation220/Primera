@@ -7,7 +7,6 @@ import {
   LabeledList,
   Section,
   Stack,
-  Tabs,
   TextArea,
 } from 'tgui-core/components';
 import { useBackend } from '../../backend';
@@ -21,10 +20,12 @@ import {
   wholeNumber,
 } from './data';
 import {
+  buttonState,
   Credits,
   crewOption,
   EntrySelect,
   LoadDetails,
+  ReasonField,
   Status,
 } from './Fields';
 import { useReturnScroll } from './useReturnScroll';
@@ -167,22 +168,30 @@ export function Tasks(props: {
       }
     >
       {employee && (
-        <Tabs fluid>
-          <Tabs.Tab
+        <div
+          className="CommandTabletRecords__switch"
+          role="group"
+          aria-label="Разделы поручений"
+        >
+          <Button
+            {...buttonState()}
+            aria-pressed={!board}
             icon="clipboard-list"
             selected={!board}
             onClick={() => showBoard(false)}
           >
             Мои поручения · {tasks.length - available}
-          </Tabs.Tab>
-          <Tabs.Tab
+          </Button>
+          <Button
+            {...buttonState()}
+            aria-pressed={board}
             icon="coins"
             selected={board}
             onClick={() => showBoard(true)}
           >
-            Доступные награды · {available}
-          </Tabs.Tab>
-        </Tabs>
+            Доска наград · {available}
+          </Button>
+        </div>
       )}
       {tasks.length > 0 && (
         <Box
@@ -269,12 +278,7 @@ export function Tasks(props: {
               </span>
               <span>
                 {!!row.reward && (
-                  <Box
-                    as="span"
-                    color="average"
-                    bold
-                    style={{ display: 'block' }}
-                  >
+                  <Box as="span" className="CommandTabletRecords__reward" bold>
                     <Icon name="coins" /> <Credits value={row.reward} />
                     {!!row.unitLimit && ' за шт.'}
                   </Box>
@@ -283,9 +287,10 @@ export function Tasks(props: {
                 {!!row.unitLimit && (
                   <span className="CommandTabletRecords__meta">
                     {row.status === 'closed' || row.status === 'canceled'
-                      ? `Оплачено ${row.unitsPaid ?? 0}`
-                      : `Осталось ${unitsAvailable(row)}`}{' '}
-                    из {row.unitLimit} шт.
+                      ? `Оплачено ${row.unitsPaid ?? 0} из ${row.unitLimit} шт.`
+                      : unitsAvailable(row)
+                        ? `Осталось ${unitsAvailable(row)} из ${row.unitLimit} шт.`
+                        : 'Весь остаток на проверке'}
                   </span>
                 )}
                 {(row.priority === 'urgent' || row.deadline) && (
@@ -347,6 +352,7 @@ function AssigneePicker(props: {
           fluid
           value={query}
           onChange={setQuery}
+          aria-label="Поиск исполнителей"
           placeholder="Поиск по имени или должности"
         />
       </Stack.Item>
@@ -450,6 +456,7 @@ function TaskForm(props: {
             maxLength={120}
             value={title}
             onChange={setTitle}
+            aria-label="Название поручения"
             placeholder="Какой результат нужен"
           />
         </LabeledList.Item>
@@ -460,6 +467,7 @@ function TaskForm(props: {
             maxLength={1000}
             value={description}
             onChange={setDescription}
+            aria-label="Описание поручения"
             placeholder="Подробности, если нужны"
           />
         </LabeledList.Item>
@@ -593,6 +601,7 @@ function TaskForm(props: {
             width={16}
             value={deadline}
             onChange={setDeadline}
+            aria-label="Срок, мин."
             placeholder="Без срока"
           />
         </LabeledList.Item>
@@ -697,23 +706,23 @@ function BulkReport(props: {
             </Box>
           )}
         </Box>
-        <Input
-          fluid
-          maxLength={600}
-          aria-label="Комментарий к сдаче"
-          placeholder="Комментарий к сдаче (необязательно)"
-          value={comment}
-          onChange={setComment}
-        />
-        <Button
-          mt={0.5}
-          className="CommandTablet__primary"
-          icon="check"
-          disabled={!count}
-          onClick={() => update('review')}
-        >
-          Сдать на проверку
-        </Button>
+        <Box className="CommandTablet__actions">
+          <Input
+            maxLength={600}
+            aria-label="Комментарий к сдаче"
+            placeholder="Комментарий (необязательно)"
+            value={comment}
+            onChange={setComment}
+          />
+          <Button
+            className="CommandTablet__primary"
+            icon="check"
+            {...buttonState(!count)}
+            onClick={() => update('review')}
+          >
+            Сдать на проверку
+          </Button>
+        </Box>
         <Box color="label" mt={0.5}>
           Оплата за принятое количество. Следующую партию можно сдать после
           проверки.
@@ -723,9 +732,21 @@ function BulkReport(props: {
   }
 
   return (
-    <Box className="candystripe" p={0.75} id={`tablet-report-${entry.id}`}>
-      <strong>{entry.name}</strong> · {entry.count} шт. ·{' '}
-      <Credits value={entry.count * (task.reward ?? 0)} />
+    <div
+      className="CommandTabletRecords__report"
+      id={`tablet-report-${entry.id}`}
+      role="group"
+      aria-label={`Сдача — ${entry.name}`}
+    >
+      <Stack align="baseline" wrap="wrap" gc={3} mb={0.5}>
+        <Stack.Item grow bold>
+          {entry.name}
+        </Stack.Item>
+        <Stack.Item>{entry.count} шт.</Stack.Item>
+        <Stack.Item bold>
+          <Credits value={entry.count * (task.reward ?? 0)} />
+        </Stack.Item>
+      </Stack>
       {!!entry.comment && (
         <Box style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
           {entry.comment}
@@ -739,7 +760,7 @@ function BulkReport(props: {
             </Box>
           ) : (
             <Box>
-              Принять{' '}
+              Количество{' '}
               <Input
                 width={7}
                 aria-label="Принять, шт."
@@ -769,27 +790,25 @@ function BulkReport(props: {
               )}
             </Box>
           )}
-          <Box mt={0.5}>
-            <Input
-              width="55%"
-              maxLength={600}
-              aria-label="Причина отклонения"
-              placeholder="Причина отклонения"
-              value={comment}
-              onChange={setComment}
-            />
+          <ReasonField
+            label="Причина отклонения"
+            placeholder="Для отклонения укажите причину"
+            maxLength={600}
+            value={comment}
+            onChange={setComment}
+          >
             <Button
               icon="xmark"
-              ml={0.5}
-              disabled={!comment.trim()}
+              color="bad"
+              {...buttonState(!comment.trim())}
               onClick={() => update('reject')}
             >
-              Отклонить
+              Отклонить сдачу
             </Button>
-          </Box>
+          </ReasonField>
         </Box>
       )}
-    </Box>
+    </div>
   );
 }
 
@@ -804,7 +823,8 @@ function TaskDetail(props: { task: Task; close: () => void }) {
     active &&
     !!task.canReport &&
     !data.adjunct &&
-    (!task.reward || task.status === 'working');
+    (task.status === 'working' ||
+      (!task.reward && (task.status === 'new' || task.status === 'blocked')));
   const manage = active && !!task.canClose && !data.adjunct;
   const release = active && !!task.reward && !!task.canRelease && !data.adjunct;
   const crew = (data.crew ?? []).filter(
@@ -831,7 +851,8 @@ function TaskDetail(props: { task: Task; close: () => void }) {
 
   return (
     <Section
-      title={task.title}
+      className="CommandTabletRecords__detail"
+      title={`№${task.id} · ${task.title}`}
       buttons={
         <Button icon="arrow-left" onClick={close}>
           К поручениям
@@ -845,7 +866,7 @@ function TaskDetail(props: { task: Task; close: () => void }) {
         {!!task.reward && (
           <>
             <LabeledList.Item label={task.unitLimit ? 'Ставка' : 'Награда'}>
-              <Box inline color="average" bold>
+              <Box inline bold>
                 <Icon name="coins" /> <Credits value={task.reward} />
                 {!!task.unitLimit && ' за шт.'}
               </Box>
@@ -951,25 +972,24 @@ function TaskDetail(props: { task: Task; close: () => void }) {
           )}
           {manage && (
             <Box mt={1}>
-              <Input
-                width="55%"
+              <ReasonField
+                label="Причина отмены"
+                placeholder="Причина отмены всего объявления (обязательно)"
                 maxLength={600}
                 value={comment}
                 onChange={setComment}
-                aria-label="Причина отмены"
-                placeholder="Причина отмены всего объявления"
-              />
-              <Button.Confirm
-                key={task.revision}
-                color="bad"
-                icon="xmark"
-                ml={0.5}
-                disabled={!comment.trim()}
-                confirmContent="Подтвердить отмену"
-                onClick={() => update('canceled')}
               >
-                Отменить объявление
-              </Button.Confirm>
+                <Button.Confirm
+                  key={task.revision}
+                  color="bad"
+                  icon="xmark"
+                  {...buttonState(!comment.trim())}
+                  confirmContent="Подтвердить отмену"
+                  onClick={() => update('canceled')}
+                >
+                  Отменить объявление
+                </Button.Confirm>
+              </ReasonField>
             </Box>
           )}
         </Box>
@@ -992,8 +1012,24 @@ function TaskDetail(props: { task: Task; close: () => void }) {
             </Box>
           </Box>
         )}
+      {!task.unitLimit && task.status === 'review' && !manage && !!data.pda && (
+        <Box color="label" mt={1}>
+          Отчёт отправлен. Дождитесь решения руководителя.
+        </Box>
+      )}
       {!task.unitLimit && (report || manage || release) && (
         <Box mt={2}>
+          <Box color="label" mb={0.5}>
+            {manage
+              ? task.status === 'review' || release
+                ? 'Для возврата или отмены укажите причину.'
+                : 'Для отмены укажите причину.'
+              : task.reward && report
+                ? 'Для сдачи нужен отчёт. При отказе комментарий необязателен.'
+                : task.status === 'working'
+                  ? 'Чтобы сообщить о препятствии, опишите его.'
+                  : 'Комментарий необязателен.'}
+          </Box>
           <TextArea
             fluid
             height="4rem"
@@ -1011,7 +1047,7 @@ function TaskDetail(props: { task: Task; close: () => void }) {
                     : 'Причина отказа (необязательно)'
             }
           />
-          <Box mt={1}>
+          <Box className="CommandTablet__actions" mt={1}>
             {report && (task.status === 'new' || task.status === 'blocked') && (
               <Button
                 className="CommandTablet__primary"
