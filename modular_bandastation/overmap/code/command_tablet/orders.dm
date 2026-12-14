@@ -70,7 +70,7 @@
 /datum/command_tablet_order/proc/release_reservation()
 	if(reserved)
 		var/datum/bank_account/account = funding_account()
-		account?.command_tablet_release(reserved)
+		account?.release_credits(reserved)
 		reserved = 0
 
 /datum/command_tablet_order/proc/expire()
@@ -423,7 +423,7 @@
 			if(!approves_price || order.status != "proposed" || params["offerRevision"] != order.offer_revision || order.expires <= world.time || !order.hub_ref?.resolve())
 				return "Предложение уже недоступно."
 			var/amount = order.offer_total
-			if(!account?.command_tablet_reserve(amount))
+			if(!account?.reserve_credits(amount))
 				return "Недостаточно свободных средств для резерва."
 			order.approve(member, comment)
 			notify_role(ACCOUNT_CAR, "Заявка [order.label()] согласована. Лимит [amount] кр.", tablet_alert = TRUE)
@@ -528,7 +528,7 @@
 	var/datum/bank_account/account = order.funding_account()
 	if(!account)
 		return "Счёт заказчика недоступен."
-	if(!account.command_tablet_reserve(total))
+	if(!account.reserve_credits(total))
 		var/datum/command_tablet_order/first = orders[order.group_id()]
 		if(COOLDOWN_FINISHED(first, funds_notice_cooldown))
 			COOLDOWN_START(first, funds_notice_cooldown, 30 SECONDS)
@@ -586,7 +586,7 @@
 	if(!to_reserve || total + to_reserve > first.auto_approve_limit)
 		return FALSE
 	var/datum/bank_account/account = first.funding_account()
-	if(!account?.command_tablet_reserve(to_reserve))
+	if(!account?.reserve_credits(to_reserve))
 		return FALSE
 	for(var/datum/command_tablet_order/line as anything in pending)
 		line.approve(approver, automatic = TRUE)
@@ -746,7 +746,7 @@
 		return FALSE
 	// Cargo keeps its own markup in place when it also pays for the purchase.
 	var/charge_amount = account == cargo ? price : unit_price
-	if(!account?.command_tablet_charge_reserved(charge_amount, "Закупка по заявке [label()]: [pack_name]"))
+	if(!account?.adjust_money(-charge_amount, "Закупка по заявке [label()]: [pack_name]", "purchase", source = account.account_holder, from_reserved = TRUE))
 		return FALSE
 	var/datum/bank_account/department/department = astype(account)
 	if(department)
@@ -756,7 +756,7 @@
 		charge["to"] = core.name
 	if(markup)
 		if(account == cargo)
-			account.command_tablet_release(markup)
+			account.release_credits(markup)
 		else
 			cargo.adjust_money(markup, "Наценка по заявке [label()]", "income", user.real_name, account.account_holder, cargo.account_holder)
 			var/list/income = cargo.command_tablet_history[length(cargo.command_tablet_history)]

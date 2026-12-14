@@ -752,7 +752,7 @@
 		"cargo_purchase_requires_order" = GLOB.command_tablets.enabled(),
 		"cash_reason" = cash_reason,
 		"cash_balance" = tender?.get_item_credit_value() || 0,
-		"balance" = cargo_access && account ? (account.account_balance - account.command_tablet_reserved) : 0,
+		"balance" = cargo_access && account ? account.account_balance : 0,
 		"status" = core?.status,
 		"input_ready" = !input_reason,
 		"output_ready" = !output_reason,

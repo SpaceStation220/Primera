@@ -36,7 +36,7 @@
 
 /datum/command_tablet_task/Destroy()
 	var/datum/bank_account/department/source = reward_source?.resolve()
-	source?.command_tablet_release(remaining_reward())
+	source?.release_credits(remaining_reward())
 	QDEL_LIST_ASSOC_VAL(contributors)
 	return ..()
 
@@ -126,7 +126,7 @@
 		if(processed_payments[payment_key])
 			return "Эта награда уже опубликована."
 		source = SSeconomy.get_dep_account(account_id)
-		if(!source?.command_tablet_reserve(total))
+		if(!source?.reserve_credits(total))
 			return "В бюджете недостаточно свободных средств для награды."
 	else if(target_role)
 		if(role != COMMAND_TABLET_CAPTAIN || !istext(target_role) || !(target_role in role_names) || (target_role in list(COMMAND_TABLET_CAPTAIN, COMMAND_TABLET_ADJUTANT)))
@@ -244,11 +244,10 @@
 	if(!recipient || recipient != member_account(worker) || recipient == member_account(member))
 		return "Личный счёт исполнителя недоступен или изменился."
 	var/amount = count * task.reward
-	if(amount > task.remaining_reward() || source.account_balance < source.command_tablet_reserved || !source.command_tablet_release(amount))
+	if(amount > task.remaining_reward())
 		return "Не удалось списать зарезервированную награду."
 	var/reason = task.unit_limit ? "[task.title] · [count] шт. × [task.reward] кр." : task.title
-	if(!recipient.transfer_money(source, amount, reason, "Награда", "[member.name] ([role_names[task.department]])", report_id || task.id))
-		source.command_tablet_reserve(amount)
+	if(!recipient.transfer_money(source, amount, reason, "Награда", "[member.name] ([role_names[task.department]])", report_id || task.id, from_reserved = TRUE))
 		return "Банк отклонил выплату. Поручение осталось на проверке."
 	var/list/payment = source.command_tablet_history[length(source.command_tablet_history)]
 	payment["reference"] = task.id
@@ -315,7 +314,7 @@
 			if(!manages_task || !length(comment))
 				return "Для отмены руководитель должен указать причину."
 			var/remaining = task.remaining_reward()
-			if(!source.command_tablet_release(remaining))
+			if(!source.release_credits(remaining))
 				return "Не удалось освободить резерв."
 			task.reward_source = null
 			task.status = "canceled"

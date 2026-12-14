@@ -459,7 +459,7 @@
 		var/datum/bank_account/personal = service.member_account(member)
 		if(personal)
 			request_departments += list(list("id" = COMMAND_TABLET_PERSONAL, "name" = "Личный счёт"))
-			data["personalAvailable"] = personal.account_balance - personal.command_tablet_reserved
+			data["personalAvailable"] = personal.account_balance
 			data["preferredDepartment"] ||= personal.account_job?.paycheck_department
 	data["requestDepartments"] = request_departments
 	if(!role)
@@ -472,7 +472,7 @@
 				data["rewardBudgets"] += list(list(
 					"id" = account.department_id,
 					"name" = account.account_holder,
-					"available" = max(0, account.account_balance - account.command_tablet_reserved),
+					"available" = max(0, account.account_balance),
 				))
 	if(!show_tasks && view_page != "access")
 		for(var/datum/bank_account/department/account as anything in SSeconomy.departmental_accounts)
@@ -484,9 +484,9 @@
 				"id" = account.department_id,
 				"name" = account.account_holder,
 				"supplierRole" = service.department_role(account.department_id),
-				"balance" = account.account_balance,
-				"reserved" = account.command_tablet_reserved,
-				"available" = max(0, account.account_balance - account.command_tablet_reserved),
+				"balance" = account.total_balance(),
+				"reserved" = account.reserved_credits,
+				"available" = max(0, account.account_balance),
 				"canSpend" = service.can_spend(role, account.department_id),
 			))
 			if(show_history)
