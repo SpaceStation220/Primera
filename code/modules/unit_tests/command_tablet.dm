@@ -1,6 +1,16 @@
 /datum/unit_test/command_tablet_assignments/Run()
 	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
-	var/datum/record/crew/operator = allocate(/datum/record/crew)
+	var/mob/living/carbon/human/consistent/operator_body = allocate(/mob/living/carbon/human/consistent)
+	var/datum/mind/operator_mind = allocate(/datum/mind)
+	operator_mind.current = operator_body
+	operator_mind.assigned_role = SSjob.get_job_type(/datum/job/assistant)
+	operator_body.mind = operator_mind
+	GLOB.manifest.inject(operator_body)
+	var/datum/record/crew/operator = service.find_member(operator_mind)
+	TEST_ASSERT_NOTNULL(operator, "The appointee must have a manifest record.")
+	allocated += operator
+	var/datum/record/locked/operator_identity = locate(operator.lock_ref) in GLOB.manifest.locked
+	allocated += operator_identity
 	var/datum/record/crew/replacement = allocate(/datum/record/crew)
 	var/datum/record/crew/adjutant = allocate(/datum/record/crew)
 	var/datum/record/crew/captain = allocate(/datum/record/crew)
@@ -9,6 +19,8 @@
 	TEST_ASSERT(!service.set_assignment(operator, ACCOUNT_ENG, operator), "An unassigned crew member must not grant access.")
 	TEST_ASSERT(service.set_assignment(captain, ACCOUNT_ENG, operator), "The captain must be able to appoint a manager.")
 	TEST_ASSERT(service.can_spend(service.get_role(operator), ACCOUNT_ENG), "The appointment must grant the engineering budget even without a credential trim.")
+	TEST_ASSERT(!length(operator_body.get_all_contents_type(/obj/item/command_tablet)), "An appointment must not put a tablet in the appointee's inventory.")
+	TEST_ASSERT_NULL(locate(/obj/item/command_tablet) in get_turf(operator_body), "An appointment must not spawn a tablet at the appointee's feet.")
 	TEST_ASSERT(!service.can_spend(service.get_role(operator), ACCOUNT_MED), "An appointment must not grant a second department's budget.")
 	TEST_ASSERT(service.set_assignment(captain, "adjunct", adjutant), "The captain must be able to appoint an adjutant.")
 	TEST_ASSERT(!service.can_spend(service.get_role(adjutant), ACCOUNT_ENG), "Adjutants must remain read-only.")
@@ -17,6 +29,52 @@
 	TEST_ASSERT(service.can_spend(service.get_role(replacement), ACCOUNT_ENG), "The replacement must gain the budget.")
 	TEST_ASSERT(service.set_assignment(captain, "adjunct", adjutant, revoke = TRUE), "The captain must be able to remove an adjutant.")
 	TEST_ASSERT_NULL(service.get_role(adjutant), "A revoked adjutant must lose command access.")
+
+/// A latejoining head can fill a vacancy in the tablet roster without displacing an appointee.
+/datum/unit_test/command_tablet_latejoin_head
+	var/list/original_overmap
+	var/datum/command_tablet_service/original_service
+
+/datum/unit_test/command_tablet_latejoin_head/Destroy()
+	if(original_service)
+		GLOB.command_tablets = original_service
+		SSmapping.current_map.overmap = original_overmap
+	return ..()
+
+/datum/unit_test/command_tablet_latejoin_head/Run()
+	original_overmap = SSmapping.current_map.overmap
+	original_service = GLOB.command_tablets
+	SSmapping.current_map.overmap = list("station_id" = "command-tablet-test")
+	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
+	GLOB.command_tablets = service
+	var/datum/record/crew/captain = allocate(/datum/record/crew)
+	var/datum/record/crew/appointee = allocate(/datum/record/crew)
+	service.captain_record = WEAKREF(captain)
+	TEST_ASSERT(service.set_assignment(captain, ACCOUNT_MED, appointee), "The captain must appoint a medical manager before latejoin.")
+
+	var/datum/record/crew/medical_head = inject_latejoin_head(/datum/job/chief_medical_officer)
+	TEST_ASSERT_NOTNULL(medical_head, "The latejoining chief medical officer must join the manifest.")
+	TEST_ASSERT_NULL(service.get_role(medical_head), "The latejoining chief medical officer must wait for reassignment.")
+	TEST_ASSERT_EQUAL(service.get_role(appointee), ACCOUNT_MED, "The captain's appointee must retain medical access.")
+
+	var/datum/record/crew/engineering_head = inject_latejoin_head(/datum/job/chief_engineer)
+	TEST_ASSERT_NOTNULL(engineering_head, "The latejoining chief engineer must join the manifest.")
+	TEST_ASSERT_EQUAL(service.get_role(engineering_head), ACCOUNT_ENG, "The latejoining chief engineer must get access to the vacant engineering role.")
+
+/datum/unit_test/command_tablet_latejoin_head/proc/inject_latejoin_head(job_type)
+	var/mob/living/carbon/human/consistent/head = allocate(/mob/living/carbon/human/consistent)
+	var/datum/mind/mind = allocate(/datum/mind)
+	mind.current = head
+	head.mind = mind
+	mind.assigned_role = SSjob.get_job_type(job_type)
+	mind.late_joiner = TRUE
+	GLOB.manifest.inject(head, initial_join = TRUE)
+	var/datum/record/crew/member = GLOB.command_tablets.find_member(mind)
+	if(member)
+		allocated += member
+		var/datum/record/locked/identity = locate(member.lock_ref) in GLOB.manifest.locked
+		allocated += identity
+	return member
 
 /// A retry must not consume the next box of an order, including when a second operator is assigned to collect it.
 /datum/unit_test/trade_hub/command_tablet_purchase_replay
@@ -188,7 +246,7 @@
 	var/stock = hub.stock[pack_type]
 	var/reputation = hub.get_reputation(operator)
 	var/price = hub.purchase_price(pack.get_cost(), reputation)
-	var/balance = price * 2
+	var/balance = price * 3
 	cargo_account.account_balance = balance
 	TEST_ASSERT(terminal.allowed(operator), "The quartermaster's ID must have Cargo access.")
 	TEST_ASSERT(hub.has_available_pack(pack_type, pack, reputation), "The corporate supplier must carry the unlocked station goal.")
@@ -206,7 +264,7 @@
 		"destination" = "Cargo bay",
 		"items" = list(
 			list("title" = "Cardboard boxes", "count" = 4),
-			list("title" = "Station goal", "count" = 1),
+			list("title" = "Station goal", "count" = 2),
 			list("title" = "Backup goal package", "count" = 1),
 		),
 	)
@@ -229,10 +287,20 @@
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, balance, "Handing out station stock must not debit the budget.")
 	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, 0, "Handing out station stock must not reserve money.")
 	TEST_ASSERT_EQUAL(hub.stock[pack_type], stock, "The hub stock must be unchanged after a local handover.")
-	var/list/quote = list("id" = order.id, "hub" = REF(hub), "pack" = "[pack_type]", "unitPrice" = price, "minutes" = 10)
+	var/list/quote = list("id" = order.id, "hub" = REF(hub), "pack" = "[pack_type]", "unitPrice" = price + 1, "minutes" = 10)
 	TEST_ASSERT_NULL(service.act_order("propose_order", operator_record, ACCOUNT_CAR, quote, operator), "The quartermaster must be able to quote the goal package.")
-	TEST_ASSERT_NOTNULL(service.act_order("approve_order", operator_record, ACCOUNT_CAR, quote, operator), "The quartermaster must not approve a Cargo quote.")
-	TEST_ASSERT_NOTNULL(service.act_order("approve_order", captain, "adjunct", quote, null), "A read-only role must not approve Cargo spending.")
+	TEST_ASSERT_NULL(service.act_order("return_order", captain, captain_role, list("id" = order.id, "comment" = "Please lower the price."), null), "The approver can return an offer for revision.")
+	var/list/returned = find_row(service.order_data(operator_record, ACCOUNT_CAR), order.id)
+	TEST_ASSERT_EQUAL(returned["status"], "revision_requested", "A returned offer must have its own status on the tablet.")
+	TEST_ASSERT_NULL(returned["expires"], "The returned offer must no longer show an active deadline.")
+	TEST_ASSERT(returned["canPropose"] && returned["canAccept"] && !returned["canApprove"], "A returned offer must allow a new quote or station stock, but cannot be approved.")
+	quote["unitPrice"] = price
+	TEST_ASSERT_NULL(service.act_order("propose_order", operator_record, ACCOUNT_CAR, quote, operator), "Cargo can submit a revised price on the same line.")
+	var/datum/record/crew/other_manager = allocate(/datum/record/crew)
+	TEST_ASSERT_NOTNULL(service.act_order("approve_order", other_manager, ACCOUNT_CAR, quote, null), "A different Cargo manager must not approve the requester's quote.")
+	TEST_ASSERT_NOTNULL(service.act_order("approve_order", operator_record, "adjunct", quote, operator), "Being the requester must not grant a read-only role spending rights.")
+	var/list/cargo_orders = service.order_data(operator_record, ACCOUNT_CAR)
+	TEST_ASSERT(find_row(cargo_orders, order.id)?["canApprove"], "The tablet must offer the quartermaster approval of their own Cargo purchase.")
 	var/list/captain_orders = service.order_data(captain, captain_role)
 	TEST_ASSERT(find_row(captain_orders, order.id)?["canApprove"], "The captain must see the Cargo offer as awaiting their approval.")
 	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, 0, "A proposal does not reserve funds before approval.")
@@ -241,21 +309,34 @@
 	purchase["order_token"] = order.purchase_token()
 	terminal.ui_act("buy", purchase, ui)
 	TEST_ASSERT(!terminal.ui_data(operator)["receipt"]["success"], "An unapproved quote cannot be bought using its reference.")
-	TEST_ASSERT_NULL(service.act_order("approve_order", captain, captain_role, quote, null), "The captain must be able to reserve the quoted cost from Cargo.")
-	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, price, "The approval reserves the quoted cost on the Cargo account.")
+	TEST_ASSERT_NULL(service.act_order("approve_order", operator_record, ACCOUNT_CAR, quote, operator), "The quartermaster must be able to reserve Cargo funds for their own purchase.")
+	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, price * 2, "The approval reserves the quoted cost on the Cargo account.")
 	TEST_ASSERT(!hub.buy("[pack_type]", operator, list(), terminal, order_id = boxes["id"], order_token = order.purchase_token()), "The warehouse line cannot use its sibling's approved purchase token.")
 	quote["id"] = lines[3]["id"]
 	TEST_ASSERT_NULL(service.act_order("propose_order", operator_record, ACCOUNT_CAR, quote, operator), "Cargo can quote the same pack for another line.")
 	TEST_ASSERT_NULL(service.act_order("approve_order", captain, captain_role, quote, null), "Both lines can have independent reserves for the same pack.")
 	TEST_ASSERT(!hub.buy("[pack_type]", operator, list(), terminal, order_id = quote["id"], order_token = order.purchase_token()), "Two approved lines for the same pack must not accept each other's tokens.")
 	TEST_ASSERT_NULL(service.act_order("cancel_order", operator_record, ACCOUNT_CAR, quote, operator), "Cargo can withdraw just the backup line.")
-	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, price, "Withdrawing the backup must leave the original purchase funded.")
+	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, price * 2, "Withdrawing the backup must leave the original purchase funded.")
 	terminal.ui_act("buy", purchase, ui)
 	TEST_ASSERT(terminal.ui_data(operator)["receipt"]["success"], "The approved order must issue the goal package.")
 	TEST_ASSERT_EQUAL(cargo_account.account_balance, balance - price, "The approved purchase must debit Cargo once.")
-	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, 0, "Issuing the package consumes its reservation.")
+	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, price, "Only the unpurchased package must remain reserved.")
 	TEST_ASSERT_EQUAL(hub.stock[pack_type], stock - 1, "One approved purchase consumes one available package.")
 	TEST_ASSERT_NOTNULL(locate(/obj/structure/closet/crate) in get_turf(output_pad), "The package must reach the hub output pad.")
+
+	deltimer(order.expiry_timer)
+	order.expire()
+	var/list/expired = find_row(service.order_data(operator_record, ACCOUNT_CAR), order.id)
+	TEST_ASSERT_EQUAL(expired["status"], "offer_expired", "An expired quote must be distinguishable from a newly submitted request.")
+	TEST_ASSERT(expired["canPropose"] && expired["canDispatch"] && !expired["canAccept"], "Cargo must be able to requote the remainder and deliver the purchased crate.")
+	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, 0, "Expiry must release the unspent reserve.")
+	hub.stock[pack_type] = stock
+	quote["id"] = order.id
+	quote["unitPrice"] = price + 1
+	TEST_ASSERT_NULL(service.act_order("propose_order", operator_record, ACCOUNT_CAR, quote, operator), "Cargo must be able to requote the same line after expiry.")
+	TEST_ASSERT_NULL(service.act_order("approve_order", operator_record, ACCOUNT_CAR, quote, operator), "The replacement offer must be eligible for a new approval.")
+	TEST_ASSERT_EQUAL(cargo_account.command_tablet_reserved, price + 1, "The new price must be reserved for just the one remaining crate.")
 
 /datum/unit_test/trade_hub/command_tablet_cargo_approval/Destroy()
 	if(original_service)
@@ -305,6 +386,10 @@
 	params["pack"] = "[private_pack]"
 	TEST_ASSERT_NULL(service.propose_order(order, member, params, operator), "The newly unlocked offer must be eligible for a quote.")
 	TEST_ASSERT_EQUAL(order.pack_type, private_pack, "The quote must use the chosen pack.")
+	deltimer(order.expiry_timer)
+	order.expire()
+	TEST_ASSERT_EQUAL(order.status, "offer_expired", "An unapproved quote must also show that it expired.")
+	TEST_ASSERT(order.can_accept() && order.can_quote(), "With nothing purchased, Cargo can still supply local stock or prepare a new quote.")
 
 /datum/unit_test/command_tablet_employee_order/Run()
 	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
@@ -504,6 +589,13 @@
 	var/obj/item/command_tablet/other_tablet = allocate(/obj/item/command_tablet)
 	TEST_ASSERT_NOTNULL(other_tablet.session.login(employee, other_tablet, code), "An old code cannot be redeemed on another tablet.")
 	TEST_ASSERT_NULL(other_tablet.session.login(employee, other_tablet), "The same personal account can reopen its acting role without another code.")
+	other_tablet.ui_close(employee)
+	var/mob/living/carbon/human/consistent/captain = allocate(/mob/living/carbon/human/consistent)
+	TEST_ASSERT(!other_tablet.ui_data(captain)["authenticated"], "Another user must not inherit the owner's session after closing the tablet.")
+	TEST_ASSERT(other_tablet.ui_data(employee)["authenticated"], "Reopening the tablet with the same ID must preserve the owner's session.")
+	other_tablet.session.act("sign_out", list(), employee, other_tablet)
+	TEST_ASSERT(!other_tablet.ui_data(employee)["authenticated"], "Signing out explicitly must end the session.")
+	TEST_ASSERT_NULL(other_tablet.session.login(employee, other_tablet), "The owner must be able to sign back in.")
 	var/obj/item/storage/backpack/bag = allocate(/obj/item/storage/backpack)
 	TEST_ASSERT(employee.equip_to_slot_if_possible(bag, ITEM_SLOT_BACK), "The employee must be wearing the backpack.")
 	var/obj/item/modular_computer/pda/pda = allocate(/obj/item/modular_computer/pda)
@@ -522,7 +614,6 @@
 	TEST_ASSERT(bag.atom_storage.attempt_insert(pda, messages = FALSE), "The PDA must fit into the backpack again.")
 	TEST_ASSERT_NULL(other_tablet.session.login(employee, other_tablet), "Picking up the PDA must allow the verified user to log in again.")
 
-	var/mob/living/carbon/human/consistent/captain = allocate(/mob/living/carbon/human/consistent)
 	var/datum/mind/captain_mind = allocate(/datum/mind)
 	captain_mind.current = captain
 	captain.mind = captain_mind

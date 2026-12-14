@@ -18,6 +18,8 @@
 		return
 	var/list/incompatible_quirks
 	var/selected_species_type = preference == "species" ? GLOB.species_list[value] : preferences.read_preference(/datum/preference/choiced/species)
+	if(!selected_species_type)
+		return TRUE
 	for(var/quirk_name in preferences.all_quirks)
 		var/quirk_path = SSquirks.quirks[quirk_name]
 		var/datum/quirk/quirk_prototype = SSquirks.quirk_prototypes[quirk_path]
