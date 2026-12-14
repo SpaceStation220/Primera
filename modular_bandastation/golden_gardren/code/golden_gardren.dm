@@ -7,7 +7,7 @@
 	icon = 'modular_bandastation/golden_gardren/icons/golden_gardren.dmi'
 	icon_state = "golden_gardren"
 	base_icon_state = "golden_gardren"
-	SET_BASE_PIXEL(-8, 0)
+	SET_BASE_PIXEL(-16, 0)
 	movedelay = 3
 	max_integrity = 450
 	armor_type = /datum/armor/mecha_golden_gardren
@@ -28,6 +28,8 @@
 	var/obj/vehicle/sealed/mecha/golden/docked_golden
 	var/obj/vehicle/sealed/mecha/gardren/docked_gardren
 	var/datum/golden_gardren_cockpit/cockpit
+	/// Alternate the two footfalls independently for each assembled frame.
+	var/left_step = FALSE
 
 /datum/armor/mecha_golden_gardren
 	melee = 90
@@ -40,9 +42,9 @@
 
 /obj/vehicle/sealed/mecha/golden_gardren/Initialize(mapload, built_manually)
 	. = ..()
-	AddComponent(/datum/component/golden_gardren_shield, 1.5, 8, 12)
+	AddComponent(/datum/component/golden_gardren_shield, 2, 16, 20)
 	AddComponent(/datum/component/golden_gardren_phasing)
-	AddComponent(/datum/component/golden_gardren_fist, 20)
+	AddComponent(/datum/component/golden_gardren_fist, 32)
 
 /obj/vehicle/sealed/mecha/golden_gardren/Destroy()
 	QDEL_NULL(cockpit)
@@ -51,6 +53,13 @@
 	QDEL_NULL(docked_golden)
 	QDEL_NULL(docked_gardren)
 	return ..()
+
+/obj/vehicle/sealed/mecha/golden_gardren/play_stepsound()
+	if((mecha_flags & QUIET_STEPS) || moving_diagonally == SECOND_DIAG_STEP || !isturf(loc) || !has_gravity(loc))
+		return
+	left_step = !left_step
+	var/footfall = left_step ? 'modular_bandastation/golden_gardren/sound/step_left.ogg' : 'modular_bandastation/golden_gardren/sound/step_right.ogg'
+	playsound(src, footfall, 40, TRUE, frequency = get_rand_frequency_low_range())
 
 /obj/vehicle/sealed/mecha/golden_gardren/generate_actions()
 	. = ..()
@@ -166,7 +175,7 @@
 	desc = "Груда искорёженного золочёного металла — всё, что осталось от Голден-Гардрена. Восстановить невозможно, но что-то ещё можно снять."
 	icon = 'modular_bandastation/golden_gardren/icons/golden_gardren.dmi'
 	icon_state = "golden_gardren-broken"
-	SET_BASE_PIXEL(-8, 0)
+	SET_BASE_PIXEL(-16, 0)
 	welder_salvage = list(/obj/item/stack/sheet/mineral/gold, /obj/item/stack/sheet/plasteel, /obj/item/stack/sheet/iron, /obj/item/stack/rods)
 	salvage_num = 8
 
