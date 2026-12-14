@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -12,13 +12,18 @@ import { useBackend } from '../../backend';
 import {
   type CommandData,
   cargoSupplier,
-  type Entry,
   type Order,
   type OrderSource,
   personalAccount,
   wholeNumber,
 } from './data';
-import { Credits, crewOption, EntrySelect } from './Fields';
+import { Credits, crewOption, EntrySelect, PriceRange } from './Fields';
+import {
+  type CatalogProduct,
+  matchesProduct,
+  OrderCatalog,
+} from './OrderCatalog';
+import { useReturnScroll } from './useReturnScroll';
 
 export function OrderForm(props: {
   sources: OrderSource[];
@@ -36,38 +41,83 @@ export function OrderForm(props: {
       '',
   );
   const personal = department === personalAccount;
-  const publicGoods = useMemo(
-    () =>
-      Object.entries(data.personalCatalog ?? {}).map(([id, name]) => ({
-        id,
-        name,
-      })),
-    [data.personalCatalog],
-  );
   const [supplier, setSupplier] = useState(cargoSupplier.id);
+  const [freeText, setFreeText] = useState(false);
+  const cargoOrder = supplier === cargoSupplier.id;
+  const direct = cargoOrder && (personal || !freeText);
+  const account = personal ? personalAccount : 'department';
+  const catalogReady = data.catalogAccount === account && !data.catalogHub;
+  const catalog = catalogReady ? (data.catalog ?? []) : [];
+  const loadCatalog = useCallback(
+    () => act('load_order_catalog', { account }),
+    [act, account],
+  );
+  useEffect(() => {
+    if (direct) loadCatalog();
+  }, [direct, loadCatalog]);
   const [limit, setLimit] = useState<string>();
-  const [rows, setRows] = useState([
-    { key: 0, title: '', pack: '', count: '1' },
-  ]);
+  const initialRow = { key: 0, title: '', pack: '', count: '1' };
+  const textRows = useState([initialRow]);
+  const catalogRows = useState<(typeof initialRow)[]>([]);
+  const [rows, setRows] = direct ? catalogRows : textRows;
+  const [browsing, setBrowsing] = useState(false);
+  const savePosition = useReturnScroll(browsing ? 'catalog' : undefined);
   const nextRow = useRef(1);
   const [destination, setDestination] = useState('');
   const [reason, setReason] = useState('');
   const [recipient, setRecipient] = useState('');
   const [requestId, setRequestId] = useState('');
-  const items = rows.map((row) => ({
-    title: personal ? data.personalCatalog?.[row.pack] : row.title.trim(),
-    pack: personal ? row.pack : undefined,
-    count: wholeNumber(row.count, 100),
-  }));
-  function editRow(
-    key: number,
-    change: { title?: string; count?: string; pack?: string },
-  ) {
+  const items = rows.map((row) => {
+    const count = wholeNumber(row.count, 100);
+    if (!direct) return { title: row.title.trim(), count };
+    const product = catalog.find((entry) => entry.id === row.pack);
+    return {
+      pack: row.pack,
+      count,
+      minPrice: product?.price,
+      maxPrice: product?.maxPrice,
+    };
+  });
+  const complete =
+    items.length > 0 &&
+    items.every(
+      (item) =>
+        item.count && (direct ? item.minPrice && item.maxPrice : item.title),
+    );
+  const minTotal = items.reduce(
+    (sum, item) => sum + (item.count ?? 0) * (item.minPrice ?? 0),
+    0,
+  );
+  const maxTotal = items.reduce(
+    (sum, item) => sum + (item.count ?? 0) * (item.maxPrice ?? 0),
+    0,
+  );
+  function editRow(key: number, change: { title?: string; count?: string }) {
     setRows((current) =>
       current.map((row) => (row.key === key ? { ...row, ...change } : row)),
     );
   }
+  function setProduct(product: CatalogProduct, quantity: number) {
+    const row = rows.find((entry) => entry.pack === product.id);
+    if (!quantity) {
+      setRows(rows.filter((entry) => entry.pack !== product.id));
+    } else if (row) {
+      editRow(row.key, { count: String(quantity) });
+    } else {
+      setRows([
+        ...rows,
+        {
+          key: nextRow.current++,
+          title: product.name,
+          pack: product.id,
+          count: String(quantity),
+        },
+      ]);
+    }
+  }
   const source = sources.find((entry) => entry.id === department);
+  const needsReview =
+    source?.needsReview && !(cargoOrder && source?.canOrderCargo);
   const suppliers = (data.suppliers ?? [cargoSupplier]).filter(
     (entry) =>
       entry.id === cargoSupplier.id ||
@@ -75,8 +125,7 @@ export function OrderForm(props: {
   );
   const recipients = crew.filter((entry) => entry.canTask).map(crewOption);
   const waiting = !!requestId && requestId !== orderReply?.requestId;
-  const cargoOrder = supplier === cargoSupplier.id;
-  const autoApprove = cargoOrder && limit !== undefined;
+  const autoApprove = cargoOrder && !direct && limit !== undefined;
   const autoApproveLimit = autoApprove ? wholeNumber(limit) : undefined;
 
   useEffect(() => {
@@ -89,6 +138,20 @@ export function OrderForm(props: {
       close();
     }
   }, [requestId, orderReply, openOrder, close]);
+
+  if (browsing) {
+    return (
+      <OrderCatalog
+        catalog={catalog}
+        ready={catalogReady}
+        rows={rows}
+        onChange={setProduct}
+        total={complete && <PriceRange min={minTotal} max={maxTotal} />}
+        refresh={loadCatalog}
+        close={() => setBrowsing(false)}
+      />
+    );
+  }
 
   return (
     <Section
@@ -138,26 +201,50 @@ export function OrderForm(props: {
             }}
             placeholder="Выберите отдел-исполнитель"
           />
-          <Box color="label" mt={0.5} mb={0.5}>
-            {personal
-              ? 'После согласования цены на вашем счёте будет зарезервирована сумма заказа.'
-              : cargoOrder
-                ? 'Снабжение может выдать товар со станции или предложить закупку в торговом узле.'
+          {!direct && (
+            <Box color="label" mt={0.5} mb={0.5}>
+              {cargoOrder
+                ? 'Снабжение выдаст товар со станции или предложит закупку в торговом узле.'
                 : 'Отдел изготовит или выдаст товар из своих запасов. Оплата не требуется.'}
-          </Box>
+            </Box>
+          )}
         </LabeledList.Item>
+        {cargoOrder && !personal && (
+          <LabeledList.Item label="Тип заявки">
+            <Button selected={direct} onClick={() => setFreeText(false)}>
+              Каталог
+            </Button>
+            <Button selected={!direct} onClick={() => setFreeText(true)}>
+              Свободный текст
+            </Button>
+          </LabeledList.Item>
+        )}
         <LabeledList.Item label="Состав заявки">
+          {direct && (
+            <Box mb={0.5}>
+              <Button
+                id="tablet-order-catalog"
+                className="CommandTablet__primary"
+                icon="boxes-stacked"
+                onClick={(event) => {
+                  savePosition(event.currentTarget);
+                  setBrowsing(true);
+                }}
+              >
+                Открыть каталог
+              </Button>
+              <Box color="label" mt={0.5}>
+                Снабжение выберет узел для каждого товара и утвердит итоговую
+                сумму.
+              </Box>
+            </Box>
+          )}
           {rows.map((row, index) => (
             <div className="CommandTabletOps__orderInputs" key={row.key}>
-              {personal ? (
-                <CatalogSelect
-                  label={`Выберите товар для позиции ${index + 1}`}
-                  options={publicGoods}
-                  value={row.pack}
-                  onChange={(entry) =>
-                    editRow(row.key, { pack: entry.id, title: entry.name })
-                  }
-                />
+              {direct ? (
+                <Box bold style={{ overflowWrap: 'anywhere' }}>
+                  {row.title}
+                </Box>
               ) : (
                 <Input
                   autoFocus
@@ -178,7 +265,7 @@ export function OrderForm(props: {
                 onChange={(count) => editRow(row.key, { count })}
               />
               <span>шт.</span>
-              {rows.length > 1 && (
+              {(direct || rows.length > 1) && (
                 <button
                   type="button"
                   className="CommandTabletOps__editLine"
@@ -193,26 +280,23 @@ export function OrderForm(props: {
                   <Icon name="xmark" aria-hidden="true" />
                 </button>
               )}
+              {direct && catalogReady && <CatalogCost {...items[index]} />}
             </div>
           ))}
-          <button
-            type="button"
-            className="CommandTabletOps__editLine"
-            disabled={rows.length >= 20}
-            onClick={() => {
-              const row = {
-                key: nextRow.current++,
-                title: '',
-                pack: '',
-                count: '1',
-              };
-              setRows((current) => [...current, row]);
-            }}
-          >
-            <Icon name="plus" aria-hidden="true" /> Добавить позицию
-          </button>
+          {!direct && (
+            <Button
+              icon="plus"
+              disabled={rows.length >= 20}
+              onClick={() => {
+                const row = { ...initialRow, key: nextRow.current++ };
+                setRows((current) => [...current, row]);
+              }}
+            >
+              Добавить позицию
+            </Button>
+          )}
         </LabeledList.Item>
-        {cargoOrder && (
+        {cargoOrder && !direct && (
           <LabeledList.Item label="Согласование цены">
             <Button.Checkbox
               color="default"
@@ -234,8 +318,7 @@ export function OrderForm(props: {
                 />{' '}
                 кр. за всю заявку
                 <Box color="label" mt={0.5}>
-                  {!!source?.needsReview &&
-                    'Лимит должен одобрить глава отдела. '}
+                  {!!needsReview && 'Лимит должен одобрить отдел. '}
                   Если сумма выше лимита, цену нужно согласовать вручную.
                 </Box>
               </Box>
@@ -261,7 +344,7 @@ export function OrderForm(props: {
             placeholder="Для какой работы нужен товар (необязательно)"
           />
         </LabeledList.Item>
-        {!pda && !personal && !source?.needsReview && recipients.length > 0 && (
+        {!pda && !personal && !needsReview && recipients.length > 0 && (
           <LabeledList.Item label="Получатель">
             <EntrySelect
               options={[{ id: '', name: 'Без назначения' }, ...recipients]}
@@ -273,14 +356,28 @@ export function OrderForm(props: {
           </LabeledList.Item>
         )}
       </LabeledList>
+      {personal &&
+        complete &&
+        data.personalAvailable != null &&
+        maxTotal > data.personalAvailable && (
+          <Box color="average" mt={1}>
+            На счёте свободно <Credits value={data.personalAvailable} />.{' '}
+            {minTotal > data.personalAvailable
+              ? 'Для одобрения заказа не хватает средств.'
+              : 'Средств хватит не для всех узлов.'}
+          </Box>
+        )}
       <Box mt={1}>
+        {direct && complete && (
+          <Box inline bold mr={1}>
+            Итого · <PriceRange min={minTotal} max={maxTotal} />
+          </Box>
+        )}
         <Button
           className="CommandTablet__primary"
           icon="paper-plane"
           disabled={
-            items.some(
-              (item) => !item.title || !item.count || (personal && !item.pack),
-            ) ||
+            !complete ||
             !destination.trim() ||
             (autoApprove && !autoApproveLimit) ||
             !source ||
@@ -292,24 +389,53 @@ export function OrderForm(props: {
             setRequestId(id);
             act('create_order', {
               requestId: id,
+              ...(direct ? { catalog: true } : { autoApproveLimit }),
               items,
               destination: destination.trim(),
               reason: reason.trim(),
               department,
               supplier,
-              autoApproveLimit,
               recipient: recipient || undefined,
             });
           }}
         >
           {waiting
             ? 'Отправляем…'
-            : source?.needsReview
-              ? 'На согласование главе'
+            : needsReview
+              ? 'На согласование в отдел'
               : 'Отправить заявку'}
         </Button>
       </Box>
     </Section>
+  );
+}
+
+function CatalogCost({
+  minPrice,
+  maxPrice,
+  count,
+}: {
+  minPrice?: number;
+  maxPrice?: number;
+  count?: number;
+}) {
+  return (
+    <Box style={{ gridColumn: '1 / -1' }}>
+      {minPrice && maxPrice ? (
+        <>
+          <PriceRange min={minPrice} max={maxPrice} /> за шт.
+          {count && count > 1 && (
+            <>
+              {' '}
+              · <PriceRange min={minPrice * count} max={maxPrice * count} /> за
+              позицию
+            </>
+          )}
+        </>
+      ) : (
+        <Box color="bad">Товар недоступен. Уберите его из заявки.</Box>
+      )}
+    </Box>
   );
 }
 
@@ -328,14 +454,9 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
   const nextRow = useRef(1);
   const [duration, setDuration] = useState('10');
   const hasHub = hubs.some((entry) => entry.id === hub);
-  const catalogReady = hasHub && data.catalogHub === hub;
-  const catalog = useMemo(() => {
-    if (!catalogReady || !data.catalog) return [];
-    if (!order.requestedPack) return data.catalog;
-    return data.catalog.filter(
-      (entry) => entry.public && entry.id === order.requestedPack,
-    );
-  }, [catalogReady, data.catalog, order.requestedPack]);
+  const catalogReady =
+    hasHub && data.catalogHub === hub && !data.catalogAccount;
+  const catalog = catalogReady ? (data.catalog ?? []) : [];
   const selected = useMemo(() => new Set(rows.map((row) => row.pack)), [rows]);
   const items = rows.map((row) => ({
     pack: row.pack,
@@ -464,7 +585,7 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
                   )}
                 </Stack>
               ))}
-              {!order.requestedPack && remaining > 1 && (
+              {remaining > 1 && (
                 <Button
                   icon="plus"
                   disabled={
@@ -536,12 +657,12 @@ export function ProposalForm(props: { order: Order; close: () => void }) {
   );
 }
 
-function CatalogSelect<T extends Entry>(props: {
-  options: T[];
+function CatalogSelect(props: {
+  options: CatalogProduct[];
   exclude?: Set<string>;
   value: string;
   label?: string;
-  onChange: (value: T) => void;
+  onChange: (value: CatalogProduct) => void;
 }) {
   const { options, exclude, value, onChange } = props;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -554,7 +675,7 @@ function CatalogSelect<T extends Entry>(props: {
     return options.filter(
       (entry) =>
         (entry.id === value || !exclude?.has(entry.id)) &&
-        entry.name.toLowerCase().includes(term),
+        matchesProduct(entry, term),
     );
   }, [searching, options, exclude, value, query]);
 
@@ -563,7 +684,7 @@ function CatalogSelect<T extends Entry>(props: {
     setQuery('');
   }
 
-  function choose(entry: T) {
+  function choose(entry: CatalogProduct) {
     onChange(entry);
     closeSearch();
   }
@@ -583,7 +704,7 @@ function CatalogSelect<T extends Entry>(props: {
     >
       <Input
         ref={inputRef}
-        aria-label={props.label ?? 'Поиск по каталогу узла'}
+        aria-label={props.label ?? 'Поиск по каталогу'}
         alwaysUpdate
         fluid
         placeholder={selected?.name ?? 'Найти товар'}
@@ -607,10 +728,15 @@ function CatalogSelect<T extends Entry>(props: {
                 key={entry.id}
                 fluid
                 compact
+                innerStyle={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}
                 selected={entry.id === value}
                 onClick={() => choose(entry)}
               >
-                {entry.name}
+                <span>{entry.name}</span> ·{' '}
+                <PriceRange
+                  min={entry.price}
+                  max={entry.maxPrice ?? entry.price}
+                />
               </Button>
             ))
           ) : (

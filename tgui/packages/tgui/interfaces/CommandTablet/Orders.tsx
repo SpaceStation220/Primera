@@ -13,13 +13,21 @@ import {
   type CommandData,
   cargoSupplier as cargo,
   groupOrders,
+  type Order,
   type OrderGroup,
   orderActionLabel,
   orderGroupActionLabel,
   orderGroupTitle,
   orderStates,
 } from './data';
-import { Credits, EntrySelect, LoadDetails, Status } from './Fields';
+import {
+  Credits,
+  EntrySelect,
+  LoadDetails,
+  PriceRange,
+  Status,
+} from './Fields';
+import { HubApproval } from './HubApproval';
 import { OrderForm, ProposalForm } from './OrderForms';
 import { OrderLine } from './OrderLine';
 import { useReturnScroll } from './useReturnScroll';
@@ -57,6 +65,9 @@ export function Orders(props: {
   const { data } = useBackend<CommandData>();
   const { orders = [], budgets = [], pda, requestDepartments } = data;
   const cargoView = !!(data.canCargo || data.cargoLogistics);
+  const reviewsSecurity = requestDepartments?.some(
+    (source) => source.canOrderCargo,
+  );
   const [filter, setFilter] = useState('');
   const [queue, setQueue] = useState<Queue>(
     props.decisionOnly ? 'pending' : 'all',
@@ -167,7 +178,13 @@ export function Orders(props: {
 
   return (
     <Section
-      title={pda && !cargoView ? 'Мои заявки и грузы' : 'Заявки отделов'}
+      title={
+        reviewsSecurity
+          ? 'Закупки СБ и мои заявки'
+          : pda && !cargoView
+            ? 'Мои заявки и грузы'
+            : 'Заявки отделов'
+      }
       buttons={
         canCreate && (
           <Button
@@ -316,7 +333,8 @@ function CargoRoute({ group }: { group: OrderGroup }) {
             )}
           {item.pickups?.map((pickup) => (
             <span key={pickup.id}>
-              Забрать {pickup.remaining} шт. · {pickup.pack} · {pickup.hub}
+              {pickup.collector} · к доставке {pickup.remaining} шт. ·{' '}
+              {pickup.pack} · {pickup.hub}
             </span>
           ))}
           {!!item.stationStock && item.status === 'in_progress' && (
@@ -348,11 +366,30 @@ function OrderDetail(props: {
   const order = items.find((item) => item.id === lineId) ?? first;
   const [proposing, setProposing] = useState(false);
   const showProposal = proposing && !data.adjunct && !!order.canPropose;
+  const review = !data.adjunct && !!first.canReview;
+  const hubReview = review && !!first.requestedPack && !!data.canCargo;
+  const pending = useMemo(
+    () => (hubReview ? items : items.filter((item) => item.canApproveHub)),
+    [hubReview, items],
+  );
   const savePosition = useReturnScroll(showProposal ? 'proposal' : undefined);
   if (showProposal) {
     return <ProposalForm order={order} close={() => setProposing(false)} />;
   }
   const awaitingReview = first.status === 'department_review';
+  const choosingHubs = pending.length === items.length;
+  const firstBatch = batchCount(first);
+  const split = firstBatch < first.count;
+  let minTotal = 0;
+  let maxTotal = 0;
+  if (first.requestedPack) {
+    for (const item of items) {
+      if (item.status === 'canceled' || item.status === 'rejected') continue;
+      const remaining = item.count - item.purchased;
+      minTotal += item.total ?? remaining * (item.minPrice ?? 0);
+      maxTotal += item.total ?? remaining * (item.maxPrice ?? 0);
+    }
+  }
   return (
     <Stack vertical>
       <Stack.Item>
@@ -379,25 +416,69 @@ function OrderDetail(props: {
               <Box bold fontSize="1.35rem" style={{ overflowWrap: 'anywhere' }}>
                 {items.length === 1
                   ? `${first.title} · ${first.count} шт.`
-                  : `Позиций в заявке · ${items.length}`}
+                  : choosingHubs
+                    ? first.department
+                    : `Позиций в заявке · ${items.length}`}
               </Box>
             </Stack.Item>
             <Stack.Item>
               <GroupStatus group={group} />
             </Stack.Item>
           </Stack>
-          <Box className="CommandTabletOps__route" mb={1}>
-            <Box>
-              <Box color="label">Заказчик</Box>
-              {first.department}
+          {!choosingHubs && (
+            <Box className="CommandTabletOps__route" mb={1}>
+              <Box>
+                <Box color="label">Заказчик</Box>
+                {first.department}
+              </Box>
+              <Icon name="arrow-right" color="label" />
+              <Box>
+                <Box color="label">Исполнитель</Box>
+                {first.supplierName || cargo.name}
+              </Box>
             </Box>
-            <Icon name="arrow-right" color="label" />
-            <Box>
-              <Box color="label">Исполнитель</Box>
-              {first.supplierName || cargo.name}
-            </Box>
-          </Box>
+          )}
           <LabeledList>
+            {choosingHubs && items.length === 1 && (
+              <LabeledList.Item label="Счёт">
+                {first.department}
+              </LabeledList.Item>
+            )}
+            {!!first.requestedPack && items.length === 1 && (
+              <>
+                {!!first.hub && (
+                  <LabeledList.Item
+                    label={split ? 'Узел последней партии' : 'Торговый узел'}
+                  >
+                    {first.hub}
+                  </LabeledList.Item>
+                )}
+                {!!first.minPrice && first.count > 1 && (
+                  <LabeledList.Item
+                    label={
+                      split
+                        ? first.hub
+                          ? 'Последняя партия'
+                          : 'Остаток'
+                        : 'Цена за единицу'
+                    }
+                  >
+                    {split && `${firstBatch} шт. × `}
+                    <UnitPrice item={first} />
+                  </LabeledList.Item>
+                )}
+              </>
+            )}
+            {maxTotal > 0 && (
+              <LabeledList.Item label="К закупке">
+                <PriceRange min={minTotal} max={maxTotal} />
+              </LabeledList.Item>
+            )}
+            {!!order.requestedPack && order.status === 'approved' && (
+              <LabeledList.Item label="Резерв до">
+                {order.expires}
+              </LabeledList.Item>
+            )}
             {!!first.requesterName && (
               <LabeledList.Item label="Заявитель">
                 {first.requesterName}
@@ -406,11 +487,13 @@ function OrderDetail(props: {
             <LabeledList.Item label="Место выдачи">
               {first.destination}
             </LabeledList.Item>
-            {!!first.recipientName && (
-              <LabeledList.Item label="Получатель">
-                {first.recipientName}
-              </LabeledList.Item>
-            )}
+            {!!first.recipientName &&
+              (!choosingHubs ||
+                first.recipientName !== first.requesterName) && (
+                <LabeledList.Item label="Получатель">
+                  {first.recipientName}
+                </LabeledList.Item>
+              )}
             {!!first.reason && (
               <LabeledList.Item label="Основание">
                 {first.reason}
@@ -428,17 +511,29 @@ function OrderDetail(props: {
               </LabeledList.Item>
             )}
           </LabeledList>
-          {items.length > 1 && (
+          {items.length > 1 && !choosingHubs && (
             <div
               className="CommandTabletOps__lineList"
               role="group"
               aria-label="Состав заявки"
             >
               {items.map((item) => {
+                const batch = batchCount(item);
                 const content = (
                   <>
                     <strong>
                       {item.title} · {item.count} шт.
+                      {!!item.minPrice && (
+                        <>
+                          {batch < item.count
+                            ? ` · ${item.hub ? 'последняя партия' : 'остаток'} ${batch} шт. × `
+                            : ' × '}
+                          <UnitPrice item={item} />
+                        </>
+                      )}
+                      {!!item.requestedPack && !!item.hub && (
+                        <Box color="label">{item.hub}</Box>
+                      )}
                     </strong>
                     <Status value={item.status} states={orderStates} />
                   </>
@@ -464,11 +559,50 @@ function OrderDetail(props: {
               })}
             </div>
           )}
+          {!!first.requestedPack &&
+            !data.canCargo &&
+            (awaitingReview ||
+              items.some((item) => item.status === 'submitted')) && (
+              <Box color="label" mt={0.75}>
+                Снабжение выберет узел для каждой позиции. Итоговая стоимость не
+                превысит указанную сумму.
+              </Box>
+            )}
+          {order.status === 'approved' && (
+            <Box color="label" mt={0.75}>
+              Любой грузчик может забрать товар в разделе «Согласованные
+              закупки» терминала узла.
+            </Box>
+          )}
         </Section>
       </Stack.Item>
-      {!data.adjunct && !!first.canReview && (
+      {(pending.length > 0 || review) && (
         <Stack.Item>
-          <ReviewOrder id={group.id} limit={first.autoApproveLimit} />
+          <Section
+            title={pending.length ? 'Закупка на узлах' : 'Согласование заявки'}
+          >
+            {pending.length === 1 && !choosingHubs && (
+              <Box bold mb={0.5}>
+                {pending[0].title} · {pending[0].count - pending[0].purchased}{' '}
+                шт.
+              </Box>
+            )}
+            {pending.length > 0 && (
+              <HubApproval
+                items={pending}
+                activeId={order.id}
+                onSelect={setLineId}
+                review={hubReview}
+              />
+            )}
+            {review && (
+              <ReviewOrder
+                id={group.id}
+                limit={first.autoApproveLimit}
+                approveHub={hubReview}
+              />
+            )}
+          </Section>
         </Stack.Item>
       )}
       {!awaitingReview && first.status !== 'rejected' && (
@@ -487,12 +621,32 @@ function OrderDetail(props: {
   );
 }
 
-function ReviewOrder({ id, limit }: { id: string; limit?: number }) {
+// Renewing an expired reservation may move the remaining quantity to another hub.
+function batchCount(item: Order) {
+  return item.offerItems?.[0]?.count ?? item.count - item.purchased;
+}
+
+function UnitPrice({ item }: { item: Order }) {
+  const price = item.offerItems?.[0]?.unitPrice;
+  if (price) return <Credits value={price} />;
+  if (!item.minPrice || !item.maxPrice) return null;
+  return <PriceRange min={item.minPrice} max={item.maxPrice} />;
+}
+
+function ReviewOrder({
+  id,
+  limit,
+  approveHub,
+}: {
+  id: string;
+  limit?: number;
+  approveHub: boolean;
+}) {
   const { act } = useBackend<CommandData>();
   const [comment, setComment] = useState('');
   const [automatic, setAutomatic] = useState(false);
   return (
-    <Section title="Согласование заявки">
+    <>
       {!!limit && (
         <Box mb={1}>
           <Button.Checkbox
@@ -507,19 +661,21 @@ function ReviewOrder({ id, limit }: { id: string; limit?: number }) {
           </Box>
         </Box>
       )}
-      <Button
-        className="CommandTablet__primary"
-        icon="check"
-        onClick={() =>
-          act('review_order', {
-            id,
-            approve: true,
-            autoApproveLimit: automatic ? limit : undefined,
-          })
-        }
-      >
-        Согласовать и отправить исполнителю
-      </Button>
+      {!approveHub && (
+        <Button
+          className="CommandTablet__primary"
+          icon="check"
+          onClick={() =>
+            act('review_order', {
+              id,
+              approve: true,
+              autoApproveLimit: automatic ? limit : undefined,
+            })
+          }
+        >
+          Согласовать и отправить исполнителю
+        </Button>
+      )}
       <Box mt={1}>
         <Input
           width={20}
@@ -542,6 +698,6 @@ function ReviewOrder({ id, limit }: { id: string; limit?: number }) {
           Отклонить заявку
         </Button.Confirm>
       </Box>
-    </Section>
+    </>
   );
 }

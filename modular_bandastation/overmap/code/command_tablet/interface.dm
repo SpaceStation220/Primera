@@ -52,6 +52,7 @@
 		session.view_page = "finance"
 		session.detail_id = null
 		session.catalog_hub_ref = null
+		session.catalog_account = null
 		session.reset_history()
 
 /// Publish the final state once, even when one purchase changes several accounts and order lines.
@@ -67,17 +68,8 @@
 	return session.get_data(user, src)
 
 /obj/item/command_tablet/ui_static_data(mob/user)
-	var/datum/command_tablet_service/service = GLOB.command_tablets
 	var/show_orders = session.view_page == "orders" && session.active_record(user, src)
-	var/is_cargo = show_orders && service.manages_cargo(session.signed_role)
-	var/obj/machinery/trade_hub_core/hub = is_cargo ? session.catalog_hub_ref?.resolve() : null
-	return list(
-		"catalog" = hub ? service.catalog_data(hub, user) : list(),
-		"catalogHub" = hub ? REF(hub) : null,
-		"hubs" = is_cargo ? service.hub_data() : list(),
-		"suppliers" = show_orders ? service.supplier_data() : list(),
-		"personalCatalog" = show_orders ? service.personal_catalog() : list(),
-	)
+	return session.order_catalog(user, show_orders)
 
 /obj/item/command_tablet/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
@@ -87,7 +79,7 @@
 	. = session.act(action, params, ui.user, src)
 	if(!.)
 		return
-	if(action == "select_catalog_hub" && session.view_page == "orders" && session.user_ref?.resolve() == ui.user)
+	if((action in list("select_catalog_hub", "load_order_catalog")) && session.view_page == "orders" && session.user_ref?.resolve() == ui.user)
 		// Only the static catalogue changed. Keep any pending live update queued.
 		ui.send_full_update(custom_data = list("viewPage" = session.view_page), always_instant = TRUE)
 		return FALSE
@@ -109,13 +101,21 @@
 /datum/computer_file/program/command_tasks
 	filename = "command_tasks"
 	filedesc = "Поручения"
-	extended_desc = "Личные служебные поручения и заявки на снабжение."
+	extended_desc = "Личные поручения и отчёты об их выполнении."
 	program_flags = PROGRAM_REQUIRES_NTNET
 	program_icon = FA_ICON_CLIPBOARD_LIST
 	tgui_id = "CommandTablet"
 	can_run_on_flags = PROGRAM_PDA
 	size = 0
 	var/datum/command_tablet_session/session
+	var/pda_page = "tasks"
+
+/datum/computer_file/program/command_tasks/orders
+	filename = "command_orders"
+	filedesc = "Заявки"
+	extended_desc = "Каталог товаров, заказы через снабжение и заявки отделам."
+	program_icon = FA_ICON_CART_SHOPPING
+	pda_page = "orders"
 
 /datum/computer_file/program/command_tasks/can_run(mob/user, loud, access_to_check, downloading, list/access)
 	return GLOB.command_tablets.enabled() && ..()
@@ -132,11 +132,14 @@
 	. = ..()
 	if(!session)
 		session = new
+		session.pda_page = pda_page
 	. ||= list()
 	return . + session.get_data(user, null)
 
 /datum/computer_file/program/command_tasks/ui_static_data(mob/user)
-	return list("suppliers" = GLOB.command_tablets.supplier_data(), "personalCatalog" = GLOB.command_tablets.personal_catalog())
+	if(pda_page != "orders" || !session)
+		return list()
+	return session.order_catalog(user, session.active_record(user))
 
 /datum/computer_file/program/command_tasks/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
@@ -144,7 +147,10 @@
 		return
 	if(!computer?.get_ntnet_status() || !session)
 		return FALSE
-	return session.act(action, params, ui.user, null)
+	. = session.act(action, params, ui.user, null)
+	if(. && (action in list("load_order_catalog", "sign_in", "sign_out")))
+		computer.update_static_data(ui.user, ui, always_instant = TRUE)
+		return FALSE
 
 /// Every read and write verifies the user, card, manifest record and current roster assignment.
 /datum/command_tablet_session
@@ -152,12 +158,16 @@
 	var/datum/weakref/card_ref
 	var/datum/weakref/record_ref
 	var/datum/weakref/catalog_hub_ref
+	/// Direct orders aggregate all available sources for the selected type of account.
+	var/catalog_account
 	var/datum/weakref/tablet_ref
 	/// Weak references let logout remove subscriptions without keeping deleted accounts alive.
 	var/list/watched_accounts
 	var/signed_role
 	var/notice
 	var/notice_kind
+	/// Fixed by the installed PDA program, independent of login and tablet navigation.
+	var/pda_page
 	/// Selects optional datasets for the open tablet page. Permissions are checked separately.
 	var/view_page = "finance"
 	/// The most recently opened task or order group on this page. Never grants visibility.
@@ -176,6 +186,7 @@
 	card_ref = null
 	record_ref = null
 	catalog_hub_ref = null
+	catalog_account = null
 	signed_role = null
 	notice = null
 	notice_kind = null
@@ -247,6 +258,7 @@
 	var/obj/item/command_tablet/tablet = tablet_ref?.resolve()
 	tablet?.queue_refresh()
 
+/** Route actions according to the current session, device and role. */
 /datum/command_tablet_session/proc/act(action, list/params, mob/user, obj/item/command_tablet/tablet)
 	if(action == "sign_out")
 		if(user_ref?.resolve() != user)
@@ -257,6 +269,13 @@
 		notice = login(user, tablet, params["actingCode"])
 		notice_kind = notice ? "bad" : null
 		return TRUE
+
+	if(!tablet)
+		if(pda_page == "orders")
+			if(!(action in list("load_order_catalog", "create_order", "review_order", "receive_order", "approve_order", "return_order", "cancel_order")))
+				return FALSE
+		else if(pda_page != "tasks" || action != "update_task")
+			return FALSE
 
 	var/datum/record/crew/member = active_record(user, tablet)
 	if(!member)
@@ -283,6 +302,7 @@
 				detail_id = order?.group_id()
 		if(page != "orders")
 			catalog_hub_ref = null
+			catalog_account = null
 		view_page = page
 		return TRUE
 	if(action == "history_filter")
@@ -298,13 +318,22 @@
 		history_since = istext(params["since"]) && length(params["since"]) == 5 ? params["since"] : null
 		history_query = istext(params["query"]) ? trim(params["query"], MAX_MESSAGE_LEN + 1) : null
 		return TRUE
-	if(action == "select_catalog_hub" && tablet && view_page == "orders" && service.manages_cargo(role))
+	if(action == "load_order_catalog")
+		if((tablet && view_page != "orders") || !(params["account"] in list(COMMAND_TABLET_PERSONAL, "department")))
+			return FALSE
+		catalog_account = params["account"]
+		catalog_hub_ref = null
+		return TRUE
+	if(action == "select_catalog_hub")
+		if(!tablet || view_page != "orders" || !service.manages_cargo(role))
+			return FALSE
 		catalog_hub_ref = WEAKREF(service.find_trade_hub(params["hub"]))
+		catalog_account = null
 		return TRUE
 	var/error
 	if(action == "update_task")
 		error = service.update_task(member, role, params)
-	else if(action in list("receive_order", "approve_order", "return_order", "cancel_order"))
+	else if(action in list("review_order", "receive_order", "approve_order", "return_order", "cancel_order"))
 		error = service.act_order(action, member, role, params, user)
 	else if(action == "create_order")
 		var/request_id = command_tablet_text(params["requestId"], 80)
@@ -327,7 +356,7 @@
 				error = service.create_task(member, role, params)
 			if("transfer", "bonus")
 				error = service.transfer(member, role, params, action == "bonus")
-			if("review_order", "propose_order", "dispatch_order", "accept_order", "decline_order", "fulfill_order", "assign_pickup", "revoke_pickup")
+			if("approve_hub_order", "propose_order", "dispatch_order", "accept_order", "decline_order", "fulfill_order")
 				error = service.act_order(action, member, role, params, user)
 			else
 				error = "Неизвестное действие."
@@ -361,6 +390,7 @@
 		"deviceId" = tablet?.serial,
 		"portable" = !!tablet,
 		"pda" = !tablet,
+		"viewPage" = tablet ? view_page : pda_page,
 		"frozen" = tablet?.frozen || FALSE,
 		"authenticated" = !!member,
 		"canUseActingCode" = !!(tablet && !member && service.can_use_acting_code()),
@@ -388,25 +418,36 @@
 		return data
 
 	var/page = tablet ? view_page : null
-	data["viewPage"] = page
-	var/show_orders = !tablet || view_page == "orders"
-	var/show_tasks = !tablet || view_page == "tasks"
+	var/show_orders = data["viewPage"] == "orders"
+	var/show_tasks = data["viewPage"] == "tasks"
 	data["orderReply"] = show_orders ? order_reply : null
 	var/list/task_histories = show_history ? list() : null
 	var/list/history_sources = show_history ? list() : null
-	data["tasks"] = service.task_data(member, role, history_sources = task_histories, page = page, detail_id = detail_id)
-	var/cargo_logistics = !tablet && service.allows_employee(ACCOUNT_CAR, member)
-	data["cargoLogistics"] = cargo_logistics
-	data["orders"] = service.order_data(member, role, history_sources, cargo_logistics, page, detail_id)
+	if(tablet || show_tasks)
+		data["tasks"] = service.task_data(member, role, history_sources = task_histories, page = page, detail_id = detail_id)
+	if(tablet || show_orders)
+		var/cargo_logistics = !tablet && service.allows_employee(ACCOUNT_CAR, member)
+		data["cargoLogistics"] = cargo_logistics
+		data["orders"] = service.order_data(member, role, history_sources, cargo_logistics, page, detail_id)
 	var/list/request_departments = list()
-	if(show_orders || view_page == "finance")
+	if(show_orders || page == "finance")
 		for(var/department_id in SSeconomy.department_accounts)
-			request_departments += list(list("id" = department_id, "name" = SSeconomy.department_accounts[department_id], "supplierRole" = service.department_role(department_id), "needsReview" = !service.can_manage_order_budget(role, department_id)))
+			var/list/source = list(
+				"id" = department_id,
+				"name" = SSeconomy.department_accounts[department_id],
+				"supplierRole" = service.department_role(department_id),
+				"needsReview" = !service.can_manage_order_budget(role, department_id),
+			)
+			if(!role && service.can_order_security(member, department_id, ACCOUNT_CAR))
+				source["canOrderCargo"] = TRUE
+				data["roleLabel"] = "Смотритель"
+				data["preferredDepartment"] = department_id
+			request_departments += list(source)
 		var/datum/bank_account/personal = service.member_account(member)
 		if(personal)
 			request_departments += list(list("id" = COMMAND_TABLET_PERSONAL, "name" = "Личный счёт"))
 			data["personalAvailable"] = personal.account_balance - personal.command_tablet_reserved
-			data["preferredDepartment"] = personal.account_job?.paycheck_department
+			data["preferredDepartment"] ||= personal.account_job?.paycheck_department
 	data["requestDepartments"] = request_departments
 	if(!role)
 		return data
@@ -428,18 +469,15 @@
 			if(show_history)
 				history_sources += list(account.command_tablet_history)
 	if(can_write && (view_page in list("payment", "tasks", "orders", "access")))
-		var/show_pickup = show_orders && service.manages_cargo(role)
 		for(var/datum/record/crew/employee as anything in GLOB.manifest.general)
 			var/can_task = view_page != "access" && service.allows_employee(role, employee)
-			var/can_pickup = show_pickup && service.is_pickup_worker(employee)
-			if((show_tasks || show_orders) && !can_task && !can_pickup)
+			if((show_tasks || show_orders) && !can_task)
 				continue
 			data["crew"] += list(list(
 				"id" = REF(employee),
 				"name" = employee.name,
 				"rank" = employee.rank,
 				"canTask" = can_task,
-				"canPickup" = can_pickup,
 			))
 	if(show_history)
 		if(admin || adjunct)
@@ -538,17 +576,20 @@
 	var/list/decision_groups = show_titles ? list() : null
 	var/member_id = REF(member)
 	var/cargo_manager = manages_cargo(role)
+	var/security_reviewer = !role && can_order_security(member, ACCOUNT_SEC, ACCOUNT_CAR)
+	var/list/hubs
 	var/oversees_orders = (role in list(COMMAND_TABLET_CAPTAIN, COMMAND_TABLET_ADJUTANT))
 	for(var/order_id in orders)
 		var/datum/command_tablet_order/order = orders[order_id]
 		var/manages_budget = can_manage_order_budget(role, order.department_id) || is_order_payer(order, member)
 		var/cargo_order = order.supplier_role == ACCOUNT_CAR
+		var/reviewer = manages_budget || (security_reviewer && cargo_order && order.department_id == ACCOUNT_SEC)
 		var/sent_to_supplier = !(order.status in list("department_review", "rejected"))
 		var/is_cargo = cargo_manager && cargo_order
 		var/is_supplier = (role == order.supplier_role || is_cargo) && sent_to_supplier
 		var/is_recipient = order.recipient_ref == member_id
 		var/is_requester = order.requester_ref == member_id
-		var/participant = manages_budget || is_recipient || is_requester || is_supplier || oversees_orders
+		var/participant = reviewer || is_recipient || is_requester || is_supplier || oversees_orders
 		var/cargo_queue = cargo_order && cargo_logistics && sent_to_supplier
 		if(!participant && !cargo_queue)
 			continue
@@ -556,15 +597,17 @@
 		if(!isnull(history_sources) && role && order_id == group_id)
 			history_sources += list(order.history)
 		var/list/row = list()
-		if(order.can_review(manages_budget))
+		if(order.can_review(reviewer))
 			row["canReview"] = TRUE
+		if(is_cargo && order.can_approve_hub())
+			row["canApproveHub"] = TRUE
 		if(is_cargo && order.can_quote())
 			row["canPropose"] = TRUE
 		if(is_supplier && order.can_accept())
 			row["canAccept"] = TRUE
 		if(is_supplier && order.status == "in_progress")
 			row["canFulfill"] = TRUE
-		if(order.status == "proposed" && order.expires > world.time && can_approve_order(order, member, role))
+		if(cargo_order && reviewer && order.status == "proposed" && order.expires > world.time)
 			row["canApprove"] = TRUE
 		if(is_cargo && order.delivered < order.purchased)
 			row["canDispatch"] = TRUE
@@ -622,11 +665,21 @@
 		row["offerItems"] = offer_items
 		if(summary)
 			continue
-		if(is_cargo && order.has_approved_pickup())
-			var/list/assignees = list()
-			for(var/assignee_id in order.pickup_assignees)
-				assignees += list(list("id" = assignee_id, "name" = order.pickup_assignees[assignee_id]))
-			row["pickupAssignment"] = list("offerRevision" = order.offer_revision, "assignees" = assignees)
+		if(length(order.collectors))
+			row["collectors"] = assoc_to_values(order.collectors)
+		if(order.requested_pack)
+			row["requestedPack"] = "[order.requested_pack]"
+			if(participant)
+				row["minPrice"] = order.min_price
+				row["maxPrice"] = order.max_price
+			if(is_cargo && (order.can_approve_hub() || (order.status == "department_review" && manages_budget)))
+				hubs ||= SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/trade_hub_core)
+				var/list/options = list()
+				for(var/obj/machinery/trade_hub_core/source as anything in hubs)
+					var/price = available_order_price(order, source)
+					if(price)
+						options += list(list("id" = REF(source), "name" = source.name, "price" = price, "stock" = source.stock[order.requested_pack]))
+				row["hubOptions"] = options
 		var/list/rejection
 		if(participant && (order.status in list("rejected", "supplier_declined")))
 			var/datum/command_tablet_order/rejected = order.status == "rejected" ? orders[group_id] : order
@@ -634,15 +687,14 @@
 				rejection = rejected.history[rejected.last_event_index || length(rejected.history)]
 		row += list(
 			"canDecline" = is_supplier && order.status == "awaiting_supplier",
-			"canCancel" = order.can_cancel(is_cargo, manages_budget),
+			"canCancel" = order.can_cancel(is_cargo, manages_budget || (reviewer && is_requester)),
 			"received" = order.received,
 			"recipient" = order.recipient_ref,
 			"requesterName" = order.requester_name,
-			"requestedPack" = order.requested_pack,
 			"offerRevision" = order.offer_revision,
 			"reason" = participant ? order.reason : null,
 			"rejectionComment" = rejection?["reason"],
-			"autoApproveLimit" = (manages_budget || is_requester) ? order.auto_approve_limit : null,
+			"autoApproveLimit" = (reviewer || is_requester) ? order.auto_approve_limit : null,
 			"total" = participant && length(offer_items) ? order.offer_total : null,
 			"expires" = order.expires ? round_timestamp("hh:mm", order.expires - SSticker.round_start_time) : null,
 		)
@@ -655,6 +707,19 @@
 				decisions += list(row)
 		return decisions
 	return result
+
+/// The request form and Cargo's manual quote editor share a static catalogue slot.
+/datum/command_tablet_session/proc/order_catalog(mob/user, show_orders)
+	var/datum/command_tablet_service/service = GLOB.command_tablets
+	var/obj/machinery/trade_hub_core/hub = show_orders ? catalog_hub_ref?.resolve() : null
+	var/account = show_orders ? catalog_account : null
+	return list(
+		"catalog" = account ? service.request_catalog(account == COMMAND_TABLET_PERSONAL) : (hub ? service.catalog_data(hub, user) : list()),
+		"catalogHub" = hub ? REF(hub) : null,
+		"catalogAccount" = account,
+		"hubs" = show_orders && service.manages_cargo(signed_role) ? service.hub_data() : list(),
+		"suppliers" = show_orders ? service.supplier_data() : list(),
+	)
 
 /// Static catalog shared by the tablet and the employee PDA program.
 /datum/command_tablet_service/proc/supplier_data()
@@ -674,6 +739,20 @@
 		return locate(hub_id) in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/trade_hub_core)
 	return null
 
+/// Direct orders use station prices regardless of which employee will collect them.
+/datum/command_tablet_service/proc/request_catalog(personal = FALSE)
+	return assoc_to_values(catalog_ranges(personal))
+
+/// Only static catalogues need the item preview and the contents of a single package.
+/datum/command_tablet_service/proc/describe_order_pack(list/entry, datum/supply_pack/pack, group)
+	var/atom/movable/first_item = length(pack.contains) ? pack.contains[1] : null
+	entry["group"] = group || pack.group || "Прочее"
+	entry["description"] = pack.desc
+	entry["contents"] = pack.trade_manifest()
+	entry["icon"] = first_item?.icon
+	entry["iconState"] = first_item?.icon_state
+
+/// Manual quotes still use the selected hub and the operator's standing.
 /datum/command_tablet_service/proc/catalog_data(obj/machinery/trade_hub_core/hub, mob/user)
 	var/list/result = list()
 	if(!hub.ensure_catalog())
@@ -683,19 +762,9 @@
 		var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
 		if(!hub.has_available_pack(pack_id, pack, reputation))
 			continue
-		result += list(list("id" = "[pack_id]", "name" = pack.name, "price" = hub.purchase_price(pack.get_cost(), reputation), "public" = hub.is_public_order_pack(pack)))
-	return result
-
-/// Deduplicate public goods available at the station's hubs for the personal order picker.
-/datum/command_tablet_service/proc/personal_catalog()
-	var/list/result = list()
-	for(var/obj/machinery/trade_hub_core/hub as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/trade_hub_core))
-		if(!hub.ensure_catalog())
-			continue
-		for(var/pack_id in hub.stock)
-			var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
-			if(hub.stock[pack_id] > 0 && hub.is_public_order_pack(pack))
-				result["[pack_id]"] = pack.name
+		var/list/entry = list("id" = "[pack_id]", "name" = pack.name, "price" = hub.purchase_price(pack.get_cost(), reputation))
+		describe_order_pack(entry, pack, hub.groups[pack_id])
+		result += list(entry)
 	return result
 
 #undef COMMAND_TABLET_CAPTAIN

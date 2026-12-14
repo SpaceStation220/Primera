@@ -11,6 +11,7 @@ export const personalAccount = 'personal';
 export type OrderSource = Entry & {
   supplierRole?: string;
   needsReview?: BooleanLike;
+  canOrderCargo?: BooleanLike;
 };
 
 export type Budget = OrderSource & {
@@ -23,7 +24,6 @@ export type Budget = OrderSource & {
 export type CrewMember = Entry & {
   rank: string;
   canTask?: BooleanLike;
-  canPickup?: BooleanLike;
 };
 
 export type Role = Entry & {
@@ -75,6 +75,9 @@ export type Order = {
   requesterName?: string;
   isRequester?: BooleanLike;
   requestedPack?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  hubOptions?: (Entry & { price: number; stock: number })[];
   offerRevision?: number;
   rejectionComment?: string;
   reason?: string;
@@ -90,7 +93,8 @@ export type Order = {
   total?: number;
   expires?: string;
   pickups?: OrderPickup[];
-  pickupAssignment?: { offerRevision: number; assignees: Entry[] };
+  collectors?: { name: string; count: number }[];
+  canApproveHub?: BooleanLike;
   canReview?: BooleanLike;
   canAccept?: BooleanLike;
   canDecline?: BooleanLike;
@@ -104,6 +108,7 @@ export type Order = {
 
 export type OrderPickup = {
   id: string;
+  collector: string;
   hub: string;
   pack: string;
   remaining: number;
@@ -116,6 +121,7 @@ export function needsNewQuote(status: string) {
 
 export function orderActionLabel(order: Order) {
   if (order.canReview) return 'Согласовать заявку';
+  if (order.canApproveHub) return 'Одобрить закупку';
   if (order.canPropose && needsNewQuote(order.status))
     return 'Выставить новую цену';
   if (order.canAccept && order.canPropose) return 'Выбрать способ снабжения';
@@ -191,7 +197,7 @@ export type CommandData = {
   budgets: Budget[];
   transferBudgets?: Entry[];
   requestDepartments?: OrderSource[];
-  personalCatalog?: Record<string, string>;
+  catalogAccount?: 'personal' | 'department';
   personalAvailable?: number;
   preferredDepartment?: string;
   suppliers?: Entry[];
@@ -208,7 +214,15 @@ export type CommandData = {
   historyTypes?: Record<string, string> | [];
   historyAccounts?: BooleanLike;
   historyMoney?: BooleanLike;
-  catalog?: (Entry & { price: number; public: BooleanLike })[];
+  catalog?: (Entry & {
+    price: number;
+    maxPrice?: number;
+    group: string;
+    description?: string | null;
+    contents: { name: string; amount: number }[];
+    icon?: string | null;
+    iconState?: string | null;
+  })[];
   catalogHub?: string;
   hubs?: Entry[];
 };
@@ -223,13 +237,13 @@ export const taskStates: Record<string, [string, string?]> = {
 };
 
 export const orderStates: Record<string, [string, string?]> = {
-  department_review: ['На согласовании у главы', 'average'],
+  department_review: ['На согласовании в отделе', 'average'],
   awaiting_supplier: ['Ожидает исполнителя', 'average'],
   in_progress: ['В работе', 'primary'],
   submitted: ['Отправлена', 'label'],
   proposed: ['На согласовании цены', 'average'],
   revision_requested: ['На пересмотре', 'average'],
-  offer_expired: ['Срок предложения истёк', 'average'],
+  offer_expired: ['Срок истёк', 'average'],
   approved: ['Согласована', 'good'],
   purchased: ['Ожидает доставки', 'primary'],
   ready: ['Готова к выдаче', 'primary'],

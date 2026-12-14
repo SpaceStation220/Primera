@@ -90,6 +90,15 @@ export function Credits(props: { value: number; signed?: boolean }) {
   );
 }
 
+export function PriceRange({ min, max }: { min: number; max: number }) {
+  if (min === max) return <Credits value={min} />;
+  return (
+    <Box as="span" nowrap style={{ fontVariantNumeric: 'tabular-nums' }}>
+      {formatMoney(min)}–{formatMoney(max)} кр.
+    </Box>
+  );
+}
+
 export function Status(props: {
   value: string;
   states: Record<string, [string, string?]>;

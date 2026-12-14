@@ -324,7 +324,16 @@
 		return trade_result(result, FALSE, "Товар не найден.")
 	var/pack_type = text2path(pack_id) || pack_id
 	var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_type]
-	var/reputation = get_reputation(user)
+	var/datum/command_tablet_order/department_order
+	if(!cash && order_id)
+		if(QDELETED(terminal) || terminal.get_core() != src || !terminal.Adjacent(user) || !terminal.can_interact(user))
+			return trade_result(result, FALSE, "Для закупки по заявке подойдите к терминалу.")
+		department_order = command_tablet_get_purchase(user, src, pack_type, order_id, order_token)
+		if(!department_order)
+			return trade_result(result, FALSE, "Закупка по этой заявке недоступна. Проверьте текущую заявку.")
+	// A catalogue order is priced for the station, independently of the collecting technician.
+	var/direct = !!department_order?.requested_pack
+	var/reputation = direct ? nt_reputation : get_reputation(user)
 	if(!has_available_pack(pack_type, pack, reputation, cash ? trade_hub_cash_access(user) : null))
 		return trade_result(result, FALSE, "Этот товар отсутствует в запасах узла.")
 	reason = get_output_reason()
@@ -334,7 +343,6 @@
 	var/turf/delivery_tile = get_turf(pad)
 	var/turf/counter = get_turf(terminal)
 	var/datum/bank_account/account
-	var/datum/command_tablet_order/department_order
 	var/obj/item/tender
 	var/price = purchase_price(pack.get_cost(), reputation)
 	if(!isnum(price) || price <= 0)
@@ -345,18 +353,13 @@
 		tender = trade_hub_cash_in_hand(user)
 		if(!tender || tender.get_item_credit_value() < price)
 			return trade_result(result, FALSE, "В активной руке недостаточно наличных.")
-	else if(order_id)
-		if(QDELETED(terminal) || terminal.get_core() != src || !terminal.Adjacent(user) || !terminal.can_interact(user))
-			return trade_result(result, FALSE, "Для закупки по заявке подойдите к терминалу.")
-		department_order = command_tablet_get_purchase(user, src, pack_type, order_id, order_token)
-		if(!department_order)
-			return trade_result(result, FALSE, "Закупка по этому предложению недоступна. Проверьте текущую заявку.")
+	else if(department_order)
 		reason = department_order.validate_purchase(user, src, pack_type, price, order_token)
 		if(reason)
 			return trade_result(result, FALSE, reason)
 	else
 		if(GLOB.command_tablets.enabled())
-			return trade_result(result, FALSE, "Для оплаты из бюджета карго нужна согласованная заявка из командного планшета.")
+			return trade_result(result, FALSE, "Для оплаты из бюджета карго нужна одобренная заявка с КПК или командного планшета.")
 		reason = trade_hub_cargo_payment_reason(user, terminal)
 		if(reason)
 			return trade_result(result, FALSE, reason)
@@ -383,7 +386,7 @@
 			shipment = null
 			break
 		shipment = shipment.loc
-	var/success = !QDELETED(shipment) && shipment.loc == staging && !QDELETED(src) && is_operational && !panel_open && get_reputation(user) == reputation && can_trade_pack(pack, cash ? trade_hub_cash_access(user) : null, reputation) && get_pad(/obj/machinery/trade_hub_pad/output) == pad && get_turf(pad) == delivery_tile && !get_output_reason()
+	var/success = !QDELETED(shipment) && shipment.loc == staging && !QDELETED(src) && is_operational && !panel_open && (direct ? nt_reputation : get_reputation(user)) == reputation && can_trade_pack(pack, cash ? trade_hub_cash_access(user) : null, reputation) && get_pad(/obj/machinery/trade_hub_pad/output) == pad && get_turf(pad) == delivery_tile && !get_output_reason()
 	var/cash_charged = FALSE
 	if(success && (cash || terminal))
 		success = !QDELETED(terminal) && terminal.get_core() == src && !terminal.panel_open && terminal.can_interact(user)
@@ -770,7 +773,8 @@
 		var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
 		var/list/offer = department_order.Copy()
 		offer["goods"] = pack?.name
-		offer["price"] = core.can_trade_pack(pack, reputation = reputation) ? core.purchase_price(pack.get_cost(), reputation) : null
+		var/order_reputation = department_order["direct"] ? core.nt_reputation : reputation
+		offer["price"] = core.can_trade_pack(pack, reputation = order_reputation) ? core.purchase_price(pack.get_cost(), order_reputation) : null
 		offer["stock"] = core.stock[pack_id] || 0
 		data["department_orders"] += list(offer)
 	for(var/pack_type in core.stock)

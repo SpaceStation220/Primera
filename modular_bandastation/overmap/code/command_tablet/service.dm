@@ -252,7 +252,7 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 					continue
 		tablet.queue_refresh()
 
-/datum/command_tablet_service/proc/notify_member(datum/record/crew/record, message, tablet_alert = FALSE)
+/datum/command_tablet_service/proc/notify_member(datum/record/crew/record, message, tablet_alert = FALSE, program_name)
 	var/datum/mind/mind = record_mind(record)
 	var/mob/living/current = mind?.current
 	if(!current)
@@ -265,12 +265,12 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 					continue
 				current.playsound_local(get_turf(tablet), 'sound/machines/beep/twobeep_high.ogg', 50, FALSE, pressure_affected = FALSE)
 				break
-	else
+	else if(program_name)
+		// Mark the app without broadcasting order contents or task text to nearby players.
 		for(var/obj/item/modular_computer/pda/pda in current.contents)
-			var/datum/computer_file/program/command_tasks/program = pda.find_file_by_name("command_tasks")
-			if(program?.alert_able && pda.get_ntnet_status())
-				pda.alert_call(program, message)
-				return
+			var/datum/computer_file/program/command_tasks/program = pda.find_file_by_name(program_name)
+			if(program && program != pda.active_program && pda.get_ntnet_status())
+				program.alert_pending = TRUE
 	to_chat(current, span_notice("Командный планшет: [message]"))
 
 /datum/command_tablet_service/proc/new_id()

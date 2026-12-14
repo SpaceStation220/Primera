@@ -69,6 +69,7 @@ type Data = {
     goods: string | null;
     price: number | null;
     agreed_price: number;
+    direct?: BooleanLike;
     stock: number;
   }[];
   offers: {
@@ -389,8 +390,9 @@ export function TradeHub() {
                       {catalogOnly ? (
                         <>
                           <strong>Оплата из бюджета карго по заявке. </strong>
-                          Оформите её в командном планшете. После согласования
-                          цены товары появятся в «Согласованных закупках».
+                          Оформите её в «Заявках» на КПК или на командном
+                          планшете. После одобрения товар сможет забрать любой
+                          грузчик в «Согласованных закупках».
                         </>
                       ) : (
                         <>
@@ -924,7 +926,7 @@ function DepartmentOrders({
             <tr>
               <th scope="row">
                 №{order.groupId ?? order.id} · {order.title}
-                <small>{order.goods}</small>
+                {order.goods !== order.title && <small>{order.goods}</small>}
                 <small>{order.department}</small>
                 {!!order.destination && (
                   <small>
@@ -953,11 +955,13 @@ function DepartmentOrders({
                     reason ||
                     (order.price == null
                       ? 'Товар недоступен.'
-                      : order.price > order.agreed_price
-                        ? 'Цена узла выше согласованной.'
-                        : order.stock <= 0
-                          ? 'Распродано.'
-                          : null)
+                      : order.direct && order.price !== order.agreed_price
+                        ? 'Цена узла изменилась. Оформите новую заявку.'
+                        : order.price > order.agreed_price
+                          ? 'Цена узла выше согласованной.'
+                          : order.stock <= 0
+                            ? 'Распродано.'
+                            : null)
                   }
                   submitTrade={(action, id, button) =>
                     submitTrade(action, id, button, {

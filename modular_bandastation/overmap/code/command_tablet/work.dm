@@ -88,7 +88,7 @@
 		notify_role(target_role, "Новое поручение: [title].")
 	else
 		for(var/assignee_id in task.assignees)
-			notify_member(crew_member(assignee_id), "Новое поручение: [title].")
+			notify_member(crew_member(assignee_id), "Новое поручение: [title].", program_name = "command_tasks")
 	return null
 
 /datum/command_tablet_service/proc/update_task(datum/record/crew/member, role, list/params)
@@ -119,7 +119,7 @@
 			task.comment = comment
 		task.record_change(member, task.status, "Обновлён состав исполнителей — [task.assignee_names()]. [comment]", reassigned = TRUE)
 		for(var/assignee_id in added)
-			notify_member(crew_member(assignee_id), "Вам передано поручение: [task.title].")
+			notify_member(crew_member(assignee_id), "Вам передано поручение: [task.title].", program_name = "command_tasks")
 		return null
 	if(new_status == task.status)
 		return "Этот статус уже установлен."
