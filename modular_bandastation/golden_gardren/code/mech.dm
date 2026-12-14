@@ -23,6 +23,7 @@
 	)
 	factory_cell_type = /obj/item/stock_parts/power_store/cell/bluespace
 	var/heavy_emergency_smoke = FALSE
+	COOLDOWN_DECLARE(transformation_cooldown)
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/Initialize(mapload, built_manually)
 	. = ..()
@@ -30,8 +31,15 @@
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/update_overlays()
 	. = ..()
-	if(length(occupants))
+	if(length(occupants) && COOLDOWN_FINISHED(src, transformation_cooldown))
 		. += emissive_appearance(icon, "[base_icon_state]-glow", src, alpha = src.alpha)
+
+/// The visor moves during the flick, so hide its stationary emissive overlay until the last frame.
+/obj/vehicle/sealed/mecha/golden_gardren_base/proc/play_transformation(animation_state, duration)
+	COOLDOWN_START(src, transformation_cooldown, duration)
+	update_appearance(UPDATE_OVERLAYS)
+	flick(animation_state, src)
+	addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_appearance), UPDATE_OVERLAYS), duration)
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/remove_occupant(mob/driver)
 	. = ..()
