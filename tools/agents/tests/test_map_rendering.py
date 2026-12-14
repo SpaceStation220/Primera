@@ -33,7 +33,7 @@ class MapRenderingTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve(strict=True)
         self.source = self.root / 'snapshot.dmm'
         self.out = self.root / 'out'
         self.renderer = importlib.import_module('tools.agents.maps.renderer')

@@ -43,7 +43,7 @@ class MapServiceTests(unittest.TestCase):
         self.assertIsNotNone(MapService, 'MapService is not implemented')
         self.stage = tempfile.TemporaryDirectory(prefix='bandastation-maps-service-')
         self.addCleanup(self.stage.cleanup)
-        self.root = Path(self.stage.name)
+        self.root = Path(self.stage.name).resolve(strict=True)
         (self.root / '_maps').mkdir()
         (self.root / 'tools/maplint/lints').mkdir(parents=True)
         (self.root / 'tools/maplint/lints/fixture.yml').write_text(

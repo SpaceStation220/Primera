@@ -186,7 +186,8 @@ def check_map_hooks(stage, bundle):
 
 
 def main() -> None:
-    stage = Path(tempfile.mkdtemp(prefix='bandastation-agent-test-')).absolute()
+    # Windows runners may expose TEMP under an 8.3 alias while setup resolves the full checkout path.
+    stage = Path(tempfile.mkdtemp(prefix='bandastation-agent-test-')).resolve(strict=True)
     temporary_root = Path(tempfile.gettempdir()).resolve()
     global_config = Path.home()/'.codex/config.toml'
     global_hash = digest(global_config) if global_config.exists() else None
