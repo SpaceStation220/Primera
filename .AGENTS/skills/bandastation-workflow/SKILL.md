@@ -9,6 +9,7 @@ description: Выбор проектных инструкций BandaStation д�
 
 - [DM](../bandastation-dm/SKILL.md) — жизненный цикл, сигналы, тесты.
 - [TGUI](../bandastation-tgui/SKILL.md) — контракт DM и проверка окна.
+- [Имена предметов](../../PROJECT_CONTEXT.md#имена-предметов) — ключи переводов и падежи.
 - [Карты](../bandastation-maps/SKILL.md) — чтение, сравнение и применение изменений.
 - [Ревью](../../CODE_REVIEW.md) — проверка diff и уровень доказательств.
 - [Проверки](../../VERIFICATION.md) — выбор проверок и подготовка PR.
