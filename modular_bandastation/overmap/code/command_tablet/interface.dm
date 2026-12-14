@@ -100,8 +100,8 @@
 
 /datum/computer_file/program/command_tasks
 	filename = "command_tasks"
-	filedesc = "Поручения"
-	extended_desc = "Личные поручения и отчёты об их выполнении."
+	filedesc = "Поручения и награды"
+	extended_desc = "Личные поручения, открытые задания за награду и отчёты о выполнении."
 	program_flags = PROGRAM_REQUIRES_NTNET
 	program_icon = FA_ICON_CLIPBOARD_LIST
 	tgui_id = "CommandTablet"
@@ -112,7 +112,7 @@
 
 /datum/computer_file/program/command_tasks/orders
 	filename = "command_orders"
-	filedesc = "Заявки"
+	filedesc = "Заказы и закупки"
 	extended_desc = "Каталог товаров, заказы через снабжение и заявки отделам."
 	program_icon = FA_ICON_CART_SHOPPING
 	pda_page = "orders"
@@ -174,6 +174,8 @@
 	var/detail_id
 	/// Correlates a submitted form with its server response even when other orders arrive simultaneously.
 	var/list/order_reply
+	/// Reward publication can fail if the budget changed while the form was open.
+	var/list/task_reply
 
 /datum/command_tablet_session/proc/logout()
 	for(var/datum/weakref/account_ref as anything in watched_accounts)
@@ -194,6 +196,7 @@
 	detail_id = null
 	reset_history()
 	order_reply = null
+	task_reply = null
 
 /datum/command_tablet_session/proc/active_record(mob/living/carbon/human/user, obj/item/command_tablet/tablet) as /datum/record/crew
 	if(!record_ref || user_ref?.resolve() != user)
@@ -251,10 +254,14 @@
 
 /datum/command_tablet_session/proc/on_funds_changed(datum/bank_account/source)
 	SIGNAL_HANDLER
-	if(view_page == "tasks" || view_page == "access")
+	if(view_page == "access")
 		return
 	if(view_page != "orders" && !IS_DEPARTMENTAL_ACCOUNT(source))
 		return
+	if(view_page == "tasks")
+		var/datum/bank_account/department/account = source
+		if(!GLOB.command_tablets.can_spend(signed_role, account.department_id))
+			return
 	var/obj/item/command_tablet/tablet = tablet_ref?.resolve()
 	tablet?.queue_refresh()
 
@@ -353,7 +360,13 @@
 				if(!service.change_freeze(member, params["id"], action == "freeze"))
 					error = "Устройство недоступно."
 			if("create_task")
-				error = service.create_task(member, role, params)
+				if(!isnull(params["reward"]))
+					task_reply = list("requestId" = command_tablet_text(params["requestId"], 80))
+					error = service.create_task(member, role, params, task_reply)
+					if(!error && view_page == "tasks")
+						detail_id = task_reply["taskId"]
+				else
+					error = service.create_task(member, role, params)
 			if("transfer", "bonus")
 				error = service.transfer(member, role, params, action == "bonus")
 			if("approve_hub_order", "propose_order", "dispatch_order", "accept_order", "decline_order", "fulfill_order")
@@ -451,6 +464,16 @@
 	data["requestDepartments"] = request_departments
 	if(!role)
 		return data
+	if(show_tasks && can_write)
+		data["taskReply"] = task_reply
+		data["rewardBudgets"] = list()
+		for(var/datum/bank_account/department/account as anything in SSeconomy.departmental_accounts)
+			if(service.can_spend(role, account.department_id))
+				data["rewardBudgets"] += list(list(
+					"id" = account.department_id,
+					"name" = account.account_holder,
+					"available" = max(0, account.account_balance - account.command_tablet_reserved),
+				))
 	if(!show_tasks && view_page != "access")
 		for(var/datum/bank_account/department/account as anything in SSeconomy.departmental_accounts)
 			if(can_write && view_page == "payment")
@@ -521,17 +544,25 @@
 /datum/command_tablet_service/proc/task_data(datum/record/crew/member, role, include_history = TRUE, list/history_sources, page, detail_id)
 	var/list/result = list()
 	var/show_tasks = isnull(history_sources) && (!page || page == "tasks")
+	var/oversees_tasks = (role in list(COMMAND_TABLET_CAPTAIN, COMMAND_TABLET_ADJUTANT))
+	var/volunteer = show_tasks && length(tasks) && reward_claim_account(member, role)
+	var/budget_role = volunteer ? get_role(member) : null
 	for(var/task_id in tasks)
 		var/datum/command_tablet_task/task = tasks[task_id]
 		var/manages_task = task.can_manage(member, role)
 		var/is_assignee = task.is_assignee(member, role)
-		if(!manages_task && !is_assignee && !(role in list(COMMAND_TABLET_CAPTAIN, COMMAND_TABLET_ADJUTANT)))
+		var/can_claim = volunteer && task.reward && can_claim_reward(task, member, budget_role)
+		if(!manages_task && !is_assignee && !oversees_tasks && !can_claim)
 			continue
 		var/is_open = !(task.status in list("closed", "canceled"))
 		var/can_report = is_open && is_assignee && role != COMMAND_TABLET_ADJUTANT
 		var/can_close = is_open && manages_task
+		if(task.reward)
+			can_report = can_report && task.status == "working"
+			can_close = can_close && can_spend(role, task.reward_account)
+		var/list/visible_history = task.reward && !manages_task && !oversees_tasks ? task.worker_history : task.history
 		if(!isnull(history_sources))
-			history_sources += list(task.history)
+			history_sources += list(visible_history)
 		if(!show_tasks && !(can_report && task.status == "new") && !(can_close && task.status == "review"))
 			if(!isnull(history_sources))
 				result += list(list("id" = task_id))
@@ -554,6 +585,14 @@
 			"priority" = task.priority,
 			"deadline" = task.deadline,
 		)
+		if(task.reward)
+			row["reward"] = task.reward
+			row["rewardAccount"] = SSeconomy.department_accounts[task.reward_account]
+			row["revision"] = length(task.history)
+			row["canClaim"] = !!can_claim
+			row["canRelease"] = task.status == "working" && (can_report || can_close)
+			if(!length(task.assignees))
+				row["target"] = "Любой сотрудник"
 		if(page && task_id != detail_id)
 			row["summary"] = TRUE
 			continue
@@ -564,7 +603,7 @@
 			"description" = task.description,
 			"assignees" = assignee_data,
 			"comment" = task.comment,
-			"history" = include_history ? task.history : null,
+			"history" = include_history ? visible_history : null,
 		)
 	return result
 

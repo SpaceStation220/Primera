@@ -38,7 +38,7 @@ export function CommandTablet() {
     return (
       <NtosWindow
         title={
-          data.viewPage === 'tasks' ? pages.tasks.label : pages.orders.label
+          data.viewPage === 'tasks' ? 'Поручения и награды' : 'Заказы и закупки'
         }
         width={520}
         height={540}

@@ -1086,6 +1086,116 @@
 	TEST_ASSERT_NULL(service.create_task(captain, captain_role, params), "A captain can still create a task tied to a leadership role.")
 	TEST_ASSERT_EQUAL(length(service.task_data(engineer, ACCOUNT_ENG)), 2, "The role holder can see the role-bound task as before.")
 
+/// A reward stays reserved across changes of volunteer and is paid only for an accepted report.
+/datum/unit_test/trade_hub/command_tablet_reward
+	/// Restore the map's original tablet availability after PDA authentication.
+	var/list/original_overmap
+	/// PDA sessions use the global service, so keep the live board separate from this test.
+	var/datum/command_tablet_service/original_service
+
+/datum/unit_test/trade_hub/command_tablet_reward/Destroy()
+	if(original_service)
+		GLOB.command_tablets = original_service
+		SSmapping.current_map.overmap = original_overmap
+	return ..()
+
+/datum/unit_test/trade_hub/command_tablet_reward/Run()
+	original_overmap = SSmapping.current_map.overmap
+	original_service = GLOB.command_tablets
+	SSmapping.current_map.overmap = list("station_id" = "command-tablet-test")
+	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
+	GLOB.command_tablets = service
+	var/list/members = list()
+	for(var/job_type in list(/datum/job/chief_engineer, /datum/job/station_engineer, /datum/job/doctor))
+		var/mob/living/carbon/human/consistent/employee = allocate(/mob/living/carbon/human/consistent)
+		var/datum/mind/mind = allocate(/datum/mind)
+		mind.current = employee
+		employee.mind = mind
+		mind.assigned_role = SSjob.get_job_type(job_type)
+		employee.real_name = mind.assigned_role.title
+		var/datum/bank_account/personal = allocate(/datum/bank_account, employee.real_name, mind.assigned_role)
+		employee.account_id = personal.account_id
+		GLOB.manifest.inject(employee, initial_join = TRUE)
+		var/datum/record/crew/member = service.find_member(mind)
+		TEST_ASSERT_NOTNULL(member, "Each participant needs a manifest entry.")
+		allocated += member
+		var/datum/record/locked/identity = locate(member.lock_ref) in GLOB.manifest.locked
+		allocated += identity
+		members[job_type] = member
+	var/datum/record/crew/head = members[/datum/job/chief_engineer]
+	var/datum/record/crew/engineer = members[/datum/job/station_engineer]
+	var/datum/record/crew/doctor = members[/datum/job/doctor]
+	service.assignments[REF(head)] = ACCOUNT_ENG
+	var/datum/bank_account/department/budget = SSeconomy.get_dep_account(ACCOUNT_ENG)
+	budget.account_balance = 300
+	cargo_account.account_balance = 300
+	var/list/request = list("title" = "Inspect the workshop", "account" = ACCOUNT_CAR, "reward" = 100, "requestId" = "inspect")
+	TEST_ASSERT_NOTNULL(service.create_task(head, ACCOUNT_ENG, request), "Engineering cannot reserve Cargo funds.")
+	request["account"] = ACCOUNT_ENG
+	var/list/reply = list()
+	TEST_ASSERT_NULL(service.create_task(head, ACCOUNT_ENG, request, reply), "The head can publish a funded task.")
+	TEST_ASSERT_NOTNULL(service.create_task(head, ACCOUNT_ENG, request), "The same publication ID cannot be reused.")
+	TEST_ASSERT_NOTNULL(service.create_task(head, ACCOUNT_ENG, list("title" = "Check storage", "account" = ACCOUNT_ENG, "reward" = 201, "requestId" = "storage")), "Reserved credits cannot back another reward.")
+	TEST_ASSERT_EQUAL(length(service.tasks), 1, "A retried publication cannot create a second task.")
+	TEST_ASSERT(budget.command_tablet_reserved == 100 && budget.account_balance == 300 && !cargo_account.command_tablet_reserved, "Publication must hold exactly one reward on the authorized account.")
+	var/datum/command_tablet_task/task = service.tasks[reply["taskId"]]
+	TEST_ASSERT_NOTNULL(task, "The publication receipt must identify the new task.")
+	var/list/open_task = find_row(service.task_data(doctor, null), task.id)
+	TEST_ASSERT(open_task?["canClaim"] && task.status == "open" && task.reward == 100, "An employee outside Engineering must see the open reward.")
+	var/list/claim = list("id" = task.id, "status" = "claim", "revision" = length(task.history))
+	TEST_ASSERT_NOTNULL(service.update_task(head, null, claim), "The author cannot claim their own reward by PDA.")
+	TEST_ASSERT_NULL(service.update_task(engineer, null, claim), "The first volunteer can claim the task.")
+	TEST_ASSERT_NOTNULL(service.update_task(doctor, null, list("id" = task.id, "status" = "claim", "revision" = length(task.history))), "A second volunteer cannot take over an active task.")
+	TEST_ASSERT_NULL(service.update_task(engineer, null, list("id" = task.id, "status" = "release", "revision" = length(task.history), "comment" = "Unavailable")), "A volunteer may release the task.")
+	TEST_ASSERT_NOTNULL(service.update_task(doctor, null, claim), "A stale claim cannot be replayed after release.")
+	TEST_ASSERT(task.status == "open" && budget.command_tablet_reserved == 100, "Release must reopen the funded task.")
+
+	var/datum/mind/doctor_mind = service.record_mind(doctor)
+	var/mob/living/carbon/human/volunteer = doctor_mind.current
+	var/datum/bank_account/payee = service.member_account(doctor)
+	var/obj/item/card/id/advanced/card = allocate(/obj/item/card/id/advanced)
+	card.registered_name = volunteer.real_name
+	card.set_account(payee)
+	TEST_ASSERT(volunteer.put_in_active_hand(card), "The volunteer needs their own ID.")
+	var/datum/computer_file/program/command_tasks/program = allocate(/datum/computer_file/program/command_tasks)
+	program.ui_data(volunteer)
+	TEST_ASSERT_NULL(program.session.login(volunteer, null), "The volunteer must be able to use the task app.")
+	open_task = find_row(program.ui_data(volunteer)["tasks"], task.id)
+	TEST_ASSERT(open_task?["canClaim"] && !length(open_task["history"]), "A new volunteer must not see the previous worker's history.")
+	claim["revision"] = open_task["revision"]
+	program.session.act("update_task", claim, volunteer, null)
+	TEST_ASSERT_EQUAL(task.status, "working", "A fresh claim on the PDA must start the task.")
+	var/list/sources = list()
+	service.task_data(doctor, ACCOUNT_MED, history_sources = sources, page = "history")
+	TEST_ASSERT(length(sources) == 1 && length(sources[1]) == 1 && sources[1][1]["actor"] == doctor.name, "A volunteer's tablet journal must also hide earlier claims.")
+	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, list("id" = task.id, "targets" = list(REF(engineer)), "revision" = length(task.history))), "Ordinary reassignment must not redirect a reward.")
+	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, list("id" = task.id, "status" = "closed", "revision" = length(task.history))), "Payment requires a report.")
+	var/list/report = list("id" = task.id, "status" = "review", "revision" = length(task.history), "comment" = "Inspected")
+	program.session.act("update_task", report, volunteer, null)
+	TEST_ASSERT_EQUAL(task.status, "review", "The volunteer can submit their report by PDA.")
+	var/list/payment = list("id" = task.id, "status" = "closed", "revision" = length(task.history))
+	TEST_ASSERT_NOTNULL(service.update_task(doctor, null, payment), "A volunteer cannot accept their own report.")
+	TEST_ASSERT_NOTNULL(service.update_task(doctor, ACCOUNT_ENG, payment), "Even promotion to head must not allow the volunteer to approve their own reward.")
+	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = task.id, "status" = "working", "revision" = length(task.history), "comment" = "Check storage too")), "The head can request more work.")
+	report["revision"] = length(task.history)
+	report["comment"] = "Storage checked"
+	TEST_ASSERT_NULL(service.update_task(doctor, null, report), "The same volunteer can submit a revised report.")
+	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, payment), "Accepting the first report must not approve its replacement.")
+	TEST_ASSERT(!payee.account_balance && budget.command_tablet_reserved == 100, "Review must not pay out or release the hold.")
+	payment["revision"] = length(task.history)
+	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, payment), "The head can accept the current report.")
+	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, payment), "Payment cannot be repeated.")
+	TEST_ASSERT(task.status == "closed" && budget.account_balance == 200 && !budget.command_tablet_reserved, "Closing must settle the reserved reward once.")
+	var/datum/bank_account/first_volunteer = service.member_account(engineer)
+	TEST_ASSERT(payee.account_balance == 100 && !first_volunteer.account_balance, "Only the volunteer who completed the work should be paid.")
+
+	request["requestId"] = "cancel"
+	TEST_ASSERT_NULL(service.create_task(head, ACCOUNT_ENG, request, reply), "Another task can be published with a new request ID.")
+	var/datum/command_tablet_task/canceled = service.tasks[reply["taskId"]]
+	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, list("id" = canceled.id, "status" = "canceled", "revision" = length(canceled.history))), "Cancellation needs a reason.")
+	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = canceled.id, "status" = "canceled", "revision" = length(canceled.history), "comment" = "No longer needed")), "The head may cancel a funded task.")
+	TEST_ASSERT(canceled.status == "canceled" && budget.account_balance == 200 && !budget.command_tablet_reserved, "Cancellation must release the hold without charging the department.")
+
 /// A journal page must stop exposing rows as soon as its visible ledger changes.
 /datum/unit_test/command_tablet_history_visibility/Run()
 	var/datum/command_tablet_session/session = allocate(/datum/command_tablet_session)

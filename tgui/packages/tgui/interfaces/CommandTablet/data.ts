@@ -53,6 +53,11 @@ export type Task = {
   history?: HistoryEntry[];
   canReport: BooleanLike;
   canClose: BooleanLike;
+  reward?: number;
+  rewardAccount?: string;
+  revision?: number;
+  canClaim?: BooleanLike;
+  canRelease?: BooleanLike;
 };
 
 export type Order = {
@@ -196,6 +201,8 @@ export type CommandData = {
   noticeKind?: 'bad' | 'good';
   budgets: Budget[];
   transferBudgets?: Entry[];
+  rewardBudgets?: (Entry & { available: number })[];
+  taskReply?: { requestId: string; taskId?: string | null };
   requestDepartments?: OrderSource[];
   catalogAccount?: 'personal' | 'department';
   personalAvailable?: number;
@@ -228,6 +235,7 @@ export type CommandData = {
 };
 
 export const taskStates: Record<string, [string, string?]> = {
+  open: ['Свободно', 'good'],
   new: ['Назначено', 'label'],
   working: ['В работе', 'primary'],
   blocked: ['Есть препятствие', 'bad'],
