@@ -9,6 +9,7 @@
 	hud_type = /datum/hud/pai
 	icon = 'icons/mob/silicon/pai.dmi'
 	icon_state = "repairbot"
+	inhand_holder_type = /obj/item/mob_holder/pai
 	job = JOB_PERSONAL_AI
 	layer = LOW_MOB_LAYER
 	light_color = COLOR_PAI_GREEN
@@ -60,6 +61,8 @@
 	var/master_dna
 	/// Used as currency to purchase different abilities
 	var/ram = 100
+	/// Throttle requests to be picked up, including declined requests.
+	COOLDOWN_DECLARE(pickup_request_cooldown)
 	/// The current leash to the owner
 	var/datum/component/leash/leash
 
@@ -99,26 +102,26 @@
 		"Internal GPS" = 35,
 		"Universal Translator" = 35,
 	)
-	/// List of all possible chasises. TRUE means the pAI can be picked up in this chasis.
+	/// Holoforms with matching floor, in-hand and head sprites.
 	var/static/list/possible_chassis = list(
-		"bat" = FALSE,
-		"butterfly" = FALSE,
-		"cat" = TRUE,
-		"chicken" = FALSE,
-		"corgi" = FALSE,
-		"crow" = TRUE,
-		"duffel" = TRUE,
-		"fox" = FALSE,
-		"frog" = TRUE,
-		"hawk" = FALSE,
-		"lizard" = FALSE,
-		"monkey" = TRUE,
-		"mouse" = TRUE,
-		"rabbit" = TRUE,
-		"repairbot" = TRUE,
-		"kitten" = TRUE,
-		"puppy" = TRUE,
-		"spider" = TRUE,
+		"bat",
+		"butterfly",
+		"cat",
+		"chicken",
+		"corgi",
+		"crow",
+		"duffel",
+		"fox",
+		"frog",
+		"hawk",
+		"lizard",
+		"monkey",
+		"mouse",
+		"rabbit",
+		"repairbot",
+		"kitten",
+		"puppy",
+		"spider",
 	)
 
 /mob/living/silicon/pai/add_sensors() //pAIs have to buy their HUDs
@@ -170,6 +173,8 @@
 /mob/living/silicon/pai/examine(mob/user)
 	. = ..()
 	. += "Its master ID string seems to be [(!master_name || emagged) ? "empty" : master_name]."
+	if(holoform && isturf(loc) && ishuman(user))
+		. += span_notice("Перетащите голограмму на себя, чтобы взять её на руки. Из руки её можно посадить на голову.")
 
 /mob/living/silicon/pai/Exited(atom/movable/gone, direction)
 	if(gone == atmos_analyzer)
@@ -202,7 +207,7 @@
 /mob/living/silicon/pai/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/holographic_nature)
-	AddElement(/datum/element/can_be_held)
+	RegisterSignal(src, COMSIG_MOUSEDROP_ONTO, PROC_REF(on_pickup_drag))
 	if(istype(loc, /obj/item/modular_computer))
 		give_messenger_ability()
 	START_PROCESSING(SSfastprocess, src)
