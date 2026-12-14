@@ -18,7 +18,7 @@ import {
   taskStates,
   wholeNumber,
 } from './data';
-import { crewOption, EntrySelect, Status } from './Fields';
+import { crewOption, EntrySelect, LoadDetails, Status } from './Fields';
 import { useReturnScroll } from './useReturnScroll';
 
 const taskFilters = [
@@ -69,6 +69,15 @@ export function Tasks(props: {
     return <TaskForm close={() => setCreating(false)} />;
   }
   if (task) {
+    if (task.summary) {
+      return (
+        <LoadDetails
+          page="tasks"
+          reference={selected}
+          close={() => setSelected('')}
+        />
+      );
+    }
     return (
       <TaskDetail key={task.id} task={task} close={() => setSelected('')} />
     );

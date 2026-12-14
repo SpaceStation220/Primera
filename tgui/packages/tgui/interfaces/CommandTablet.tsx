@@ -108,7 +108,7 @@ function Workspace() {
   const serverPage = page === 'finance' && view.payment ? 'payment' : page;
   const loadingPage =
     !employee && data.viewPage && data.viewPage !== serverPage;
-  const historyReference = page === 'history' ? view.reference : undefined;
+  const { reference } = view;
   const requestedView = useRef<{ page?: string; reference?: string }>({
     page: data.viewPage,
   });
@@ -116,14 +116,14 @@ function Workspace() {
     if (
       employee ||
       (requestedView.current.page === serverPage &&
-        requestedView.current.reference === historyReference)
+        requestedView.current.reference === reference)
     ) {
       return;
     }
-    const next = { page: serverPage, reference: historyReference };
+    const next = { page: serverPage, reference };
     requestedView.current = next;
     act('set_view', next);
-  }, [act, employee, serverPage, historyReference]);
+  }, [act, employee, serverPage, reference]);
 
   return (
     <div className="CommandTablet">

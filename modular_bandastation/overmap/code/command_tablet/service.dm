@@ -228,13 +228,29 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 	))
 	refresh_tablets()
 
-/// Orders and tasks affect navigation counters on every page. Device changes only affect the access page.
-/datum/command_tablet_service/proc/refresh_tablets(page)
+/// Notify potential viewers on any page with counters. The session rechecks visibility when building the update.
+/datum/command_tablet_service/proc/refresh_tablets(page, datum/command_tablet_order/order, datum/command_tablet_task/task)
 	for(var/serial in tablets)
 		var/datum/weakref/entry = tablets[serial]
 		var/obj/item/command_tablet/tablet = entry.resolve()
-		if(tablet && (!page || tablet.session.view_page == page))
-			tablet.queue_refresh()
+		if(!length(tablet?.open_uis) || tablet.refresh_timer)
+			continue
+		var/datum/command_tablet_session/session = tablet.session
+		if(page && session.view_page != page)
+			continue
+		var/role = session.signed_role
+		if((order || task) && role != COMMAND_TABLET_CAPTAIN && role != COMMAND_TABLET_ADJUTANT)
+			var/datum/record/crew/member = session.record_ref?.resolve()
+			if(!member)
+				continue
+			if(task && !task.can_manage(member, role) && !task.is_assignee(member, role))
+				continue
+			// A review event can precede forwarding the order to its supplier within the same tick.
+			if(order && role != order.supplier_role && !can_manage_order_budget(role, order.department_id))
+				var/member_id = REF(member)
+				if(member_id != order.requester_ref && member_id != order.recipient_ref)
+					continue
+		tablet.queue_refresh()
 
 /datum/command_tablet_service/proc/notify_member(datum/record/crew/record, message, tablet_alert = FALSE)
 	var/datum/mind/mind = record_mind(record)

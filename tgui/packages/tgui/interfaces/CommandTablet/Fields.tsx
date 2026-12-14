@@ -1,6 +1,31 @@
-import { Box, Dropdown } from 'tgui-core/components';
+import { useEffect } from 'react';
+import { Box, Button, Dropdown, Section } from 'tgui-core/components';
 import { formatMoney } from 'tgui-core/format';
+import { useBackend } from '../../backend';
 import type { CrewMember, Entry } from './data';
+
+export function LoadDetails(props: {
+  page: 'orders' | 'tasks';
+  reference: string;
+  close: () => void;
+}) {
+  const { page, reference, close } = props;
+  const { act } = useBackend();
+  useEffect(() => {
+    act('set_view', { page, reference });
+  }, [act, page, reference]);
+
+  return (
+    <Section
+      title={page === 'orders' ? 'Загрузка заявки…' : 'Загрузка поручения…'}
+      buttons={
+        <Button icon="arrow-left" onClick={close}>
+          Назад
+        </Button>
+      }
+    />
+  );
+}
 
 export const crewOption = ({ id, name, rank }: CrewMember): Entry => ({
   id,

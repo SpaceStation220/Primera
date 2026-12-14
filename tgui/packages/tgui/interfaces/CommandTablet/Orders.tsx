@@ -19,7 +19,7 @@ import {
   orderGroupTitle,
   orderStates,
 } from './data';
-import { Credits, EntrySelect, Status } from './Fields';
+import { Credits, EntrySelect, LoadDetails, Status } from './Fields';
 import { OrderForm, ProposalForm } from './OrderForms';
 import { OrderLine } from './OrderLine';
 import { useReturnScroll } from './useReturnScroll';
@@ -145,6 +145,15 @@ export function Orders(props: {
     );
   }
   if (group) {
+    if (group.items[0].summary) {
+      return (
+        <LoadDetails
+          page="orders"
+          reference={selected}
+          close={() => setSelected('')}
+        />
+      );
+    }
     return (
       <OrderDetail
         key={group.id}

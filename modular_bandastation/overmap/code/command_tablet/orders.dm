@@ -80,6 +80,7 @@
 /datum/command_tablet_order/proc/label()
 	return "№[group_id()] · [title]"
 
+/// Append a shared journal event and refresh the tablets concerned by this request.
 /datum/command_tablet_order/proc/append_event(event, actor, detail, whole_order = FALSE)
 	history += list(list(
 		"time" = round_timestamp("hh:mm"),
@@ -92,7 +93,7 @@
 	))
 	last_event_index = length(history)
 	if(GLOB.command_tablets.orders[id] == src)
-		GLOB.command_tablets.refresh_tablets()
+		GLOB.command_tablets.refresh_tablets(order = src)
 
 /datum/command_tablet_service
 	/// Departments with a leadership role that can receive an order.

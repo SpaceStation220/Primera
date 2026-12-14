@@ -28,7 +28,8 @@
 		return FALSE
 	return role && role == department
 
-/datum/command_tablet_task/proc/record_change(datum/record/crew/member, new_status, detail)
+/// Former assignees must also drop a reassigned task from their open windows.
+/datum/command_tablet_task/proc/record_change(datum/record/crew/member, new_status, detail, reassigned = FALSE)
 	history += list(list(
 		"time" = round_timestamp("hh:mm"),
 		"type" = new_status,
@@ -37,7 +38,7 @@
 		"reference" = id,
 	))
 	if(GLOB.command_tablets.tasks[id] == src)
-		GLOB.command_tablets.refresh_tablets()
+		GLOB.command_tablets.refresh_tablets(task = reassigned ? null : src)
 
 /// Validate the entire selection before creating or altering a task.
 /datum/command_tablet_service/proc/task_assignees(role, targets, legacy_target)
@@ -116,7 +117,7 @@
 			task.status = "new"
 		if(replaced_all || length(comment))
 			task.comment = comment
-		task.record_change(member, task.status, "Обновлён состав исполнителей — [task.assignee_names()]. [comment]")
+		task.record_change(member, task.status, "Обновлён состав исполнителей — [task.assignee_names()]. [comment]", reassigned = TRUE)
 		for(var/assignee_id in added)
 			notify_member(crew_member(assignee_id), "Вам передано поручение: [task.title].")
 		return null

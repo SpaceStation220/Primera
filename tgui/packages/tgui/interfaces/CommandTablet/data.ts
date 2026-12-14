@@ -40,6 +40,7 @@ export type Device = Entry & {
 
 export type Task = {
   id: string;
+  summary?: BooleanLike;
   title: string;
   description: string;
   status: string;
@@ -56,6 +57,7 @@ export type Task = {
 
 export type Order = {
   id: string;
+  summary?: BooleanLike;
   groupId?: string;
   title: string;
   count: number;
@@ -93,11 +95,11 @@ export type Order = {
   canAccept?: BooleanLike;
   canDecline?: BooleanLike;
   canFulfill?: BooleanLike;
-  canPropose: BooleanLike;
-  canApprove: BooleanLike;
-  canCancel: BooleanLike;
-  canDispatch: BooleanLike;
-  canReceive: BooleanLike;
+  canPropose?: BooleanLike;
+  canApprove?: BooleanLike;
+  canCancel?: BooleanLike;
+  canDispatch?: BooleanLike;
+  canReceive?: BooleanLike;
 };
 
 export type OrderPickup = {
