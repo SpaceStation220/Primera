@@ -61,8 +61,6 @@
 	var/master_dna
 	/// Used as currency to purchase different abilities
 	var/ram = 100
-	/// Throttle requests to be picked up, including declined requests.
-	COOLDOWN_DECLARE(pickup_request_cooldown)
 	/// The current leash to the owner
 	var/datum/component/leash/leash
 

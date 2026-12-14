@@ -12,12 +12,12 @@
 
 /// Only the prospective carrier can accept a request, and only while still within reach.
 /mob/living/silicon/pai/proc/request_pickup(mob/living/carbon/human/carrier)
-	if(!holoform || !isturf(loc) || !COOLDOWN_FINISHED(src, pickup_request_cooldown))
+	if(!holoform || !isturf(loc) || !TIMER_COOLDOWN_FINISHED(src, "pai_pickup_request"))
 		return
 	if(!can_perform_action(carrier, ALLOW_PAI | FORBID_TELEKINESIS_REACH) || !carrier.client)
 		return
 
-	COOLDOWN_START(src, pickup_request_cooldown, 10 SECONDS)
+	TIMER_COOLDOWN_START(src, "pai_pickup_request", 10 SECONDS)
 	if(tgui_alert(carrier, "[src] просится на руки. Взять?", "Голограмма ПИИ", list("Да", "Нет"), timeout = 10 SECONDS, autofocus = FALSE) != "Да")
 		return
 	if(QDELETED(src) || QDELETED(carrier) || !carrier.client || !can_perform_action(carrier, ALLOW_PAI | FORBID_TELEKINESIS_REACH))
