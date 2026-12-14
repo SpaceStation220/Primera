@@ -1,4 +1,10 @@
-/// A task for named crew, a leadership role, or the first volunteer for a paid assignment.
+/// A contributor keeps their own history across deliveries, with at most one awaiting review.
+/datum/command_tablet_contributor
+	var/list/history = list()
+	var/list/report
+	var/datum/weakref/payee
+
+/// A task for named crew, a leadership role, or volunteers for a paid assignment.
 /datum/command_tablet_task
 	var/id
 	var/title
@@ -21,13 +27,30 @@
 	var/author_ref
 	/// The current volunteer's slice of the ledger, shared by the task card and the journal.
 	var/list/worker_history
+	/// A positive limit makes reward a per-unit price. Pending units still belong to the reserve.
+	var/unit_limit = 0
+	var/units_paid = 0
+	var/units_pending = 0
+	/// Manifest reference -> contributor. The report ID changes on every submission.
+	var/list/contributors
 
 /datum/command_tablet_task/Destroy()
 	var/datum/bank_account/department/source = reward_source?.resolve()
-	source?.command_tablet_release(reward)
+	source?.command_tablet_release(remaining_reward())
+	QDEL_LIST_ASSOC_VAL(contributors)
 	return ..()
 
+/// Never release another order's share of the department's pooled reserve.
+/datum/command_tablet_task/proc/remaining_reward()
+	return unit_limit ? reward * (unit_limit - units_paid) : reward
+
+/// Pending units are unavailable for new reports until the head reviews them.
+/datum/command_tablet_task/proc/available_units()
+	return unit_limit - units_paid - units_pending
+
 /datum/command_tablet_task/proc/is_assignee(datum/record/crew/member, role)
+	if(unit_limit)
+		return !!contributors[REF(member)]
 	return target_role ? (role == target_role) : (REF(member) in assignees)
 
 /datum/command_tablet_task/proc/assignee_names()
@@ -42,7 +65,7 @@
 	return role && role == department
 
 /// Former assignees must also drop a reassigned task from their open windows.
-/datum/command_tablet_task/proc/record_change(datum/record/crew/member, new_status, detail, reassigned = FALSE)
+/datum/command_tablet_task/proc/record_change(datum/record/crew/member, new_status, detail, reassigned = FALSE, list/private_history)
 	var/list/entry = list(
 		"time" = round_timestamp("hh:mm"),
 		"type" = new_status,
@@ -51,10 +74,12 @@
 		"reference" = id,
 	)
 	history += list(entry)
-	if(worker_history)
-		worker_history += list(entry)
+	private_history ||= worker_history
+	if(private_history)
+		private_history += list(entry)
 	if(GLOB.command_tablets.tasks[id] == src)
 		GLOB.command_tablets.refresh_tablets(task = reassigned ? null : src)
+	return entry
 
 /// Validate the entire selection before creating or altering a task.
 /datum/command_tablet_service/proc/task_assignees(role, targets, legacy_target)
@@ -77,8 +102,13 @@
 	var/target_role = params["role"]
 	var/list/assignees
 	var/reward
+	var/unit_limit = 0
 	var/datum/bank_account/department/source
 	var/payment_key
+	if(!isnull(params["unitLimit"]))
+		unit_limit = command_tablet_number(params["unitLimit"])
+		if(!unit_limit || isnull(params["reward"]))
+			return "Укажите целый положительный лимит для массовой награды."
 	if(!isnull(params["reward"]))
 		var/account_id = params["account"]
 		if(!istext(account_id) || !can_spend(role, account_id))
@@ -89,11 +119,14 @@
 		var/request_id = command_tablet_text(params["requestId"], 80)
 		if(!reward || !length(request_id))
 			return "Укажите награду целым числом от 1 до 10 000 000 кр."
+		var/total = unit_limit ? reward * unit_limit : reward
+		if(total > 1e7)
+			return "Общая сумма награды не может превышать 10 000 000 кр."
 		payment_key = "reward/[REF(member)]/[request_id]"
 		if(processed_payments[payment_key])
 			return "Эта награда уже опубликована."
 		source = SSeconomy.get_dep_account(account_id)
-		if(!source?.command_tablet_reserve(reward))
+		if(!source?.command_tablet_reserve(total))
 			return "В бюджете недостаточно свободных средств для награды."
 	else if(target_role)
 		if(role != COMMAND_TABLET_CAPTAIN || !istext(target_role) || !(target_role in role_names) || (target_role in list(COMMAND_TABLET_CAPTAIN, COMMAND_TABLET_ADJUTANT)))
@@ -121,10 +154,14 @@
 		task.reward_account = source.department_id
 		task.reward_source = WEAKREF(source)
 		task.status = "open"
+		if(unit_limit)
+			task.unit_limit = unit_limit
+			task.contributors = list()
 		processed_payments[payment_key] = task.id
 		if(reply)
 			reply["taskId"] = task.id
-		task.record_change(member, task.status, "[title] · [source.account_holder] · зарезервировано [reward] кр.")
+		var/rate = unit_limit ? "[unit_limit] шт. × [reward] кр. · " : ""
+		task.record_change(member, task.status, "[title] · [source.account_holder] · [rate]зарезервировано [task.remaining_reward()] кр.")
 		return null
 	if(assignees)
 		task.assignees = assignees
@@ -149,9 +186,9 @@
 	if(task.reward)
 		if(!isnull(params["targets"]) || !isnull(params["target"]) || !isnull(params["role"]))
 			return "Исполнитель сам берёт открытое поручение."
-		if(params["revision"] != length(task.history))
+		if((!task.unit_limit || new_status == "canceled") && params["revision"] != length(task.history))
 			return "Поручение изменилось. Проверьте его состояние."
-		return update_reward(task, member, role, new_status, comment)
+		return update_reward(task, member, role, new_status, comment, params)
 	var/can_manage = task.can_manage(member, role)
 	if(!isnull(params["targets"]) || !isnull(params["target"]))
 		if(!can_manage)
@@ -200,12 +237,35 @@
 /datum/command_tablet_service/proc/can_claim_reward(datum/command_tablet_task/task, datum/record/crew/member, budget_role)
 	return task.status == "open" && task.author_ref != REF(member) && !can_spend(budget_role, task.reward_account)
 
+/// Settle only this payment, keeping the rest of the posting and other holds intact.
+/datum/command_tablet_service/proc/pay_reward(datum/command_tablet_task/task, datum/bank_account/department/source, datum/record/crew/member, datum/record/crew/worker, datum/bank_account/recipient, count = 1, report_id)
+	if(!worker || worker == member)
+		return "Выплату должен подтвердить руководитель, который не выполнял это поручение."
+	if(!recipient || recipient != member_account(worker) || recipient == member_account(member))
+		return "Личный счёт исполнителя недоступен или изменился."
+	var/amount = count * task.reward
+	if(amount > task.remaining_reward() || source.account_balance < source.command_tablet_reserved || !source.command_tablet_release(amount))
+		return "Не удалось списать зарезервированную награду."
+	var/reason = task.unit_limit ? "[task.title] · [count] шт. × [task.reward] кр." : task.title
+	if(!recipient.transfer_money(source, amount, reason, "Награда", "[member.name] ([role_names[task.department]])", report_id || task.id))
+		source.command_tablet_reserve(amount)
+		return "Банк отклонил выплату. Поручение осталось на проверке."
+	var/list/payment = source.command_tablet_history[length(source.command_tablet_history)]
+	payment["reference"] = task.id
+	return null
+
 /// A reward stays reserved across claims and revisions until the posting is canceled or paid.
-/datum/command_tablet_service/proc/update_reward(datum/command_tablet_task/task, datum/record/crew/member, role, action, comment)
+/datum/command_tablet_service/proc/update_reward(datum/command_tablet_task/task, datum/record/crew/member, role, action, comment, list/params)
 	var/datum/bank_account/department/source = task.reward_source?.resolve()
 	if(!source || source != SSeconomy.get_dep_account(task.reward_account))
 		return "Бюджет награды недоступен."
 	var/manages_task = task.can_manage(member, role) && can_spend(role, task.reward_account)
+	if(task.unit_limit && action != "canceled")
+		if(action == "review")
+			return submit_delivery(task, member, role, params, comment)
+		if(!manages_task || !(action in list("accept", "reject")))
+			return "Действие недоступно для массовой награды."
+		return review_delivery(task, source, member, params, comment)
 	var/datum/record/crew/worker = length(task.assignees) ? crew_member(task.assignees[1]) : null
 	var/details
 	var/worker_notice
@@ -242,39 +302,107 @@
 			details = "Возвращено на доработку. [comment]"
 			worker_notice = details
 		if("closed")
-			if(task.status != "review" || !manages_task || !worker || worker == member)
+			if(task.status != "review" || !manages_task)
 				return "Выплату должен подтвердить руководитель, который не выполнял это поручение."
-			var/datum/bank_account/recipient = task.reward_payee?.resolve()
-			if(!recipient || recipient != member_account(worker) || recipient == member_account(member))
-				return "Личный счёт исполнителя недоступен или изменился."
-			if(source.account_balance < source.command_tablet_reserved || !source.command_tablet_release(task.reward))
-				return "Не удалось списать зарезервированную награду."
-			if(!recipient.transfer_money(source, task.reward, task.title, "Награда", "[member.name] ([role_names[role]])", task.id))
-				source.command_tablet_reserve(task.reward)
-				return "Банк отклонил выплату. Поручение осталось на проверке."
+			var/error = pay_reward(task, source, member, worker, task.reward_payee?.resolve())
+			if(error)
+				return error
 			task.reward_source = null
 			task.status = "closed"
-			var/list/payment = source.command_tablet_history[length(source.command_tablet_history)]
-			payment["reference"] = task.id
 			details = "Выплачено [task.reward] кр. · [worker.name]. [comment]"
 			worker_notice = "Работа принята. Начислено [task.reward] кр. [comment]"
 		if("canceled")
 			if(!manages_task || !length(comment))
 				return "Для отмены руководитель должен указать причину."
-			if(!source.command_tablet_release(task.reward))
+			var/remaining = task.remaining_reward()
+			if(!source.command_tablet_release(remaining))
 				return "Не удалось освободить резерв."
 			task.reward_source = null
 			task.status = "canceled"
-			details = "Освобождено [task.reward] кр. [comment]"
+			details = "Освобождено [remaining] кр. [comment]"
 			worker_notice = "Поручение отменено. [comment]"
 		else
 			return "Неизвестное действие с наградой."
 	task.comment = task.status == "open" || action == "claim" ? "" : comment
-	task.record_change(member, task.status, details, reassigned = action == "release")
+	var/list/entry = task.record_change(member, task.status, details, reassigned = action == "release")
+	if(task.unit_limit && action == "canceled")
+		task.units_pending = 0
+		for(var/worker_id in task.contributors)
+			var/datum/command_tablet_contributor/contributor = task.contributors[worker_id]
+			contributor.history += list(entry)
+			if(contributor.report)
+				contributor.report = null
+				contributor.payee = null
+				notify_member(crew_member(worker_id), "Поручение №[task.id] «[task.title]». [worker_notice]", program_name = "command_tasks")
 	if(worker_notice && worker && member != worker)
 		notify_member(worker, "Поручение №[task.id] «[task.title]». [worker_notice]", program_name = "command_tasks")
 	if(action == "review")
 		notify_role(task.department, "[member.name] сдал отчёт по поручению №[task.id] «[task.title]». Награда [task.reward] кр.", tablet_alert = TRUE)
+	return null
+
+/// A pending delivery occupies quota, but only the department head can release the money.
+/datum/command_tablet_service/proc/submit_delivery(datum/command_tablet_task/task, datum/record/crew/member, role, list/params, comment)
+	var/datum/bank_account/account = reward_claim_account(member, role)
+	if(!account || !can_claim_reward(task, member, get_role(member)))
+		return "Вы не можете получить эту награду."
+	var/worker_id = REF(member)
+	var/datum/command_tablet_contributor/contributor = task.contributors[worker_id]
+	if(contributor?.report || !isnum(params["revision"]) || params["revision"] != length(contributor?.history))
+		return "Ваша сдача уже рассмотрена или ждёт проверки. Обновите поручение."
+	var/count = command_tablet_number(params["count"])
+	var/available = task.available_units()
+	if(!count || count > available)
+		return "Укажите целое количество. Сейчас можно сдать [available] шт."
+	if(!contributor)
+		contributor = new
+		task.contributors[worker_id] = contributor
+	contributor.payee = WEAKREF(account)
+	contributor.report = list("id" = new_id(), "workerId" = worker_id, "name" = member.name, "count" = count, "comment" = comment)
+	task.units_pending += count
+	task.record_change(member, "review", "Сдано [count] шт. [comment]", private_history = contributor.history)
+	notify_role(task.department, "[member.name] сдаёт [count] шт. по поручению №[task.id] «[task.title]».", tablet_alert = TRUE)
+	return null
+
+/// A report ID is single-use. Updates to other deliveries must not invalidate this decision.
+/datum/command_tablet_service/proc/review_delivery(datum/command_tablet_task/task, datum/bank_account/department/source, datum/record/crew/member, list/params, comment)
+	var/report_id = params["reportId"]
+	if(!istext(report_id))
+		return "Выберите сдачу для проверки."
+	var/datum/command_tablet_contributor/contributor
+	for(var/worker_id in task.contributors)
+		var/datum/command_tablet_contributor/candidate = task.contributors[worker_id]
+		if(candidate.report?["id"] == report_id)
+			contributor = candidate
+			break
+	if(!contributor)
+		return "Сдача уже рассмотрена или недоступна."
+	var/list/report = contributor.report
+	var/datum/record/crew/worker = crew_member(report["workerId"])
+	var/submitted = report["count"]
+	var/details
+	var/accepted = params["status"] == "accept"
+	if(accepted)
+		var/count = command_tablet_number(params["count"])
+		if(!count || count > submitted)
+			return "Можно принять от 1 до [submitted] шт."
+		var/error = pay_reward(task, source, member, worker, contributor.payee?.resolve(), count, report_id)
+		if(error)
+			return error
+		task.units_paid += count
+		if(task.units_paid == task.unit_limit)
+			task.reward_source = null
+			task.status = "closed"
+		details = "Принято [count] из [submitted] шт. Выплачено [count * task.reward] кр. [comment]"
+	else
+		if(!length(comment))
+			return "Укажите причину отклонения сдачи."
+		details = "Сдача отклонена ([submitted] шт.). [comment]"
+	task.units_pending -= submitted
+	contributor.report = null
+	contributor.payee = null
+	task.record_change(member, accepted ? "paid" : "rejected", "[report["name"]] · [details]", private_history = contributor.history)
+	if(worker)
+		notify_member(worker, "Поручение №[task.id] «[task.title]». [details]", program_name = "command_tasks")
 	return null
 
 /// Job departments only help filter the staff roster. They never convey a tablet role.

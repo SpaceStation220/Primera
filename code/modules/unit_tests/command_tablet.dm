@@ -1092,6 +1092,16 @@
 	var/list/original_overmap
 	/// PDA sessions use the global service, so keep the live board separate from this test.
 	var/datum/command_tablet_service/original_service
+	/// Reward board shared by the test's tablet and PDA users.
+	var/datum/command_tablet_service/service
+	/// Department funding the test postings.
+	var/datum/bank_account/department/budget
+	/// Publisher with spending rights over the Engineering account.
+	var/datum/record/crew/head
+	/// Volunteer from the issuing department.
+	var/datum/record/crew/engineer
+	/// Volunteer from a different department.
+	var/datum/record/crew/doctor
 
 /datum/unit_test/trade_hub/command_tablet_reward/Destroy()
 	if(original_service)
@@ -1099,11 +1109,12 @@
 		SSmapping.current_map.overmap = original_overmap
 	return ..()
 
-/datum/unit_test/trade_hub/command_tablet_reward/Run()
+/// Give each participant a real manifest identity and a separate account.
+/datum/unit_test/trade_hub/command_tablet_reward/proc/setup_rewards()
 	original_overmap = SSmapping.current_map.overmap
 	original_service = GLOB.command_tablets
 	SSmapping.current_map.overmap = list("station_id" = "command-tablet-test")
-	var/datum/command_tablet_service/service = allocate(/datum/command_tablet_service)
+	service = allocate(/datum/command_tablet_service)
 	GLOB.command_tablets = service
 	var/list/members = list()
 	for(var/job_type in list(/datum/job/chief_engineer, /datum/job/station_engineer, /datum/job/doctor))
@@ -1122,12 +1133,17 @@
 		var/datum/record/locked/identity = locate(member.lock_ref) in GLOB.manifest.locked
 		allocated += identity
 		members[job_type] = member
-	var/datum/record/crew/head = members[/datum/job/chief_engineer]
-	var/datum/record/crew/engineer = members[/datum/job/station_engineer]
-	var/datum/record/crew/doctor = members[/datum/job/doctor]
+	head = members[/datum/job/chief_engineer]
+	engineer = members[/datum/job/station_engineer]
+	doctor = members[/datum/job/doctor]
 	service.assignments[REF(head)] = ACCOUNT_ENG
-	var/datum/bank_account/department/budget = SSeconomy.get_dep_account(ACCOUNT_ENG)
+	budget = SSeconomy.get_dep_account(ACCOUNT_ENG)
 	budget.account_balance = 300
+	return TRUE
+
+/datum/unit_test/trade_hub/command_tablet_reward/Run()
+	if(!setup_rewards())
+		return
 	cargo_account.account_balance = 300
 	var/list/request = list("title" = "Inspect the workshop", "account" = ACCOUNT_CAR, "reward" = 100, "requestId" = "inspect")
 	TEST_ASSERT_NOTNULL(service.create_task(head, ACCOUNT_ENG, request), "Engineering cannot reserve Cargo funds.")
@@ -1195,6 +1211,71 @@
 	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, list("id" = canceled.id, "status" = "canceled", "revision" = length(canceled.history))), "Cancellation needs a reason.")
 	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = canceled.id, "status" = "canceled", "revision" = length(canceled.history), "comment" = "No longer needed")), "The head may cancel a funded task.")
 	TEST_ASSERT(canceled.status == "canceled" && budget.account_balance == 200 && !budget.command_tablet_reserved, "Cancellation must release the hold without charging the department.")
+
+/// Several workers can share a quota without sharing reports or spending another task's reserve.
+/datum/unit_test/trade_hub/command_tablet_bulk_reward
+	parent_type = /datum/unit_test/trade_hub/command_tablet_reward
+
+/datum/unit_test/trade_hub/command_tablet_bulk_reward/Run()
+	if(!setup_rewards())
+		return
+	var/list/request = list("title" = "Collect samples", "account" = ACCOUNT_ENG, "reward" = 3000000, "unitLimit" = 4, "requestId" = "samples")
+	budget.account_balance = 12000000
+	TEST_ASSERT_NOTNULL(service.create_task(head, ACCOUNT_ENG, request), "The ten-million limit applies to the whole posting even when fully funded.")
+	budget.account_balance = 300
+	request["reward"] = 25
+	var/list/reply = list()
+	TEST_ASSERT_NULL(service.create_task(head, ACCOUNT_ENG, request, reply), "The head can publish a per-unit reward.")
+	var/id = reply["taskId"]
+	TEST_ASSERT_EQUAL(budget.command_tablet_reserved, 100, "The whole quota must be funded before publication.")
+	var/datum/bank_account/engineer_account = service.member_account(engineer)
+	var/datum/bank_account/doctor_account = service.member_account(doctor)
+	var/list/first = list("id" = id, "status" = "review", "count" = 3, "revision" = service.task_data(engineer, null)[1]["revision"], "comment" = "Workshop")
+	var/list/second = list("id" = id, "status" = "review", "count" = 2, "revision" = service.task_data(doctor, null)[1]["revision"])
+	TEST_ASSERT_NULL(service.update_task(engineer, null, first), "An employee can report multiple units without taking the entire task.")
+	var/list/own = service.task_data(engineer, null)[1]
+	TEST_ASSERT_NOTNULL(service.update_task(engineer, null, list("id" = id, "status" = "review", "count" = 1, "revision" = own["revision"])), "A second pending report by the same worker is not allowed.")
+	TEST_ASSERT_NOTNULL(service.update_task(doctor, null, second), "Pending units must count against the quota.")
+	second["count"] = 1
+	TEST_ASSERT_NULL(service.update_task(doctor, null, second), "Another worker can still submit the last unit from their open PDA.")
+	var/list/private_reports = service.task_data(doctor, null)[1]["reports"]
+	TEST_ASSERT(length(private_reports) == 1 && private_reports[1]["workerId"] == REF(doctor), "A worker must see only their own report.")
+	var/list/board = service.task_data(head, ACCOUNT_ENG)[1]
+	TEST_ASSERT_EQUAL(length(board["reports"]), 2, "Both reports must be visible to the budget holder.")
+	var/list/payment = list("id" = id, "status" = "accept", "revision" = board["revision"], "reportId" = own["reports"][1]["id"], "count" = 2)
+	TEST_ASSERT_NOTNULL(service.update_task(engineer, null, payment), "A contributor cannot pay their own report.")
+	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, payment), "The head may accept fewer units than reported.")
+	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, payment), "A partial payment settles its report exactly once.")
+	payment["reportId"] = private_reports[1]["id"]
+	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, payment), "The head cannot accept more units than this worker reported.")
+	payment["count"] = 1
+	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, payment), "A decision on another report must not invalidate this report ID.")
+	TEST_ASSERT(engineer_account.account_balance == 50 && doctor_account.account_balance == 25 && budget.command_tablet_reserved == 25, "Only accepted units are paid, with one unit still funded.")
+
+	TEST_ASSERT_NOTNULL(service.update_task(doctor, null, second), "Replaying an old submission cannot consume the remaining quota.")
+	second["revision"] = service.task_data(doctor, null)[1]["revision"]
+	TEST_ASSERT_NULL(service.update_task(doctor, null, second), "A paid worker can submit another batch.")
+	board = service.task_data(head, ACCOUNT_ENG)[1]
+	var/list/rejection = list("id" = id, "status" = "reject", "revision" = board["revision"], "reportId" = board["reports"][1]["id"], "comment" = "Damaged")
+	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, rejection), "The head can return an unsuitable batch without paying.")
+	second["revision"] = service.task_data(doctor, null)[1]["revision"]
+	TEST_ASSERT_NULL(service.update_task(doctor, null, second), "A rejected unit must be available again.")
+	TEST_ASSERT_NOTNULL(service.update_task(head, ACCOUNT_ENG, rejection), "An earlier decision must not affect a replacement report.")
+
+	request["requestId"] = "other"
+	request["unitLimit"] = 2
+	TEST_ASSERT_NULL(service.create_task(head, ACCOUNT_ENG, request, reply), "A second posting can hold funds in the same budget.")
+	board = find_row(service.task_data(head, ACCOUNT_ENG), id)
+	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = id, "status" = "canceled", "revision" = board["revision"], "comment" = "Enough samples")), "The head can cancel the outstanding unit.")
+	TEST_ASSERT(budget.command_tablet_reserved == 50 && budget.account_balance == 225, "Cancellation must preserve prior payments and the other posting's hold.")
+	var/datum/command_tablet_task/other = service.tasks[reply["taskId"]]
+	own = find_row(service.task_data(engineer, null), other.id)
+	TEST_ASSERT_NULL(service.update_task(engineer, null, list("id" = other.id, "status" = "review", "count" = 2, "revision" = own["revision"])), "The other posting must remain usable.")
+	var/list/waiting = find_row(service.task_data(doctor, null), other.id)
+	TEST_ASSERT(waiting["status"] == "review" && !waiting["canReport"] && !length(waiting["reports"]) && !length(waiting["history"]), "When all units are pending, other workers see a pause without private details.")
+	board = find_row(service.task_data(head, ACCOUNT_ENG), other.id)
+	TEST_ASSERT_NULL(service.update_task(head, ACCOUNT_ENG, list("id" = other.id, "status" = "accept", "count" = 2, "revision" = board["revision"], "reportId" = board["reports"][1]["id"])), "The last batch can be paid in full.")
+	TEST_ASSERT(other.status == "closed" && !budget.command_tablet_reserved && budget.account_balance == 175 && engineer_account.account_balance == 100, "Exhaustion must close the posting and settle the final units once.")
 
 /// A journal page must stop exposing rows as soon as its visible ledger changes.
 /datum/unit_test/command_tablet_history_visibility/Run()

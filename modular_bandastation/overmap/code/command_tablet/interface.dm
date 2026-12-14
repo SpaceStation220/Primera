@@ -557,19 +557,34 @@
 		var/is_open = !(task.status in list("closed", "canceled"))
 		var/can_report = is_open && is_assignee && role != COMMAND_TABLET_ADJUTANT
 		var/can_close = is_open && manages_task
+		var/status = task.status
+		var/full_access = manages_task || oversees_tasks
+		var/list/visible_history = task.history
+		var/datum/command_tablet_contributor/participant
 		if(task.reward)
 			can_report = can_report && task.status == "working"
 			can_close = can_close && can_spend(role, task.reward_account)
-		var/list/visible_history = task.reward && !manages_task && !oversees_tasks ? task.worker_history : task.history
+			if(!full_access)
+				visible_history = task.worker_history
+		if(task.unit_limit)
+			participant = task.contributors[REF(member)]
+			if(!full_access)
+				visible_history = participant?.history
+			// A head sees the review queue while other employees can still submit their own deliveries.
+			var/available = task.available_units()
+			if(task.units_pending && (full_access || participant?.report || !available))
+				status = "review"
+			can_claim = can_claim && !participant?.report
+			can_report = can_claim && available > 0
 		if(!isnull(history_sources))
 			history_sources += list(visible_history)
-		if(!show_tasks && !(can_report && task.status == "new") && !(can_close && task.status == "review"))
+		if(!show_tasks && !(can_report && status == "new") && !(can_close && status == "review"))
 			if(!isnull(history_sources))
 				result += list(list("id" = task_id))
 			continue
 		var/list/row = list(
 			"id" = task_id,
-			"status" = task.status,
+			"status" = status,
 			"canReport" = can_report,
 			"canClose" = can_close,
 		)
@@ -588,14 +603,28 @@
 		if(task.reward)
 			row["reward"] = task.reward
 			row["rewardAccount"] = SSeconomy.department_accounts[task.reward_account]
-			row["revision"] = length(task.history)
+			row["revision"] = task.unit_limit ? length(visible_history) : length(task.history)
 			row["canClaim"] = !!can_claim
 			row["canRelease"] = task.status == "working" && (can_report || can_close)
 			if(!length(task.assignees))
 				row["target"] = "Любой сотрудник"
+		if(task.unit_limit)
+			row["unitLimit"] = task.unit_limit
+			row["unitsPaid"] = task.units_paid
+			row["unitsPending"] = task.units_pending
 		if(page && task_id != detail_id)
 			row["summary"] = TRUE
 			continue
+		if(task.unit_limit)
+			var/list/reports = list()
+			if(full_access && task.units_pending)
+				for(var/worker_id in task.contributors)
+					var/datum/command_tablet_contributor/contributor = task.contributors[worker_id]
+					if(contributor.report)
+						reports += list(contributor.report)
+			else if(participant?.report)
+				reports += list(participant.report)
+			row["reports"] = reports
 		var/list/assignee_data = list()
 		for(var/assignee_id in task.assignees)
 			assignee_data += list(list("id" = assignee_id, "name" = task.assignees[assignee_id]))

@@ -16,6 +16,7 @@ import {
   type CrewMember,
   type Entry,
   type Task,
+  taskEventStates,
   taskStates,
   wholeNumber,
 } from './data';
@@ -33,6 +34,12 @@ const taskFilters = [
   { id: 'decision', name: 'Ждут проверки' },
   ...Object.entries(taskStates).map(([id, [name]]) => ({ id, name })),
 ];
+
+function unitsAvailable(task: Task) {
+  return (
+    (task.unitLimit ?? 0) - (task.unitsPaid ?? 0) - (task.unitsPending ?? 0)
+  );
+}
 
 export function Tasks(props: {
   employee: boolean;
@@ -112,7 +119,11 @@ export function Tasks(props: {
     }
     return (
       <TaskDetail
-        key={task.reward ? `${task.id}:${task.revision}` : task.id}
+        key={
+          task.reward && !task.unitLimit
+            ? `${task.id}:${task.revision}`
+            : task.id
+        }
         task={task}
         close={() => {
           if (employee && board !== !!task.canClaim) showBoard(!!task.canClaim);
@@ -248,7 +259,9 @@ export function Tasks(props: {
                 )}
                 <span className="CommandTabletRecords__meta">
                   №{row.id} ·{' '}
-                  {employee || !row.target ? `От ${row.author}` : row.target}
+                  {employee || row.unitLimit || !row.target
+                    ? `От ${row.author}`
+                    : row.target}
                   {employee &&
                     (row.assignees?.length ?? 0) > 1 &&
                     ` · ${row.target}`}
@@ -263,9 +276,18 @@ export function Tasks(props: {
                     style={{ display: 'block' }}
                   >
                     <Icon name="coins" /> <Credits value={row.reward} />
+                    {!!row.unitLimit && ' за шт.'}
                   </Box>
                 )}
                 <Status value={row.status} states={taskStates} />
+                {!!row.unitLimit && (
+                  <span className="CommandTabletRecords__meta">
+                    {row.status === 'closed' || row.status === 'canceled'
+                      ? `Оплачено ${row.unitsPaid ?? 0}`
+                      : `Осталось ${unitsAvailable(row)}`}{' '}
+                    из {row.unitLimit} шт.
+                  </span>
+                )}
                 {(row.priority === 'urgent' || row.deadline) && (
                   <span className="CommandTabletRecords__meta">
                     {[row.priority === 'urgent' && 'Срочное', row.deadline]
@@ -378,11 +400,19 @@ function TaskForm(props: {
       (rewardBudgets.length === 1 ? rewardBudgets[0].id : ''),
   );
   const [amount, setAmount] = useState('');
+  const [bulk, setBulk] = useState(false);
+  const [limit, setLimit] = useState('');
   const [requestId, setRequestId] = useState('');
   const waiting = !!requestId && requestId !== taskReply?.requestId;
   const source = rewardBudgets.find((entry) => entry.id === account);
   const reward = wholeNumber(amount);
-  const funded = !!source && !!reward && reward <= source.available;
+  const unitLimit = bulk ? wholeNumber(limit) : 1;
+  const reserve = reward && unitLimit && reward * unitLimit;
+  const funded =
+    !!source &&
+    !!reserve &&
+    reserve <= 10_000_000 &&
+    reserve <= source.available;
   useEffect(() => {
     if (requestId && requestId === taskReply?.requestId && taskReply.taskId) {
       openTask(taskReply.taskId);
@@ -470,16 +500,44 @@ function TaskForm(props: {
           )}
         </LabeledList.Item>
         {rewarded && (
-          <LabeledList.Item label="Награда, кр.">
+          <LabeledList.Item label="Награда">
+            <Box mb={0.75}>
+              <Button selected={!bulk} onClick={() => setBulk(false)}>
+                Разовая
+              </Button>
+              <Button selected={bulk} onClick={() => setBulk(true)}>
+                Массовая
+              </Button>
+            </Box>
             <Input
-              width={14}
+              width={bulk ? 9 : 14}
               value={amount}
               onChange={setAmount}
-              aria-label="Сумма награды, кр."
-              placeholder="Целое число"
+              aria-label={bulk ? 'Ставка за штуку, кр.' : 'Сумма награды, кр.'}
+              placeholder={bulk ? 'Ставка' : 'Целое число'}
             />
+            {bulk ? (
+              <>
+                {' кр./шт. × '}
+                <Input
+                  width={9}
+                  value={limit}
+                  onChange={setLimit}
+                  aria-label="Общий лимит, шт."
+                  placeholder="Общий лимит"
+                />
+                {' шт.'}
+              </>
+            ) : (
+              ' кр.'
+            )}
             {source && (
-              <Box inline color="label" ml={1}>
+              <Box color="label" mt={0.5}>
+                {bulk && !!reserve && (
+                  <>
+                    Резерв <Credits value={reserve} /> ·{' '}
+                  </>
+                )}
                 Свободно <Credits value={source.available} />
               </Box>
             )}
@@ -488,15 +546,34 @@ function TaskForm(props: {
                 Введите целую сумму от 1 до 10 000 000 кр.
               </Box>
             )}
-            {source && reward && !funded && (
+            {bulk && !!limit && !unitLimit && (
               <Box color="bad" mt={0.5}>
-                Недостаточно свободных средств.
+                Лимит должен быть от 1 до 10 000 000 шт.
               </Box>
             )}
+            {reserve && reserve > 10_000_000 ? (
+              <Box color="bad" mt={0.5}>
+                Резерв не может превышать 10 000 000 кр.
+              </Box>
+            ) : (
+              source &&
+              reserve &&
+              !funded && (
+                <Box color="bad" mt={0.5}>
+                  Недостаточно свободных средств.
+                </Box>
+              )
+            )}
             <Box color="label" mt={0.5}>
-              Поручение получит первый, кто возьмёт его на ПДА. Сумма
-              резервируется в бюджете при публикации. Исполнитель получит деньги
-              после приёмки отчёта. Отмена поручения снимает резерв.
+              {bulk ? (
+                'Сотрудники могут сдавать работу партиями. Оплата за каждую принятую единицу. При публикации отдел резервирует всю сумму, при отмене освобождает остаток.'
+              ) : (
+                <>
+                  Поручение получит первый, кто возьмёт его на ПДА. Сумма
+                  резервируется в бюджете при публикации. Исполнитель получит
+                  деньги после приёмки отчёта. Отмена поручения снимает резерв.
+                </>
+              )}
             </Box>
           </LabeledList.Item>
         )}
@@ -540,7 +617,13 @@ function TaskForm(props: {
             if (rewarded) {
               const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
               setRequestId(id);
-              act('create_task', { ...fields, account, reward, requestId: id });
+              act('create_task', {
+                ...fields,
+                account,
+                reward,
+                ...(bulk ? { unitLimit } : {}),
+                requestId: id,
+              });
               return;
             }
             act('create_task', {
@@ -557,9 +640,9 @@ function TaskForm(props: {
             'Назначить поручение'
           ) : waiting ? (
             'Публикуем…'
-          ) : reward ? (
+          ) : reserve ? (
             <>
-              Опубликовать за <Credits value={reward} />
+              Опубликовать за <Credits value={reserve} />
             </>
           ) : (
             'Опубликовать награду'
@@ -570,12 +653,153 @@ function TaskForm(props: {
   );
 }
 
+function BulkReport(props: {
+  task: Task;
+  entry?: NonNullable<Task['reports']>[number];
+  manage?: boolean;
+}) {
+  const { task, entry, manage } = props;
+  const { act, data } = useBackend<CommandData>();
+  const [quantity, setQuantity] = useState(String(entry?.count ?? 1));
+  const [comment, setComment] = useState('');
+  const maximum = entry?.count ?? unitsAvailable(task);
+  const count = wholeNumber(quantity, maximum);
+  const payout = count && <Credits value={count * (task.reward ?? 0)} />;
+  const update = (status: 'review' | 'accept' | 'reject') =>
+    act('update_task', {
+      id: task.id,
+      revision: task.revision,
+      status,
+      comment: status === 'accept' ? '' : comment.trim(),
+      ...(entry ? { reportId: entry.id } : {}),
+      ...(status !== 'reject' ? { count } : {}),
+    });
+
+  if (!entry) {
+    // Keep the draft if another delivery temporarily occupies the last units.
+    if (!task.canReport) return null;
+    return (
+      <>
+        <Box mb={0.5}>
+          Сдать{' '}
+          <Input
+            width={7}
+            aria-label="Количество к сдаче"
+            value={quantity}
+            onChange={setQuantity}
+          />
+          {' шт. '}
+          {count ? (
+            <>· за всю партию {payout}</>
+          ) : (
+            <Box inline color="bad">
+              От 1 до {maximum} шт.
+            </Box>
+          )}
+        </Box>
+        <Input
+          fluid
+          maxLength={600}
+          aria-label="Комментарий к сдаче"
+          placeholder="Комментарий к сдаче (необязательно)"
+          value={comment}
+          onChange={setComment}
+        />
+        <Button
+          mt={0.5}
+          className="CommandTablet__primary"
+          icon="check"
+          disabled={!count}
+          onClick={() => update('review')}
+        >
+          Сдать на проверку
+        </Button>
+        <Box color="label" mt={0.5}>
+          Оплата за принятое количество. Следующую партию можно сдать после
+          проверки.
+        </Box>
+      </>
+    );
+  }
+
+  return (
+    <Box className="candystripe" p={0.75} id={`tablet-report-${entry.id}`}>
+      <strong>{entry.name}</strong> · {entry.count} шт. ·{' '}
+      <Credits value={entry.count * (task.reward ?? 0)} />
+      {!!entry.comment && (
+        <Box style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
+          {entry.comment}
+        </Box>
+      )}
+      {manage && (
+        <Box mt={0.5}>
+          {entry.workerId === data.memberId ? (
+            <Box color="label">
+              Вашу сдачу должен принять другой руководитель.
+            </Box>
+          ) : (
+            <Box>
+              Принять{' '}
+              <Input
+                width={7}
+                aria-label="Принять, шт."
+                value={quantity}
+                onChange={setQuantity}
+              />
+              {' шт. '}
+              <Button.Confirm
+                key={count}
+                className="CommandTablet__primary"
+                icon="coins"
+                disabled={!count}
+                confirmContent={<>Выплатить {payout}?</>}
+                onClick={() => update('accept')}
+              >
+                Принять и выплатить {payout}
+              </Button.Confirm>
+              {!!count && count < maximum && (
+                <Box inline color="label" ml={0.5}>
+                  В остаток вернётся {maximum - count} шт.
+                </Box>
+              )}
+              {!count && (
+                <Box inline color="bad">
+                  От 1 до {maximum} шт.
+                </Box>
+              )}
+            </Box>
+          )}
+          <Box mt={0.5}>
+            <Input
+              width="55%"
+              maxLength={600}
+              aria-label="Причина отклонения"
+              placeholder="Причина отклонения"
+              value={comment}
+              onChange={setComment}
+            />
+            <Button
+              icon="xmark"
+              ml={0.5}
+              disabled={!comment.trim()}
+              onClick={() => update('reject')}
+            >
+              Отклонить
+            </Button>
+          </Box>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
 function TaskDetail(props: { task: Task; close: () => void }) {
   const { task, close } = props;
   const { act, data } = useBackend<CommandData>();
   const [comment, setComment] = useState('');
   const [assignees, setAssignees] = useState<Entry[]>();
   const active = task.status !== 'closed' && task.status !== 'canceled';
+  const remaining = unitsAvailable(task);
   const report =
     active &&
     !!task.canReport &&
@@ -620,28 +844,58 @@ function TaskDetail(props: { task: Task; close: () => void }) {
         </LabeledList.Item>
         {!!task.reward && (
           <>
-            <LabeledList.Item label="Награда">
+            <LabeledList.Item label={task.unitLimit ? 'Ставка' : 'Награда'}>
               <Box inline color="average" bold>
                 <Icon name="coins" /> <Credits value={task.reward} />
+                {!!task.unitLimit && ' за шт.'}
               </Box>
               {' · '}
-              {active
-                ? 'В резерве'
-                : task.status === 'closed'
-                  ? 'Выплачено'
-                  : 'Резерв снят'}
+              {active && task.unitLimit ? (
+                <>
+                  В резерве{' '}
+                  <Credits
+                    value={
+                      task.reward * (task.unitLimit - (task.unitsPaid ?? 0))
+                    }
+                  />
+                </>
+              ) : active ? (
+                'В резерве'
+              ) : task.status === 'closed' ? (
+                'Выплачено'
+              ) : (
+                'Резерв снят'
+              )}
             </LabeledList.Item>
+            {!!task.unitLimit && (
+              <LabeledList.Item label="Общий лимит">
+                {task.unitLimit} шт. · оплачено {task.unitsPaid ?? 0}
+                {active && (
+                  <>
+                    {' '}
+                    · на проверке {task.unitsPending ?? 0}
+                    <Box bold color={remaining ? 'good' : 'label'}>
+                      {remaining
+                        ? `Осталось для сдачи ${remaining} шт.`
+                        : 'Весь остаток на проверке'}
+                    </Box>
+                  </>
+                )}
+              </LabeledList.Item>
+            )}
             <LabeledList.Item label="Бюджет">
               {task.rewardAccount}
             </LabeledList.Item>
           </>
         )}
         <LabeledList.Item label="Автор">{task.author}</LabeledList.Item>
-        <LabeledList.Item label={task.reward ? 'Исполнитель' : 'Исполнители'}>
-          <Box style={{ overflowWrap: 'anywhere' }}>
-            {task.target || 'Нет исполнителя'}
-          </Box>
-        </LabeledList.Item>
+        {!task.unitLimit && (
+          <LabeledList.Item label={task.reward ? 'Исполнитель' : 'Исполнители'}>
+            <Box style={{ overflowWrap: 'anywhere' }}>
+              {task.target || 'Нет исполнителя'}
+            </Box>
+          </LabeledList.Item>
+        )}
         {task.priority && (
           <LabeledList.Item label="Приоритет">
             {task.priority === 'urgent'
@@ -666,7 +920,7 @@ function TaskDetail(props: { task: Task; close: () => void }) {
           {!!task.comment && (
             <>
               <dt>
-                {task.reward && task.status === 'review'
+                {task.reward && !task.unitLimit && task.status === 'review'
                   ? 'Отчёт исполнителя'
                   : 'Последний комментарий'}
               </dt>
@@ -675,7 +929,53 @@ function TaskDetail(props: { task: Task; close: () => void }) {
           )}
         </dl>
       )}
-      {!!task.reward &&
+      {!!task.unitLimit && active && (
+        <Box mt={1}>
+          {!data.adjunct && !!(task.canClaim || task.canReport) && (
+            <BulkReport task={task} />
+          )}
+          {!!task.reports?.length && (
+            <>
+              <Box bold mb={0.5}>
+                {data.pda ? 'Ваша сдача на проверке' : 'Сдачи на проверке'}
+              </Box>
+              {task.reports.map((entry) => (
+                <BulkReport
+                  key={entry.id}
+                  task={task}
+                  entry={entry}
+                  manage={manage}
+                />
+              ))}
+            </>
+          )}
+          {manage && (
+            <Box mt={1}>
+              <Input
+                width="55%"
+                maxLength={600}
+                value={comment}
+                onChange={setComment}
+                aria-label="Причина отмены"
+                placeholder="Причина отмены всего объявления"
+              />
+              <Button.Confirm
+                key={task.revision}
+                color="bad"
+                icon="xmark"
+                ml={0.5}
+                disabled={!comment.trim()}
+                confirmContent="Подтвердить отмену"
+                onClick={() => update('canceled')}
+              >
+                Отменить объявление
+              </Button.Confirm>
+            </Box>
+          )}
+        </Box>
+      )}
+      {!task.unitLimit &&
+        !!task.reward &&
         !!task.canClaim &&
         task.status === 'open' &&
         !data.adjunct && (
@@ -692,7 +992,7 @@ function TaskDetail(props: { task: Task; close: () => void }) {
             </Box>
           </Box>
         )}
-      {(report || manage || release) && (
+      {!task.unitLimit && (report || manage || release) && (
         <Box mt={2}>
           <TextArea
             fluid
@@ -870,7 +1170,7 @@ function TaskDetail(props: { task: Task; close: () => void }) {
                 <Box color="label">
                   {entry.time} · {entry.actor}
                 </Box>
-                <Status value={entry.type} states={taskStates} />
+                <Status value={entry.type} states={taskEventStates} />
                 {!!entry.reason && (
                   <Box style={{ overflowWrap: 'anywhere' }}>{entry.reason}</Box>
                 )}

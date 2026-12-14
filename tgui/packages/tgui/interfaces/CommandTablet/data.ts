@@ -58,6 +58,14 @@ export type Task = {
   revision?: number;
   canClaim?: BooleanLike;
   canRelease?: BooleanLike;
+  unitLimit?: number;
+  unitsPaid?: number;
+  unitsPending?: number;
+  reports?: (Entry & {
+    workerId: string;
+    count: number;
+    comment: string;
+  })[];
 };
 
 export type Order = {
@@ -242,6 +250,12 @@ export const taskStates: Record<string, [string, string?]> = {
   review: ['На проверке', 'average'],
   closed: ['Закрыто', 'good'],
   canceled: ['Отменено', 'label'],
+};
+
+export const taskEventStates: Record<string, [string, string?]> = {
+  ...taskStates,
+  paid: ['Награда выплачена', 'good'],
+  rejected: ['Сдача отклонена', 'bad'],
 };
 
 export const orderStates: Record<string, [string, string?]> = {
