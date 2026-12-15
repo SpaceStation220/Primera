@@ -59,6 +59,9 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 	///that isn't separated by z level
 	var/list/mob/hud_users_all_z_levels = list()
 
+	/// The level each viewer is subscribed to. A remote eye can be on a different level from its owner.
+	var/list/viewer_z_levels = list()
+
 	///these will be the indexes for the atom's hud_list
 	var/list/hud_icons
 
@@ -89,7 +92,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 
 /datum/atom_hud/Destroy()
 	for(var/mob/mob as anything in hud_users_all_z_levels)
-		hide_from(mob)
+		hide_from(mob, absolute = TRUE)
 
 	for(var/atom/atom as anything in hud_atoms_all_z_levels)
 		remove_atom_from_hud(atom)
@@ -154,9 +157,26 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		else
 			break
 
+/// Index the viewer and, on a level change, show the new level's images in bulk.
+/datum/atom_hud/proc/add_viewer_to_z_level(mob/viewer, z_level, add_images = TRUE)
+	viewer_z_levels[viewer] = z_level
+	hud_users[z_level][viewer] = TRUE
+	if(add_images && viewer.client && !queued_to_see[viewer])
+		add_all_atoms_to_single_mob_hud(viewer, get_hud_atoms_for_z_level(z_level))
+
+/// The previous turf of the body or eye is not necessarily the level we registered.
+/datum/atom_hud/proc/remove_viewer_from_z_level(mob/viewer)
+	var/z_level = viewer_z_levels[viewer]
+	if(!z_level)
+		return
+	viewer_z_levels -= viewer
+	hud_users[z_level] -= viewer
+	if(viewer.client && !queued_to_see[viewer])
+		remove_all_atoms_from_single_hud(viewer, get_hud_atoms_for_z_level(z_level))
+
 ///show this hud to the passed in user
 /datum/atom_hud/proc/show_to(mob/new_viewer)
-	if(!new_viewer)
+	if(QDELETED(new_viewer))
 		return
 
 	if(!hud_users_all_z_levels[new_viewer])
@@ -166,10 +186,11 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		RegisterSignal(new_viewer, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(on_atom_or_user_z_level_changed), override = TRUE)
 		RegisterSignal(new_viewer, COMSIG_LIVING_LOOK_Z_CHANGE, PROC_REF(on_look_z_level_changed), override = TRUE)
 
-		var/turf/their_turf = get_turf(new_viewer)
-		if(!their_turf)
+		var/z_level = new_viewer.get_hud_view_z()
+		if(!z_level)
 			return
-		hud_users[their_turf.z][new_viewer] = TRUE
+		// Initial display respects the cooldown and per-atom overrides below.
+		add_viewer_to_z_level(new_viewer, z_level, add_images = FALSE)
 
 		if(next_time_allowed[new_viewer] > world.time)
 			if(!queued_to_see[new_viewer])
@@ -178,7 +199,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 
 		else
 			next_time_allowed[new_viewer] = world.time + ADD_HUD_TO_COOLDOWN
-			for(var/atom/hud_atom_to_add as anything in get_hud_atoms_for_z_level(their_turf.z))
+			for(var/atom/hud_atom_to_add as anything in get_hud_atoms_for_z_level(z_level))
 				add_atom_to_single_mob_hud(new_viewer, hud_atom_to_add)
 	else
 		hud_users_all_z_levels[new_viewer] += 1 //increment the number of times this hud has been added to this hud user
@@ -196,26 +217,20 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		if(!hud_atoms_all_z_levels[former_viewer])//make sure we aren't unregistering changes on a mob that's also a hud atom for this hud
 			UnregisterSignal(former_viewer, COMSIG_MOVABLE_Z_CHANGED)
 			UnregisterSignal(former_viewer, COMSIG_QDELETING)
-			UnregisterSignal(former_viewer, COMSIG_LIVING_LOOK_Z_CHANGE)
+		UnregisterSignal(former_viewer, COMSIG_LIVING_LOOK_Z_CHANGE)
 
+		remove_viewer_from_z_level(former_viewer)
 		hud_users_all_z_levels -= former_viewer
 
 		if(next_time_allowed[former_viewer])
 			next_time_allowed -= former_viewer
 
-		var/turf/their_turf = get_turf(former_viewer)
-		if(their_turf)
-			hud_users[their_turf.z] -= former_viewer
-
 		if(queued_to_see[former_viewer])
 			queued_to_see -= former_viewer
-		else if (their_turf)
-			for(var/atom/hud_atom as anything in get_hud_atoms_for_z_level(their_turf.z))
-				remove_atom_from_single_hud(former_viewer, hud_atom)
 
 /// add new_hud_atom to this hud
 /datum/atom_hud/proc/add_atom_to_hud(atom/new_hud_atom)
-	if(!new_hud_atom)
+	if(QDELETED(new_hud_atom))
 		return FALSE
 
 	// No matter where or who you are, you matter to me :)
@@ -271,7 +286,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		return FALSE
 
 	for(var/mob/hud_user as anything in get_hud_users_for_z_level(atom_turf.z))
-		if(!hud_user.client)
+		if(!hud_user?.client)
 			continue
 		if(!hud_exceptions[hud_user] || !(hud_atom in hud_exceptions[hud_user]))
 			hud_user.client.images |= hud_atom.active_hud_list[hud_category_to_add]
@@ -293,7 +308,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		return FALSE
 
 	for(var/mob/hud_user as anything in get_hud_users_for_z_level(atom_turf.z))
-		if(!hud_user.client)
+		if(!hud_user?.client)
 			continue
 		hud_user.client.images -= hud_atom.active_hud_list[hud_category_to_remove]//by this point it shouldn't be in active_hud_list
 
@@ -303,46 +318,30 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 ///because of how signals work we need the same proc to handle both use cases because being a hud atom and being a hud user aren't mutually exclusive
 /datum/atom_hud/proc/on_atom_or_user_z_level_changed(atom/movable/moved_atom, turf/old_turf, turf/new_turf)
 	SIGNAL_HANDLER
-	if(old_turf)
-		if(hud_users_all_z_levels[moved_atom])
-			hud_users[old_turf.z] -= moved_atom
+	if(hud_users_all_z_levels[moved_atom])
+		remove_viewer_from_z_level(moved_atom)
+	if(old_turf && hud_atoms_all_z_levels[moved_atom])
+		hud_atoms[old_turf.z] -= moved_atom
+		remove_atom_from_all_huds(get_hud_users_for_z_level(old_turf.z), moved_atom)
 
-			remove_all_atoms_from_single_hud(moved_atom, get_hud_atoms_for_z_level(old_turf.z))
-
-		if(hud_atoms_all_z_levels[moved_atom])
-			hud_atoms[old_turf.z] -= moved_atom
-
-			//this wont include moved_atom since its removed
-			remove_atom_from_all_huds(get_hud_users_for_z_level(old_turf.z), moved_atom)
-
-	if(new_turf)
-		if(hud_users_all_z_levels[moved_atom])
-			hud_users[new_turf.z][moved_atom] = TRUE //hud users is associative, hud atoms isn't
-
-			add_all_atoms_to_single_mob_hud(moved_atom, get_hud_atoms_for_z_level(new_turf.z))
-
-		if(hud_atoms_all_z_levels[moved_atom])
-			hud_atoms[new_turf.z] |= moved_atom
-
-			add_atom_to_all_mob_huds(get_hud_users_for_z_level(new_turf.z), moved_atom)
+	if(!new_turf)
+		return
+	if(hud_users_all_z_levels[moved_atom])
+		add_viewer_to_z_level(moved_atom, new_turf.z)
+	if(hud_atoms_all_z_levels[moved_atom])
+		hud_atoms[new_turf.z] |= moved_atom
+		add_atom_to_all_mob_huds(get_hud_users_for_z_level(new_turf.z), moved_atom)
 
 /// The same operations of on_atom_or_user_z_level_changed(), but without changing the mover's hud.
 /// (change the huds the user sees on other people, not the hud other people see on the user)
 /// Used for mobs that see through a separate eye mob, and looking up/down.
-/datum/atom_hud/proc/on_look_z_level_changed(atom/movable/user, turf/old_turf, turf/new_turf)
+/datum/atom_hud/proc/on_look_z_level_changed(mob/user, turf/old_turf, turf/new_turf)
 	SIGNAL_HANDLER
-	// handle removing hud images from the old z-level
-	if (old_turf && hud_users_all_z_levels[user]) // old_turf can be null if we tried to look through the ceiling or through the floor
-		hud_users[old_turf.z] -= user
-
-		remove_all_atoms_from_single_hud(user, get_hud_atoms_for_z_level(old_turf.z))
-
-	// handle adding hud images from the new z-level
-	if (hud_users_all_z_levels[user])
-		hud_users[new_turf.z][user] = TRUE
-
-		add_all_atoms_to_single_mob_hud(user, get_hud_atoms_for_z_level(new_turf.z))
-
+	if(!hud_users_all_z_levels[user] || viewer_z_levels[user] == new_turf?.z)
+		return
+	remove_viewer_from_z_level(user)
+	if(new_turf)
+		add_viewer_to_z_level(user, new_turf.z)
 
 /// add just hud_atom's hud images (that are part of this atom_hud) to requesting_mob's client.images list
 /datum/atom_hud/proc/add_atom_to_single_mob_hud(mob/requesting_mob, atom/hud_atom) //unsafe, no sanity apart from client
@@ -385,7 +384,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 	// Cache for sonic speed, lists are structs
 	var/list/exceptions = hud_exceptions
 	for(var/mob/requesting_mob as anything in requesting_mobs)
-		if(!requesting_mob.client)
+		if(!requesting_mob?.client)
 			continue
 		if(!exceptions[requesting_mob] || !(hud_atom in exceptions[requesting_mob]))
 			requesting_mob.client.images |= images_to_add
@@ -417,7 +416,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		images_to_remove |= atom_to_remove.active_hud_list[hud_image]
 
 	for(var/mob/client_mob as anything in client_mobs)
-		if(!client_mob.client)
+		if(!client_mob?.client)
 			continue
 		client_mob.client.images -= images_to_remove
 
@@ -454,22 +453,24 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 	queued_to_see -= queued_hud_user
 	next_time_allowed[queued_hud_user] = world.time + ADD_HUD_TO_COOLDOWN
 
-	var/turf/user_turf = get_turf(queued_hud_user)
-	if(!user_turf)
+	var/z_level = viewer_z_levels[queued_hud_user]
+	if(!z_level)
 		return
 
-	for(var/atom/hud_atom_to_show as anything in get_hud_atoms_for_z_level(user_turf.z))
+	for(var/atom/hud_atom_to_show as anything in get_hud_atoms_for_z_level(z_level))
 		add_atom_to_single_mob_hud(queued_hud_user, hud_atom_to_show)
 
 //MOB PROCS
-/mob/proc/reload_huds()
-	var/turf/our_turf = get_turf(src)
-	if(!our_turf)
-		return
+/// The starting level for a new HUD subscription, before any movement signals arrive.
+/mob/proc/get_hud_view_z()
+	var/turf/location = get_turf(src)
+	return location?.z
 
+/mob/proc/reload_huds()
 	for(var/datum/atom_hud/hud in GLOB.all_huds)
-		if(hud?.hud_users_all_z_levels[src])
-			for(var/atom/hud_atom as anything in hud.get_hud_atoms_for_z_level(our_turf.z))
+		var/z_level = hud.viewer_z_levels[src]
+		if(z_level)
+			for(var/atom/hud_atom as anything in hud.get_hud_atoms_for_z_level(z_level))
 				hud.add_atom_to_single_mob_hud(src, hud_atom)
 
 /mob/dead/new_player/reload_huds()
