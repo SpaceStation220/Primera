@@ -75,6 +75,33 @@ export type Task = {
   })[];
 };
 
+/** Group the filtered list by the status visible to this viewer. */
+export function groupTasks(rows: Task[]) {
+  const assignments: Task[] = [];
+  const review: Task[] = [];
+  const working: Task[] = [];
+  const open: Task[] = [];
+  const finished: Task[] = [];
+  for (const row of rows) {
+    if (!row.reward) assignments.push(row);
+    else if (row.status === 'review') review.push(row);
+    else if (row.status === 'open') open.push(row);
+    else if (row.status === 'closed' || row.status === 'canceled')
+      finished.push(row);
+    else working.push(row);
+  }
+  return [
+    {
+      title: assignments.length === rows.length ? '' : 'Поручения без награды',
+      items: assignments,
+    },
+    { title: 'На проверке', items: review },
+    { title: 'В работе', items: working },
+    { title: 'Свободные', items: open },
+    { title: 'Завершённые', items: finished },
+  ].filter((group) => group.items.length);
+}
+
 export type Order = {
   id: string;
   summary?: BooleanLike;

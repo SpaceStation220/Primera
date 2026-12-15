@@ -14,6 +14,7 @@ import {
   type CommandData,
   type CrewMember,
   type Entry,
+  groupTasks,
   type Task,
   taskEventStates,
   taskStates,
@@ -74,16 +75,18 @@ export function Tasks(props: {
   const [selected, setSelected] = useState(reference ?? '');
   const [creating, setCreating] = useState<'task' | 'reward'>();
   const [board, setBoard] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const canCreate = !employee && !!data.canWrite && !data.adjunct;
   const boardCount = useMemo(() => tasks.filter(onRewardBoard).length, [tasks]);
   function showBoard(value: boolean) {
     setBoard(value);
+    setCollapsed({});
     setFilter('');
     setQuery('');
   }
-  const visible = useMemo(() => {
+  const groups = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return tasks
+    const visible = tasks
       .filter((task) => {
         if (employee && onRewardBoard(task) !== board) return false;
         if (
@@ -108,6 +111,7 @@ export function Tasks(props: {
         );
       })
       .reverse();
+    return groupTasks(visible);
   }, [tasks, filter, query, employee, board]);
   const task = tasks.find((task) => task.id === selected);
   useEffect(() => {
@@ -222,7 +226,10 @@ export function Tasks(props: {
           <Input
             fluid
             value={query}
-            onChange={setQuery}
+            onChange={(value) => {
+              setCollapsed({});
+              setQuery(value);
+            }}
             aria-label="Поиск поручений"
             placeholder={
               board
@@ -240,13 +247,16 @@ export function Tasks(props: {
                   : taskFilters
               }
               value={filter}
-              onChange={setFilter}
+              onChange={(value) => {
+                setCollapsed({});
+                setFilter(value);
+              }}
               placeholder="Все состояния"
             />
           )}
         </Box>
       )}
-      {!visible.length ? (
+      {!groups.length ? (
         <Box color="label">
           {filter || query
             ? 'Подходящих поручений нет.'
@@ -263,6 +273,7 @@ export function Tasks(props: {
               onClick={() => {
                 setFilter('');
                 setQuery('');
+                setCollapsed({});
               }}
             >
               Сбросить фильтры
@@ -270,89 +281,117 @@ export function Tasks(props: {
           )}
         </Box>
       ) : (
-        <div>
-          {visible.map((row) => (
-            <button
-              type="button"
-              key={row.id}
-              className="CommandTabletRecords__task"
-              id={`tablet-task-${row.id}`}
-              onClick={(event) => {
-                savePosition(event.currentTarget);
-                setSelected(row.id);
-              }}
-            >
-              <span>
-                <strong>{row.title}</strong>
-                {!!row.reward && (
-                  <span className="CommandTabletRecords__meta">
-                    {row.rewardAccount}
-                  </span>
-                )}
-                <span className="CommandTabletRecords__meta">
-                  №{row.id} ·{' '}
-                  {row.ownPosting ? (
-                    <strong className="color-average">Ваше объявление</strong>
-                  ) : employee || row.unitLimit || !row.target ? (
-                    `От ${row.author}`
-                  ) : (
-                    row.target
-                  )}
-                  {employee &&
-                    (row.assignees?.length ?? 0) > 1 &&
-                    ` · ${row.target}`}
-                </span>
-                {!!row.ownPosting && !!row.target && (
-                  <span className="CommandTabletRecords__meta">
-                    Исполнитель · {row.target}
-                  </span>
-                )}
-                {!!row.contributors?.length && (
-                  <span className="CommandTabletRecords__meta">
-                    {row.contributors.length === 1
-                      ? 'Исполнитель'
-                      : 'Исполнители'}{' '}
-                    ·{' '}
-                    {row.contributors
-                      .slice(0, 2)
-                      .map(({ name }) => name)
-                      .join(', ')}
-                    {row.contributors.length > 2 &&
-                      ` и ещё ${row.contributors.length - 2}`}
-                  </span>
-                )}
-              </span>
-              <span>
-                {!!row.reward && (
-                  <Box as="span" className="CommandTabletRecords__reward" bold>
-                    <Icon name="coins" /> <Credits value={row.reward} />
-                    {!!row.unitLimit && ' за шт.'}
-                  </Box>
-                )}
-                <TaskStatus task={row} />
-                {!!row.unitLimit && (
-                  <span className="CommandTabletRecords__meta">
-                    {row.status === 'closed' || row.status === 'canceled'
-                      ? `Оплачено ${row.unitsPaid ?? 0} из ${row.unitLimit} шт.`
-                      : unitsAvailable(row)
-                        ? `Осталось ${unitsAvailable(row)} из ${row.unitLimit} шт.`
-                        : 'Весь остаток на проверке'}
-                  </span>
-                )}
-                {(row.priority === 'urgent' || row.deadline) && (
-                  <span className="CommandTabletRecords__meta">
-                    {[row.priority === 'urgent' && 'Срочное', row.deadline]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                )}
-              </span>
-              <Icon color="label" name="chevron-right" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
+        groups.map(({ title, items }) => (
+          <Box key={title} mb={1}>
+            {title && (
+              <Button
+                fluid
+                aria-expanded={!collapsed[title]}
+                icon={collapsed[title] ? 'chevron-right' : 'chevron-down'}
+                onClick={() =>
+                  setCollapsed((previous) => ({
+                    ...previous,
+                    [title]: !previous[title],
+                  }))
+                }
+              >
+                <b>{title}</b> · {items.length}
+              </Button>
+            )}
+            {!collapsed[title] &&
+              items.map((row) => (
+                <TaskRow
+                  key={row.id}
+                  row={row}
+                  employee={employee}
+                  onOpen={(control) => {
+                    savePosition(control);
+                    setSelected(row.id);
+                  }}
+                />
+              ))}
+          </Box>
+        ))
       )}
     </Section>
+  );
+}
+
+function TaskRow(props: {
+  row: Task;
+  employee: boolean;
+  onOpen: (control: HTMLElement) => void;
+}) {
+  const { row, employee, onOpen } = props;
+  return (
+    <button
+      type="button"
+      className="CommandTabletRecords__task"
+      id={`tablet-task-${row.id}`}
+      onClick={(event) => onOpen(event.currentTarget)}
+    >
+      <span>
+        <strong>{row.title}</strong>
+        {!!row.reward && (
+          <span className="CommandTabletRecords__meta">
+            {row.rewardAccount}
+          </span>
+        )}
+        <span className="CommandTabletRecords__meta">
+          №{row.id} ·{' '}
+          {row.ownPosting ? (
+            <strong className="color-average">Ваше объявление</strong>
+          ) : employee || row.unitLimit || !row.target ? (
+            `От ${row.author}`
+          ) : (
+            row.target
+          )}
+          {employee && (row.assignees?.length ?? 0) > 1 && ` · ${row.target}`}
+        </span>
+        {!!row.ownPosting && !!row.target && (
+          <span className="CommandTabletRecords__meta">
+            Исполнитель · {row.target}
+          </span>
+        )}
+        {!!row.contributors?.length && (
+          <span className="CommandTabletRecords__meta">
+            {row.contributors.length === 1 ? 'Исполнитель' : 'Исполнители'} ·{' '}
+            {row.contributors
+              .slice(0, 2)
+              .map(({ name }) => name)
+              .join(', ')}
+            {row.contributors.length > 2 &&
+              ` и ещё ${row.contributors.length - 2}`}
+          </span>
+        )}
+      </span>
+      <span>
+        {!!row.reward && (
+          <Box as="span" className="CommandTabletRecords__reward" bold>
+            <Icon name="coins" /> <Credits value={row.reward} />
+            {!!row.unitLimit && ' за шт.'}
+          </Box>
+        )}
+        <TaskStatus task={row} />
+        {!!row.unitLimit && (
+          <span className="CommandTabletRecords__meta">
+            {row.status === 'closed' || row.status === 'canceled'
+              ? `Оплачено ${row.unitsPaid ?? 0} из ${row.unitLimit} шт.`
+              : unitsAvailable(row)
+                ? `Осталось ${unitsAvailable(row)} из ${row.unitLimit} шт.`
+                : 'Весь остаток на проверке'}
+          </span>
+        )}
+        {(row.priority === 'urgent' || row.deadline) && (
+          <span className="CommandTabletRecords__meta">
+            {[row.priority === 'urgent' && 'Срочное', row.deadline]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        )}
+      </span>
+      <Icon color="label" name="chevron-right" aria-hidden="true" />
+    </button>
   );
 }
 
