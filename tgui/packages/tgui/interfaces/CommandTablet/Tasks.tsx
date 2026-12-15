@@ -42,6 +42,25 @@ function unitsAvailable(task: Task) {
   );
 }
 
+function onRewardBoard(task: Task) {
+  return !!(task.canClaim || task.ownPosting);
+}
+
+const postingStates: typeof taskStates = {
+  ...taskStates,
+  rework: ['На доработке', 'average'],
+  closed: ['Выплачено', taskStates.closed[1]],
+};
+
+function TaskStatus({ task }: { task: Task }) {
+  return (
+    <Status
+      value={task.status}
+      states={task.ownPosting ? postingStates : taskStates}
+    />
+  );
+}
+
 export function Tasks(props: {
   employee: boolean;
   reference?: string;
@@ -56,10 +75,7 @@ export function Tasks(props: {
   const [creating, setCreating] = useState<'task' | 'reward'>();
   const [board, setBoard] = useState(false);
   const canCreate = !employee && !!data.canWrite && !data.adjunct;
-  const available = useMemo(
-    () => tasks.filter((task) => task.canClaim).length,
-    [tasks],
-  );
+  const boardCount = useMemo(() => tasks.filter(onRewardBoard).length, [tasks]);
   function showBoard(value: boolean) {
     setBoard(value);
     setFilter('');
@@ -69,7 +85,7 @@ export function Tasks(props: {
     const term = query.trim().toLowerCase();
     return tasks
       .filter((task) => {
-        if (employee && !!task.canClaim !== board) return false;
+        if (employee && onRewardBoard(task) !== board) return false;
         if (
           filter === 'decision' &&
           !(task.status === 'review' && task.canClose)
@@ -85,7 +101,10 @@ export function Tasks(props: {
             task.target,
             task.rewardAccount,
             `№${task.id}`,
-          ].some((value) => value?.toLowerCase().includes(term))
+          ].some((value) => value?.toLowerCase().includes(term)) ||
+          task.contributors?.some(({ name }) =>
+            name.toLowerCase().includes(term),
+          )
         );
       })
       .reverse();
@@ -127,7 +146,9 @@ export function Tasks(props: {
         }
         task={task}
         close={() => {
-          if (employee && board !== !!task.canClaim) showBoard(!!task.canClaim);
+          if (employee && board !== onRewardBoard(task)) {
+            showBoard(onRewardBoard(task));
+          }
           setSelected('');
         }}
       />
@@ -180,7 +201,7 @@ export function Tasks(props: {
             selected={!board}
             onClick={() => showBoard(false)}
           >
-            Мои поручения · {tasks.length - available}
+            Мои поручения · {tasks.length - boardCount}
           </Button>
           <Button
             {...buttonState()}
@@ -189,7 +210,7 @@ export function Tasks(props: {
             selected={board}
             onClick={() => showBoard(true)}
           >
-            Доска наград · {available}
+            Доска наград · {boardCount}
           </Button>
         </div>
       )}
@@ -205,7 +226,7 @@ export function Tasks(props: {
             aria-label="Поиск поручений"
             placeholder={
               board
-                ? 'Название, отдел, автор или номер'
+                ? 'Название, отдел, автор, исполнитель или номер'
                 : 'Название, исполнитель, автор или номер'
             }
           />
@@ -231,9 +252,11 @@ export function Tasks(props: {
             ? 'Подходящих поручений нет.'
             : board
               ? 'Свободных поручений с наградой пока нет.'
-              : employee
-                ? 'У вас пока нет поручений.'
-                : 'Поручений за смену пока нет.'}
+              : !employee
+                ? 'Поручений за смену пока нет.'
+                : tasks.some((task) => task.ownPosting)
+                  ? 'Ваши объявления и ход работы — на доске наград.'
+                  : 'У вас пока нет поручений.'}
           {!!(filter || query) && (
             <Button
               ml={1}
@@ -268,13 +291,36 @@ export function Tasks(props: {
                 )}
                 <span className="CommandTabletRecords__meta">
                   №{row.id} ·{' '}
-                  {employee || row.unitLimit || !row.target
-                    ? `От ${row.author}`
-                    : row.target}
+                  {row.ownPosting ? (
+                    <strong className="color-average">Ваше объявление</strong>
+                  ) : employee || row.unitLimit || !row.target ? (
+                    `От ${row.author}`
+                  ) : (
+                    row.target
+                  )}
                   {employee &&
                     (row.assignees?.length ?? 0) > 1 &&
                     ` · ${row.target}`}
                 </span>
+                {!!row.ownPosting && !!row.target && (
+                  <span className="CommandTabletRecords__meta">
+                    Исполнитель · {row.target}
+                  </span>
+                )}
+                {!!row.contributors?.length && (
+                  <span className="CommandTabletRecords__meta">
+                    {row.contributors.length === 1
+                      ? 'Исполнитель'
+                      : 'Исполнители'}{' '}
+                    ·{' '}
+                    {row.contributors
+                      .slice(0, 2)
+                      .map(({ name }) => name)
+                      .join(', ')}
+                    {row.contributors.length > 2 &&
+                      ` и ещё ${row.contributors.length - 2}`}
+                  </span>
+                )}
               </span>
               <span>
                 {!!row.reward && (
@@ -283,7 +329,7 @@ export function Tasks(props: {
                     {!!row.unitLimit && ' за шт.'}
                   </Box>
                 )}
-                <Status value={row.status} states={taskStates} />
+                <TaskStatus task={row} />
                 {!!row.unitLimit && (
                   <span className="CommandTabletRecords__meta">
                     {row.status === 'closed' || row.status === 'canceled'
@@ -861,7 +907,7 @@ function TaskDetail(props: { task: Task; close: () => void }) {
     >
       <LabeledList>
         <LabeledList.Item label="Состояние">
-          <Status value={task.status} states={taskStates} />
+          <TaskStatus task={task} />
         </LabeledList.Item>
         {!!task.reward && (
           <>
@@ -909,12 +955,32 @@ function TaskDetail(props: { task: Task; close: () => void }) {
             </LabeledList.Item>
           </>
         )}
-        <LabeledList.Item label="Автор">{task.author}</LabeledList.Item>
+        <LabeledList.Item label="Автор">
+          {task.author}
+          {!!task.ownPosting && ' (вы)'}
+        </LabeledList.Item>
         {!task.unitLimit && (
           <LabeledList.Item label={task.reward ? 'Исполнитель' : 'Исполнители'}>
             <Box style={{ overflowWrap: 'anywhere' }}>
               {task.target || 'Нет исполнителя'}
             </Box>
+          </LabeledList.Item>
+        )}
+        {!!task.contributors?.length && (
+          <LabeledList.Item label="Исполнители">
+            {task.contributors.map((worker, index) => (
+              <Box key={index} mb={0.5} style={{ overflowWrap: 'anywhere' }}>
+                <Box bold>{worker.name}</Box>
+                {!!worker.paid && <Box>Оплачено {worker.paid} шт.</Box>}
+                {!!worker.pending && (
+                  <Box color="average">На проверке {worker.pending} шт.</Box>
+                )}
+                {!!worker.rejected && <Box color="bad">Сдача отклонена</Box>}
+                {!worker.pending && !worker.paid && !worker.rejected && (
+                  <Box color="label">Сдача отменена</Box>
+                )}
+              </Box>
+            ))}
           </LabeledList.Item>
         )}
         {task.priority && (
@@ -1014,7 +1080,9 @@ function TaskDetail(props: { task: Task; close: () => void }) {
         )}
       {!task.unitLimit && task.status === 'review' && !manage && !!data.pda && (
         <Box color="label" mt={1}>
-          Отчёт отправлен. Дождитесь решения руководителя.
+          {task.ownPosting
+            ? 'Отчёт ждёт проверки на командном планшете.'
+            : 'Отчёт отправлен. Дождитесь решения руководителя.'}
         </Box>
       )}
       {!task.unitLimit && (report || manage || release) && (
@@ -1025,7 +1093,7 @@ function TaskDetail(props: { task: Task; close: () => void }) {
                 ? 'Для возврата или отмены укажите причину.'
                 : 'Для отмены укажите причину.'
               : task.reward && report
-                ? 'Для сдачи нужен отчёт. При отказе комментарий необязателен.'
+                ? 'Для сдачи нужен отчёт. При отказе автор получит ваш комментарий, если вы его оставите.'
                 : task.status === 'working'
                   ? 'Чтобы сообщить о препятствии, опишите его.'
                   : 'Комментарий необязателен.'}
@@ -1043,7 +1111,7 @@ function TaskDetail(props: { task: Task; close: () => void }) {
                 : manage
                   ? 'Укажите причину возврата или отмены'
                   : report
-                    ? 'Опишите выполненную работу для проверки'
+                    ? 'Отчёт о работе или причина отказа'
                     : 'Причина отказа (необязательно)'
             }
           />

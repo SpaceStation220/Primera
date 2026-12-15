@@ -1,5 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Box, Button, Icon, Input, Section, Stack } from 'tgui-core/components';
+import {
+  Box,
+  Button,
+  Collapsible,
+  Icon,
+  Input,
+  Section,
+  Stack,
+} from 'tgui-core/components';
 import { useBackend } from '../../backend';
 import {
   type CommandData,
@@ -493,6 +501,20 @@ function OrderDetail(props: {
               закупки» терминала узла.
             </Box>
           )}
+          {order.status === 'approved' && order.hubOptions && (
+            <Collapsible
+              key={`${order.id}:${order.offerRevision}:${order.purchased}`}
+              mt={1}
+              title={`Сменить узел · осталось ${order.count - order.purchased} шт.`}
+            >
+              <HubApproval
+                items={[order]}
+                activeId={order.id}
+                onSelect={setLineId}
+                mode="change"
+              />
+            </Collapsible>
+          )}
         </Section>
       </Stack.Item>
       {(pending.length > 0 || review) && (
@@ -511,7 +533,7 @@ function OrderDetail(props: {
                 items={pending}
                 activeId={order.id}
                 onSelect={setLineId}
-                review={hubReview}
+                mode={hubReview ? 'review' : 'approve'}
               />
             )}
             {review && (

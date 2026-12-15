@@ -56,11 +56,18 @@ export type Task = {
   reward?: number;
   rewardAccount?: string;
   revision?: number;
+  ownPosting?: BooleanLike;
   canClaim?: BooleanLike;
   canRelease?: BooleanLike;
   unitLimit?: number;
   unitsPaid?: number;
   unitsPending?: number;
+  contributors?: {
+    name: string;
+    paid: number;
+    pending: number;
+    rejected: BooleanLike;
+  }[];
   reports?: (Entry & {
     workerId: string;
     count: number;
@@ -248,13 +255,13 @@ export const taskStates: Record<string, [string, string?]> = {
   working: ['В работе', 'primary'],
   blocked: ['Есть препятствие', 'bad'],
   review: ['На проверке', 'average'],
-  closed: ['Закрыто', 'good'],
+  closed: ['Закрыто', 'yellow'],
   canceled: ['Отменено', 'label'],
 };
 
 export const taskEventStates: Record<string, [string, string?]> = {
   ...taskStates,
-  paid: ['Награда выплачена', 'good'],
+  paid: ['Награда выплачена', taskStates.closed[1]],
   rejected: ['Сдача отклонена', 'bad'],
 };
 
