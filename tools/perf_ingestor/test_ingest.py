@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -16,6 +17,8 @@ import ingest  # noqa: E402
 
 
 class SQLiteTestAdapter:
+	prefix = ""
+
 	def __init__(self, fail_on_commit: bool = False) -> None:
 		self.conn = sqlite3.connect(":memory:")
 		self.fail_on_commit = fail_on_commit
@@ -41,12 +44,6 @@ class SQLiteTestAdapter:
 				profile_file TEXT,
 				procs_ingested INTEGER NOT NULL DEFAULT 0
 			);
-			CREATE TABLE perf_snapshot_subsystems (
-				snapshot_id INTEGER NOT NULL,
-				symbol_id INTEGER NOT NULL,
-				cost_ms REAL NOT NULL DEFAULT 0,
-				PRIMARY KEY (snapshot_id, symbol_id)
-			);
 			CREATE TABLE perf_snapshot_procs (
 				snapshot_id INTEGER NOT NULL,
 				symbol_id INTEGER NOT NULL,
@@ -68,15 +65,6 @@ class SQLiteTestAdapter:
 				calls INTEGER NOT NULL DEFAULT 0,
 				PRIMARY KEY (round_id, phase, symbol_id)
 			);
-			CREATE TABLE perf_round_summary (
-				round_id INTEGER PRIMARY KEY,
-				avg_tidi REAL NOT NULL DEFAULT 0
-			);
-			CREATE TABLE perf_events (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				round_id INTEGER NOT NULL,
-				recorded_at TEXT NOT NULL
-			);
 			"""
 		)
 		self.conn.commit()
@@ -94,10 +82,6 @@ class SQLiteTestAdapter:
 			(round_id, ts, trigger_type, profile_file),
 		)
 		snap_id = int(cur.lastrowid)
-		self.conn.execute(
-			"INSERT INTO perf_snapshot_subsystems (snapshot_id, symbol_id, cost_ms) VALUES (?, 1, 1.5)",
-			(snap_id,),
-		)
 		self.conn.commit()
 		return snap_id
 
@@ -151,13 +135,12 @@ class SQLiteTestAdapter:
 				result[n] = sid
 		return result
 
-	def find_snapshot(self, round_id: int, profile_file: str) -> tuple[int, int] | None:
-		cur = self.conn.execute(
-			"SELECT id, procs_ingested FROM perf_snapshot WHERE round_id = ? AND profile_file = ? ORDER BY id DESC LIMIT 1",
-			(round_id, profile_file),
+	def find_snapshots(self, round_id: int) -> dict[str, tuple[int, int]]:
+		rows = self.conn.execute(
+			"SELECT profile_file, id, procs_ingested FROM perf_snapshot WHERE round_id = ? ORDER BY id",
+			(round_id,),
 		)
-		row = cur.fetchone()
-		return (int(row[0]), int(row[1])) if row else None
+		return {path: (sid, done) for path, sid, done in rows}
 
 	def upsert_snapshot_procs(self, snapshot_id: int, rows: list[tuple[int, ingest.ProcEntry]]) -> None:
 		self.conn.executemany(
@@ -189,50 +172,11 @@ class SQLiteTestAdapter:
 			[(round_id, phase, sid, e.self_ms, e.total_ms, e.real_ms, e.over_ms, e.calls) for sid, e in rows],
 		)
 
-	def mark_snapshot_ingested(self, snapshot_id: int) -> None:
-		self.conn.execute(
-			"UPDATE perf_snapshot SET procs_ingested = 1 WHERE id = ?",
+	def claim_snapshot(self, snapshot_id: int) -> bool:
+		return self.conn.execute(
+			"UPDATE perf_snapshot SET procs_ingested = 1 WHERE id = ? AND procs_ingested = 0",
 			(snapshot_id,),
-		)
-
-	def prune_old_snapshots(self, periodic_days: int, spike_days: int) -> dict[str, int]:
-		now = datetime.now(timezone.utc)
-		periodic_cutoff = (now - timedelta(days=periodic_days)).strftime("%Y-%m-%d %H:%M:%S")
-		spike_cutoff = (now - timedelta(days=spike_days)).strftime("%Y-%m-%d %H:%M:%S")
-		ids = [
-			row[0]
-			for row in self.conn.execute(
-				"SELECT id FROM perf_snapshot WHERE (trigger_type IN (1, 3, 4) AND recorded_at < ?) OR (trigger_type = 2 AND recorded_at < ?)",
-				(periodic_cutoff, spike_cutoff),
-			).fetchall()
-		]
-		if ids:
-			placeholders = ", ".join(["?"] * len(ids))
-			ss_del = self.conn.execute(
-				f"DELETE FROM perf_snapshot_subsystems WHERE snapshot_id IN ({placeholders})",
-				ids,
-			).rowcount
-			sp_del = self.conn.execute(
-				f"DELETE FROM perf_snapshot_procs WHERE snapshot_id IN ({placeholders})",
-				ids,
-			).rowcount
-			s_del = self.conn.execute(
-				f"DELETE FROM perf_snapshot WHERE id IN ({placeholders})",
-				ids,
-			).rowcount
-		else:
-			ss_del = sp_del = s_del = 0
-		ev_del = self.conn.execute(
-			"DELETE FROM perf_events WHERE recorded_at < ?",
-			(periodic_cutoff,),
-		).rowcount
-		self.conn.commit()
-		return {
-			"snapshots": s_del,
-			"snapshot_subsystems": ss_del,
-			"snapshot_procs": sp_del,
-			"events": ev_del,
-		}
+		).rowcount == 1
 
 
 class PerfIngestorTests(unittest.TestCase):
@@ -299,9 +243,21 @@ class PerfIngestorTests(unittest.TestCase):
 			self.assertGreaterEqual(db.finish_read_calls, 1)
 
 			# Second pass must be idempotent and never double-count perf_round_procs.
+			statements = []
+			db.conn.set_trace_callback(statements.append)
 			second = ingest.run_once([Path(tmp)], db, cfg)
+			db.conn.set_trace_callback(None)
+			self.assertEqual(sum(stmt.startswith("SELECT") for stmt in statements), 1)
 			self.assertEqual(second["ingested"], 0)
 			self.assertEqual(second["already_ingested"], 3)
+
+			# A second worker may have finished the init dump since our lookup.
+			stale = db.find_snapshots(1001)
+			stale["init_profiler.json"] = (init_id, 0)
+			with patch.object(db, "find_snapshots", return_value=stale):
+				retry = ingest.run_once([Path(tmp)], db, ingest.IngestConfig(delete_after_ingest=True))
+			self.assertEqual(retry["ingested"], 0)
+			self.assertTrue((round_dir / "init_profiler.json").exists())
 
 			rows = db.conn.execute(
 				"""
@@ -361,43 +317,72 @@ class PerfIngestorTests(unittest.TestCase):
 			self.assertTrue(pending_file.exists())
 			self.assertTrue(pending_sendmaps.exists())
 
-	def test_prune_old_snapshots_keeps_spikes_and_round_summaries(self) -> None:
-		db = SQLiteTestAdapter()
-		db.conn.execute("INSERT INTO perf_round_summary (round_id, avg_tidi) VALUES (2001, 12.5)")
-		old_45d = (datetime.now(timezone.utc) - timedelta(days=45)).strftime("%Y-%m-%d %H:%M:%S")
-		old_200d = (datetime.now(timezone.utc) - timedelta(days=200)).strftime("%Y-%m-%d %H:%M:%S")
-		fresh = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+	def test_legacy_prune_flags_cannot_delete_database_rows(self) -> None:
+		with tempfile.TemporaryDirectory() as tmp, patch.object(ingest, "MySQLAdapter") as adapter:
+			args = ["--logs-dir", tmp, "--database", "test", "--user", "test", "--prune",
+					"--periodic-days", "0", "--spike-days", "0", "--auto-prune-hours", "1"]
+			with self.assertLogs("perf_ingestor", level="WARNING"), patch("time.sleep", side_effect=KeyboardInterrupt):
+				self.assertEqual(ingest.main([*args, "--watch"]), 0)
+			with self.assertLogs("perf_ingestor", level="WARNING"):
+				self.assertEqual(ingest.main([*args, "--once"]), 0)
+			adapter.return_value.prune_old_snapshots.assert_not_called()
 
-		old_periodic = db.insert_snapshot(2001, 1, "p1.json", recorded_at=old_45d)
-		old_init = db.insert_snapshot(2001, 3, "init.json", recorded_at=old_45d)
-		old_shutdown = db.insert_snapshot(2001, 4, "shut.json", recorded_at=old_45d)
-		old_spike_kept = db.insert_snapshot(2001, 2, "s1.json", recorded_at=old_45d)
-		old_spike_pruned = db.insert_snapshot(2001, 2, "s2.json", recorded_at=old_200d)
-		fresh_periodic = db.insert_snapshot(2001, 1, "p2.json", recorded_at=fresh)
-		db.conn.execute("INSERT INTO perf_events (round_id, recorded_at) VALUES (2001, ?)", (old_45d,))
-		db.conn.execute("INSERT INTO perf_events (round_id, recorded_at) VALUES (2001, ?)", (fresh,))
-		db.conn.commit()
+	def test_table_prefix_mismatch_keeps_files(self) -> None:
+		with tempfile.TemporaryDirectory() as tmp:
+			prof = Path(tmp) / "profiler"
+			prof.mkdir()
+			(prof / "round_meta.json").write_text(json.dumps({"round_id": 1, "table_prefix": "SS13_"}))
+			dump = prof / "profiler-periodic-60-1.json"
+			dump.write_text("[]")
+			db = SQLiteTestAdapter()
+			cfg = ingest.IngestConfig(delete_after_ingest=True, delete_orphans_after_seconds=1)
+			result = ingest.ingest_round_dir(Path(tmp), db, cfg, now_ts=dump.stat().st_mtime + 100)
+			self.assertEqual(result["errors"], 1)
+			self.assertTrue(dump.exists())
 
-		pruned = db.prune_old_snapshots(periodic_days=30, spike_days=180)
-		self.assertEqual(pruned["snapshots"], 4)
-		self.assertEqual(pruned["events"], 1)
+	def test_recover_snapshot_id_checkpoint_in_dump_order(self) -> None:
+		with tempfile.TemporaryDirectory() as tmp:
+			prof = Path(tmp) / "profiler"
+			prof.mkdir()
+			(prof / "round_meta.json").write_text(json.dumps({"round_id": 1}))
+			db = SQLiteTestAdapter()
+			cfg = ingest.IngestConfig(delete_after_ingest=True)
+			dumps = [prof / f"profiler-periodic-{60 * seq}-{seq}.json" for seq in (1, 2, 3)]
+			for dump in reversed(dumps):
+				db.insert_snapshot(1, 1, f"profiler/{dump.name}")
+			dumps[0].write_text(json.dumps([{"name": "/proc/test", "self": 1}]))
+			self.assertEqual(ingest.run_once([Path(tmp)], db, cfg)["ingested"], 1)
+			state_path = prof / ingest.STATE_FILE_NAME
+			state = json.loads(state_path.read_text())
+			state.pop("last_seq", None)
+			state_path.write_text(json.dumps(state))
 
-		remaining_ids = [
-			row[0] for row in db.conn.execute("SELECT id FROM perf_snapshot ORDER BY id").fetchall()
-		]
-		self.assertEqual(remaining_ids, [old_spike_kept, fresh_periodic])
-		self.assertNotIn(old_periodic, remaining_ids)
-		self.assertNotIn(old_init, remaining_ids)
-		self.assertNotIn(old_shutdown, remaining_ids)
-		self.assertNotIn(old_spike_pruned, remaining_ids)
-		self.assertEqual(
-			db.conn.execute("SELECT COUNT(*) FROM perf_events").fetchone()[0],
-			1,
-		)
-		self.assertEqual(
-			db.conn.execute("SELECT COUNT(*) FROM perf_round_summary WHERE round_id = 2001").fetchone()[0],
-			1,
-		)
+			dumps[1].write_text(json.dumps([{"name": "/proc/test", "self": 2}]))
+			with patch.object(ingest, "_save_round_profile_state", side_effect=OSError("interrupted")):
+				self.assertEqual(ingest.run_once([Path(tmp)], db, cfg)["ingested"], 1)
+			dumps[2].write_text(json.dumps([{"name": "/proc/test", "self": 3}]))
+			self.assertEqual(ingest.run_once([Path(tmp)], db, cfg)["errors"], 0)
+			self.assertEqual(db.conn.execute("SELECT self_ms FROM perf_round_procs").fetchall(), [(3000,)])
+
+	def test_missing_baseline_cannot_recount_a_committed_dump(self) -> None:
+		with tempfile.TemporaryDirectory() as tmp:
+			prof = Path(tmp) / "profiler"
+			prof.mkdir()
+			(prof / "round_meta.json").write_text(json.dumps({"round_id": 1}))
+			db = SQLiteTestAdapter()
+			cfg = ingest.IngestConfig(delete_after_ingest=True)
+			first = prof / "profiler-periodic-60-1.json"
+			first.write_text(json.dumps([{"name": "/proc/test", "self": 1}]))
+			db.insert_snapshot(1, 1, f"profiler/{first.name}")
+			self.assertEqual(ingest.run_once([Path(tmp)], db, cfg)["ingested"], 1)
+
+			(prof / ingest.STATE_FILE_NAME).write_text('{"last_seq": 1}')
+			second = prof / "profiler-periodic-120-2.json"
+			second.write_text(json.dumps([{"name": "/proc/test", "self": 2}]))
+			db.insert_snapshot(1, 1, f"profiler/{second.name}")
+			self.assertEqual(ingest.run_once([Path(tmp)], db, cfg)["errors"], 1)
+			self.assertTrue(second.exists())
+			self.assertEqual(db.conn.execute("SELECT self_ms FROM perf_round_procs").fetchone(), (1000,))
 
 	def test_oversized_file_skipped_and_stale_orphan_deleted(self) -> None:
 		with tempfile.TemporaryDirectory() as tmp:

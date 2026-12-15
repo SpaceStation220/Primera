@@ -16,7 +16,9 @@ SUBSYSTEM_DEF(profiler)
 	return msg
 
 /datum/controller/subsystem/profiler/Initialize()
-	if(should_auto_profile())
+	// OnConfigLoad runs before InitializeRound checks the database schema.
+	can_fire = should_auto_profile()
+	if(can_fire)
 		StartProfiling()
 	else
 		StopProfiling() //Stop the early start profiler
@@ -32,7 +34,7 @@ SUBSYSTEM_DEF(profiler)
 		can_fire = FALSE
 
 /datum/controller/subsystem/profiler/proc/should_auto_profile()
-	return CONFIG_GET(flag/auto_profile) || (CONFIG_GET(flag/perf_analytics_enabled) && CONFIG_GET(flag/perf_analytics_auto_profile))
+	return CONFIG_GET(flag/auto_profile) || (CONFIG_GET(flag/perf_analytics_auto_profile) && SSperf_analytics.can_collect())
 
 /datum/controller/subsystem/profiler/fire()
 	if(Master.init_stage_completed < INITSTAGE_MAX)

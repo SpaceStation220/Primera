@@ -526,7 +526,7 @@ DRIFT_PROFILE_DELAY 150
 ## Interval between periodic world.Profile() JSON dumps (in deciseconds, minimum 600)
 #PERF_ANALYTICS_PROFILE_INTERVAL 3000
 
-## Dump world.Profile() JSON files for the external ingestor when performance analytics is enabled
+## Dump world.Profile() JSON files for the external ingestor (defaults to 1 when analytics is enabled)
 #PERF_ANALYTICS_AUTO_PROFILE
 
 ## Pause periodic proc profile dumps when average TiDi exceeds this percentage (0 disables pausing)
@@ -535,10 +535,10 @@ DRIFT_PROFILE_DELAY 150
 ## Skip periodic snapshots if DB standby query queue reaches or exceeds this length
 #PERF_ANALYTICS_MAX_STANDBY_QUERIES 10
 
-## Days to keep detailed snapshots and events before automatic cleanup (0 disables)
+## Days to keep ordinary snapshots and events. Set to 0 to disable all analytics cleanup, including spikes.
 #PERF_ANALYTICS_RETENTION_DAYS 30
 
-## Days to keep spike snapshots before automatic cleanup (0 disables)
+## Days to keep spike snapshots. Set to 0 to keep spikes indefinitely.
 #PERF_ANALYTICS_SPIKE_RETENTION_DAYS 180
 
 ## Uncomment to enable global ban DB using the provided URL. The API should expect to receive a ckey at the end of the URL.

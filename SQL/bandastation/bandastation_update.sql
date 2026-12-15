@@ -9,8 +9,6 @@ CREATE TABLE `schema_revision_220` (
   PRIMARY KEY (`major`, `minor`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 5);
-
 -- Token accounts are created only by an actual grant.
 CREATE TABLE IF NOT EXISTS `antag_tokens` (
 	`ckey` VARCHAR(32) NOT NULL,
@@ -198,7 +196,8 @@ CREATE TABLE IF NOT EXISTS `perf_snapshot_subsystems` (
 	`slept_delta` INT UNSIGNED NOT NULL DEFAULT 0,
 	`fires_delta` INT UNSIGNED NOT NULL DEFAULT 0,
 	PRIMARY KEY (`snapshot_id`, `symbol_id`),
-	KEY `idx_symbol_snapshot` (`symbol_id`, `snapshot_id`)
+	KEY `idx_symbol_snapshot` (`symbol_id`, `snapshot_id`),
+	FOREIGN KEY (`snapshot_id`) REFERENCES `perf_snapshot` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `perf_snapshot_procs` (
@@ -210,7 +209,8 @@ CREATE TABLE IF NOT EXISTS `perf_snapshot_procs` (
 	`over_ms` FLOAT NOT NULL DEFAULT 0,
 	`calls` INT UNSIGNED NOT NULL DEFAULT 0,
 	PRIMARY KEY (`snapshot_id`, `symbol_id`),
-	KEY `idx_symbol_self` (`symbol_id`, `self_ms`)
+	KEY `idx_symbol_self` (`symbol_id`, `self_ms`),
+	FOREIGN KEY (`snapshot_id`) REFERENCES `perf_snapshot` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `perf_round_subsystems` (
@@ -263,5 +263,8 @@ CREATE TABLE IF NOT EXISTS `perf_events` (
 	`label` VARCHAR(128) NOT NULL,
 	`details` VARCHAR(255) NULL,
 	PRIMARY KEY (`id`),
-	KEY `idx_round_events` (`round_id`, `recorded_at`)
+	KEY `idx_round_events` (`round_id`, `recorded_at`),
+	KEY `idx_recorded_at` (`recorded_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 6);
