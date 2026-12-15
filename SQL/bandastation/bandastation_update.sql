@@ -9,7 +9,7 @@ CREATE TABLE `schema_revision_220` (
   PRIMARY KEY (`major`, `minor`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 4);
+INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 5);
 
 -- Token accounts are created only by an actual grant.
 CREATE TABLE IF NOT EXISTS `antag_tokens` (
@@ -94,3 +94,174 @@ CREATE TABLE `admin_prime` (
     `feedback` varchar(255) DEFAULT NULL,
     PRIMARY KEY (`ckey`)
 ) COLLATE='utf8mb4_general_ci' ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `perf_symbol_dict` (
+	`id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+	`kind` TINYINT UNSIGNED NOT NULL,
+	`name` VARCHAR(255) NOT NULL,
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uq_kind_name` (`kind`, `name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `perf_round_summary` (
+	`round_id` INT(11) NOT NULL,
+	`started_at` DATETIME NOT NULL,
+	`ended_at` DATETIME NULL,
+	`duration_sec` INT UNSIGNED NOT NULL DEFAULT 0,
+	`map_name` VARCHAR(64) NULL,
+	`end_state` VARCHAR(64) NULL,
+	`mode_result` VARCHAR(64) NULL,
+	`master_commit` CHAR(40) NULL,
+	`head_commit` CHAR(40) NULL,
+	`has_testmerges` TINYINT(1) NOT NULL DEFAULT 0,
+	`testmerge_count` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+	`byond_version` VARCHAR(16) NULL,
+	`init_total_ms` INT UNSIGNED NOT NULL DEFAULT 0,
+	`snapshot_count` INT UNSIGNED NOT NULL DEFAULT 0,
+	`spike_count` INT UNSIGNED NOT NULL DEFAULT 0,
+	`avg_players` FLOAT NOT NULL DEFAULT 0,
+	`peak_players` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+	`avg_tidi` FLOAT NOT NULL DEFAULT 0,
+	`max_tidi` FLOAT NOT NULL DEFAULT 0,
+	`avg_maptick` FLOAT NOT NULL DEFAULT 0,
+	`max_maptick` FLOAT NOT NULL DEFAULT 0,
+	`avg_cpu` FLOAT NOT NULL DEFAULT 0,
+	`avg_sendmaps_ms` FLOAT NOT NULL DEFAULT 0,
+	`avg_air_ms` FLOAT NOT NULL DEFAULT 0,
+	`avg_mc_ms` FLOAT NOT NULL DEFAULT 0,
+	`avg_unaccounted_ms` FLOAT NOT NULL DEFAULT 0,
+	`hard_deletes_total` INT UNSIGNED NOT NULL DEFAULT 0,
+	`runtimes_total` INT UNSIGNED NOT NULL DEFAULT 0,
+	`runtimes_skipped_total` INT UNSIGNED NOT NULL DEFAULT 0,
+	PRIMARY KEY (`round_id`),
+	KEY `idx_started_at` (`started_at`),
+	KEY `idx_master_commit` (`master_commit`, `has_testmerges`, `map_name`),
+	KEY `idx_map_started` (`map_name`, `started_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `perf_round_testmerges` (
+	`round_id` INT(11) NOT NULL,
+	`pr_number` INT UNSIGNED NOT NULL,
+	`pr_commit` CHAR(40) NULL,
+	`pr_title` VARCHAR(255) NULL,
+	`pr_author` VARCHAR(64) NULL,
+	PRIMARY KEY (`round_id`, `pr_number`),
+	KEY `idx_pr_number` (`pr_number`, `round_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `perf_snapshot` (
+	`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+	`round_id` INT(11) NOT NULL,
+	`recorded_at` DATETIME NOT NULL,
+	`round_time_ds` INT UNSIGNED NOT NULL DEFAULT 0,
+	`trigger_type` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+	`drift_delta_ds` FLOAT NOT NULL DEFAULT 0,
+	`players` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+	`living_mobs` INT UNSIGNED NOT NULL DEFAULT 0,
+	`dead_mobs` INT UNSIGNED NOT NULL DEFAULT 0,
+	`tidi` FLOAT NOT NULL DEFAULT 0,
+	`tidi_avg` FLOAT NOT NULL DEFAULT 0,
+	`tickdrift` FLOAT NOT NULL DEFAULT 0,
+	`maptick` FLOAT NOT NULL DEFAULT 0,
+	`world_cpu` FLOAT NOT NULL DEFAULT 0,
+	`mc_total_ms` FLOAT NOT NULL DEFAULT 0,
+	`sendmaps_ms` FLOAT NOT NULL DEFAULT 0,
+	`air_ms` FLOAT NOT NULL DEFAULT 0,
+	`unaccounted_ms` FLOAT NOT NULL DEFAULT 0,
+	`timers_count` INT UNSIGNED NOT NULL DEFAULT 0,
+	`db_queries_delta` INT UNSIGNED NOT NULL DEFAULT 0,
+	`db_active` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+	`db_standby` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+	`hard_deletes_delta` INT UNSIGNED NOT NULL DEFAULT 0,
+	`gc_total_delta` INT UNSIGNED NOT NULL DEFAULT 0,
+	`runtimes_delta` INT UNSIGNED NOT NULL DEFAULT 0,
+	`runtimes_skipped_delta` INT UNSIGNED NOT NULL DEFAULT 0,
+	`machines_processing` INT UNSIGNED NOT NULL DEFAULT 0,
+	`air_active_turfs` INT UNSIGNED NOT NULL DEFAULT 0,
+	`air_excited_groups` INT UNSIGNED NOT NULL DEFAULT 0,
+	`air_hotspots` INT UNSIGNED NOT NULL DEFAULT 0,
+	`profile_file` VARCHAR(255) NULL,
+	`procs_ingested` TINYINT(1) NOT NULL DEFAULT 0,
+	PRIMARY KEY (`id`),
+	KEY `idx_round_time` (`round_id`, `recorded_at`),
+	KEY `idx_recorded_trigger` (`recorded_at`, `trigger_type`),
+	KEY `idx_pending_ingest` (`procs_ingested`, `profile_file`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `perf_snapshot_subsystems` (
+	`snapshot_id` BIGINT UNSIGNED NOT NULL,
+	`symbol_id` INT UNSIGNED NOT NULL,
+	`cost_ms` FLOAT NOT NULL DEFAULT 0,
+	`tick_usage` FLOAT NOT NULL DEFAULT 0,
+	`tick_overrun` FLOAT NOT NULL DEFAULT 0,
+	`ticks` FLOAT NOT NULL DEFAULT 0,
+	`slept_delta` INT UNSIGNED NOT NULL DEFAULT 0,
+	`fires_delta` INT UNSIGNED NOT NULL DEFAULT 0,
+	PRIMARY KEY (`snapshot_id`, `symbol_id`),
+	KEY `idx_symbol_snapshot` (`symbol_id`, `snapshot_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `perf_snapshot_procs` (
+	`snapshot_id` BIGINT UNSIGNED NOT NULL,
+	`symbol_id` INT UNSIGNED NOT NULL,
+	`self_ms` FLOAT NOT NULL DEFAULT 0,
+	`total_ms` FLOAT NOT NULL DEFAULT 0,
+	`real_ms` FLOAT NOT NULL DEFAULT 0,
+	`over_ms` FLOAT NOT NULL DEFAULT 0,
+	`calls` INT UNSIGNED NOT NULL DEFAULT 0,
+	PRIMARY KEY (`snapshot_id`, `symbol_id`),
+	KEY `idx_symbol_self` (`symbol_id`, `self_ms`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `perf_round_subsystems` (
+	`round_id` INT(11) NOT NULL,
+	`symbol_id` INT UNSIGNED NOT NULL,
+	`init_ms` FLOAT NOT NULL DEFAULT 0,
+	`avg_cost_ms` FLOAT NOT NULL DEFAULT 0,
+	`max_cost_ms` FLOAT NOT NULL DEFAULT 0,
+	`avg_tick_usage` FLOAT NOT NULL DEFAULT 0,
+	`max_tick_overrun` FLOAT NOT NULL DEFAULT 0,
+	`slept_total` INT UNSIGNED NOT NULL DEFAULT 0,
+	`fires_total` INT UNSIGNED NOT NULL DEFAULT 0,
+	PRIMARY KEY (`round_id`, `symbol_id`),
+	KEY `idx_symbol_round` (`symbol_id`, `round_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `perf_round_procs` (
+	`round_id` INT(11) NOT NULL,
+	`phase` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+	`symbol_id` INT UNSIGNED NOT NULL,
+	`self_ms` FLOAT NOT NULL DEFAULT 0,
+	`total_ms` FLOAT NOT NULL DEFAULT 0,
+	`real_ms` FLOAT NOT NULL DEFAULT 0,
+	`over_ms` FLOAT NOT NULL DEFAULT 0,
+	`calls` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+	PRIMARY KEY (`round_id`, `phase`, `symbol_id`),
+	KEY `idx_symbol_phase_round` (`symbol_id`, `phase`, `round_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `perf_round_harddels` (
+	`round_id` INT(11) NOT NULL,
+	`symbol_id` INT UNSIGNED NOT NULL,
+	`qdels` INT UNSIGNED NOT NULL DEFAULT 0,
+	`failures` INT UNSIGNED NOT NULL DEFAULT 0,
+	`hard_deletes` INT UNSIGNED NOT NULL DEFAULT 0,
+	`destroy_ms` FLOAT NOT NULL DEFAULT 0,
+	`hard_delete_ms` FLOAT NOT NULL DEFAULT 0,
+	`hard_delete_max_ms` FLOAT NOT NULL DEFAULT 0,
+	`slept_destroy` INT UNSIGNED NOT NULL DEFAULT 0,
+	PRIMARY KEY (`round_id`, `symbol_id`),
+	KEY `idx_symbol_hd` (`symbol_id`, `hard_delete_ms`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `perf_events` (
+	`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+	`round_id` INT(11) NOT NULL,
+	`recorded_at` DATETIME NOT NULL,
+	`round_time_ds` INT UNSIGNED NOT NULL DEFAULT 0,
+	`category` VARCHAR(32) NOT NULL,
+	`label` VARCHAR(128) NOT NULL,
+	`details` VARCHAR(255) NULL,
+	PRIMARY KEY (`id`),
+	KEY `idx_round_events` (`round_id`, `recorded_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
