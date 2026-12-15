@@ -194,6 +194,83 @@ export function groupOrders(rows: Order[]): OrderGroup[] {
   return [...groups.values()];
 }
 
+// Canceling an unpurchased remainder does not cancel delivery of earlier pickups.
+function orderStage(row: Order) {
+  if (row.canReceive || row.status === 'ready') return 'receipt';
+  if (row.purchased > row.delivered || row.status === 'purchased')
+    return 'delivery';
+  switch (row.status) {
+    case 'department_review':
+    case 'proposed':
+    case 'revision_requested':
+    case 'offer_expired':
+      return 'review';
+    case 'approved':
+      return 'purchase';
+    case 'received':
+    case 'rejected':
+    case 'supplier_declined':
+    case 'canceled':
+      return 'finished';
+    default:
+      return 'supplier';
+  }
+}
+
+export function orderSections(
+  groups: OrderGroup[],
+  search: string,
+  filter: string,
+) {
+  type Match = { group: OrderGroup; match: Order };
+  const section = (title: string) => ({ title, items: [] as Match[] });
+  const sections = {
+    review: section('На согласовании'),
+    supplier: section('У исполнителя'),
+    purchase: section('К закупке'),
+    delivery: section('К доставке'),
+    receipt: section('К выдаче'),
+    finished: section('Завершённые'),
+  };
+  const query = search.trim().toLowerCase();
+  for (const group of groups) {
+    const matches = group.items.filter((row) => {
+      if (
+        query &&
+        ![
+          `№${group.id}`,
+          row.title,
+          row.department,
+          row.supplierName || cargoSupplier.name,
+        ].some((value) => value.toLowerCase().includes(query))
+      )
+        return false;
+      switch (filter) {
+        case 'to_buy':
+          return row.status === 'approved' && row.purchased < row.count;
+        case 'to_deliver':
+          return row.purchased > row.delivered;
+        default:
+          return !filter || row.status === filter;
+      }
+    });
+    if (!matches.length) continue;
+    const match =
+      matches.find(orderActionLabel) ??
+      matches.find((item) => orderStage(item) !== 'finished') ??
+      matches[0];
+    // A partial purchase can be in both cargo queues. Honor the selected filter.
+    const stage =
+      filter === 'to_buy'
+        ? 'purchase'
+        : filter === 'to_deliver'
+          ? 'delivery'
+          : orderStage(match);
+    sections[stage].items.push({ group, match });
+  }
+  return Object.values(sections).filter(({ items }) => items.length);
+}
+
 export function orderGroupTitle({ items }: OrderGroup) {
   const title = items
     .slice(0, 2)

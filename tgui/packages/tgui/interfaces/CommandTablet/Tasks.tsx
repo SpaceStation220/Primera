@@ -28,6 +28,7 @@ import {
   LoadDetails,
   ReasonField,
   Status,
+  StatusGroups,
 } from './Fields';
 import { useReturnScroll } from './useReturnScroll';
 
@@ -281,37 +282,23 @@ export function Tasks(props: {
           )}
         </Box>
       ) : (
-        groups.map(({ title, items }) => (
-          <Box key={title} mb={1}>
-            {title && (
-              <Button
-                fluid
-                aria-expanded={!collapsed[title]}
-                icon={collapsed[title] ? 'chevron-right' : 'chevron-down'}
-                onClick={() =>
-                  setCollapsed((previous) => ({
-                    ...previous,
-                    [title]: !previous[title],
-                  }))
-                }
-              >
-                <b>{title}</b> · {items.length}
-              </Button>
-            )}
-            {!collapsed[title] &&
-              items.map((row) => (
-                <TaskRow
-                  key={row.id}
-                  row={row}
-                  employee={employee}
-                  onOpen={(control) => {
-                    savePosition(control);
-                    setSelected(row.id);
-                  }}
-                />
-              ))}
-          </Box>
-        ))
+        <StatusGroups
+          groups={groups}
+          collapsed={collapsed}
+          onChange={setCollapsed}
+        >
+          {(row) => (
+            <TaskRow
+              key={row.id}
+              row={row}
+              employee={employee}
+              onOpen={(control) => {
+                savePosition(control);
+                setSelected(row.id);
+              }}
+            />
+          )}
+        </StatusGroups>
       )}
     </Section>
   );
