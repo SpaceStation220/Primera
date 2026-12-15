@@ -10,7 +10,7 @@ SUBSYSTEM_DEF(init_profiler)
 	var/init_profile_written = FALSE
 
 /datum/controller/subsystem/init_profiler/Initialize()
-	if(CONFIG_GET(flag/auto_profile) || (CONFIG_GET(flag/perf_analytics_enabled) && CONFIG_GET(flag/perf_analytics_auto_profile)))
+	if(SSprofiler.should_auto_profile())
 		write_init_profile()
 	return SS_INIT_SUCCESS
 

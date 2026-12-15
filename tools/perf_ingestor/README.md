@@ -5,12 +5,38 @@
 ## Требования
 
 - Python 3.11+
-- Для работы с реальной MySQL: `pymysql` или `mysql-connector-python` (`pip install pymysql`)
-- Права пользователя БД на таблицы `perf_*`: `SELECT`, `INSERT`, `UPDATE`, `DELETE`
+- Для MySQL или MariaDB установите `pymysql` или `mysql-connector-python`.
+
+## Обновление БД и права
+
+Остановите сбор и старый процесс импорта. Сохраните резервную копию. На существующей БД версии 1.4 выполните блоки 1.5 и 1.6 из [журнала миграций](../../SQL/bandastation/database_changelog.md) в таком порядке. Если уже установили 1.5, выполните только 1.6. Каждый блок сам регистрирует свою версию. Файл `bandastation_update.sql` пересоздаёт игровые таблицы и предназначен только для новой базы.
+
+Используйте фактический `FEEDBACK_TABLEPREFIX` во всех именах таблиц, включая `REFERENCES`, таблицу ревизий и команды ниже. Например, для `SS13_` таблица снимков называется `SS13_perf_snapshot`. В этом случае передавайте обоим скриптам `--table-prefix SS13_`.
+
+Выберите игровую БД в SQL-клиенте. Для отдельных, заранее созданных пользователей на хосте достаточно следующих прав. В примере таблицы без префикса. Проверьте прежние права через `SHOW GRANTS` и отзовите избыточные, включая `DELETE` у ингестора.
+
+```sql
+GRANT SELECT (id, round_id, profile_file, procs_ingested), UPDATE (procs_ingested)
+    ON perf_snapshot TO 'perf_ingestor'@'127.0.0.1';
+GRANT SELECT, INSERT ON perf_symbol_dict TO 'perf_ingestor'@'127.0.0.1';
+GRANT INSERT, SELECT (self_ms, total_ms, real_ms, over_ms, calls), UPDATE (self_ms, total_ms, real_ms, over_ms, calls)
+    ON perf_snapshot_procs TO 'perf_ingestor'@'127.0.0.1';
+GRANT INSERT, SELECT (self_ms, total_ms, real_ms, over_ms, calls), UPDATE (self_ms, total_ms, real_ms, over_ms, calls)
+    ON perf_round_procs TO 'perf_ingestor'@'127.0.0.1';
+
+GRANT SELECT ON perf_round_testmerges TO 'perf_readonly'@'127.0.0.1';
+GRANT SELECT ON perf_round_summary TO 'perf_readonly'@'127.0.0.1';
+GRANT SELECT ON perf_symbol_dict TO 'perf_readonly'@'127.0.0.1';
+GRANT SELECT ON perf_round_procs TO 'perf_readonly'@'127.0.0.1';
+GRANT SELECT ON perf_round_subsystems TO 'perf_readonly'@'127.0.0.1';
+GRANT SELECT ON perf_round_harddels TO 'perf_readonly'@'127.0.0.1';
+```
+
+Для игрового сервера с выдачей прав по таблицам нужен `DELETE` на `perf_snapshot` и `perf_events` в дополнение к правам сбора метрик. После миграции перезапустите сервер для проверки версии схемы. Сбор включается флагом `PERF_ANALYTICS_ENABLED`.
 
 ## Быстрый старт
 
-Проверка без записи в БД и без удаления файлов:
+Передайте пароль через переменную окружения `PERF_DB_PASSWORD`. Команда ниже проверяет чтение снимков без записи и удаления файлов.
 
 ```bash
 python3 tools/perf_ingestor/ingest.py \
@@ -19,46 +45,45 @@ python3 tools/perf_ingestor/ingest.py \
 	--dry-run --once
 ```
 
-Постоянный воркер (опрос каждые 15 секунд с удалением обработанных `profiler-*.json`):
+Для постоянного импорта запустите один процесс. Он проверяет логи каждые 15 секунд и удаляет обработанные файлы.
 
 ```bash
-PERF_DB_PASSWORD="..." python3 tools/perf_ingestor/ingest.py \
+python3 tools/perf_ingestor/ingest.py \
 	--logs-dir /path/to/server/data/logs \
 	--host 127.0.0.1 --user perf_ingestor --database bandastation \
 	--watch --interval 15 --delete-after-ingest
 ```
 
-Очистка старых детальных срезов и событий (по умолчанию детальные срезы и события > 30 дней, спайки > 180 дней; таблицы `perf_round_*` не удаляются). В режиме `--watch` автоочистка запускается каждые 6 часов (`--auto-prune-hours`), а также серверный DM автоматически чистит устаревшие строки батчами при старте раунда (`PERF_ANALYTICS_RETENTION_DAYS 30`):
+## Хранение данных
 
-```bash
-PERF_DB_PASSWORD="..." python3 tools/perf_ingestor/ingest.py \
-	--logs-dir /path/to/server/data/logs \
-	--host 127.0.0.1 --user perf_ingestor --database bandastation \
-	--once --prune --periodic-days 30 --spike-days 180
-```
+При включённом сборе игровой сервер в начале раунда удаляет до 500 просроченных снимков и до 1000 событий. InnoDB удаляет детали снимка каскадно. Итоги `perf_round_*` остаются. Если накопилась очередь, очистка может занять несколько раундов.
 
-## Примечание о безопасности
+- `PERF_ANALYTICS_RETENTION_DAYS` по умолчанию равен 30. Ноль отключает всю очистку БД, включая спайки.
+- `PERF_ANALYTICS_SPIKE_RETENTION_DAYS` по умолчанию равен 180. Ноль сохраняет спайки бессрочно.
+- Python больше не удаляет строки БД. Перенесите сроки в конфиг игры и уберите из запуска `--prune`, `--periodic-days`, `--spike-days` и `--auto-prune-hours`.
 
-- Если строка `perf_snapshot` ещё не появилась в БД (асинхронная запись из DM в процессе), файл пропускается без удаления.
-- `perf_round_procs` обновляется только при `procs_ingested = 0` внутри транзакции вместе с установкой `procs_ingested = 1`, что исключает двойной подсчёт при повторных запусках.
-- Удаление исходного JSON (и парного `sendmaps-*.json`) выполняется только после успешного `COMMIT`.
+## Повторный запуск
+
+- По умолчанию исходные файлы сохраняются. С `--delete-after-ingest` файлы без соответствующего снимка тоже могут быть удалены через 24 часа. Задайте `--delete-orphans-after-hours 0`, чтобы сохранить их.
+- Ингестор помечает снимок обработанным и обновляет итоги в одной транзакции. Для вычисления разности между накопительными профилями он хранит предыдущие значения в `profiler/.ingest_state.json`. Сохраняйте этот файл при перезапуске.
+- После сбоя между записью в БД и сохранением состояния ингестор восстановит значения из последнего обработанного профиля. При потере обоих файлов импорт следующих профилей этого раунда приостановится до их восстановления. Достаточно вернуть один из них.
 
 ## Авто-комментарии в Testmerge PR (`tm_pr_report.py`)
 
 Скрипт `tm_pr_report.py` сравнивает раунды каждого активного Testmerge PR (от `--min-rounds`, по умолчанию 3) с чистыми раундами без testmerges на тех же коммитах `master`.
 
-Вариант A — прямая публикация с хоста по крону (без открытия БД наружу):
+Вариант A. Для прямой публикации с хоста задайте `GITHUB_TOKEN` с правом `Pull requests: write`. Хост проверяет PR и авторство комментариев через GitHub GraphQL и публикует через REST.
 
 ```bash
-PERF_DB_PASSWORD="..." GITHUB_TOKEN="..." python3 tools/perf_ingestor/tm_pr_report.py \
+python3 tools/perf_ingestor/tm_pr_report.py \
 	--host 127.0.0.1 --user perf_readonly --database bandastation \
 	--repo owner/repo --publish-github
 ```
 
-Вариант B — генерация JSON для GitHub Action (`.github/workflows/perf_tm_report.yml` с секретом `PERF_TM_REPORTS_URL`):
+Вариант B. Для [GitHub Actions](../../.github/workflows/perf_tm_report.yml) задайте секрет `PERF_TM_REPORTS_URL` с прямой HTTPS-ссылкой без редиректов. Записывать JSON должен только доверенный процесс, поскольку бот публикует его содержимое в PR.
 
 ```bash
-PERF_DB_PASSWORD="..." python3 tools/perf_ingestor/tm_pr_report.py \
+python3 tools/perf_ingestor/tm_pr_report.py \
 	--host 127.0.0.1 --user perf_readonly --database bandastation \
 	--output-json /var/www/internal/perf_tm_reports.json
 ```

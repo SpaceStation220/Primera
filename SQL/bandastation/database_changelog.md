@@ -1,17 +1,36 @@
 Any time you make a change to the schema files, remember to increment the database schema version. Generally increment the minor number, major should be reserved for significant changes to the schema. Both values go up to 255.
 
-Make sure to also update `DB_MAJOR_VERSION_220` and `DB_MINOR_VERSION_220`, which can be found in `code/modular_bandastation/_defines220/code/defines/subsystems.dm`.
+Make sure to also update `DB_MAJOR_VERSION_220` and `DB_MINOR_VERSION_220` in `modular_bandastation/_defines220/code/defines/subsystems.dm`.
 
-The latest database version is 1.5; The query to update the schema revision table is:
+The latest database version is 1.6. Apply missing versions in ascending order, including the revision insert exactly once per version.
+Use your deployment's `FEEDBACK_TABLEPREFIX` on all table names, including references and `schema_revision_220`.
+The full `bandastation_update.sql` recreates existing tables and is only for a new database.
+
+---
+
+Version 1.6, 15 December 2026
+
+Stop collection and ingestion during the migration. Check for orphaned rows from earlier cleanup runs first.
+If either count is nonzero, reconcile those rows from a backup or archive them and resolve the missing references before continuing.
+Keep foreign key checks enabled.
 
 ```sql
-INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 5);
+SELECT COUNT(*) AS orphan_subsystems FROM `perf_snapshot_subsystems` d
+LEFT JOIN `perf_snapshot` s ON s.id = d.snapshot_id WHERE s.id IS NULL;
+SELECT COUNT(*) AS orphan_procs FROM `perf_snapshot_procs` d
+LEFT JOIN `perf_snapshot` s ON s.id = d.snapshot_id WHERE s.id IS NULL;
 ```
 
-or
+Deleting an expired snapshot now removes its details atomically. Stop on any error and record the revision only after all three changes succeed.
 
 ```sql
-INSERT INTO `SS13_schema_revision_220` (`major`, `minor`) VALUES (1, 5);
+ALTER TABLE `perf_snapshot_subsystems`
+	ADD FOREIGN KEY (`snapshot_id`) REFERENCES `perf_snapshot` (`id`) ON DELETE CASCADE;
+ALTER TABLE `perf_snapshot_procs`
+	ADD FOREIGN KEY (`snapshot_id`) REFERENCES `perf_snapshot` (`id`) ON DELETE CASCADE;
+ALTER TABLE `perf_events` ADD KEY `idx_recorded_at` (`recorded_at`);
+
+INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 6);
 ```
 
 ---

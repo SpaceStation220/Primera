@@ -98,6 +98,7 @@ export function PerfAnalytics() {
 	const [culpritKind, setCulpritKind] = useState<CulpritKind>(
 		culprits_kind || 'subsystems',
 	);
+	const [roundPreset, setRoundPreset] = useState(false);
 	const [exportMode, setExportMode] = useState<'markdown' | 'ai'>('markdown');
 	const [exportText, setExportText] = useState<string | null>(null);
 	const [copyStatus, setCopyStatus] = useState<string | null>(null);
@@ -111,11 +112,42 @@ export function PerfAnalytics() {
 			? tabOverride.local
 			: active_tab;
 
-	const switchTab = (tab: PerfTabId) => {
+	const loadFiltered = (
+		tab: 'trends' | 'culprits',
+		override?: FilterState,
+		kind = culpritKind,
+	) => {
+		let next = override ?? filters;
+		const hasRange =
+			next.round_from || next.round_to || next.date_from || next.date_to;
+		// FilterBar sends an override for presets. The initial limit of 60
+		// alone does not mean the user chose the last 60 rounds.
+		const byRounds = !hasRange && (!!override || roundPreset);
+		setRoundPreset(byRounds);
 		setTabOverride({ fromBackend: active_tab, local: tab });
-		if (tab === 'culprits' && !culprits.length) {
-			act('load_culprits', { ...toActionFilters(filters), kind: culpritKind });
-		} else if (tab === 'commits' && !commits_summary.length) {
+		if (tab === 'trends') {
+			act('load_trends', toActionFilters(next));
+			return;
+		}
+		if (!hasRange && !byRounds) {
+			next = { ...next, date_from: formatLocalDate(-7) };
+			setFilters(next);
+		}
+		setCulpritKind(kind);
+		act('load_culprits', {
+			...toActionFilters(next),
+			kind,
+			round_limit: byRounds ? Number(next.limit) : null,
+		});
+	};
+
+	const switchTab = (tab: PerfTabId) => {
+		if (tab === 'culprits') {
+			loadFiltered(tab);
+			return;
+		}
+		setTabOverride({ fromBackend: active_tab, local: tab });
+		if (tab === 'commits' && !commits_summary.length) {
 			act('load_commits', toActionFilters(commitFilters));
 		} else {
 			act('set_tab', { tab });
@@ -142,8 +174,7 @@ export function PerfAnalytics() {
 			limit: '120',
 		};
 		setFilters(next);
-		setTabOverride({ fromBackend: active_tab, local: 'trends' });
-		act('load_trends', toActionFilters(next));
+		loadFiltered('trends', next);
 	};
 
 	const handleQuickWeek = () => {
@@ -157,22 +188,7 @@ export function PerfAnalytics() {
 			limit: '200',
 		};
 		setFilters(next);
-		setTabOverride({ fromBackend: active_tab, local: 'trends' });
-		act('load_trends', toActionFilters(next));
-	};
-
-	const handleQuickCulprits = (kind: CulpritKind) => {
-		const next: FilterState = {
-			...filters,
-			round_from: '',
-			round_to: '',
-			date_from: '',
-			date_to: '',
-		};
-		setFilters(next);
-		setCulpritKind(kind);
-		setTabOverride({ fromBackend: active_tab, local: 'culprits' });
-		act('load_culprits', { ...toActionFilters(next), kind });
+		loadFiltered('trends', next);
 	};
 
 	const copyToClipboard = (text: string) => {
@@ -375,7 +391,7 @@ export function PerfAnalytics() {
 								<Button
 									className="PerfAnalytics__quickBtn"
 									disabled={isLoading}
-									onClick={() => handleQuickCulprits('subsystems')}
+									onClick={() => loadFiltered('culprits', undefined, 'subsystems')}
 								>
 									<Stack align="center" justify="center" g={0.75}>
 										<Stack.Item>
@@ -391,7 +407,7 @@ export function PerfAnalytics() {
 								<Button
 									className="PerfAnalytics__quickBtn"
 									disabled={isLoading}
-									onClick={() => handleQuickCulprits('spikes')}
+									onClick={() => loadFiltered('culprits', undefined, 'spikes')}
 								>
 									<Stack align="center" justify="center" g={0.75}>
 										<Stack.Item>
@@ -482,9 +498,7 @@ export function PerfAnalytics() {
 								maps={maps}
 								loading={isLoading}
 								onFiltersChange={setFilters}
-								onApply={(override) =>
-									act('load_trends', toActionFilters(override || filters))
-								}
+								onApply={(override) => loadFiltered('trends', override)}
 								onOpenRound={handleOpenRound}
 							/>
 						)}
@@ -513,12 +527,7 @@ export function PerfAnalytics() {
 								loading={isLoading}
 								onKindChange={setCulpritKind}
 								onFiltersChange={setFilters}
-								onApply={(kindOverride, filtersOverride) =>
-									act('load_culprits', {
-										...toActionFilters(filtersOverride || filters),
-										kind: kindOverride || culpritKind,
-									})
-								}
+								onApply={(kind, override) => loadFiltered('culprits', override, kind)}
 								onOpenRound={handleOpenRound}
 							/>
 						)}

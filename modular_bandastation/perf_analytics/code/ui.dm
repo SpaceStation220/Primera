@@ -1,4 +1,9 @@
+#define PERF_SCHEMA_REQUIRED "Для Performance Analytics нужна схема БД BandaStation версии [DB_MAJOR_VERSION_220].[DB_MINOR_VERSION_220]. Примените миграции из SQL/bandastation/database_changelog.md."
+
 ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open the Performance Analytics suite.", ADMIN_CATEGORY_DEBUG)
+	if(SSdbcore.IsConnected() && !SSperf_analytics.schema_ready())
+		to_chat(user, span_warning(PERF_SCHEMA_REQUIRED))
+		return
 	var/datum/perf_analytics_ui/viewer = SSperf_analytics.open_viewers[user.ckey]
 	if(!istype(viewer) || QDELETED(viewer))
 		viewer = new /datum/perf_analytics_ui(user.ckey)
@@ -44,18 +49,28 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 /datum/perf_analytics_ui/ui_state(mob/user)
 	return ADMIN_STATE(R_SERVER|R_DEBUG)
 
+/// Async queries and delayed full updates can outlive the viewer's admin rights.
+/datum/perf_analytics_ui/proc/can_view(client/viewer)
+	return !QDELETED(src) && viewer?.ckey == owner_ckey && check_rights_for(viewer, R_SERVER|R_DEBUG)
+
 /datum/perf_analytics_ui/ui_status(mob/user, datum/ui_state/state)
-	if(!user.client?.holder?.check_for_rights(R_SERVER|R_DEBUG))
+	if(!can_view(user?.client))
 		return UI_CLOSE
 	return ..()
 
 /datum/perf_analytics_ui/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "PerfAnalytics")
-		ui.set_autoupdate(FALSE)
-		ui.open()
-		INVOKE_ASYNC(src, PROC_REF(load_initial_data))
+	ui ||= SStgui.get_open_ui(user, src)
+	if(ui)
+		SStgui.try_update_ui(user, src, ui)
+		return
+	ui = new(user, src, "PerfAnalytics")
+	ui.set_autoupdate(FALSE)
+	if(!ui.open())
+		qdel(ui)
+		if(!LAZYLEN(open_uis))
+			qdel(src)
+		return
+	INVOKE_ASYNC(src, PROC_REF(load_initial_data))
 
 /datum/perf_analytics_ui/ui_close(mob/user)
 	var/valid_found = FALSE
@@ -69,6 +84,8 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	return ..()
 
 /datum/perf_analytics_ui/ui_static_data(mob/user)
+	if(!can_view(user?.client))
+		return list()
 	var/list/data = list()
 	data["db_connected"] = SSdbcore.IsConnected()
 	data["analytics_enabled"] = SSperf_analytics.enabled
@@ -79,6 +96,8 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	return data
 
 /datum/perf_analytics_ui/ui_data(mob/user)
+	if(!can_view(user?.client))
+		return list()
 	var/list/data = list()
 	data["loading"] = loading
 	data["error"] = error_message
@@ -98,7 +117,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	. = ..()
 	if(.)
 		return
-	if(!ui.user.client?.holder?.check_for_rights(R_SERVER|R_DEBUG))
+	if(!can_view(ui.user?.client) || !islist(params))
 		return TRUE
 
 	switch(action)
@@ -198,14 +217,22 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		SStgui.update_uis(src)
 
 /datum/perf_analytics_ui/proc/run_query_rows(sql, list/arguments = null)
+	if(!can_view(GLOB.directory[owner_ckey]))
+		return null
 	if(!SSdbcore.IsConnected() || SSdbcore.shutting_down)
 		error_message = "Database is not connected."
+		return null
+	if(!SSperf_analytics.schema_ready())
+		error_message = PERF_SCHEMA_REQUIRED
 		return null
 	var/datum/db_query/query = SSdbcore.NewQuery(sql, arguments)
 	if(!query)
 		return null
 	if(!query.Execute())
-		error_message = query.ErrorMsg() || "SQL query failed."
+		error_message = "Ошибка запроса. Подробности в журнале SQL сервера."
+		qdel(query)
+		return null
+	if(!can_view(GLOB.directory[owner_ckey]))
 		qdel(query)
 		return null
 	var/list/rows = list()
@@ -213,6 +240,8 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		rows += list(query.item.Copy())
 	qdel(query)
 	return rows
+
+#undef PERF_SCHEMA_REQUIRED
 
 /datum/perf_analytics_ui/proc/sanitize_date(value)
 	if(!istext(value) || !length(value))
@@ -754,6 +783,16 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	query_args["limit"] = PERF_UI_CULPRITS_LIMIT
 
 	var/t_summary = format_table_name("perf_round_summary")
+	if(!query_args["round_from"] && !query_args["round_to"] && !query_args["date_from"] && !query_args["date_to"])
+		var/round_limit = params["round_limit"]
+		if(round_limit in list(10, 30, 60))
+			// Limit matching rounds before aggregation. The outer LIMIT only caps the ranked results.
+			var/preset_where = length(clauses) ? "WHERE [clauses.Join(" AND ")]" : ""
+			t_summary = "(SELECT r.round_id, r.map_name FROM [t_summary] r [preset_where] ORDER BY r.round_id DESC LIMIT :round_limit)"
+			query_args["round_limit"] = round_limit
+			clauses.Cut()
+		else
+			clauses += "r.started_at >= CURRENT_DATE - INTERVAL 7 DAY"
 	var/t_dict = format_table_name("perf_symbol_dict")
 	var/list/items = list()
 

@@ -1,4 +1,4 @@
-import { afterEach, expect, it, spyOn } from 'bun:test';
+import { afterEach, expect, it, setSystemTime, spyOn } from 'bun:test';
 import { fireEvent, render, screen } from '@testing-library/react';
 import fixture from 'tgui-dev-server/preview/fixtures/perf-analytics.json';
 
@@ -76,6 +76,7 @@ it('does not render numeric zero when DM passes 0 for loading, error, or current
 it('triggers quick access buttons for today, spikes, and current round', () => {
 	const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
 	try {
+		setSystemTime(new Date(2026, 11, 15, 12));
 		loadFixture('trends', { current_round_id: 67 });
 		render(<PerfAnalytics />);
 
@@ -95,8 +96,8 @@ it('triggers quick access buttons for today, spikes, and current round', () => {
 			'load_culprits',
 			expect.objectContaining({
 				kind: 'spikes',
-				date_from: null,
-				date_to: null,
+				date_from: '2026-12-15',
+				date_to: '2026-12-15',
 			}),
 		);
 
@@ -104,6 +105,42 @@ it('triggers quick access buttons for today, spikes, and current round', () => {
 		expect(sendAct).toHaveBeenCalledTimes(3);
 		expect(sendAct).toHaveBeenCalledWith('load_round', { round_id: 67 });
 	} finally {
+		setSystemTime();
+		sendAct.mockRestore();
+	}
+});
+
+it('uses the week preset for culprits until an explicit period is chosen', () => {
+	const sendAct = spyOn(actions, 'sendAct').mockImplementation(() => {});
+	try {
+		setSystemTime(new Date(2026, 11, 15, 12));
+		loadFixture('trends', { culprits: [] });
+		render(<PerfAnalytics />);
+
+		fireEvent.click(screen.getByText('Топ подсистем'));
+		expect(sendAct).toHaveBeenLastCalledWith(
+			'load_culprits',
+			expect.objectContaining({ kind: 'subsystems', date_from: '2026-12-08' }),
+		);
+
+		fireEvent.click(screen.getByText('10 раундов'));
+		fireEvent.click(screen.getByText('Функции (проки)'));
+		expect(sendAct).toHaveBeenLastCalledWith(
+			'load_culprits',
+			expect.objectContaining({ kind: 'procs', date_from: null, round_limit: 10 }),
+		);
+
+		fireEvent.click(screen.getByText('Фильтры'));
+		fireEvent.change(screen.getByPlaceholderText('Раунд от'), {
+			target: { value: '4480' },
+		});
+		fireEvent.click(screen.getByText('Резкие лаги'));
+		expect(sendAct).toHaveBeenLastCalledWith(
+			'load_culprits',
+			expect.objectContaining({ round_from: '4480', date_from: null, round_limit: null }),
+		);
+	} finally {
+		setSystemTime();
 		sendAct.mockRestore();
 	}
 });

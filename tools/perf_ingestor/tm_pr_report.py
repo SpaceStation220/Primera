@@ -11,7 +11,6 @@ import os
 from pathlib import Path
 import sys
 from typing import Any, Protocol
-import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,6 +20,24 @@ import ingest  # noqa: E402
 LOGGER = logging.getLogger("perf_tm_report")
 
 COMMENT_MARKER_PREFIX = "<!-- perf-analytics-tm-report:PR#"
+
+# viewerDidAuthor also works with installation tokens that cannot call GET /user.
+REPORT_COMMENTS_QUERY = """
+query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
+	repository(owner: $owner, name: $name) {
+		issueOrPullRequest(number: $number) {
+			__typename
+			... on PullRequest {
+				number
+				comments(first: 100, after: $cursor) {
+					nodes { fullDatabaseId body viewerDidAuthor }
+					pageInfo { hasNextPage endCursor }
+				}
+			}
+		}
+	}
+}
+"""
 
 
 def make_marker(pr_number: int) -> str:
@@ -95,7 +112,7 @@ class MySQLTMReportAdapter:
 		database: str,
 		table_prefix: str = "",
 	) -> None:
-		if not ingest.TABLE_PREFIX_RE.match(table_prefix):
+		if not ingest.TABLE_PREFIX_RE.fullmatch(table_prefix):
 			raise ValueError(f"Invalid table prefix: {table_prefix!r}")
 		self.prefix = table_prefix
 		self._conn = ingest.MySQLAdapter._connect(host, port, user, password, database)
@@ -440,20 +457,40 @@ def publish_github_comment(
 	opener: Any = None,
 ) -> str:
 	marker = make_marker(pr_number)
+	if type(pr_number) is not int or pr_number <= 0 or body.partition("\n")[0].removesuffix("\r") != marker:
+		raise ValueError("Invalid report number or marker")
+	owner, name = repo.split("/")
 	base = api_base.rstrip("/")
-	list_url = f"{base}/repos/{repo}/issues/{pr_number}/comments?per_page=100"
-	comments = _github_request("GET", list_url, token, opener=opener) or []
-	existing = next(
-		(c for c in comments if str(c.get("body") or "").startswith(marker)),
-		None,
-	)
-	if existing is not None:
-		if str(existing.get("body") or "").strip() == body.strip():
-			return "unchanged"
-		comment_id = existing["id"]
-		patch_url = f"{base}/repos/{repo}/issues/comments/{comment_id}"
-		_github_request("PATCH", patch_url, token, payload={"body": body}, opener=opener)
-		return "updated"
+	cursor = None
+	while True:
+		response = _github_request(
+			"POST", f"{base}/graphql", token, opener=opener,
+			payload={
+				"query": REPORT_COMMENTS_QUERY,
+				"variables": {"owner": owner, "name": name, "number": pr_number, "cursor": cursor},
+			},
+		)
+		if response.get("errors"):
+			raise RuntimeError("Could not verify GitHub PR and comment ownership")
+		target = response["data"]["repository"]["issueOrPullRequest"]
+		if not target or target["__typename"] != "PullRequest" or target["number"] != pr_number:
+			return "skipped (not a pull request)"
+		comments = target["comments"]
+		for comment in comments["nodes"]:
+			if not comment or comment["viewerDidAuthor"] is not True:
+				continue
+			old_body = comment["body"]
+			if old_body.partition("\n")[0].removesuffix("\r") != marker:
+				continue
+			if old_body.strip() == body.strip():
+				return "unchanged"
+			comment_id = int(comment["fullDatabaseId"])
+			patch_url = f"{base}/repos/{repo}/issues/comments/{comment_id}"
+			_github_request("PATCH", patch_url, token, payload={"body": body}, opener=opener)
+			return "updated"
+		if not comments["pageInfo"]["hasNextPage"]:
+			break
+		cursor = comments["pageInfo"]["endCursor"]
 
 	post_url = f"{base}/repos/{repo}/issues/{pr_number}/comments"
 	_github_request("POST", post_url, token, payload={"body": body}, opener=opener)
@@ -541,7 +578,7 @@ def main(argv: list[str] | None = None) -> int:
 					token=args.github_token,
 				)
 				LOGGER.info("PR #%s: %s", item["pr_number"], status)
-			except (urllib.error.URLError, urllib.error.HTTPError, OSError) as exc:
+			except (OSError, RuntimeError, ValueError) as exc:
 				errors += 1
 				LOGGER.error("Failed to publish PR #%s: %s", item["pr_number"], exc)
 		return 1 if errors else 0

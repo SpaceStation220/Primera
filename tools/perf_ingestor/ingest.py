@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 import time
 from typing import Any, Protocol
 
@@ -21,10 +22,6 @@ SYMBOL_KIND_SENDMAPS = 4
 PHASE_ROUND = 1
 PHASE_INIT = 2
 PHASE_SENDMAPS = 3
-TRIGGER_PERIODIC = 1
-TRIGGER_SPIKE = 2
-TRIGGER_INIT = 3
-TRIGGER_SHUTDOWN = 4
 MAX_SYMBOL_LEN = 255
 STATE_FILE_NAME = ".ingest_state.json"
 PROFILE_SEQ_RE = re.compile(r"^profiler-[^-]+-[^-]+-(\d+)\.json$")
@@ -56,16 +53,16 @@ class IngestConfig:
 
 
 class DatabaseAdapter(Protocol):
+	prefix: str
 	def begin(self) -> None: ...
 	def commit(self) -> None: ...
 	def rollback(self) -> None: ...
 	def finish_read(self) -> None: ...
 	def ensure_symbol_ids(self, kind: int, names: list[str]) -> dict[str, int]: ...
-	def find_snapshot(self, round_id: int, profile_file: str) -> tuple[int, int] | None: ...
+	def find_snapshots(self, round_id: int) -> dict[str, tuple[int, int]]: ...
 	def upsert_snapshot_procs(self, snapshot_id: int, rows: list[tuple[int, ProcEntry]]) -> None: ...
 	def accumulate_round_procs(self, round_id: int, phase: int, rows: list[tuple[int, ProcEntry]]) -> None: ...
-	def mark_snapshot_ingested(self, snapshot_id: int) -> None: ...
-	def prune_old_snapshots(self, periodic_days: int, spike_days: int) -> dict[str, int]: ...
+	def claim_snapshot(self, snapshot_id: int) -> bool: ...
 
 
 def _to_float(value: Any) -> float:
@@ -335,6 +332,7 @@ def compute_profile_deltas(
 def _load_round_profile_state(
 	round_dir: Path,
 	max_file_bytes: int,
+	committed: dict[int, int],
 ) -> tuple[int, dict[str, ProcEntry]]:
 	state_path = round_dir / "profiler" / STATE_FILE_NAME
 	if not state_path.is_file():
@@ -348,41 +346,52 @@ def _load_round_profile_state(
 		return (0, {})
 	if not isinstance(raw, dict):
 		return (0, {})
-	last_snapshot_id = _to_int(raw.get("last_snapshot_id"))
+	# Older checkpoints stored either the dump sequence or the snapshot ID.
+	last_seq = _to_int(raw.get("last_seq")) or committed.get(_to_int(raw.get("last_snapshot_id")), 0)
 	raw_entries = raw.get("entries")
 	prev: dict[str, ProcEntry] = {}
-	if isinstance(raw_entries, dict):
-		for name, vals in raw_entries.items():
-			if not isinstance(name, str) or not isinstance(vals, list) or len(vals) < 5:
-				continue
-			prev[name] = ProcEntry(
-				name=name,
-				self_ms=max(0.0, _to_float(vals[0])),
-				total_ms=max(0.0, _to_float(vals[1])),
-				real_ms=max(0.0, _to_float(vals[2])),
-				over_ms=max(0.0, _to_float(vals[3])),
-				calls=_to_int(vals[4]),
-			)
-	return (last_snapshot_id, prev)
+	if not isinstance(raw_entries, dict):
+		return (0, {})
+	for name, vals in raw_entries.items():
+		if not isinstance(name, str) or not isinstance(vals, list) or len(vals) < 5:
+			return (0, {})
+		prev[name] = ProcEntry(
+			name=name,
+			self_ms=max(0.0, _to_float(vals[0])),
+			total_ms=max(0.0, _to_float(vals[1])),
+			real_ms=max(0.0, _to_float(vals[2])),
+			over_ms=max(0.0, _to_float(vals[3])),
+			calls=_to_int(vals[4]),
+		)
+	return (last_seq, prev)
 
 
 def _save_round_profile_state(
 	round_dir: Path,
 	last_snapshot_id: int,
+	last_seq: int,
 	entries: list[ProcEntry],
 ) -> None:
 	state_path = round_dir / "profiler" / STATE_FILE_NAME
-	tmp_path = round_dir / "profiler" / f"{STATE_FILE_NAME}.tmp"
 	payload = {
 		"last_snapshot_id": last_snapshot_id,
+		"last_seq": last_seq,
 		"entries": {
 			e.name: [e.self_ms, e.total_ms, e.real_ms, e.over_ms, e.calls]
 			for e in entries
 			if e.self_ms > 0 or e.total_ms > 0 or e.real_ms > 0 or e.over_ms > 0 or e.calls > 0
 		},
 	}
-	tmp_path.write_text(json.dumps(payload), encoding="utf-8")
-	os.replace(tmp_path, state_path)
+	# Each writer gets its own temp file, on the same filesystem as the checkpoint.
+	tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=state_path.parent, delete=False)
+	try:
+		with tmp:
+			tmp.write(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+			tmp.flush()
+			os.fsync(tmp.fileno())
+		os.replace(tmp.name, state_path)
+	finally:
+		Path(tmp.name).unlink(missing_ok=True)
 
 
 def _read_profile_entries(file_path: Path, max_file_bytes: int) -> list[ProcEntry] | None:
@@ -426,11 +435,26 @@ def ingest_round_dir(
 		return stats
 
 	round_id = meta["round_id"]
-	current_ts = time.time() if now_ts is None else now_ts
-	last_snapshot_id, prev_entries = _load_round_profile_state(round_dir, config.max_file_bytes)
+	if meta.get("table_prefix", "") != db.prefix:
+		stats["errors"] += 1
+		LOGGER.error("Skipping round %s: table prefix does not match --table-prefix", round_id)
+		return stats
 
-	for rel_path, file_path, phase in _collect_profile_files(round_dir):
-		snapshot_row = db.find_snapshot(round_id, rel_path)
+	current_ts = time.time() if now_ts is None else now_ts
+	files = _collect_profile_files(round_dir)
+	snapshots = db.find_snapshots(round_id) if files else {}
+	if not config.delete_after_ingest and all(snapshots.get(path, (0, 0))[1] for path, _, _ in files):
+		# Do not reload large checkpoints on every watch pass over archived files.
+		stats["already_ingested"] = len(files)
+		return stats
+
+	# Asynchronous snapshot inserts can assign IDs out of dump order.
+	committed = {sid: _dump_sort_key(Path(path))[0] for path, (sid, done) in snapshots.items() if done}
+	committed_seq = max(committed.values(), default=0)
+	last_seq, prev_entries = _load_round_profile_state(round_dir, config.max_file_bytes, committed) if files else (0, {})
+	blocked = False
+	for rel_path, file_path, phase in files:
+		snapshot_row = snapshots.get(rel_path)
 		if snapshot_row is None:
 			try:
 				age = current_ts - file_path.stat().st_mtime
@@ -465,17 +489,21 @@ def ingest_round_dir(
 					break
 			continue
 
+		if blocked:
+			# Still allow removal of unrelated stale orphans above.
+			continue
 		snapshot_id, procs_ingested = snapshot_row
-		if procs_ingested == 1:
+		seq = _dump_sort_key(file_path)[0]
+		if procs_ingested:
 			stats["already_ingested"] += 1
-			if phase == PHASE_ROUND and snapshot_id > last_snapshot_id:
+			if phase == PHASE_ROUND and seq == committed_seq and seq > last_seq:
 				recovered = _read_profile_entries(file_path, config.max_file_bytes)
 				if recovered is None:
 					stats["errors"] += 1
 					break
 				if not config.dry_run:
 					try:
-						_save_round_profile_state(round_dir, snapshot_id, recovered)
+						_save_round_profile_state(round_dir, snapshot_id, seq, recovered)
 					except OSError as exc:
 						stats["errors"] += 1
 						LOGGER.error(
@@ -485,16 +513,22 @@ def ingest_round_dir(
 							exc,
 						)
 						break
-				last_snapshot_id = snapshot_id
+				last_seq = seq
 				prev_entries = {e.name: e for e in recovered}
 			if config.delete_after_ingest and not config.dry_run:
 				_cleanup_profile_file(file_path)
 				stats["deleted"] += 1
 			continue
 
+		if phase == PHASE_ROUND and (last_seq < committed_seq or (seq and seq <= last_seq)):
+			stats["errors"] += 1
+			LOGGER.error("Missing baseline or out-of-order profile %s (last sequence %s)", file_path, last_seq)
+			break
+
 		entries = _read_profile_entries(file_path, config.max_file_bytes)
 		if entries is None:
 			stats["errors"] += 1
+			blocked = phase == PHASE_ROUND
 			continue
 
 		delta_entries = compute_profile_deltas(entries, prev_entries) if phase == PHASE_ROUND else entries
@@ -511,8 +545,7 @@ def ingest_round_dir(
 		if config.dry_run:
 			stats["ingested"] += 1
 			if phase == PHASE_ROUND:
-				if snapshot_id > last_snapshot_id:
-					last_snapshot_id = snapshot_id
+				last_seq = seq
 				prev_entries = {e.name: e for e in entries}
 			LOGGER.info(
 				"[dry-run] round=%s snapshot=%s file=%s selected=%d/%d sendmaps=%d",
@@ -527,6 +560,11 @@ def ingest_round_dir(
 
 		try:
 			db.begin()
+			if not db.claim_snapshot(snapshot_id):
+				db.rollback()
+				stats["skipped_pending"] += 1
+				# Another worker or retention changed this row. Refresh the baseline next pass.
+				break
 			if top_entries:
 				sym_map = db.ensure_symbol_ids(SYMBOL_KIND_PROC, [e.name for e in top_entries])
 				rows = [(sym_map[e.name], e) for e in top_entries if e.name in sym_map]
@@ -539,7 +577,6 @@ def ingest_round_dir(
 				if sm_rows:
 					db.upsert_snapshot_procs(snapshot_id, sm_rows)
 					db.accumulate_round_procs(round_id, PHASE_SENDMAPS, sm_rows)
-			db.mark_snapshot_ingested(snapshot_id)
 			db.commit()
 		except Exception as exc:
 			db.rollback()
@@ -553,13 +590,13 @@ def ingest_round_dir(
 		stats["ingested"] += 1
 		if phase == PHASE_ROUND:
 			try:
-				_save_round_profile_state(round_dir, snapshot_id, entries)
+				_save_round_profile_state(round_dir, snapshot_id, seq, entries)
 			except OSError as exc:
 				stats["errors"] += 1
 				LOGGER.error("Failed to save state for round %s (%s): %s", round_id, file_path, exc)
 				# Keep source profile intact so the next pass can recover the delta baseline.
 				break
-			last_snapshot_id = snapshot_id
+			last_seq = seq
 			prev_entries = {e.name: e for e in entries}
 
 		if config.delete_after_ingest:
@@ -593,7 +630,7 @@ class MySQLAdapter:
 		database: str,
 		table_prefix: str = "",
 	) -> None:
-		if not TABLE_PREFIX_RE.match(table_prefix):
+		if not TABLE_PREFIX_RE.fullmatch(table_prefix):
 			raise ValueError(f"Invalid table prefix: {table_prefix!r}")
 		self.prefix = table_prefix
 		self._conn = self._connect(host, port, user, password, database)
@@ -657,18 +694,16 @@ class MySQLAdapter:
 		self._staged_symbols.clear()
 		self._conn.rollback()
 
-	def find_snapshot(self, round_id: int, profile_file: str) -> tuple[int, int] | None:
+	def find_snapshots(self, round_id: int) -> dict[str, tuple[int, int]]:
 		sql = (
-			f"SELECT id, procs_ingested FROM {self._table('perf_snapshot')} "
-			"WHERE round_id = %s AND profile_file = %s ORDER BY id DESC LIMIT 1"
+			f"SELECT profile_file, id, procs_ingested FROM {self._table('perf_snapshot')} "
+			"WHERE round_id = %s AND profile_file IS NOT NULL ORDER BY id"
 		)
 		cur = self._conn.cursor()
 		try:
-			cur.execute(sql, (round_id, profile_file))
-			row = cur.fetchone()
-			if row is None:
-				return None
-			return (int(row[0]), int(row[1]))
+			cur.execute(sql, (round_id,))
+			# As in the single-file lookup, the latest matching id wins.
+			return {path: (int(sid), int(done)) for path, sid, done in cur.fetchall()}
 		finally:
 			cur.close()
 			self._conn.rollback()
@@ -748,68 +783,17 @@ class MySQLAdapter:
 		finally:
 			cur.close()
 
-	def mark_snapshot_ingested(self, snapshot_id: int) -> None:
-		sql = f"UPDATE {self._table('perf_snapshot')} SET procs_ingested = 1 WHERE id = %s"
+	def claim_snapshot(self, snapshot_id: int) -> bool:
+		# Concurrent workers can see the same pending row. Claim it in the write
+		# transaction so a rollback also releases the snapshot for another attempt.
+		sql = (
+			f"UPDATE {self._table('perf_snapshot')} SET procs_ingested = 1 "
+			"WHERE id = %s AND procs_ingested = 0"
+		)
 		cur = self._conn.cursor()
 		try:
 			cur.execute(sql, (snapshot_id,))
-		finally:
-			cur.close()
-
-	def prune_old_snapshots(self, periodic_days: int, spike_days: int) -> dict[str, int]:
-		cur = self._conn.cursor()
-		try:
-			where_clause = (
-				"(s.trigger_type IN (%s, %s, %s) AND s.recorded_at < (NOW() - INTERVAL %s DAY)) "
-				"OR (s.trigger_type = %s AND s.recorded_at < (NOW() - INTERVAL %s DAY))"
-			)
-			params = (
-				TRIGGER_PERIODIC,
-				TRIGGER_INIT,
-				TRIGGER_SHUTDOWN,
-				periodic_days,
-				TRIGGER_SPIKE,
-				spike_days,
-			)
-
-			cur.execute(
-				f"DELETE ss FROM {self._table('perf_snapshot_subsystems')} ss "
-				f"INNER JOIN {self._table('perf_snapshot')} s ON s.id = ss.snapshot_id "
-				f"WHERE {where_clause}",
-				params,
-			)
-			subsystems_deleted = max(0, cur.rowcount)
-
-			cur.execute(
-				f"DELETE sp FROM {self._table('perf_snapshot_procs')} sp "
-				f"INNER JOIN {self._table('perf_snapshot')} s ON s.id = sp.snapshot_id "
-				f"WHERE {where_clause}",
-				params,
-			)
-			procs_deleted = max(0, cur.rowcount)
-
-			cur.execute(
-				f"DELETE s FROM {self._table('perf_snapshot')} s WHERE {where_clause}",
-				params,
-			)
-			snapshots_deleted = max(0, cur.rowcount)
-
-			cur.execute(
-				f"DELETE FROM {self._table('perf_events')} "
-				"WHERE recorded_at < (NOW() - INTERVAL %s DAY)",
-				(periodic_days,),
-			)
-			events_deleted = max(0, cur.rowcount)
-			self._conn.commit()
-			return {
-				"snapshots": snapshots_deleted,
-				"snapshot_subsystems": subsystems_deleted,
-				"snapshot_procs": procs_deleted,
-				"events": events_deleted,
-			}
-		except Exception:
-			self._conn.rollback()
-			raise
+			return cur.rowcount == 1
 		finally:
 			cur.close()
 
@@ -856,9 +840,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
 	delete_group = parser.add_mutually_exclusive_group()
 	delete_group.add_argument("--delete-after-ingest", action="store_true", help="Delete processed profiler JSON files.")
 	delete_group.add_argument("--keep-files", action="store_true", help="Keep profiler JSON files (default).")
-	parser.add_argument("--prune", action="store_true", help="Prune old perf_snapshot rows while keeping round summaries.")
-	parser.add_argument("--periodic-days", type=int, default=30)
-	parser.add_argument("--spike-days", type=int, default=180)
+	# Keep existing service commands working after moving retention to DM.
+	parser.add_argument("--prune", action="store_true", help=argparse.SUPPRESS)
+	parser.add_argument("--periodic-days", type=int, help=argparse.SUPPRESS)
+	parser.add_argument("--spike-days", type=int, help=argparse.SUPPRESS)
+	parser.add_argument("--auto-prune-hours", type=int, help=argparse.SUPPRESS)
 	parser.add_argument("--top-self", type=int, default=40)
 	parser.add_argument("--top-total", type=int, default=40)
 	parser.add_argument("--top-over", type=int, default=25)
@@ -877,12 +863,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
 		default=64,
 		help="Skip profiler JSON files larger than N MiB (0 disables).",
 	)
-	parser.add_argument(
-		"--auto-prune-hours",
-		type=int,
-		default=6,
-		help="In --watch mode, automatically run prune every N hours (0 disables).",
-	)
 	parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
 	return parser
 
@@ -894,6 +874,12 @@ def main(argv: list[str] | None = None) -> int:
 		level=getattr(logging, args.log_level),
 		format="%(asctime)s [%(levelname)s] %(message)s",
 	)
+
+	if args.prune or any(value is not None for value in (args.periodic_days, args.spike_days, args.auto_prune_hours)):
+		LOGGER.warning(
+			"Ignoring legacy prune options. Only the game server removes expired DB rows. "
+			"Configure PERF_ANALYTICS_RETENTION_DAYS and PERF_ANALYTICS_SPIKE_RETENTION_DAYS there."
+		)
 
 	logs_dirs = [Path(p) for p in args.logs_dir]
 	config = IngestConfig(
@@ -918,23 +904,10 @@ def main(argv: list[str] | None = None) -> int:
 		table_prefix=args.table_prefix,
 	)
 	try:
-		last_prune_at = 0.0
-		if args.prune and not args.dry_run:
-			pruned = db.prune_old_snapshots(args.periodic_days, args.spike_days)
-			last_prune_at = time.monotonic()
-			LOGGER.info("Pruned old snapshot data: %s", pruned)
-
 		if args.watch:
-			auto_prune_seconds = max(0, args.auto_prune_hours) * 3600
 			while True:
 				summary = run_once(logs_dirs, db, config)
 				LOGGER.info("Ingest pass: %s", summary)
-				if auto_prune_seconds > 0 and not args.dry_run:
-					now_mono = time.monotonic()
-					if last_prune_at == 0.0 or (now_mono - last_prune_at) >= auto_prune_seconds:
-						pruned = db.prune_old_snapshots(args.periodic_days, args.spike_days)
-						last_prune_at = now_mono
-						LOGGER.info("Auto-pruned expired data: %s", pruned)
 				time.sleep(max(1, args.interval))
 		else:
 			summary = run_once(logs_dirs, db, config)

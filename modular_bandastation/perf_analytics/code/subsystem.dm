@@ -76,8 +76,16 @@ SUBSYSTEM_DEF(perf_analytics)
 		msg = "Snaps:[snapshot_count]|Spikes:[spike_count]|Prof:[profile_dump_count]"
 	return ..()
 
+/** Snapshot retention requires both cascading foreign keys from the current schema. */
+/datum/controller/subsystem/perf_analytics/proc/schema_ready()
+	return SSdbcore.db_major_220 == DB_MAJOR_VERSION_220 && SSdbcore.db_minor_220 == DB_MINOR_VERSION_220
+
+/** The profiler starts before this subsystem initializes, so it cannot rely on enabled yet. */
+/datum/controller/subsystem/perf_analytics/proc/can_collect()
+	return CONFIG_GET(flag/perf_analytics_enabled) && GLOB.round_id && SSdbcore.IsConnected() && schema_ready()
+
 /datum/controller/subsystem/perf_analytics/Initialize()
-	if(!CONFIG_GET(flag/perf_analytics_enabled) || !SSdbcore.IsConnected() || !GLOB.round_id)
+	if(!can_collect())
 		can_fire = FALSE
 		enabled = FALSE
 		return SS_INIT_NO_NEED
@@ -92,7 +100,7 @@ SUBSYSTEM_DEF(perf_analytics)
 	return SS_INIT_SUCCESS
 
 /datum/controller/subsystem/perf_analytics/OnConfigLoad()
-	if(!CONFIG_GET(flag/perf_analytics_enabled) || !SSdbcore.IsConnected() || !GLOB.round_id)
+	if(!can_collect())
 		can_fire = FALSE
 		enabled = FALSE
 		return
@@ -180,7 +188,7 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/init_file = SSinit_profiler?.init_profile_written ? "init_profiler.json" : null
 	capture_and_write_snapshot(PERF_TRIGGER_INIT, 0, init_file, async = async)
 	if(async)
-		prune_expired_data(async = TRUE)
+		prune_expired_data()
 
 /datum/controller/subsystem/perf_analytics/fire(resumed = FALSE)
 	if(!enabled || writing_snapshot || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
@@ -251,56 +259,33 @@ SUBSYSTEM_DEF(perf_analytics)
 		),
 	)
 
-/// Deletes one bounded batch of expired detailed snapshots and events on round start.
-/datum/controller/subsystem/perf_analytics/proc/prune_expired_data(async = TRUE)
-	if(!SSdbcore.IsConnected() || (async && SSdbcore.shutting_down))
+/** Only the game enforces retention. InnoDB removes both sets of details with their snapshot. */
+/datum/controller/subsystem/perf_analytics/proc/prune_expired_data()
+	if(!enabled || !can_collect() || SSdbcore.shutting_down)
 		return
 	var/retention_days = CONFIG_GET(number/perf_analytics_retention_days)
+	if(!retention_days || length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
+		return
+
 	var/spike_days = CONFIG_GET(number/perf_analytics_spike_retention_days)
-	if(retention_days <= 0)
-		return
-	if(length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
-		return
-
-	var/t_snap = format_table_name("perf_snapshot")
-	var/t_ss = format_table_name("perf_snapshot_subsystems")
-	var/t_sp = format_table_name("perf_snapshot_procs")
-	var/t_events = format_table_name("perf_events")
-
-	var/list/snap_args = list("days" = round(retention_days))
+	var/list/snapshot_args = list("days" = retention_days)
 	var/spike_clause = ""
-	if(spike_days > 0)
-		spike_clause = " OR (trigger_type = 2 AND recorded_at < (NOW() - INTERVAL :spike_days DAY))"
-		snap_args["spike_days"] = round(spike_days)
+	if(spike_days)
+		spike_clause = "OR (trigger_type = [PERF_TRIGGER_SPIKE] AND recorded_at < NOW() - INTERVAL :spike_days DAY)"
+		snapshot_args["spike_days"] = spike_days
 
-	var/datum/db_query/query_ids = SSdbcore.NewQuery({"
-		SELECT id
-		FROM [t_snap]
-		WHERE (trigger_type IN (1, 3, 4) AND recorded_at < (NOW() - INTERVAL :days DAY))[spike_clause]
-		ORDER BY id ASC
-		LIMIT [PERF_PRUNE_SNAPSHOT_BATCH]
-	"}, snap_args)
-	if(!query_ids)
-		return
-	var/list/expired_ids = list()
-	if(query_ids.Execute(async = async))
-		while(query_ids.NextRow())
-			var/sid = text2num(query_ids.item[1])
-			if(sid && sid > 0)
-				expired_ids += "[round(sid)]"
-	qdel(query_ids)
-
-	if(length(expired_ids) && !(async && SSdbcore.shutting_down) && SSdbcore.IsConnected())
-		var/id_csv = expired_ids.Join(",")
-		SSdbcore.FireAndForget("DELETE FROM [t_ss] WHERE snapshot_id IN ([id_csv])")
-		SSdbcore.FireAndForget("DELETE FROM [t_sp] WHERE snapshot_id IN ([id_csv])")
-		SSdbcore.FireAndForget("DELETE FROM [t_snap] WHERE id IN ([id_csv])")
-
-	if(!(async && SSdbcore.shutting_down) && SSdbcore.IsConnected())
-		SSdbcore.FireAndForget(
-			"DELETE FROM [t_events] WHERE recorded_at < (NOW() - INTERVAL :days DAY) ORDER BY id ASC LIMIT [PERF_PRUNE_EVENT_BATCH]",
-			list("days" = round(retention_days)),
-		)
+	SSdbcore.FireAndForget({"
+		DELETE FROM [format_table_name("perf_snapshot")]
+		WHERE (trigger_type IN ([PERF_TRIGGER_PERIODIC], [PERF_TRIGGER_INIT], [PERF_TRIGGER_SHUTDOWN])
+			AND recorded_at < NOW() - INTERVAL :days DAY)
+		[spike_clause]
+		ORDER BY recorded_at LIMIT [PERF_PRUNE_SNAPSHOT_BATCH]
+	"}, snapshot_args)
+	SSdbcore.FireAndForget({"
+		DELETE FROM [format_table_name("perf_events")]
+		WHERE recorded_at < NOW() - INTERVAL :days DAY
+		ORDER BY recorded_at LIMIT [PERF_PRUNE_EVENT_BATCH]
+	"}, list("days" = retention_days))
 
 /// Ensures symbol IDs exist in perf_symbol_dict and caches them in symbol_ids.
 /datum/controller/subsystem/perf_analytics/proc/ensure_symbol_ids(kind, list/names, async = TRUE)

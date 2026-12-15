@@ -9,6 +9,7 @@ from pathlib import Path
 import sqlite3
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -215,31 +216,47 @@ class _FakeHTTPResponse:
 
 
 class _FakeOpener:
-	def __init__(self, initial_comments: list[dict] | None = None) -> None:
+	def __init__(self, initial_comments: list[dict] | None = None, target: str = "PullRequest") -> None:
 		self.comments = list(initial_comments or [])
-		self.requests: list[tuple[str, str, dict | None]] = []
+		self.target = target
+		self.writes: list[tuple[str, str]] = []
 
 	def open(self, req: object, timeout: int = 20) -> _FakeHTTPResponse:
 		method = req.get_method()  # type: ignore[attr-defined]
 		url = req.full_url  # type: ignore[attr-defined]
 		raw_data = req.data  # type: ignore[attr-defined]
 		payload = json.loads(raw_data.decode("utf-8")) if raw_data else None
-		self.requests.append((method, url, payload))
-		if method == "GET":
-			return _FakeHTTPResponse(self.comments)
+		if url.endswith("/graphql"):
+			variables = payload["variables"]
+			start = int(variables["cursor"] or 0)
+			target: dict[str, object] = {"__typename": self.target}
+			if self.target == "PullRequest":
+				target["number"] = variables["number"]
+				target["comments"] = {
+					"nodes": self.comments[start:start + 100],
+					"pageInfo": {"hasNextPage": len(self.comments) > start + 100, "endCursor": str(start + 100)},
+				}
+			return _FakeHTTPResponse({"data": {"repository": {"issueOrPullRequest": target}}})
+		self.writes.append((method, url))
 		if method == "POST":
-			created = {"id": 999, "body": payload["body"]}
+			created = {"fullDatabaseId": "999", "body": payload["body"], "viewerDidAuthor": True}
 			self.comments.append(created)
 			return _FakeHTTPResponse(created)
 		if method == "PATCH":
 			for item in self.comments:
-				if url.endswith(f"/{item['id']}"):
+				if url.endswith(f"/{item['fullDatabaseId']}"):
 					item["body"] = payload["body"]
 					return _FakeHTTPResponse(item)
-		return _FakeHTTPResponse({})
+		raise AssertionError(f"Unexpected {method} {url}")
 
 
 class TMPRReportTests(unittest.TestCase):
+	def test_report_rejects_malformed_table_prefix_before_connecting(self) -> None:
+		with patch.object(tm_pr_report.ingest.MySQLAdapter, "_connect") as connect:
+			with self.assertRaisesRegex(ValueError, "Invalid table prefix"):
+				tm_pr_report.MySQLTMReportAdapter("localhost", 3306, "reader", "", "test", "SS13_\n")
+			connect.assert_not_called()
+
 	def test_build_reports_respects_min_rounds_and_computes_ab_deltas(self) -> None:
 		db = SQLiteTMReportAdapter()
 		ss_id = db.add_symbol(1, "Atmospherics")
@@ -317,8 +334,34 @@ class TMPRReportTests(unittest.TestCase):
 			"org/repo", 777, body_v2, "tok", opener=opener,
 		)
 		self.assertEqual(status3, "updated")
-		self.assertEqual([m for m, _u, _p in opener.requests], ["GET", "POST", "GET", "GET", "PATCH"])
+		self.assertEqual(opener.writes, [
+			("POST", "https://api.github.com/repos/org/repo/issues/777/comments"),
+			("PATCH", "https://api.github.com/repos/org/repo/issues/comments/999"),
+		])
 		self.assertEqual(opener.comments[0]["body"], body_v2)
+
+	def test_update_only_own_exact_marker_across_pages(self) -> None:
+		marker = tm_pr_report.make_marker(777)
+		opener = _FakeOpener([
+			{"fullDatabaseId": "1", "body": f"{marker}\nForeign", "viewerDidAuthor": False},
+			{"fullDatabaseId": "2", "body": f"{marker} extra\nUser text", "viewerDidAuthor": True},
+			*({"fullDatabaseId": str(i), "body": "Other", "viewerDidAuthor": False} for i in range(3, 101)),
+			{"fullDatabaseId": "5000000000", "body": f"{marker}\r\nOld", "viewerDidAuthor": True},
+		])
+		tm_pr_report.publish_github_comment("org/repo", 777, f"{marker}\nNew", "tok", opener=opener)
+		self.assertEqual(opener.writes, [
+			("PATCH", "https://api.github.com/repos/org/repo/issues/comments/5000000000"),
+		])
+
+	def test_do_not_publish_to_issue_or_under_wrong_marker(self) -> None:
+		opener = _FakeOpener(target="Issue")
+		body = f"{tm_pr_report.make_marker(777)}\nReport"
+		tm_pr_report.publish_github_comment("org/repo", 777, body, "tok", opener=opener)
+		self.assertEqual(opener.writes, [])
+		opener.target = "PullRequest"
+		with self.assertRaises(ValueError):
+			tm_pr_report.publish_github_comment("org/repo", 778, body, "tok", opener=opener)
+		self.assertEqual(opener.writes, [])
 
 
 if __name__ == "__main__":
