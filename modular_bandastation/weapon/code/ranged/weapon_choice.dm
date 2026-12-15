@@ -61,10 +61,12 @@
 	var/obj/item/gun/ballistic/ballistic_gun = weapon
 	if(istype(ballistic_gun))
 		info["weapon_type"] = "ballistic"
+		var/obj/item/ammo_casing/casing = weapon.chambered
 		var/obj/item/ammo_box/magazine/magazine = ballistic_gun.magazine
 		if(magazine)
 			info["magazine_size"] = magazine.max_ammo
-		var/obj/item/ammo_casing/casing = ballistic_gun.chambered || magazine?.get_round()
+			if(!casing)
+				casing = magazine.get_round()
 		if(casing)
 			var/list/mode = build_mode_info(casing, weapon)
 			if(mode)
