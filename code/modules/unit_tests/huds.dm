@@ -70,6 +70,41 @@
 	TEST_ASSERT(!length(hud.hud_users_all_z_levels), "Deleting the viewer left an active HUD source.")
 	TEST_ASSERT(!length(hud.hud_atoms[home.z]), "Deleting a viewer failed to remove its HUD target.")
 
+/// Entered() can delete a target after loc changes but before its HUD receives the level change.
+/datum/unit_test/hud_target_deleted_in_transit/Run()
+	var/datum/atom_hud/data/human/security/advanced/hud = allocate(__IMPLIED_TYPE__)
+	var/turf/home = run_loc_floor_bottom_left
+	var/turf/remote = locate(home.x, home.y, SSmapping.levels_by_trait(ZTRAIT_STATION)[1])
+	var/obj/item/target = allocate(/obj/item, home)
+	hud.add_atom_to_hud(target)
+	target.onShuttleMove(remote, home, list(), NORTH, null, null)
+	TEST_ASSERT(target in hud.hud_atoms[remote.z], "The shuttle did not move the HUD target to the other level.")
+
+	allocate(/obj/movement_interceptor, home)
+	target.forceMove(home)
+	TEST_ASSERT(QDELETED(target), "The movement interceptor did not delete the target during Entered().")
+	TEST_ASSERT(!length(hud.hud_atoms_all_z_levels), "The deleted target is still registered with the HUD.")
+	TEST_ASSERT(!length(hud.hud_atoms[remote.z]), "The deleted target was left on the departure level.")
+	TEST_ASSERT(!length(hud.hud_atoms[home.z]), "The deleted target was indexed on the destination level.")
+
+/// Ore boxes skip level notifications for their contents. The next move must clear the original index.
+/datum/unit_test/hud_target_after_skipped_move/Run()
+	var/datum/atom_hud/data/diagnostic/hud = allocate(__IMPLIED_TYPE__)
+	var/turf/home = run_loc_floor_bottom_left
+	var/turf/remote = locate(home.x, home.y, SSmapping.levels_by_trait(ZTRAIT_STATION)[1])
+	var/obj/structure/ore_box/box = allocate(__IMPLIED_TYPE__, home)
+	var/obj/item/stack/ore/iron/target = allocate(__IMPLIED_TYPE__, box)
+	hud.add_atom_to_hud(target)
+	TEST_ASSERT(target in hud.hud_atoms[home.z], "The HUD did not register the target inside the box.")
+
+	box.onShuttleMove(remote, home, list(), NORTH, null, null)
+	TEST_ASSERT_EQUAL(get_turf(target), remote, "The shuttle did not carry the box's contents.")
+	target.moveToNullspace()
+	TEST_ASSERT(!length(hud.hud_atoms[home.z]), "The HUD kept the target on its original level.")
+	TEST_ASSERT(!length(hud.hud_atoms[remote.z]), "The HUD kept the target on the box's level.")
+	target.forceMove(home)
+	TEST_ASSERT(target in hud.hud_atoms[home.z], "The HUD lost the target when it returned from nullspace.")
+
 ///We're gonna give every HUD type to a mob to see if they are missing action intent/health doll.
 ///This destroys the HUD of the mob we're using (but it doesn't matter cause it's a test)
 /datum/unit_test/verify_basic_huds

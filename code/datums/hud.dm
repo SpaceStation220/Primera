@@ -52,7 +52,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 	// by z level so when they change z's we can adjust what images they see from this hud.
 	var/list/hud_users = list()
 
-	///used for signal tracking purposes, associative list of the form: list(hud atom = TRUE) that isn't separated by z level
+	/// Target -> indexed z level. Zero keeps a target in nullspace registered for movement and deletion.
 	var/list/atom/hud_atoms_all_z_levels = list()
 
 	///used for signal tracking purposes, associative list of the form: list(hud user = number of times this hud was added to this user).
@@ -214,7 +214,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 
 	if (absolute || hud_users_all_z_levels[former_viewer] <= 0)//if forced or there aren't any sources left, remove the user
 
-		if(!hud_atoms_all_z_levels[former_viewer])//make sure we aren't unregistering changes on a mob that's also a hud atom for this hud
+		if(isnull(hud_atoms_all_z_levels[former_viewer])) // A viewer can also be a HUD target.
 			UnregisterSignal(former_viewer, COMSIG_MOVABLE_Z_CHANGED)
 			UnregisterSignal(former_viewer, COMSIG_QDELETING)
 		UnregisterSignal(former_viewer, COMSIG_LIVING_LOOK_Z_CHANGE)
@@ -228,6 +228,22 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		if(queued_to_see[former_viewer])
 			queued_to_see -= former_viewer
 
+/// A previous move can stop after loc changes but before this HUD receives its signal.
+/// Always detach from the level we indexed, even when the next move reports a different origin.
+/datum/atom_hud/proc/set_atom_z_level(atom/target, z_level)
+	var/registered_z = hud_atoms_all_z_levels[target]
+	if(!isnull(registered_z) && registered_z == z_level)
+		return
+
+	if(registered_z)
+		hud_atoms[registered_z] -= target
+	hud_atoms_all_z_levels[target] = z_level
+	if(z_level)
+		hud_atoms[z_level] |= target
+
+	if(registered_z)
+		remove_atom_from_all_huds(get_hud_users_for_z_level(registered_z), target)
+
 /// add new_hud_atom to this hud
 /datum/atom_hud/proc/add_atom_to_hud(atom/new_hud_atom)
 	if(QDELETED(new_hud_atom))
@@ -236,13 +252,11 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 	// No matter where or who you are, you matter to me :)
 	RegisterSignal(new_hud_atom, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(on_atom_or_user_z_level_changed), override = TRUE)
 	RegisterSignal(new_hud_atom, COMSIG_QDELETING, PROC_REF(unregister_atom), override = TRUE) //both hud atoms and hud users use these signals
-	hud_atoms_all_z_levels[new_hud_atom] = TRUE
 
 	var/turf/atom_turf = get_turf(new_hud_atom)
+	set_atom_z_level(new_hud_atom, atom_turf?.z || 0)
 	if(!atom_turf)
 		return TRUE
-
-	hud_atoms[atom_turf.z] |= new_hud_atom
 
 	for(var/mob/mob_to_show as anything in get_hud_users_for_z_level(atom_turf.z))
 		if(!queued_to_see[mob_to_show])
@@ -251,8 +265,13 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 
 /// remove this atom from this hud completely
 /datum/atom_hud/proc/remove_atom_from_hud(atom/hud_atom_to_remove)
-	if(!hud_atom_to_remove || !hud_atoms_all_z_levels[hud_atom_to_remove])
+	var/registered_z = hud_atoms_all_z_levels[hud_atom_to_remove]
+	if(!hud_atom_to_remove || isnull(registered_z))
 		return FALSE
+
+	hud_atoms_all_z_levels -= hud_atom_to_remove
+	if(registered_z)
+		hud_atoms[registered_z] -= hud_atom_to_remove
 
 	//make sure we aren't unregistering a hud atom that's also a hud user mob
 	if(!hud_users_all_z_levels[hud_atom_to_remove])
@@ -262,14 +281,6 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 	for(var/mob/mob_to_remove as anything in hud_users_all_z_levels)
 		remove_atom_from_single_hud(mob_to_remove, hud_atom_to_remove)
 
-	hud_atoms_all_z_levels -= hud_atom_to_remove
-
-	var/turf/atom_turf = get_turf(hud_atom_to_remove)
-	if(!atom_turf)
-		return TRUE
-
-	hud_atoms[atom_turf.z] -= hud_atom_to_remove
-
 	return TRUE
 
 ///adds a newly active hud category's image on a hud atom to every mob that could see it
@@ -277,7 +288,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 	if(!hud_atom?.active_hud_list?[hud_category_to_add] || QDELING(hud_atom) || !(hud_category_to_add in hud_icons))
 		return FALSE
 
-	if(!hud_atoms_all_z_levels[hud_atom])
+	if(isnull(hud_atoms_all_z_levels[hud_atom]))
 		add_atom_to_hud(hud_atom)
 		return TRUE
 
@@ -296,7 +307,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 ///removes the image or images in hud_atom.hud_list[hud_category_to_remove] from every mob that can see it but leaves every other image
 ///from that atom there.
 /datum/atom_hud/proc/remove_single_hud_category_on_atom(atom/hud_atom, hud_category_to_remove)
-	if(QDELETED(hud_atom) || !(hud_category_to_remove in hud_icons) || !hud_atoms_all_z_levels[hud_atom])
+	if(QDELETED(hud_atom) || !(hud_category_to_remove in hud_icons) || isnull(hud_atoms_all_z_levels[hud_atom]))
 		return FALSE
 
 	if(!hud_atom.active_hud_list)
@@ -320,16 +331,15 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 	SIGNAL_HANDLER
 	if(hud_users_all_z_levels[moved_atom])
 		remove_viewer_from_z_level(moved_atom)
-	if(old_turf && hud_atoms_all_z_levels[moved_atom])
-		hud_atoms[old_turf.z] -= moved_atom
-		remove_atom_from_all_huds(get_hud_users_for_z_level(old_turf.z), moved_atom)
+	var/is_target = !isnull(hud_atoms_all_z_levels[moved_atom])
+	if(is_target)
+		set_atom_z_level(moved_atom, new_turf?.z || 0)
 
 	if(!new_turf)
 		return
 	if(hud_users_all_z_levels[moved_atom])
 		add_viewer_to_z_level(moved_atom, new_turf.z)
-	if(hud_atoms_all_z_levels[moved_atom])
-		hud_atoms[new_turf.z] |= moved_atom
+	if(is_target)
 		add_atom_to_all_mob_huds(get_hud_users_for_z_level(new_turf.z), moved_atom)
 
 /// The same operations of on_atom_or_user_z_level_changed(), but without changing the mover's hud.
@@ -344,7 +354,7 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		add_viewer_to_z_level(user, new_turf.z)
 
 /// add just hud_atom's hud images (that are part of this atom_hud) to requesting_mob's client.images list
-/datum/atom_hud/proc/add_atom_to_single_mob_hud(mob/requesting_mob, atom/hud_atom) //unsafe, no sanity apart from client
+/datum/atom_hud/proc/add_atom_to_single_mob_hud(mob/requesting_mob, atom/hud_atom)
 	if(!requesting_mob || !requesting_mob.client || !hud_atom)
 		return
 
@@ -353,8 +363,8 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 			requesting_mob.client.images |= hud_atom.active_hud_list[hud_category]
 
 /// all passed in hud_atoms's hud images (that are part of this atom_hud) to requesting_mob's client.images list
-/// optimization of [/datum/atom_hud/proc/add_atom_to_single_mob_hud] for hot cases, we assert that no nulls will be passed in via the list
-/datum/atom_hud/proc/add_all_atoms_to_single_mob_hud(mob/requesting_mob, list/atom/hud_atoms) //unsafe, no sanity apart from client
+/// optimization of [/datum/atom_hud/proc/add_atom_to_single_mob_hud] for hot cases.
+/datum/atom_hud/proc/add_all_atoms_to_single_mob_hud(mob/requesting_mob, list/atom/hud_atoms)
 	if(!requesting_mob || !requesting_mob.client)
 		return
 
@@ -365,15 +375,15 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		for(var/atom/hud_atom as anything in hud_atoms)
 			if(mob_exceptions && (hud_atom in hud_exceptions[requesting_mob]))
 				continue
-			var/image/output = hud_atom.active_hud_list?[hud_category]
+			var/image/output = hud_atom?.active_hud_list?[hud_category]
 			// byond throws a fit if you try to add null to the images list
 			if(!output)
 				continue
 			requesting_mob.client.images |= output
 
 /// add just hud_atom's hud images (that are part of this atom_hud) to all the requesting_mobs's client.images list
-/// optimization of [/datum/atom_hud/proc/add_atom_to_single_mob_hud] for hot cases, we assert that no nulls will be passed in via the list
-/datum/atom_hud/proc/add_atom_to_all_mob_huds(list/mob/requesting_mobs, atom/hud_atom) //unsafe, no sanity apart from client
+/// optimization of [/datum/atom_hud/proc/add_atom_to_single_mob_hud] for hot cases.
+/datum/atom_hud/proc/add_atom_to_all_mob_huds(list/mob/requesting_mobs, atom/hud_atom)
 	if(!hud_atom?.active_hud_list)
 		return
 
@@ -397,16 +407,16 @@ GLOBAL_LIST_INIT(trait_blockers_to_hud, list(
 		client_mob.client.images -= atom_to_remove.active_hud_list[hud_image]
 
 /// remove every hud image for this hud pulled from atoms_to_remove from client_mob's client.images list
-/// optimization of [/datum/atom_hud/proc/remove_atom_from_single_hud] for hot cases, we assert that no nulls will be passed in via the list
+/// optimization of [/datum/atom_hud/proc/remove_atom_from_single_hud] for hot cases.
 /datum/atom_hud/proc/remove_all_atoms_from_single_hud(mob/client_mob, list/atom/atoms_to_remove)
 	if(!client_mob || !client_mob.client)
 		return
 	for(var/hud_image in hud_icons)
 		for(var/atom/atom_to_remove as anything in atoms_to_remove)
-			client_mob.client.images -= atom_to_remove.active_hud_list?[hud_image]
+			client_mob.client.images -= atom_to_remove?.active_hud_list?[hud_image]
 
 /// remove every hud image for this hud on atom_to_remove from client_mobs's client.images list
-/// optimization of [/datum/atom_hud/proc/remove_atom_from_single_hud] for hot cases, we assert that no nulls will be passed in via the list
+/// optimization of [/datum/atom_hud/proc/remove_atom_from_single_hud] for hot cases.
 /datum/atom_hud/proc/remove_atom_from_all_huds(list/mob/client_mobs, atom/atom_to_remove)
 	if(!atom_to_remove?.active_hud_list)
 		return
