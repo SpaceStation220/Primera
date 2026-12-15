@@ -49,8 +49,26 @@
 
 /datum/action/vehicle/sealed/mecha/ivanov_strike/golden_gardren
 	name = "Ракетный удар"
+	button_icon = 'modular_bandastation/golden_gardren/icons/actions.dmi'
 	strike_pod_type = /obj/structure/closet/supplypod/podspawn/golden_gardren_missile
 	strike_explosion_size = list(0, 0, 2, 2)
+
+/datum/action/vehicle/sealed/mecha/ivanov_strike/golden_gardren/drop_missile(turf/target_turf)
+	. = ..()
+	for(var/datum/hud/hud as anything in viewers)
+		flick("mech_ivanov_launch", viewers[hud])
+
+/// Read the chassis timer so a replacement gunner sees the remaining charge.
+/datum/action/vehicle/sealed/mecha/ivanov_strike/golden_gardren/apply_button_icon(atom/movable/screen/movable/action_button/current_button, force)
+	var/remaining = chassis ? S_TIMER_COOLDOWN_TIMELEFT(chassis, COOLDOWN_MECHA_MISSILE_STRIKE) : 0
+	button_icon_state = initial(button_icon_state)
+	if(remaining > 0)
+		var/step_time = strike_cooldown_time / 20
+		var/step = remaining <= 1 ? 20 : clamp(round((strike_cooldown_time - remaining) / step_time), 0, 19)
+		button_icon_state = "mech_ivanov_cooldown_[step]"
+		var/next_update = max(1, remaining - max(1, (19 - step) * step_time))
+		addtimer(CALLBACK(src, PROC_REF(build_all_button_icons), UPDATE_BUTTON_ICON), next_update, TIMER_UNIQUE | TIMER_OVERRIDE | TIMER_NO_HASH_WAIT)
+	return ..()
 
 /datum/action/vehicle/sealed/mecha/ivanov_strike/golden_gardren/on_melee_click(datum/source, mob/living/pilot, atom/target, on_cooldown, is_adjacent)
 	return NONE

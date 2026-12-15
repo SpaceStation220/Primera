@@ -141,10 +141,6 @@
 			pai.remote_control = null
 		ADD_TRAIT(pai, TRAIT_IMMOBILIZED, PAI_FOLDED)
 		SStgui.close_user_uis(pai, previous)
-		if(istype(previous, /obj/vehicle/sealed/mecha/golden_gardren))
-			var/obj/vehicle/sealed/mecha/golden_gardren/frame = previous
-			if(frame.cockpit)
-				SStgui.close_user_uis(pai, frame.cockpit)
 		to_chat(pai, span_notice("Управление [previous.name] отключено."))
 	QDEL_LIST(control_actions)
 	update_eye()
@@ -157,7 +153,7 @@
 /datum/golden_gardren_pai/proc/grant_controls()
 	var/list/paths = list(/datum/action/vehicle/sealed/mecha/mech_view_stats)
 	if(controlled == combined)
-		paths = list(/datum/action/vehicle/sealed/mecha/golden_gardren_cockpit, /datum/action/vehicle/sealed/mecha/golden_gardren_separate)
+		paths += /datum/action/vehicle/sealed/mecha/golden_gardren_separate
 	else
 		paths += /datum/action/vehicle/sealed/mecha/golden_gardren_combine
 	if(control_flags & VEHICLE_CONTROL_DRIVE)

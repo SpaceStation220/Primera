@@ -24,6 +24,8 @@
 	factory_cell_type = /obj/item/stock_parts/power_store/cell/bluespace
 	var/heavy_emergency_smoke = FALSE
 	var/datum/golden_gardren_pai/pai_link
+	var/summon_jets_active = FALSE
+	COOLDOWN_DECLARE(transformation_cooldown)
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/Initialize(mapload, built_manually)
 	. = ..()
@@ -31,8 +33,25 @@
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/update_overlays()
 	. = ..()
-	if(length(occupants))
+	if(length(occupants) && COOLDOWN_FINISHED(src, transformation_cooldown))
 		. += emissive_appearance(icon, "[base_icon_state]-glow", src, alpha = src.alpha)
+	if(summon_jets_active)
+		var/mutable_appearance/jets = mutable_appearance('modular_bandastation/golden_gardren/icons/summon_jets.dmi', base_icon_state)
+		var/mutable_appearance/light = emissive_appearance(jets.icon, "[base_icon_state]-light", src)
+		// Centre the 80 px exhaust frame on the tile, including the outboard nozzles.
+		jets.pixel_x = -24 - base_pixel_x
+		jets.pixel_y = -4
+		light.pixel_x = jets.pixel_x
+		light.pixel_y = jets.pixel_y
+		. += jets
+		. += light
+
+/// The visor moves during the flick, so hide its stationary emissive overlay until the last frame.
+/obj/vehicle/sealed/mecha/golden_gardren_base/proc/play_transformation(animation_state, duration)
+	COOLDOWN_START(src, transformation_cooldown, duration)
+	update_appearance(UPDATE_OVERLAYS)
+	flick(animation_state, src)
+	addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_appearance), UPDATE_OVERLAYS), duration)
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/remove_occupant(mob/driver)
 	. = ..()
@@ -198,6 +217,11 @@
 	if(pai_link && IS_UNCONSCIOUS(user))
 		return UI_CLOSE
 	return ..()
+
+/obj/vehicle/sealed/mecha/golden_gardren_base/ui_data(mob/user)
+	. = ..()
+	if(ispAI(user) && mecha_control_flags(user))
+		.["isoperator"] = TRUE
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	if(pai_link && ui?.user && IS_UNCONSCIOUS(ui.user))

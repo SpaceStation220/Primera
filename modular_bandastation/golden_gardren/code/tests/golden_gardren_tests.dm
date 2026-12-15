@@ -60,22 +60,37 @@
 		var/obj/vehicle/sealed/mecha/golden_gardren_base/mech = allocate(mech_type)
 		var/mob/living/carbon/human/consistent/pilot = allocate(/mob/living/carbon/human/consistent)
 		var/list/states = icon_states(mech.icon)
-		for(var/suffix in list("", "-open", "-glow", "-broken"))
+		var/list/animations = istype(mech, /obj/vehicle/sealed/mecha/golden_gardren) ? list("-deploy", "-retract") : list("-dock", "-undock")
+		for(var/suffix in list("", "-open", "-glow", "-broken") + animations)
 			TEST_ASSERT("[mech.base_icon_state][suffix]" in states, "Missing [mech.base_icon_state][suffix] in [mech.icon]")
 		check_cabin(mech, FALSE)
+		mech.set_summon_jets(TRUE)
+		var/list/jet_states = list(mech.base_icon_state, "[mech.base_icon_state]-light")
+		for(var/mutable_appearance/jet as anything in mech.overlays)
+			if(jet.icon != 'modular_bandastation/golden_gardren/icons/summon_jets.dmi')
+				continue
+			TEST_ASSERT(jet.icon_state in icon_states(jet.icon), "Missing jet frame for [mech]")
+			TEST_ASSERT_EQUAL(jet.pixel_x + mech.base_pixel_x, -24, "Off-centre jet overlay for [mech]")
+			jet_states -= jet.icon_state
+		TEST_ASSERT(!length(jet_states), "Missing thrust or emissive overlay on [mech]")
+		mech.set_summon_jets(FALSE)
 		mech.mob_enter(pilot, silent = TRUE)
+		check_cabin(mech, TRUE)
+		mech.play_transformation("[mech.base_icon_state][animations[1]]", 2 DECISECONDS)
+		check_cabin(mech, TRUE, FALSE)
+		sleep(5 DECISECONDS)
 		check_cabin(mech, TRUE)
 		mech.mob_exit(pilot, silent = TRUE)
 		check_cabin(mech, FALSE)
 
-/datum/unit_test/golden_gardren_appearance/proc/check_cabin(obj/vehicle/sealed/mecha/golden_gardren_base/mech, occupied)
+/datum/unit_test/golden_gardren_appearance/proc/check_cabin(obj/vehicle/sealed/mecha/golden_gardren_base/mech, occupied, glowing = occupied)
 	var/expected_state = occupied ? mech.base_icon_state : "[mech.base_icon_state]-open"
 	TEST_ASSERT_EQUAL(mech.icon_state, expected_state, "Wrong cockpit state on [mech]")
 	var/glows = 0
 	for(var/mutable_appearance/overlay as anything in mech.overlays)
 		if(overlay.icon_state == "[mech.base_icon_state]-glow")
 			glows++
-	TEST_ASSERT_EQUAL(glows, occupied ? 1 : 0, "Wrong number of emissive overlays on [mech]")
+	TEST_ASSERT_EQUAL(glows, glowing ? 1 : 0, "Wrong number of emissive overlays on [mech]")
 
 /datum/unit_test/golden_gardren_ammo_roundtrip
 
@@ -209,8 +224,19 @@
 	TEST_ASSERT(istype(zone?.pod, /obj/structure/closet/supplypod/podspawn/golden_gardren_missile), "The gunner did not target a Golden-Gardren missile")
 	TEST_ASSERT_EQUAL(strike.rockets_left, 2, "The gunner's click did not spend a missile strike")
 	TEST_ASSERT_EQUAL(gun.projectiles, loaded_before, "The machine gun fired simultaneously with the strike")
+	var/atom/movable/screen/movable/action_button/strike_button = allocate(/atom/movable/screen/movable/action_button)
+	strike.apply_button_icon(strike_button)
+	TEST_ASSERT_EQUAL(strike_button.icon_state, "mech_ivanov_cooldown_0", "The strike indicator did not start empty")
 	combined.mob_exit(gunner, silent = TRUE, forced = TRUE)
 	TEST_ASSERT(QDELETED(strike), "The absent gunner's targeting action was not cleaned up")
+	combined.mob_enter(gunner, silent = TRUE)
+	strike = LAZYACCESSASSOC(combined.occupant_actions, gunner, strike_type)
+	TEST_ASSERT_NOTNULL(strike, "The returning gunner lost the strike button")
+	strike.apply_button_icon(strike_button, TRUE)
+	TEST_ASSERT_EQUAL(strike_button.icon_state, "mech_ivanov_cooldown_0", "Changing gunners bypassed the cooldown display")
+	S_TIMER_COOLDOWN_RESET(combined, COOLDOWN_MECHA_MISSILE_STRIKE)
+	strike.apply_button_icon(strike_button)
+	TEST_ASSERT_EQUAL(strike_button.icon_state, "mech_ivanov", "The strike button did not return to ready")
 
 /datum/unit_test/golden_gardren_shield
 
@@ -464,40 +490,27 @@
 	var/mob/living/carbon/human/consistent/gunner = allocate(/mob/living/carbon/human/consistent)
 	combined.mob_enter(main_pilot, silent = TRUE)
 	combined.mob_enter(gunner, silent = TRUE)
-	var/datum/golden_gardren_cockpit/cockpit = allocate(/datum/golden_gardren_cockpit, combined)
-	var/datum/tgui/main_ui = allocate(/datum/tgui, main_pilot, cockpit, "GoldenGardrenCockpit")
-	var/datum/tgui/gunner_ui = allocate(/datum/tgui, gunner, cockpit, "GoldenGardrenCockpit")
-	var/datum/component/golden_gardren_shield/shield = combined.GetComponent(/datum/component/golden_gardren_shield)
+	var/stats_type = /datum/action/vehicle/sealed/mecha/mech_view_stats
+	for(var/mob/operator in list(main_pilot, gunner))
+		var/datum/action/stats = LAZYACCESSASSOC(combined.occupant_actions, operator, stats_type)
+		TEST_ASSERT_NOTNULL(stats, "An operator lost View Stats")
+		TEST_ASSERT_EQUAL(stats.button_icon, 'icons/mob/actions/actions_mecha.dmi', "View Stats lost its standard icon")
+		var/list/data = combined.ui_data(operator)
+		TEST_ASSERT_EQUAL(data["integrity"], combined.get_integrity(), "View Stats omitted chassis integrity")
+		TEST_ASSERT_EQUAL(data["power_level"], combined.cell.charge, "View Stats omitted the power supply")
 
-	cockpit.ui_act("toggle_shield", list(), main_ui, main_ui.state)
-	TEST_ASSERT(!shield.active, "The main seat raised the shield")
-	cockpit.ui_act("toggle_shield", list(), gunner_ui, gunner_ui.state)
-	TEST_ASSERT(shield.active, "The weapons seat could not raise the shield")
-
-	var/strafe_before = combined.strafe
-	cockpit.ui_act("toggle_strafe", list(), gunner_ui, gunner_ui.state)
-	TEST_ASSERT_EQUAL(combined.strafe, strafe_before, "The weapons seat toggled strafing")
-	cockpit.ui_act("toggle_strafe", list(), main_ui, main_ui.state)
-	TEST_ASSERT(combined.strafe != strafe_before, "The main seat could not toggle strafing")
-
-	var/list/main_data = cockpit.ui_data(main_pilot)
-	TEST_ASSERT(isnull(main_data["weapons"]), "The main seat was sent the weapons seat data")
-	TEST_ASSERT(main_data["infinite_power"], "The cockpit did not identify the infinite power source")
-	TEST_ASSERT_EQUAL(main_data["charge_percent"], 100, "The cockpit did not report a full power source")
-	var/list/gunner_data = cockpit.ui_data(gunner)
-	TEST_ASSERT(isnull(gunner_data["strafe"]), "The weapons seat was sent the main seat data")
-	var/list/weapons = gunner_data["weapons"]
-	TEST_ASSERT_EQUAL(length(weapons), 2, "The weapons seat did not get both weapons")
-	var/list/right_weapon = weapons[2]
-	var/list/ammo = right_weapon["ammo"]
-	TEST_ASSERT_EQUAL(LAZYACCESS(ammo, "projectiles_cache"), 900, "The cockpit did not show the increased reserve")
+	var/datum/tgui/main_ui = allocate(/datum/tgui, main_pilot, combined, "Mecha")
+	var/datum/tgui/gunner_ui = allocate(/datum/tgui, gunner, combined, "Mecha")
+	var/lights_before = combined.mecha_flags & LIGHTS_ON
+	combined.ui_act("toggle_lights", list(), gunner_ui, gunner_ui.state)
+	TEST_ASSERT_EQUAL(combined.mecha_flags & LIGHTS_ON, lights_before, "The gunner changed driver settings")
 
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/golden_gardren/gun = combined.equip_by_category[MECHA_R_ARM]
 	TEST_ASSERT(istype(gun), "The weapons seat has no machine gun with an extended reserve")
 	gun.projectiles -= gun.projectiles_per_shot
-	var/list/reload_params = list("slot" = MECHA_R_ARM)
-	TEST_ASSERT(!cockpit.ui_act("reload", reload_params, main_ui, main_ui.state), "The main seat reloaded the machine gun")
-	TEST_ASSERT(cockpit.ui_act("reload", reload_params, gunner_ui, gunner_ui.state), "The weapons seat could not reload the machine gun")
+	var/list/reload_params = list("ref" = REF(gun), "gear_action" = "reload")
+	TEST_ASSERT(!combined.ui_act("equip_act", reload_params, main_ui, main_ui.state), "The main seat reloaded the machine gun")
+	TEST_ASSERT(combined.ui_act("equip_act", reload_params, gunner_ui, gunner_ui.state), "The weapons seat could not reload the machine gun")
 	TEST_ASSERT_EQUAL(gun.projectiles, initial(gun.projectiles), "Reloading did not refill the magazine")
 	TEST_ASSERT_EQUAL(gun.projectiles_cache, 900 - gun.projectiles_per_shot, "Reloading used the wrong amount of reserve ammunition")
 
@@ -532,9 +545,12 @@
 	summoner.forceMove(run_loc_floor_bottom_left)
 	implant.activate("action_button")
 	TEST_ASSERT(golden in GLOB.golden_gardren_busy, "The summon did not start takeoff")
+	TEST_ASSERT(golden.summon_jets_active, "Takeoff did not ignite hand jets")
+	TEST_ASSERT(locate(/obj/effect/temp_visual/golden_gardren_smoke) in origin, "Takeoff did not leave a smoke cloud at the launch site")
 
 	qdel(implant)
 	TEST_ASSERT(!(golden in GLOB.golden_gardren_busy), "Removing the implant left the summoned mech reserved")
+	TEST_ASSERT(!golden.summon_jets_active, "Cancelled takeoff left the hand jets running")
 	TEST_ASSERT_EQUAL(golden.loc, origin, "The cancelled summon moved the mech away")
 	TEST_ASSERT_EQUAL(golden.pixel_z, golden.base_pixel_z, "The cancelled summon left the mech above the floor")
 	TEST_ASSERT_EQUAL(golden.alpha, initial(golden.alpha), "The cancelled summon left the mech invisible")
@@ -560,24 +576,59 @@
 	golden.mob_exit(stowaway, silent = TRUE)
 	TEST_ASSERT_NULL(implant.summon_blocker(golden, summoner, landing, check_cooldown = TRUE), "An empty mech with a free landing spot was refused")
 
+	landing.assemble_baseturfs(initial(landing.baseturfs))
 	implant.drop_mech(golden, landing)
 	TEST_ASSERT(istype(golden.loc, /obj/structure/closet/supplypod), "The summoned mech was not put into the drop pod")
 	var/obj/effect/pod_landingzone/zone = locate() in landing
 	TEST_ASSERT_NOTNULL(zone, "The drop pod was not sent to the landing spot")
 	TEST_ASSERT_EQUAL(zone.pod, golden.loc, "The landing spot belongs to a different pod")
+	TEST_ASSERT_EQUAL(zone.pod.fallingSoundLength, zone.pod.delays[POD_FALLING], "The retro thrusters did not start with the descent")
+	zone.pod.update_appearance(UPDATE_OVERLAYS)
+	var/jets_visible = FALSE
+	for(var/mutable_appearance/hull as anything in zone.pod.overlays)
+		for(var/mutable_appearance/jet as anything in hull.overlays)
+			if(jet.icon == 'modular_bandastation/golden_gardren/icons/summon_jets.dmi' && jet.icon_state == golden.base_icon_state)
+				jets_visible = TRUE
+	TEST_ASSERT(jets_visible, "The transparent drop pod omitted the hand jets")
 	stowaway.forceMove(landing)
-	var/landing_type = landing.type
-	var/stowaway_health = stowaway.get_brute_loss()
+	var/mob/living/basic/pet/dog/corgi/animal = allocate(/mob/living/basic/pet/dog/corgi, landing)
+	animal.Immobilize(5 SECONDS)
 	var/summoner_health = summoner.get_brute_loss()
 	for(var/waited in 1 to 45)
 		if(golden.loc == landing)
 			break
 		sleep(1)
 	TEST_ASSERT_EQUAL(golden.loc, landing, "The mech did not land on the marked tile")
-	TEST_ASSERT_EQUAL(landing.type, landing_type, "The impact changed the turf type")
-	TEST_ASSERT(landing.broken, "The impact did not crack the floor tile")
-	TEST_ASSERT_EQUAL(stowaway.get_brute_loss() - stowaway_health, 10, "The impact dealt the wrong amount of damage")
+	TEST_ASSERT(!golden.summon_jets_active, "The hand jets stayed on after touchdown")
+	TEST_ASSERT(isplatingturf(landing) && landing.broken, "The impact did not strip the tile down to damaged plating")
+	TEST_ASSERT(QDELETED(stowaway), "The impact did not crush the human on the marked tile")
+	TEST_ASSERT(QDELETED(animal), "The impact did not crush the animal on the marked tile")
+	TEST_ASSERT_NULL(locate(/obj/item/bodypart) in range(3, landing), "The impact scattered limbs that can injure bystanders")
+	TEST_ASSERT(!QDELETED(summoner), "The impact crushed the neighbouring summoner")
 	TEST_ASSERT_EQUAL(summoner.get_brute_loss(), summoner_health, "The impact harmed someone on a neighbouring tile")
+
+/datum/unit_test/golden_gardren_summon_hull
+	priority = TEST_LONGER
+	normal_floor_required = TRUE
+
+/datum/unit_test/golden_gardren_summon_hull/Run()
+	var/obj/item/implant/golden_gardren_summon/implant = allocate(/obj/item/implant/golden_gardren_summon)
+	var/turf/open/floor/plating/plate = run_loc_floor_bottom_left.ChangeTurf(/turf/open/floor/plating)
+	plate.assemble_baseturfs(initial(plate.baseturfs))
+	var/turf/open/floor/engine/reinforced = run_loc_floor_top_right.ChangeTurf(/turf/open/floor/engine)
+	reinforced.assemble_baseturfs(initial(reinforced.baseturfs))
+	var/obj/vehicle/sealed/mecha/gardren/gardren = allocate(/obj/vehicle/sealed/mecha/gardren)
+	var/obj/vehicle/sealed/mecha/golden_gardren/combined = allocate(/obj/vehicle/sealed/mecha/golden_gardren)
+	implant.drop_mech(gardren, plate)
+	implant.drop_mech(combined, reinforced)
+	for(var/waited in 1 to 45)
+		if(gardren.loc == plate && combined.loc == reinforced)
+			break
+		sleep(1)
+	TEST_ASSERT_EQUAL(gardren.loc, plate, "Gardren missed the exposed plating")
+	TEST_ASSERT(isplatingturf(plate) && plate.broken, "Gardren should damage exposed plating without breaching it")
+	TEST_ASSERT_EQUAL(combined.loc, reinforced, "Golden-Gardren missed the reinforced floor")
+	TEST_ASSERT(istype(reinforced) && !reinforced.broken, "Golden-Gardren bypassed reinforced floor protection")
 
 /datum/unit_test/golden_gardren_phasing
 
@@ -766,6 +817,7 @@
 
 	driver.SetUnconscious(10 SECONDS, ignore_canstun = TRUE)
 	TEST_ASSERT_EQUAL(frame.seat_operator(VEHICLE_CONTROL_DRIVE), pai, "The pAI did not take over from the unconscious driver")
+	TEST_ASSERT(locate(/datum/action/vehicle/sealed/mecha/mech_view_stats) in link.control_actions, "The backup driver lost View Stats")
 	TEST_ASSERT_EQUAL(frame.mecha_control_flags(pai), (VEHICLE_CONTROL_DRIVE | VEHICLE_CONTROL_MELEE | VEHICLE_CONTROL_SETTINGS), "The pAI simultaneously gained the gunner's controls")
 	TEST_ASSERT_EQUAL(frame.find_seat_occupant(VEHICLE_CONTROL_DRIVE), driver, "The backup operator displaced the physical driver")
 	TEST_ASSERT_EQUAL(frame.mecha_control_flags(driver), NONE, "Two actors could drive at the same time")
@@ -833,7 +885,18 @@
 	TEST_ASSERT_EQUAL(driver.loc, frame, "The unconscious driver was left in the docked half")
 	TEST_ASSERT_EQUAL(card.loc, frame, "The original pAI card was not transferred into the assembled frame")
 	TEST_ASSERT_EQUAL(frame.seat_operator(VEHICLE_CONTROL_DRIVE), pai, "The pAI did not retain the driver role after assembly")
+	revision = link.revision
+	frame.play_transformation("golden_gardren-retract", 0.8 SECONDS)
+	TEST_ASSERT_NOTNULL(frame.separate_blocker(), "Another separation was allowed during retraction")
+	driver.SetUnconscious(0, ignore_canstun = TRUE)
+	driver.SetUnconscious(10 SECONDS, ignore_canstun = TRUE)
+	sleep(0.8 SECONDS)
+	TEST_ASSERT_NOTNULL(golden_gardren_separate_recheck(frame, pai, gunner, revision), "A stale pAI confirmation survived a handover during retraction")
+	TEST_ASSERT_NULL(golden_gardren_separate_recheck(frame, pai, gunner, link.revision), "The current operators could not separate after retraction")
 	TEST_ASSERT(frame.disassemble(), "The physical operator and pAI could not disassemble")
+	TEST_ASSERT_NOTNULL(golden_gardren_combine_blocker(golden, gardren), "Reassembly was allowed during undocking")
+	sleep(1.4 SECONDS)
+	TEST_ASSERT_NULL(golden_gardren_combine_blocker(golden, gardren), "Reassembly was blocked after undocking")
 	TEST_ASSERT_EQUAL(card.loc, gardren, "The original card did not return to its carrier after separation")
 	TEST_ASSERT_EQUAL(driver.loc, gardren, "The unconscious driver did not return to Gardren")
 	TEST_ASSERT_EQUAL(link.controlled, gardren, "The pAI no longer controlled the unconscious driver's half")

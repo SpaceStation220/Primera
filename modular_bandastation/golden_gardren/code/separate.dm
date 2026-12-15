@@ -1,3 +1,6 @@
+#define GOLDEN_GARDREN_RETRACT_TIME (0.8 SECONDS)
+#define GOLDEN_GARDREN_UNDOCK_TIME (1.4 SECONDS)
+
 /datum/action/vehicle/sealed/mecha/golden_gardren_separate
 	name = "Разделение"
 	desc = "Разделиться на Голдена и Гардрена. Нужны подтверждение обоих пилотов и свободная клетка рядом."
@@ -16,7 +19,7 @@
 		return "здесь нельзя разделиться"
 	if(get_integrity() <= 0 || completely_disabled)
 		return "мех неисправен"
-	if(is_currently_ejecting || golden_gardren_is_ejecting(src) || (!ignore_busy && (src in GLOB.golden_gardren_busy)))
+	if(is_currently_ejecting || golden_gardren_is_ejecting(src) || !COOLDOWN_FINISHED(src, transformation_cooldown) || (!ignore_busy && (src in GLOB.golden_gardren_busy)))
 		return "мех занят"
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/gun = get_machine_gun()
 	if(gun?.firing_burst)
@@ -43,7 +46,17 @@
 	var/mob/living/partner = initiator == pilot ? gunner : pilot
 	var/pai_revision = combined.pai_link?.revision
 	GLOB.golden_gardren_busy += combined
-	var/failure = golden_gardren_confirm_pair(initiator, partner, "Разделение", CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_separate_recheck), combined, pilot, gunner, pai_revision))
+	var/datum/callback/recheck = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(golden_gardren_separate_recheck), combined, pilot, gunner, pai_revision)
+	var/failure = golden_gardren_confirm_pair(initiator, partner, "Разделение", recheck)
+	if(!failure)
+		combined.play_transformation("golden_gardren-retract", GOLDEN_GARDREN_RETRACT_TIME)
+		playsound(combined, 'modular_bandastation/golden_gardren/sound/retract.ogg', 75, FALSE)
+		sleep(GOLDEN_GARDREN_RETRACT_TIME)
+		var/blockage = recheck.Invoke()
+		if(blockage)
+			failure = "Разделение сорвалось: [blockage]."
+			if(!QDELETED(combined) && length(combined.occupants))
+				combined.play_transformation("golden_gardren-deploy", GOLDEN_GARDREN_RETRACT_TIME)
 	GLOB.golden_gardren_busy -= combined
 	if(failure)
 		golden_gardren_notify(list(initiator, partner), failure)
@@ -93,11 +106,21 @@
 
 	gardren.setDir(dir)
 	golden.setDir(dir)
-	golden.pixel_x = golden.base_pixel_x + (frame_turf.x - golden_turf.x) * ICON_SIZE_X
-	golden.pixel_y = golden.base_pixel_y + (frame_turf.y - golden_turf.y) * ICON_SIZE_Y + 16
-	animate(golden, pixel_x = golden.base_pixel_x, pixel_y = golden.base_pixel_y, time = 0.5 SECONDS, easing = QUAD_EASING | EASE_IN)
+	// Match the last retraction frame, then clear the collar before jumping to the selected turf.
+	var/offset_x = (frame_turf.x - golden_turf.x) * ICON_SIZE_X
+	var/offset_y = (frame_turf.y - golden_turf.y) * ICON_SIZE_Y
+	var/original_layer = golden.layer
+	golden.layer = gardren.layer - 0.01
+	golden.pixel_x = golden.base_pixel_x + offset_x
+	golden.pixel_y = golden.base_pixel_y + offset_y + 6
+	golden.play_transformation("golden-undock", GOLDEN_GARDREN_UNDOCK_TIME)
+	gardren.play_transformation("gardren-undock", GOLDEN_GARDREN_UNDOCK_TIME)
+	animate(golden, time = 0.1 SECONDS)
+	animate(pixel_y = golden.base_pixel_y + offset_y + 32, time = 0.3 SECONDS, easing = SINE_EASING)
+	animate(pixel_x = golden.base_pixel_x + offset_x * 0.6, pixel_y = golden.base_pixel_y + max(offset_y, offset_y / 2) + 40, layer = original_layer, time = 0.3 SECONDS, easing = QUAD_EASING | EASE_OUT)
+	animate(pixel_x = golden.base_pixel_x, pixel_y = golden.base_pixel_y, time = 0.4 SECONDS, easing = QUAD_EASING | EASE_IN)
 	gardren.visible_message(span_notice("[golden.declent_ru(NOMINATIVE)] спрыгивает с плеч [gardren.declent_ru(GENITIVE)]!"))
-	playsound(gardren, 'sound/vehicles/mecha/mechmove04.ogg', 75, TRUE)
+	playsound(golden, 'modular_bandastation/golden_gardren/sound/undock.ogg', 75, FALSE)
 	log_message("Separated into [golden] and [gardren].", LOG_MECHA)
 	qdel(src)
 	return TRUE
@@ -127,3 +150,6 @@
 	component.forceMove(destination)
 	component.completely_disabled = FALSE
 	START_PROCESSING(SSobj, component)
+
+#undef GOLDEN_GARDREN_RETRACT_TIME
+#undef GOLDEN_GARDREN_UNDOCK_TIME

@@ -48,7 +48,7 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 	for(var/obj/vehicle/sealed/mecha/golden_gardren_base/mech as anything in list(golden, gardren))
 		if(mech.get_integrity() <= 0 || mech.completely_disabled)
 			return "[mech.name] неисправен"
-		if(mech.is_currently_ejecting || golden_gardren_is_ejecting(mech))
+		if(mech.is_currently_ejecting || golden_gardren_is_ejecting(mech) || !COOLDOWN_FINISHED(mech, transformation_cooldown))
 			return "[mech.name] занят"
 		var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/gun = mech.get_machine_gun()
 		if(gun?.firing_burst)
@@ -114,9 +114,22 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 		return failure
 
 	gardren.visible_message(span_notice("[golden.declent_ru(NOMINATIVE)] взбирается на плечи [gardren.declent_ru(GENITIVE)]!"))
-	playsound(gardren, 'sound/vehicles/mecha/mechmove03.ogg', 75, TRUE)
-	animate(golden, pixel_x = golden.base_pixel_x + (gardren.x - golden.x) * ICON_SIZE_X, pixel_y = golden.base_pixel_y + (gardren.y - golden.y) * ICON_SIZE_Y + 16, time = GOLDEN_GARDREN_COMBINE_TIME, easing = QUAD_EASING | EASE_OUT)
+	playsound(gardren, 'modular_bandastation/golden_gardren/sound/dock.ogg', 75, FALSE)
+	// Gardren's collar must cover Golden on descent regardless of which turf the jump starts on.
+	var/original_layer = golden.layer
+	golden.layer = gardren.layer - 0.01
+	var/offset_x = (gardren.x - golden.x) * ICON_SIZE_X
+	var/offset_y = (gardren.y - golden.y) * ICON_SIZE_Y
+	golden.play_transformation("golden-dock", GOLDEN_GARDREN_COMBINE_TIME)
+	gardren.play_transformation("gardren-dock", GOLDEN_GARDREN_COMBINE_TIME)
+	animate(golden, time = 0.2 SECONDS)
+	animate(pixel_x = golden.base_pixel_x + offset_x / 3, pixel_y = golden.base_pixel_y + max(offset_y, offset_y / 2) + 42, time = 0.4 SECONDS, easing = QUAD_EASING | EASE_OUT)
+	animate(pixel_x = golden.base_pixel_x + offset_x, pixel_y = golden.base_pixel_y + offset_y + 32, time = 0.3 SECONDS, easing = SINE_EASING)
+	animate(time = 0.1 SECONDS)
+	animate(pixel_y = golden.base_pixel_y + offset_y + 6, time = 0.4 SECONDS, easing = SINE_EASING)
 	sleep(GOLDEN_GARDREN_COMBINE_TIME)
+	if(!QDELETED(golden))
+		golden.layer = original_layer
 
 	failure = golden_gardren_combine_recheck(golden, gardren, golden_pilot, gardren_pilot, pai_revision)
 	if(failure)
@@ -130,8 +143,9 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 	if(!combined.assemble(golden, gardren, golden_pilot, gardren_pilot))
 		qdel(combined)
 		return "Объединение сорвалось: не удалось пересадить пилотов."
+	combined.play_transformation("golden_gardren-deploy", 0.8 SECONDS)
 	combined.visible_message(span_boldnotice("[combined.declent_ru(NOMINATIVE)] поднимается во весь рост!"))
-	playsound(combined, 'sound/vehicles/mecha/nominal.ogg', 75, TRUE)
+	playsound(combined, 'modular_bandastation/golden_gardren/sound/deploy.ogg', 75, FALSE)
 	return null
 
 /proc/golden_gardren_notify(list/pilots, message)
