@@ -630,6 +630,87 @@ class PerfIngestorTests(unittest.TestCase):
 			self.assertAlmostEqual(round_rows["/proc/heavy"], 200.0)
 			self.assertAlmostEqual(round_rows["/proc/sub_threshold"], 30.0)
 
+	def test_db_failure_stops_round_and_state_save_error_preserves_and_recovers(self) -> None:
+		from unittest import mock
+
+		# Case 1: commit failure on s1 stops s2 in same pass (1000ms -> 2000ms total must remain 2000ms).
+		with tempfile.TemporaryDirectory() as tmp1:
+			round_dir = Path(tmp1) / "round_6001"
+			prof_dir = round_dir / "profiler"
+			prof_dir.mkdir(parents=True)
+			(prof_dir / "round_meta.json").write_text(json.dumps({"round_id": 6001}), encoding="utf-8")
+			f1 = prof_dir / "profiler-periodic-100-1.json"
+			f2 = prof_dir / "profiler-periodic-200-2.json"
+			f1.write_text(json.dumps([{"name": "/proc/cum", "self": 1.0, "total": 1.0, "real": 1.0, "over": 0, "calls": 10}]), encoding="utf-8")
+			f2.write_text(json.dumps([{"name": "/proc/cum", "self": 2.0, "total": 2.0, "real": 2.0, "over": 0, "calls": 20}]), encoding="utf-8")
+
+			db1 = SQLiteTestAdapter()
+			s1 = db1.insert_snapshot(6001, 1, "profiler/profiler-periodic-100-1.json")
+			s2 = db1.insert_snapshot(6001, 1, "profiler/profiler-periodic-200-2.json")
+
+			# Fail only the first commit call; s2 MUST NOT proceed in the same pass even though commit #2 would succeed.
+			orig_commit = db1.commit
+			calls = {"n": 0}
+
+			def fail_first_commit() -> None:
+				calls["n"] += 1
+				if calls["n"] == 1:
+					raise RuntimeError("transient commit failure")
+				orig_commit()
+
+			cfg = ingest.IngestConfig(delete_after_ingest=True)
+			with mock.patch.object(db1, "commit", side_effect=fail_first_commit):
+				res_fail = ingest.run_once([Path(tmp1)], db1, cfg)
+			self.assertEqual(res_fail["errors"], 1)
+			self.assertEqual(res_fail["ingested"], 0)
+			self.assertEqual(calls["n"], 1)
+			self.assertEqual(db1.conn.execute("SELECT procs_ingested FROM perf_snapshot WHERE id = ?", (s2,)).fetchone()[0], 0)
+
+			res_ok = ingest.run_once([Path(tmp1)], db1, cfg)
+			self.assertEqual(res_ok["ingested"], 2)
+			total_ms = db1.conn.execute(
+				"SELECT rp.self_ms FROM perf_round_procs rp JOIN perf_symbol_dict d ON d.id = rp.symbol_id WHERE rp.round_id = 6001 AND d.name = '/proc/cum'",
+			).fetchone()[0]
+			self.assertAlmostEqual(total_ms, 2000.0)
+			self.assertEqual(db1.conn.execute("SELECT procs_ingested FROM perf_snapshot WHERE id = ?", (s1,)).fetchone()[0], 1)
+
+		# Case 2: OSError saving state after commit keeps source f1 intact and already_ingested recovers state next pass.
+		with tempfile.TemporaryDirectory() as tmp2:
+			round_dir = Path(tmp2) / "round_6002"
+			prof_dir = round_dir / "profiler"
+			prof_dir.mkdir(parents=True)
+			(prof_dir / "round_meta.json").write_text(json.dumps({"round_id": 6002}), encoding="utf-8")
+			f1 = prof_dir / "profiler-periodic-100-1.json"
+			f2 = prof_dir / "profiler-periodic-200-2.json"
+			f1.write_text(json.dumps([{"name": "/proc/cum", "self": 1.0, "total": 1.0, "real": 1.0, "over": 0, "calls": 10}]), encoding="utf-8")
+			f2.write_text(json.dumps([{"name": "/proc/cum", "self": 2.0, "total": 2.0, "real": 2.0, "over": 0, "calls": 20}]), encoding="utf-8")
+
+			db2 = SQLiteTestAdapter()
+			db2.insert_snapshot(6002, 1, "profiler/profiler-periodic-100-1.json")
+			db2.insert_snapshot(6002, 1, "profiler/profiler-periodic-200-2.json")
+
+			cfg = ingest.IngestConfig(delete_after_ingest=True)
+			with mock.patch.object(ingest, "_save_round_profile_state", side_effect=OSError("disk full")):
+				res_err = ingest.run_once([Path(tmp2)], db2, cfg)
+			self.assertEqual(res_err["ingested"], 1)
+			self.assertEqual(res_err["errors"], 1)
+			self.assertEqual(res_err["deleted"], 0)
+			# f1 MUST remain intact because state failed to save; f2 MUST wait.
+			self.assertTrue(f1.exists())
+			self.assertTrue(f2.exists())
+
+			# Next pass: disk recovers -> already_ingested restores baseline from f1, deletes f1, and ingests f2 delta (1000ms).
+			res_rec = ingest.run_once([Path(tmp2)], db2, cfg)
+			self.assertEqual(res_rec["already_ingested"], 1)
+			self.assertEqual(res_rec["ingested"], 1)
+			self.assertEqual(res_rec["deleted"], 2)
+			self.assertFalse(f1.exists())
+			self.assertFalse(f2.exists())
+			total_ms2 = db2.conn.execute(
+				"SELECT rp.self_ms FROM perf_round_procs rp JOIN perf_symbol_dict d ON d.id = rp.symbol_id WHERE rp.round_id = 6002 AND d.name = '/proc/cum'",
+			).fetchone()[0]
+			self.assertAlmostEqual(total_ms2, 2000.0)
+
 
 if __name__ == "__main__":
 	unittest.main()
