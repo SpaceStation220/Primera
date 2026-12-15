@@ -281,11 +281,6 @@ def _dump_sort_key(prof_path: Path) -> tuple[int, str]:
 	return (0, prof_path.name)
 
 
-def _dump_seq(prof_path: Path) -> int:
-	match = PROFILE_SEQ_RE.match(prof_path.name)
-	return int(match.group(1)) if match else 0
-
-
 def _collect_profile_files(round_dir: Path) -> list[tuple[str, Path, int]]:
 	items: list[tuple[str, Path, int]] = []
 	init_path = round_dir / "init_profiler.json"
@@ -353,7 +348,7 @@ def _load_round_profile_state(
 		return (0, {})
 	if not isinstance(raw, dict):
 		return (0, {})
-	last_seq = _to_int(raw.get("last_seq"))
+	last_snapshot_id = _to_int(raw.get("last_snapshot_id"))
 	raw_entries = raw.get("entries")
 	prev: dict[str, ProcEntry] = {}
 	if isinstance(raw_entries, dict):
@@ -368,18 +363,18 @@ def _load_round_profile_state(
 				over_ms=max(0.0, _to_float(vals[3])),
 				calls=_to_int(vals[4]),
 			)
-	return (last_seq, prev)
+	return (last_snapshot_id, prev)
 
 
 def _save_round_profile_state(
 	round_dir: Path,
-	last_seq: int,
+	last_snapshot_id: int,
 	entries: list[ProcEntry],
 ) -> None:
 	state_path = round_dir / "profiler" / STATE_FILE_NAME
 	tmp_path = round_dir / "profiler" / f"{STATE_FILE_NAME}.tmp"
 	payload = {
-		"last_seq": last_seq,
+		"last_snapshot_id": last_snapshot_id,
 		"entries": {
 			e.name: [e.self_ms, e.total_ms, e.real_ms, e.over_ms, e.calls]
 			for e in entries
@@ -388,6 +383,28 @@ def _save_round_profile_state(
 	}
 	tmp_path.write_text(json.dumps(payload), encoding="utf-8")
 	os.replace(tmp_path, state_path)
+
+
+def _read_profile_entries(file_path: Path, max_file_bytes: int) -> list[ProcEntry] | None:
+	try:
+		file_size = file_path.stat().st_size
+	except OSError as exc:
+		LOGGER.error("Failed to stat %s: %s", file_path, exc)
+		return None
+	if max_file_bytes > 0 and file_size > max_file_bytes:
+		LOGGER.error(
+			"Skipping oversized profile %s (%d bytes > limit %d)",
+			file_path,
+			file_size,
+			max_file_bytes,
+		)
+		return None
+	try:
+		raw_text = file_path.read_text(encoding="utf-8", errors="replace")
+		return parse_profile_json(raw_text)
+	except (OSError, json.JSONDecodeError) as exc:
+		LOGGER.error("Failed to parse %s: %s", file_path, exc)
+		return None
 
 
 def ingest_round_dir(
@@ -410,7 +427,7 @@ def ingest_round_dir(
 
 	round_id = meta["round_id"]
 	current_ts = time.time() if now_ts is None else now_ts
-	last_seq, prev_entries = _load_round_profile_state(round_dir, config.max_file_bytes)
+	last_snapshot_id, prev_entries = _load_round_profile_state(round_dir, config.max_file_bytes)
 
 	for rel_path, file_path, phase in _collect_profile_files(round_dir):
 		snapshot_row = db.find_snapshot(round_id, rel_path)
@@ -451,33 +468,33 @@ def ingest_round_dir(
 		snapshot_id, procs_ingested = snapshot_row
 		if procs_ingested == 1:
 			stats["already_ingested"] += 1
+			if phase == PHASE_ROUND and snapshot_id > last_snapshot_id:
+				recovered = _read_profile_entries(file_path, config.max_file_bytes)
+				if recovered is None:
+					stats["errors"] += 1
+					break
+				if not config.dry_run:
+					try:
+						_save_round_profile_state(round_dir, snapshot_id, recovered)
+					except OSError as exc:
+						stats["errors"] += 1
+						LOGGER.error(
+							"Failed to recover delta state for round %s from %s: %s",
+							round_id,
+							file_path,
+							exc,
+						)
+						break
+				last_snapshot_id = snapshot_id
+				prev_entries = {e.name: e for e in recovered}
 			if config.delete_after_ingest and not config.dry_run:
 				_cleanup_profile_file(file_path)
 				stats["deleted"] += 1
 			continue
 
-		try:
-			file_size = file_path.stat().st_size
-		except OSError as exc:
+		entries = _read_profile_entries(file_path, config.max_file_bytes)
+		if entries is None:
 			stats["errors"] += 1
-			LOGGER.error("Failed to stat %s: %s", file_path, exc)
-			continue
-		if config.max_file_bytes > 0 and file_size > config.max_file_bytes:
-			stats["errors"] += 1
-			LOGGER.error(
-				"Skipping oversized profile %s (%d bytes > limit %d)",
-				file_path,
-				file_size,
-				config.max_file_bytes,
-			)
-			continue
-
-		try:
-			raw_text = file_path.read_text(encoding="utf-8", errors="replace")
-			entries = parse_profile_json(raw_text)
-		except (OSError, json.JSONDecodeError) as exc:
-			stats["errors"] += 1
-			LOGGER.error("Failed to parse %s: %s", file_path, exc)
 			continue
 
 		delta_entries = compute_profile_deltas(entries, prev_entries) if phase == PHASE_ROUND else entries
@@ -494,9 +511,8 @@ def ingest_round_dir(
 		if config.dry_run:
 			stats["ingested"] += 1
 			if phase == PHASE_ROUND:
-				seq = _dump_seq(file_path)
-				if seq >= last_seq:
-					last_seq = seq
+				if snapshot_id > last_snapshot_id:
+					last_snapshot_id = snapshot_id
 				prev_entries = {e.name: e for e in entries}
 			LOGGER.info(
 				"[dry-run] round=%s snapshot=%s file=%s selected=%d/%d sendmaps=%d",
@@ -529,19 +545,23 @@ def ingest_round_dir(
 			db.rollback()
 			stats["errors"] += 1
 			LOGGER.error("DB ingest failed for %s (snapshot %s): %s", file_path, snapshot_id, exc)
+			if phase == PHASE_ROUND:
+				# Do not advance delta state past a failed DB write.
+				break
 			continue
 
-		if phase == PHASE_ROUND:
-			seq = _dump_seq(file_path)
-			if seq >= last_seq:
-				last_seq = seq
-			prev_entries = {e.name: e for e in entries}
-			try:
-				_save_round_profile_state(round_dir, last_seq, entries)
-			except OSError as exc:
-				LOGGER.warning("Failed to save state for round %s: %s", round_id, exc)
-
 		stats["ingested"] += 1
+		if phase == PHASE_ROUND:
+			try:
+				_save_round_profile_state(round_dir, snapshot_id, entries)
+			except OSError as exc:
+				stats["errors"] += 1
+				LOGGER.error("Failed to save state for round %s (%s): %s", round_id, file_path, exc)
+				# Keep source profile intact so the next pass can recover the delta baseline.
+				break
+			last_snapshot_id = snapshot_id
+			prev_entries = {e.name: e for e in entries}
+
 		if config.delete_after_ingest:
 			_cleanup_profile_file(file_path)
 			stats["deleted"] += 1
