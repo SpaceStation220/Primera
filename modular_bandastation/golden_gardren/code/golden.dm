@@ -10,6 +10,11 @@
 	force = 15
 	exit_delay = 30
 	wreckage = /obj/structure/mecha_wreckage/golden
+	/// The gunner's half retains the combined frame's cooldowns independently of its own shield.
+	COOLDOWN_DECLARE(frame_strike_cooldown)
+	var/frame_shield_charge
+	var/frame_shield_recharge_at
+	var/frame_shield_toggle_at
 
 /obj/vehicle/sealed/mecha/golden/Initialize(mapload, built_manually)
 	. = ..()

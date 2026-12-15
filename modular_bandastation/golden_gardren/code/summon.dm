@@ -114,7 +114,11 @@
 		return null
 	animate(mech)
 	mech.pixel_z = mech.base_pixel_z
-	mech.alpha = initial(mech.alpha)
+	var/datum/component/golden_gardren_phasing/phasing = mech.GetComponent(/datum/component/golden_gardren_phasing)
+	if(phasing?.active)
+		phasing.set_phase_look(TRUE)
+	else
+		mech.alpha = initial(mech.alpha)
 	mech.set_summon_jets(FALSE)
 	return mech
 

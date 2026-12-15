@@ -134,6 +134,73 @@
 	TEST_ASSERT(combined_gun.action(gunner, get_step(combined, EAST), list()), "The gun could not fire a partial burst")
 	TEST_ASSERT_EQUAL(combined_gun.projectiles, 0, "A partial burst fired more rounds than were loaded")
 
+/datum/unit_test/golden_gardren_frame_state
+
+/datum/unit_test/golden_gardren_frame_state/Run()
+	var/obj/vehicle/sealed/mecha/golden/golden = allocate(/obj/vehicle/sealed/mecha/golden)
+	var/obj/vehicle/sealed/mecha/gardren/gardren = allocate(/obj/vehicle/sealed/mecha/gardren)
+	var/mob/living/carbon/human/consistent/gunner = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/consistent/driver = allocate(/mob/living/carbon/human/consistent)
+	golden.mob_enter(gunner, silent = TRUE)
+	gardren.mob_enter(driver, silent = TRUE)
+	var/obj/item/mecha_parts/mecha_equipment/repair_droid/droid = locate() in gardren.flat_equipment
+	droid.set_active(TRUE)
+	droid.handle_ui_act("toggle")
+	TEST_ASSERT(droid.datum_flags & DF_ISPROCESSING, "The repair droid did not start")
+	var/obj/item/mecha_parts/mecha_equipment/air_tank/tank = allocate(/obj/item/mecha_parts/mecha_equipment/air_tank)
+	tank.attach(golden)
+
+	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren, null, TRUE)
+	TEST_ASSERT(frame.assemble(golden, gardren, gunner, driver), "Assembly failed")
+	TEST_ASSERT(!(gardren in GLOB.mechas_list) && !(golden in GLOB.mechas_list), "Docked halves are still visible to consoles")
+	TEST_ASSERT(!droid.active && !(droid.datum_flags & DF_ISPROCESSING), "The docked droid is still running")
+	TEST_ASSERT(!(tank.datum_flags & DF_ISPROCESSING), "The docked tank is still pumping air")
+	var/mob/living/carbon/human/consistent/technician = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/mecha_parts/mecha_tracking/tracker = allocate(/obj/item/mecha_parts/mecha_tracking)
+	technician.put_in_active_hand(tracker)
+	tracker.try_attach_part(technician, frame)
+	TEST_ASSERT_EQUAL(tracker.chassis, frame, "The tracker did not attach")
+	var/obj/item/mecha_parts/mecha_equipment/radio/radio = allocate(/obj/item/mecha_parts/mecha_equipment/radio)
+	radio.attach(frame)
+	var/turf/drop_turf = get_turf(frame)
+	var/datum/component/golden_gardren_shield/shield = frame.GetComponent(/datum/component/golden_gardren_shield)
+	TEST_ASSERT(shield.toggle(gunner), "The shield could not be raised")
+	shield.absorb(shield.max_charge, BRUTE)
+	S_TIMER_COOLDOWN_START(frame, COOLDOWN_MECHA_MISSILE_STRIKE, 40 SECONDS)
+	TEST_ASSERT(frame.disassemble(), "Separation failed")
+	TEST_ASSERT((gardren in GLOB.mechas_list) && (golden in GLOB.mechas_list), "The separated halves were not registered again")
+	TEST_ASSERT(!QDELETED(radio) && radio.loc == drop_turf && !radio.chassis, "Separation lost the crew's radio")
+	TEST_ASSERT(!QDELETED(tracker) && tracker.loc == drop_turf && !tracker.chassis, "Separation lost the tracking beacon")
+	TEST_ASSERT(tank.datum_flags & DF_ISPROCESSING, "The undocked tank did not resume processing")
+
+	frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren, null, TRUE)
+	TEST_ASSERT(frame.assemble(golden, gardren, gunner, driver), "Reassembly failed")
+	shield = frame.GetComponent(/datum/component/golden_gardren_shield)
+	TEST_ASSERT_EQUAL(shield.charge, 0, "Reassembly recharged the collapsed shield")
+	TEST_ASSERT(!COOLDOWN_FINISHED(shield, toggle_cooldown), "Reassembly cleared the shield lockout")
+	TEST_ASSERT(TIMER_COOLDOWN_RUNNING(frame, COOLDOWN_MECHA_MISSILE_STRIKE), "Reassembly cleared the strike cooldown")
+
+/datum/unit_test/golden_gardren_ai_transfer
+
+/datum/unit_test/golden_gardren_ai_transfer/Run()
+	var/mob/dead/observer/observer = allocate(/mob/dead/observer)
+	var/mob/living/silicon/ai/pilot = allocate(/mob/living/silicon/ai, run_loc_floor_top_right, observer)
+	var/obj/structure/ai_core/core = allocate(/obj/structure/ai_core, run_loc_floor_top_right, CORE_STATE_FINISHED)
+	pilot.create_core_link(core)
+	var/obj/vehicle/sealed/mecha/gardren/gardren = allocate(/obj/vehicle/sealed/mecha/gardren)
+	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren)
+	gardren.mob_enter(pilot, silent = TRUE)
+	gardren.mecha_flags |= SILICON_PILOT
+	gardren.bind_ai_controls(pilot)
+	TEST_ASSERT(gardren.transfer_pilot(frame, pilot), "The AI could not transfer to the combined frame")
+	TEST_ASSERT_EQUAL(pilot.remote_control, frame, "The AI still relays movement to the docked half")
+	TEST_ASSERT_EQUAL(pilot.controlled_equipment, frame, "The AI still controls the docked half")
+	TEST_ASSERT((frame.mecha_flags & SILICON_PILOT) && !(gardren.mecha_flags & SILICON_PILOT), "The AI pilot flag did not move with the pilot")
+	TEST_ASSERT(frame.transfer_pilot(gardren, pilot), "The AI could not return to Gardren")
+	TEST_ASSERT_EQUAL(pilot.remote_control, gardren, "The AI still relays movement to the old frame")
+	gardren.mob_exit(pilot, silent = TRUE)
+	TEST_ASSERT_EQUAL(pilot.loc, run_loc_floor_top_right, "The AI did not return to its core")
+
 /datum/unit_test/golden_gardren_ammo_capacity
 
 /datum/unit_test/golden_gardren_ammo_capacity/Run()
@@ -504,6 +571,24 @@
 	var/lights_before = combined.mecha_flags & LIGHTS_ON
 	combined.ui_act("toggle_lights", list(), gunner_ui, gunner_ui.state)
 	TEST_ASSERT_EQUAL(combined.mecha_flags & LIGHTS_ON, lights_before, "The gunner changed driver settings")
+	combined.ui_act("toggle_lights", list(), main_ui, main_ui.state)
+	TEST_ASSERT(combined.light_on && (combined.mecha_flags & LIGHTS_ON), "The driver could not turn on the lights with a gunner aboard")
+
+	combined.ui_act("toggle_cabin_seal", list(), gunner_ui, gunner_ui.state)
+	TEST_ASSERT(!combined.cabin_sealed, "The gunner sealed the cabin")
+	combined.ui_act("toggle_cabin_seal", list(), main_ui, main_ui.state)
+	TEST_ASSERT(combined.cabin_sealed, "The driver could not seal the cabin with a gunner aboard")
+	var/datum/action/seal_button = LAZYACCESSASSOC(combined.occupant_actions, main_pilot, /datum/action/vehicle/sealed/mecha/mech_toggle_cabin_seal)
+	TEST_ASSERT_EQUAL(seal_button?.button_icon_state, "mech_cabin_closed", "The driver's seal indicator did not update")
+
+	var/obj/item/mecha_parts/mecha_equipment/air_tank/tank = allocate(/obj/item/mecha_parts/mecha_equipment/air_tank)
+	tank.attach(combined)
+	var/list/tank_params = list("ref" = REF(tank), "gear_action" = "toggle")
+	combined.ui_act("equip_act", tank_params, gunner_ui, gunner_ui.state)
+	TEST_ASSERT(!tank.active, "The gunner could not turn off the air tank")
+	combined.ui_act("equip_act", tank_params, gunner_ui, gunner_ui.state)
+	TEST_ASSERT(tank.active, "The gunner could not restart cabin pressurization")
+	TEST_ASSERT_EQUAL(seal_button.button_icon_state, "mech_cabin_pressurized", "The gunner's tank controls did not update the driver's seal indicator")
 
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/golden_gardren/gun = combined.equip_by_category[MECHA_R_ARM]
 	TEST_ASSERT(istype(gun), "The weapons seat has no machine gun with an extended reserve")
@@ -798,6 +883,38 @@
 	TEST_ASSERT_NULL(fist.held, "A click with a table in the fist did not throw it")
 	TEST_ASSERT(table.throwing || table.loc != mech.loc, "The table was not thrown")
 	TEST_ASSERT_EQUAL(table.pixel_w, table_pixel_w, "The thrown table kept the fist's offset")
+
+/datum/unit_test/golden_gardren_pai_reinstall
+
+/datum/unit_test/golden_gardren_pai_reinstall/Run()
+	var/obj/vehicle/sealed/mecha/gardren/gardren = allocate(/obj/vehicle/sealed/mecha/gardren)
+	var/obj/vehicle/sealed/mecha/golden/golden = allocate(/obj/vehicle/sealed/mecha/golden, get_step(gardren, EAST))
+	var/mob/living/carbon/human/consistent/driver = allocate(/mob/living/carbon/human/consistent)
+	gardren.mob_enter(driver, silent = TRUE)
+	var/obj/item/pai_card/card = allocate(/obj/item/pai_card, golden)
+	var/mob/living/silicon/pai/pai = allocate(/mob/living/silicon/pai, card)
+	card.set_personality(pai)
+	var/datum/golden_gardren_pai/link = allocate(/datum/golden_gardren_pai, golden, card)
+	link.online = TRUE
+	link.refresh()
+	var/revision = link.revision
+	TEST_ASSERT_NULL(golden_gardren_combine_recheck(golden, gardren, pai, driver, revision), "The original pAI operator could not confirm assembly")
+
+	var/datum/component/golden_gardren_shield/shield = golden.GetComponent(/datum/component/golden_gardren_shield)
+	var/datum/action/vehicle/sealed/mecha/golden_gardren_shield/shield_button = locate() in link.control_actions
+	TEST_ASSERT_NOTNULL(shield_button, "The pAI did not receive the shield button")
+	shield_button.Trigger()
+	TEST_ASSERT(shield.active, "The pAI could not raise Golden's shield")
+	link.eject_card()
+	TEST_ASSERT(!shield.active, "Golden kept its shield up after its only operator was removed")
+
+	card.forceMove(golden)
+	link = allocate(/datum/golden_gardren_pai, golden, card)
+	link.online = TRUE
+	link.refresh()
+	TEST_ASSERT_NOTNULL(golden_gardren_combine_recheck(golden, gardren, pai, driver, revision), "Reinstalling the same card reused the previous confirmation")
+	TEST_ASSERT_NULL(golden_gardren_combine_recheck(golden, gardren, pai, driver, link.revision), "The reinstalled pAI could not give a new confirmation")
+
 /datum/unit_test/golden_gardren_pai_handover
 
 /datum/unit_test/golden_gardren_pai_handover/Run()
@@ -910,3 +1027,48 @@
 	qdel(golden)
 	TEST_ASSERT_EQUAL(card.loc, gardren, "Losing the remote chassis moved the card")
 	TEST_ASSERT_EQUAL(link.controlled, gardren, "Losing the remote chassis did not return control to the carrier")
+
+/datum/unit_test/golden_gardren_eject_reserved_landing
+	normal_floor_required = TRUE
+
+/datum/unit_test/golden_gardren_eject_reserved_landing/Run()
+	restore_atmos()
+	var/turf/origin = get_step(run_loc_floor_bottom_left, NORTHEAST)
+	var/turf/reserved = get_step(origin, EAST)
+	for(var/turf/tile in orange(1, origin))
+		if(tile != reserved)
+			allocate(/obj/structure/barricade/wooden, tile)
+	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren, origin)
+	var/mob/living/carbon/human/consistent/driver = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/consistent/gunner = allocate(/mob/living/carbon/human/consistent)
+	frame.mob_enter(driver, silent = TRUE)
+	frame.mob_enter(gunner, silent = TRUE)
+	var/datum/component/golden_gardren_ejection/ejection = frame.GetComponent(/datum/component/golden_gardren_ejection)
+	TEST_ASSERT(ejection.start(driver), "The ejection countdown did not start")
+	TEST_ASSERT(ejection.choose_landing(gunner, reserved), "The second pilot could not reserve the only free landing")
+	ejection.eject()
+	TEST_ASSERT_EQUAL(golden_gardren_capsule_target(gunner, origin), reserved, "The first pilot's fallback took the second pilot's landing")
+	TEST_ASSERT_EQUAL(driver.loc, origin, "The unassigned pilot did not exit at the frame when no free landing remained")
+
+/datum/unit_test/golden_gardren_fist_replaced_target
+	priority = TEST_LONGER
+
+/datum/unit_test/golden_gardren_fist_replaced_target/Run()
+	var/obj/vehicle/sealed/mecha/gardren/gardren = allocate(/obj/vehicle/sealed/mecha/gardren)
+	var/mob/living/carbon/human/consistent/pilot = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/consistent/first = allocate(/mob/living/carbon/human/consistent, get_step(gardren, EAST))
+	var/mob/living/carbon/human/consistent/second = allocate(/mob/living/carbon/human/consistent, get_step(gardren, NORTHEAST))
+	var/mob/living/carbon/human/consistent/slow/rescuer = allocate(/mob/living/carbon/human/consistent/slow, get_step(gardren, NORTH))
+	gardren.mob_enter(pilot, silent = TRUE)
+	var/datum/component/golden_gardren_fist/fist = gardren.GetComponent(/datum/component/golden_gardren_fist)
+	TEST_ASSERT(fist.grab(first, pilot), "The first target was not grabbed")
+	gardren.user_unbuckle_mob(first, rescuer)
+	TEST_ASSERT(DOING_INTERACTION_WITH_TARGET(rescuer, gardren), "The rescuer did not start a timed rescue")
+	fist.release()
+	var/rescue_still_pending = fist.escaping
+	TEST_ASSERT(fist.grab(second, pilot), "The second target was not grabbed")
+	var/deadline = world.time + 5 SECONDS
+	UNTIL(!DOING_INTERACTION_WITH_TARGET(rescuer, gardren) || world.time >= deadline)
+	TEST_ASSERT(!DOING_INTERACTION_WITH_TARGET(rescuer, gardren), "The rescue of the first target never ended")
+	TEST_ASSERT_EQUAL(second.buckled, gardren, "The first rescue released a different target")
+	TEST_ASSERT(!rescue_still_pending, "The old rescue blocked escape after the first target was released")

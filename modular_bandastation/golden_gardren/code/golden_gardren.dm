@@ -123,6 +123,11 @@
 			transfer_pilot(gardren, gardren_crew)
 		link?.finish_transfer()
 		return FALSE
+	var/remaining = COOLDOWN_TIMELEFT(golden, frame_strike_cooldown)
+	if(remaining > 0)
+		S_TIMER_COOLDOWN_START(src, COOLDOWN_MECHA_MISSILE_STRIKE, remaining)
+	var/datum/component/golden_gardren_shield/shield = GetComponent(/datum/component/golden_gardren_shield)
+	shield.restore_frame_charge(golden)
 	assign_seat(gardren_crew, main_seat = TRUE)
 	assign_seat(golden_crew, main_seat = FALSE)
 
@@ -146,19 +151,56 @@
 	docked_golden = golden
 	docked_gardren = gardren
 	link?.merge_into(src, golden, gardren, golden_pilot, gardren_pilot)
+	if(remaining > 0)
+		golden_gardren_update_buttons(src, /datum/action/vehicle/sealed/mecha/ivanov_strike/golden_gardren)
 	diag_hud_set_mechhealth()
 	update_appearance()
 	log_message("Combined from [golden] ([key_name(golden_pilot)]) and [gardren] ([key_name(gardren_pilot)]).", LOG_MECHA)
 	return TRUE
 
+/// Preserve expiring state across frame recreation and drop player-installed parts before deletion.
+/obj/vehicle/sealed/mecha/golden_gardren/proc/store_frame_state(obj/vehicle/sealed/mecha/golden/golden)
+	var/remaining = S_TIMER_COOLDOWN_TIMELEFT(src, COOLDOWN_MECHA_MISSILE_STRIKE)
+	if(remaining > 0)
+		COOLDOWN_START(golden, frame_strike_cooldown, remaining)
+		var/strike_timer = TIMER_COOLDOWN_RUNNING(src, COOLDOWN_MECHA_MISSILE_STRIKE)
+		S_TIMER_COOLDOWN_RESET(src, COOLDOWN_MECHA_MISSILE_STRIKE)
+		deltimer(strike_timer)
+	var/datum/component/golden_gardren_shield/shield = GetComponent(/datum/component/golden_gardren_shield)
+	shield.set_active(FALSE)
+	golden.frame_shield_charge = shield.charge
+	golden.frame_shield_recharge_at = max(world.time, shield.recharge_cooldown)
+	golden.frame_shield_toggle_at = shield.toggle_cooldown
+
+	var/turf/drop_turf = get_turf(src)
+	for(var/obj/item/mecha_parts/mecha_equipment/equipment as anything in flat_equipment?.Copy())
+		if(equipment.detachable)
+			equipment.detach(drop_turf)
+	for(var/obj/item/mecha_parts/mecha_tracking/tracker as anything in trackers)
+		tracker.chassis = null
+		tracker.forceMove(drop_turf)
+	trackers.Cut()
+
 /obj/vehicle/sealed/mecha/golden_gardren/proc/dock_component(obj/vehicle/sealed/mecha/component)
 	golden_gardren_release_fist(component)
+	var/datum/component/golden_gardren_shield/shield = component.GetComponent(/datum/component/golden_gardren_shield)
+	shield?.set_active(FALSE)
+	// These modules process independently of their chassis.
+	for(var/obj/item/mecha_parts/mecha_equipment/equipment as anything in component.flat_equipment)
+		if(istype(equipment, /obj/item/mecha_parts/mecha_equipment/air_tank))
+			var/obj/item/mecha_parts/mecha_equipment/air_tank/tank = equipment
+			tank.disconnect_air()
+			STOP_PROCESSING(SSobj, tank)
+		else if(equipment.active && (istype(equipment, /obj/item/mecha_parts/mecha_equipment/repair_droid) || istype(equipment, /obj/item/mecha_parts/mecha_equipment/generator)))
+			equipment.set_active(FALSE)
+			equipment.handle_ui_act("toggle")
 	var/datum/component/golden_gardren_phasing/phasing = component.GetComponent(/datum/component/golden_gardren_phasing)
 	phasing?.set_active(FALSE)
 	if(component.mecha_flags & LIGHTS_ON)
 		component.toggle_lights()
 	component.forceMove(src)
 	component.completely_disabled = TRUE
+	GLOB.mechas_list -= component
 	STOP_PROCESSING(SSobj, component)
 	RegisterSignal(component, COMSIG_QDELETING, PROC_REF(on_docked_component_deleted))
 

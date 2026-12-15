@@ -11,6 +11,7 @@
 	var/preferred_seat = VEHICLE_CONTROL_DRIVE
 	var/obj/vehicle/sealed/mecha/golden_gardren_base/controlled
 	var/control_flags = NONE
+	/// Each grant gets a new number, even if the same card was removed and reinstalled.
 	var/revision = 0
 	var/online = FALSE
 	var/transferring = FALSE
@@ -51,7 +52,7 @@
 	refresh()
 
 /datum/golden_gardren_pai/Destroy(force)
-	release_controls()
+	set_controls(null, NONE)
 	QDEL_NULL(select_controls)
 	for(var/obj/vehicle/sealed/mecha/golden_gardren_base/mech as anything in list(golden, gardren, combined))
 		if(mech?.pai_link == src)
@@ -115,34 +116,34 @@
 	var/flags = available_flags(target)
 	if(controlled == target && control_flags == flags && flags)
 		return
+	set_controls(target, flags)
+
+/// Check for unmanned systems only after both operators have finished switching seats.
+/datum/golden_gardren_pai/proc/set_controls(obj/vehicle/sealed/mecha/golden_gardren_base/target, flags)
 	var/obj/vehicle/sealed/mecha/golden_gardren_base/previous = controlled
-	release_controls()
+	if(previous)
+		controlled = null
+		control_flags = NONE
+		revision = 0
+		if(!QDELETED(pai))
+			if(pai.remote_control == previous)
+				pai.remote_control = null
+			ADD_TRAIT(pai, TRAIT_IMMOBILIZED, PAI_FOLDED)
+			SStgui.close_user_uis(pai, previous)
+			to_chat(pai, span_notice("Управление [previous.name] отключено."))
+		QDEL_LIST(control_actions)
 	if(flags)
 		controlled = target
 		control_flags = flags
-		revision++
+		var/static/next_revision = 1
+		revision = next_revision
+		next_revision++
 		pai.remote_control = target
 		REMOVE_TRAIT(pai, TRAIT_IMMOBILIZED, PAI_FOLDED)
 		grant_controls()
 		to_chat(pai, span_notice("Управление передано вам: [target.name][target == combined ? (flags & VEHICLE_CONTROL_DRIVE ? " — пилот" : " — стрелок") : ""]."))
 	if(!QDELETED(previous))
 		previous.drop_unmanned_systems()
-	update_eye()
-
-/datum/golden_gardren_pai/proc/release_controls()
-	if(!controlled)
-		return
-	var/obj/vehicle/sealed/mecha/golden_gardren_base/previous = controlled
-	controlled = null
-	control_flags = NONE
-	revision++
-	if(!QDELETED(pai))
-		if(pai.remote_control == previous)
-			pai.remote_control = null
-		ADD_TRAIT(pai, TRAIT_IMMOBILIZED, PAI_FOLDED)
-		SStgui.close_user_uis(pai, previous)
-		to_chat(pai, span_notice("Управление [previous.name] отключено."))
-	QDEL_LIST(control_actions)
 	update_eye()
 
 /datum/golden_gardren_pai/proc/update_eye()
@@ -249,7 +250,7 @@
 
 /datum/golden_gardren_pai/proc/merge_into(obj/vehicle/sealed/mecha/golden_gardren/frame, obj/vehicle/sealed/mecha/golden/left, obj/vehicle/sealed/mecha/gardren/right, mob/left_operator, mob/right_operator)
 	connect_pair(left, right)
-	release_controls()
+	set_controls(null, NONE)
 	combined = frame
 	selected = frame
 	if(right_operator == pai)
@@ -260,7 +261,7 @@
 	finish_transfer(frame)
 
 /datum/golden_gardren_pai/proc/split_from_frame(obj/vehicle/sealed/mecha/golden_gardren_base/next_control)
-	release_controls()
+	set_controls(null, NONE)
 	unwatch_mech(combined)
 	combined = null
 	var/obj/vehicle/sealed/mecha/golden_gardren_base/carrier = home || gardren

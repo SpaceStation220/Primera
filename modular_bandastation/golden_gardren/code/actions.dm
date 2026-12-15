@@ -54,6 +54,8 @@
 	strike_explosion_size = list(0, 0, 2, 2)
 
 /datum/action/vehicle/sealed/mecha/ivanov_strike/golden_gardren/drop_missile(turf/target_turf)
+	// The parent replaces the timer ID for each target in the same volley.
+	deltimer(TIMER_COOLDOWN_RUNNING(chassis, COOLDOWN_MECHA_MISSILE_STRIKE))
 	. = ..()
 	for(var/datum/hud/hud as anything in viewers)
 		flick("mech_ivanov_launch", viewers[hud])

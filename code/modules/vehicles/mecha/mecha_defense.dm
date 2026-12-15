@@ -171,12 +171,13 @@
 			if(occupants)
 				SSexplosions.low_mov_atom += occupants
 
+/// A chassis without a capacitor gets no extra EMP resistance.
 /obj/vehicle/sealed/mecha/emp_act(severity)
 	. = ..()
 	if (. & EMP_PROTECT_SELF)
 		return
 
-	var/mecha_explodies_vulnerability = (severity * capacitor.rating) //The more severe the EMP, the worse the outcome. The higher the tier of the capacitor, the less severe the outcome.
+	var/mecha_explodies_vulnerability = severity * (capacitor?.rating || /obj/item/stock_parts/capacitor::rating)
 
 	if(get_charge())
 		use_energy(round((cell.maxcharge / 2) / mecha_explodies_vulnerability, 1))

@@ -258,6 +258,12 @@
 	SStgui.close_user_uis(pilot, src)
 	if(!destination.mob_enter(pilot, silent = TRUE))
 		return FALSE
+	if(isAI(pilot))
+		var/mob/living/silicon/ai/ai_pilot = pilot
+		ai_pilot.eyeobj?.UnregisterSignal(src, COMSIG_MOVABLE_MOVED)
+		mecha_flags &= ~SILICON_PILOT
+		destination.mecha_flags |= SILICON_PILOT
+		destination.bind_ai_controls(ai_pilot)
 	pilot.update_mouse_pointer()
 	destination.set_mouse_pointer()
 	return TRUE

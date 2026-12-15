@@ -75,9 +75,12 @@
 			mech.balloon_alert(user, "катапультирование уже идёт!")
 		return FALSE
 	mech.log_message("[user ? key_name(user) : "Lethal damage"] started the emergency ejection.", LOG_MECHA)
-	to_chat(mech.occupants, span_userdanger("АВАРИЙНОЕ КАТАПУЛЬТИРОВАНИЕ через [DisplayTimeText(GOLDEN_GARDREN_EJECT_DELAY)]! Кликните по клетке, куда сядет ваша капсула: не дальше [GOLDEN_GARDREN_EJECT_RANGE] клеток и в зоне видимости. Без выбора капсула сядет рядом с мехом."))
 	playsound(mech, 'sound/machines/warning-buzzer.ogg', 75, FALSE)
 	for(var/mob/pilot as anything in mech.occupants)
+		if(isAI(pilot))
+			to_chat(pilot, span_userdanger("АВАРИЙНОЕ ОТКЛЮЧЕНИЕ от меха через [DisplayTimeText(GOLDEN_GARDREN_EJECT_DELAY)]!"))
+			continue
+		to_chat(pilot, span_userdanger("АВАРИЙНОЕ КАТАПУЛЬТИРОВАНИЕ через [DisplayTimeText(GOLDEN_GARDREN_EJECT_DELAY)]! Кликните по клетке, куда сядет ваша капсула: не дальше [GOLDEN_GARDREN_EJECT_RANGE] клеток и в зоне видимости. Без выбора капсула сядет рядом с мехом."))
 		set_landing_cursor(pilot, aiming = TRUE)
 	timer = addtimer(CALLBACK(src, PROC_REF(finish_countdown)), GOLDEN_GARDREN_EJECT_DELAY, TIMER_STOPPABLE)
 	var/obj/vehicle/sealed/mecha/golden_gardren_base/frame = mech
@@ -109,7 +112,7 @@
 
 /datum/component/golden_gardren_ejection/proc/choose_landing(mob/user, atom/target)
 	var/obj/vehicle/sealed/mecha/mech = parent
-	if(!timer || !mech.is_occupant(user))
+	if(!timer || isAI(user) || !mech.is_occupant(user))
 		return FALSE
 	var/turf/landing = get_turf(target)
 	var/blocker = landing_blocker(landing)
@@ -151,21 +154,27 @@
 	deltimer(timer)
 	timer = null
 	mech.remove_shared_particles(smoke_key)
+	// Reserve valid choices before assigning any fallback, regardless of boarding order.
 	var/list/taken_turfs = list()
+	for(var/mob/pilot as anything in landings)
+		var/turf/landing = landings[pilot]
+		if(mech.is_occupant(pilot) && !landing_blocker(landing))
+			taken_turfs[landing] = pilot
 	var/launched = FALSE
 	for(var/mob/living/pilot as anything in mech.occupants?.Copy())
 		var/turf/landing = LAZYACCESS(landings, pilot)
-		if(!landing || landing_blocker(landing) || (landing in taken_turfs))
-			landing = golden_gardren_find_exit_turf(mech, taken_turfs)
 		mech.mob_exit(pilot, silent = TRUE, forced = TRUE)
-		if(QDELETED(pilot))
+		// mob_exit already handled the AI's return to its core or emergency shunt.
+		if(QDELETED(pilot) || isAI(pilot))
 			continue
+		if(!landing || taken_turfs[landing] != pilot)
+			landing = golden_gardren_find_exit_turf(mech, taken_turfs)
 		if(use_capsules)
 			var/capsule_time = landing ? GOLDEN_GARDREN_CAPSULE_TRANSIT + GOLDEN_GARDREN_CAPSULE_FALL + GOLDEN_GARDREN_CAPSULE_OPEN : 0
 			pilot.Knockdown(GOLDEN_GARDREN_EJECT_KNOCKDOWN + capsule_time)
 		if(!landing)
 			continue
-		taken_turfs += landing
+		taken_turfs[landing] = pilot
 		mech.log_message("[key_name(pilot)] ejected to [AREACOORD(landing)].", LOG_MECHA)
 		if(use_capsules)
 			launch_capsule(pilot, landing)

@@ -43,6 +43,17 @@
 	if(charge >= max_charge)
 		return PROCESS_KILL
 
+/// Recharge at the normal rate for the time spent apart, after the original delay.
+/datum/component/golden_gardren_shield/proc/restore_frame_charge(obj/vehicle/sealed/mecha/golden/golden)
+	if(isnull(golden.frame_shield_charge))
+		return
+	toggle_cooldown = golden.frame_shield_toggle_at
+	recharge_cooldown = golden.frame_shield_recharge_at
+	var/seconds_elapsed = max(0, world.time - recharge_cooldown) / (1 SECONDS)
+	charge = min(max_charge, golden.frame_shield_charge + GOLDEN_GARDREN_SHIELD_RECHARGE_RATE * seconds_elapsed)
+	if(charge < max_charge)
+		START_PROCESSING(SSobj, src)
+
 /datum/component/golden_gardren_shield/proc/absorb(damage_amount, damage_type)
 	if(!active || damage_amount <= 0 || (damage_type != BRUTE && damage_type != BURN))
 		return damage_amount

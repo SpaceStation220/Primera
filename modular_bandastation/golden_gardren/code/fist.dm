@@ -51,6 +51,8 @@ GLOBAL_LIST_INIT(golden_gardren_fist_forbidden, typecacheof(list(
 	var/atom/movable/held
 	var/grabbing = FALSE
 	var/escaping = FALSE
+	/// Invalidate pending escapes even if the same mob is grabbed again.
+	var/grab_revision = 0
 	var/carrying = FALSE
 	var/list/held_object_look
 	var/squeezing = FALSE
@@ -366,6 +368,9 @@ GLOBAL_LIST_INIT(golden_gardren_fist_forbidden, typecacheof(list(
 	playsound(body, 'sound/effects/wounds/crack1.ogg', 75, TRUE)
 	body.visible_message(span_danger("Из кулака [mech.declent_ru(GENITIVE)] раздаётся хруст костей!"), span_userdanger("Ваши кости трещат под давлением кулака!"))
 
+/datum/component/golden_gardren_fist/proc/is_current_grab(revision)
+	return !QDELETED(src) && grab_revision == revision
+
 /datum/component/golden_gardren_fist/proc/try_free(mob/living/user)
 	var/obj/vehicle/sealed/mecha/mech = parent
 	if(!isliving(held) || escaping)
@@ -374,12 +379,19 @@ GLOBAL_LIST_INIT(golden_gardren_fist_forbidden, typecacheof(list(
 	if(!self_escape && !user.Adjacent(mech))
 		return
 	escaping = TRUE
+	var/revision = grab_revision
 	user.visible_message(span_warning((self_escape ? "[user.declent_ru(NOMINATIVE)] пытается вырваться из кулака!" : "[user.declent_ru(NOMINATIVE)] пытается разжать кулак [mech.declent_ru(GENITIVE)]!")))
-	var/freed = self_escape \
-		? do_after(user, GOLDEN_GARDREN_FIST_ESCAPE_TIME, target = mech, timed_action_flags = IGNORE_USER_LOC_CHANGE | IGNORE_TARGET_LOC_CHANGE) \
-		: do_after(user, GOLDEN_GARDREN_FIST_RESCUE_TIME, target = mech)
+	var/freed = do_after(
+		user,
+		self_escape ? GOLDEN_GARDREN_FIST_ESCAPE_TIME : GOLDEN_GARDREN_FIST_RESCUE_TIME,
+		target = mech,
+		timed_action_flags = self_escape ? (IGNORE_USER_LOC_CHANGE|IGNORE_TARGET_LOC_CHANGE) : NONE,
+		extra_checks = CALLBACK(src, PROC_REF(is_current_grab), revision),
+	)
+	if(!is_current_grab(revision))
+		return
 	escaping = FALSE
-	if(!freed || !isliving(held) || (!self_escape && !user.Adjacent(mech)) || (self_escape && user != held))
+	if(!freed || QDELETED(user) || QDELETED(mech) || !isliving(held) || (!self_escape && !user.Adjacent(mech)))
 		return
 	log_combat(user, mech, self_escape ? "broke free from the fist of" : "pried [held] out of the fist of")
 	release()
@@ -396,6 +408,8 @@ GLOBAL_LIST_INIT(golden_gardren_fist_forbidden, typecacheof(list(
 /datum/component/golden_gardren_fist/proc/forget_held()
 	if(!held)
 		return
+	grab_revision++
+	escaping = FALSE
 	stop_squeeze()
 	UnregisterSignal(held, list(COMSIG_MOB_UNBUCKLED, COMSIG_QDELETING, COMSIG_MOVABLE_MOVED))
 	UnregisterSignal(parent, list(COMSIG_ATOM_DIR_CHANGE, COMSIG_MOVABLE_MOVED))

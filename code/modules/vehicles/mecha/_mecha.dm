@@ -830,21 +830,27 @@
 				qdel(removed_gases)
 
 	var/obj/item/mecha_parts/mecha_equipment/air_tank/tank = locate(/obj/item/mecha_parts/mecha_equipment/air_tank) in equip_by_category[MECHA_UTILITY]
-	for(var/mob/occupant as anything in occupants)
-		var/datum/action/action = locate(/datum/action/vehicle/sealed/mecha/mech_toggle_cabin_seal) in occupant.actions
-		if(!isnull(tank) && cabin_sealed && tank.auto_pressurize_on_seal)
-			if(!tank.active)
-				tank.set_active(TRUE)
-			else
-				action.button_icon_state = "mech_cabin_pressurized"
-				action.build_all_button_icons()
-		else
-			action.button_icon_state = "mech_cabin_[cabin_sealed ? "closed" : "open"]"
-			action.build_all_button_icons()
+	if(cabin_sealed && tank?.auto_pressurize_on_seal && !tank.active)
+		tank.set_active(TRUE)
+	else
+		update_cabin_seal_buttons(tank?.active)
 
+	for(var/mob/occupant as anything in occupants)
 		balloon_alert(occupant, "cabin [cabin_sealed ? "sealed" : "unsealed"]")
 	log_message("Cabin [cabin_sealed ? "sealed" : "unsealed"].", LOG_MECHA)
 	playsound(src, 'sound/machines/airlock/airlock.ogg', 50, TRUE)
+
+/// The tank operator and the pilot controlling the cabin seal can occupy different seats.
+/obj/vehicle/sealed/mecha/proc/update_cabin_seal_buttons(tank_active)
+	var/button_state = "mech_cabin_open"
+	if(cabin_sealed)
+		button_state = tank_active ? "mech_cabin_pressurized" : "mech_cabin_closed"
+	for(var/mob/occupant as anything in occupants)
+		var/datum/action/action = LAZYACCESSASSOC(occupant_actions, occupant, /datum/action/vehicle/sealed/mecha/mech_toggle_cabin_seal)
+		if(!action)
+			continue
+		action.button_icon_state = button_state
+		action.build_all_button_icons()
 
 /// Special light eater handling
 /obj/vehicle/sealed/mecha/proc/on_light_eater(obj/vehicle/sealed/source, datum/light_eater)
@@ -932,13 +938,12 @@
 	playsound(src,'sound/machines/clockcult/brass_skewer.ogg', 40, TRUE)
 	log_message("Toggled lights [(mecha_flags & LIGHTS_ON)?"on":"off"].", LOG_MECHA)
 	for(var/mob/occupant as anything in occupants)
-		var/datum/action/act = locate(/datum/action/vehicle/sealed/mecha/mech_toggle_lights) in occupant.actions
-		if(mecha_flags & LIGHTS_ON)
-			act.button_icon_state = "mech_lights_on"
-		else
-			act.button_icon_state = "mech_lights_off"
 		balloon_alert(occupant, "lights [mecha_flags & LIGHTS_ON ? "on":"off"]")
-		act.build_all_button_icons()
+		var/datum/action/action = LAZYACCESSASSOC(occupant_actions, occupant, /datum/action/vehicle/sealed/mecha/mech_toggle_lights)
+		if(!action)
+			continue
+		action.button_icon_state = (mecha_flags & LIGHTS_ON) ? "mech_lights_on" : "mech_lights_off"
+		action.build_all_button_icons()
 
 /obj/vehicle/sealed/mecha/proc/melee_attack_effect(mob/living/victim, heavy)
 	if(heavy)
