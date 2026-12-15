@@ -58,8 +58,8 @@
 		"weapon_type" = "other",
 	)
 	var/list/modes = list()
-	if(istype(weapon, /obj/item/gun/ballistic))
-		var/obj/item/gun/ballistic/ballistic_gun = weapon
+	var/obj/item/gun/ballistic/ballistic_gun = weapon
+	if(istype(ballistic_gun))
 		info["weapon_type"] = "ballistic"
 		var/obj/item/ammo_box/magazine/magazine = ballistic_gun.magazine
 		if(magazine)
