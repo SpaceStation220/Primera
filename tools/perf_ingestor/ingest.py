@@ -26,6 +26,8 @@ TRIGGER_SPIKE = 2
 TRIGGER_INIT = 3
 TRIGGER_SHUTDOWN = 4
 MAX_SYMBOL_LEN = 255
+STATE_FILE_NAME = ".ingest_state.json"
+PROFILE_SEQ_RE = re.compile(r"^profiler-[^-]+-[^-]+-(\d+)\.json$")
 TABLE_PREFIX_RE = re.compile(r"^[A-Za-z0-9_]*$")
 
 
@@ -57,6 +59,7 @@ class DatabaseAdapter(Protocol):
 	def begin(self) -> None: ...
 	def commit(self) -> None: ...
 	def rollback(self) -> None: ...
+	def finish_read(self) -> None: ...
 	def ensure_symbol_ids(self, kind: int, names: list[str]) -> dict[str, int]: ...
 	def find_snapshot(self, round_id: int, profile_file: str) -> tuple[int, int] | None: ...
 	def upsert_snapshot_procs(self, snapshot_id: int, rows: list[tuple[int, ProcEntry]]) -> None: ...
@@ -271,6 +274,18 @@ def _cleanup_profile_file(file_path: Path) -> None:
 		sendmaps_path.unlink(missing_ok=True)
 
 
+def _dump_sort_key(prof_path: Path) -> tuple[int, str]:
+	match = PROFILE_SEQ_RE.match(prof_path.name)
+	if match:
+		return (int(match.group(1)), prof_path.name)
+	return (0, prof_path.name)
+
+
+def _dump_seq(prof_path: Path) -> int:
+	match = PROFILE_SEQ_RE.match(prof_path.name)
+	return int(match.group(1)) if match else 0
+
+
 def _collect_profile_files(round_dir: Path) -> list[tuple[str, Path, int]]:
 	items: list[tuple[str, Path, int]] = []
 	init_path = round_dir / "init_profiler.json"
@@ -278,10 +293,101 @@ def _collect_profile_files(round_dir: Path) -> list[tuple[str, Path, int]]:
 		items.append(("init_profiler.json", init_path, PHASE_INIT))
 	profiler_dir = round_dir / "profiler"
 	if profiler_dir.is_dir():
-		for prof_path in sorted(profiler_dir.glob("profiler-*.json")):
+		for prof_path in sorted(profiler_dir.glob("profiler-*.json"), key=_dump_sort_key):
 			if prof_path.is_file():
 				items.append((f"profiler/{prof_path.name}", prof_path, PHASE_ROUND))
 	return items
+
+
+def compute_profile_deltas(
+	entries: list[ProcEntry],
+	prev_entries: dict[str, ProcEntry],
+) -> list[ProcEntry]:
+	if not prev_entries:
+		return entries
+	deltas: list[ProcEntry] = []
+	for cur in entries:
+		prev = prev_entries.get(cur.name)
+		if prev is None:
+			deltas.append(cur)
+			continue
+		if (
+			cur.calls < prev.calls
+			or cur.self_ms + 1e-6 < prev.self_ms
+			or cur.total_ms + 1e-6 < prev.total_ms
+		):
+			deltas.append(cur)
+			continue
+		d_self = max(0.0, cur.self_ms - prev.self_ms)
+		d_total = max(0.0, cur.total_ms - prev.total_ms)
+		d_real = max(0.0, cur.real_ms - prev.real_ms)
+		d_over = max(0.0, cur.over_ms - prev.over_ms)
+		d_calls = max(0, cur.calls - prev.calls)
+		if d_self > 0 or d_total > 0 or d_real > 0 or d_over > 0 or d_calls > 0:
+			deltas.append(
+				ProcEntry(
+					name=cur.name,
+					self_ms=d_self,
+					total_ms=d_total,
+					real_ms=d_real,
+					over_ms=d_over,
+					calls=d_calls,
+				)
+			)
+	return deltas
+
+
+def _load_round_profile_state(
+	round_dir: Path,
+	max_file_bytes: int,
+) -> tuple[int, dict[str, ProcEntry]]:
+	state_path = round_dir / "profiler" / STATE_FILE_NAME
+	if not state_path.is_file():
+		return (0, {})
+	try:
+		if max_file_bytes > 0 and state_path.stat().st_size > max_file_bytes:
+			return (0, {})
+		raw = json.loads(state_path.read_text(encoding="utf-8", errors="replace"))
+	except (OSError, json.JSONDecodeError) as exc:
+		LOGGER.warning("Failed to read state %s: %s", state_path, exc)
+		return (0, {})
+	if not isinstance(raw, dict):
+		return (0, {})
+	last_seq = _to_int(raw.get("last_seq"))
+	raw_entries = raw.get("entries")
+	prev: dict[str, ProcEntry] = {}
+	if isinstance(raw_entries, dict):
+		for name, vals in raw_entries.items():
+			if not isinstance(name, str) or not isinstance(vals, list) or len(vals) < 5:
+				continue
+			prev[name] = ProcEntry(
+				name=name,
+				self_ms=max(0.0, _to_float(vals[0])),
+				total_ms=max(0.0, _to_float(vals[1])),
+				real_ms=max(0.0, _to_float(vals[2])),
+				over_ms=max(0.0, _to_float(vals[3])),
+				calls=_to_int(vals[4]),
+			)
+	return (last_seq, prev)
+
+
+def _save_round_profile_state(
+	round_dir: Path,
+	last_seq: int,
+	entries: list[ProcEntry],
+) -> None:
+	state_path = round_dir / "profiler" / STATE_FILE_NAME
+	tmp_path = round_dir / "profiler" / f"{STATE_FILE_NAME}.tmp"
+	payload = {
+		"last_seq": last_seq,
+		"entries": {
+			e.name: [e.self_ms, e.total_ms, e.real_ms, e.over_ms, e.calls]
+			for e in entries
+			if e.self_ms > 0 or e.total_ms > 0 or e.real_ms > 0 or e.over_ms > 0 or e.calls > 0
+		},
+	}
+	tmp_path.write_text(json.dumps(payload), encoding="utf-8")
+	os.replace(tmp_path, state_path)
 
 
 def ingest_round_dir(
@@ -304,6 +410,7 @@ def ingest_round_dir(
 
 	round_id = meta["round_id"]
 	current_ts = time.time() if now_ts is None else now_ts
+	last_seq, prev_entries = _load_round_profile_state(round_dir, config.max_file_bytes)
 
 	for rel_path, file_path, phase in _collect_profile_files(round_dir):
 		snapshot_row = db.find_snapshot(round_id, rel_path)
@@ -336,6 +443,9 @@ def ingest_round_dir(
 				)
 			else:
 				stats["skipped_pending"] += 1
+				if phase == PHASE_ROUND:
+					# Preserve dump sequence order so later dumps wait for pending delta baseline.
+					break
 			continue
 
 		snapshot_id, procs_ingested = snapshot_row
@@ -370,8 +480,9 @@ def ingest_round_dir(
 			LOGGER.error("Failed to parse %s: %s", file_path, exc)
 			continue
 
+		delta_entries = compute_profile_deltas(entries, prev_entries) if phase == PHASE_ROUND else entries
 		top_entries = select_top_procs(
-			entries,
+			delta_entries,
 			top_self=config.top_self,
 			top_total=config.top_total,
 			top_over=config.top_over,
@@ -382,13 +493,18 @@ def ingest_round_dir(
 
 		if config.dry_run:
 			stats["ingested"] += 1
+			if phase == PHASE_ROUND:
+				seq = _dump_seq(file_path)
+				if seq >= last_seq:
+					last_seq = seq
+				prev_entries = {e.name: e for e in entries}
 			LOGGER.info(
 				"[dry-run] round=%s snapshot=%s file=%s selected=%d/%d sendmaps=%d",
 				round_id,
 				snapshot_id,
 				rel_path,
 				len(top_entries),
-				len(entries),
+				len(delta_entries),
 				len(sendmaps_entries),
 			)
 			continue
@@ -415,10 +531,34 @@ def ingest_round_dir(
 			LOGGER.error("DB ingest failed for %s (snapshot %s): %s", file_path, snapshot_id, exc)
 			continue
 
+		if phase == PHASE_ROUND:
+			seq = _dump_seq(file_path)
+			if seq >= last_seq:
+				last_seq = seq
+			prev_entries = {e.name: e for e in entries}
+			try:
+				_save_round_profile_state(round_dir, last_seq, entries)
+			except OSError as exc:
+				LOGGER.warning("Failed to save state for round %s: %s", round_id, exc)
+
 		stats["ingested"] += 1
 		if config.delete_after_ingest:
 			_cleanup_profile_file(file_path)
 			stats["deleted"] += 1
+
+	if (
+		config.delete_after_ingest
+		and not config.dry_run
+		and config.delete_orphans_after_seconds > 0
+	):
+		state_path = round_dir / "profiler" / STATE_FILE_NAME
+		if state_path.is_file() and not any((round_dir / "profiler").glob("profiler-*.json")):
+			try:
+				state_age = current_ts - state_path.stat().st_mtime
+			except OSError:
+				state_age = 0.0
+			if state_age >= config.delete_orphans_after_seconds:
+				state_path.unlink(missing_ok=True)
 
 	return stats
 
@@ -438,6 +578,7 @@ class MySQLAdapter:
 		self.prefix = table_prefix
 		self._conn = self._connect(host, port, user, password, database)
 		self._symbol_cache: dict[tuple[int, str], int] = {}
+		self._staged_symbols: dict[tuple[int, str], int] = {}
 
 	@staticmethod
 	def _connect(host: str, port: int, user: str, password: str, database: str) -> Any:
@@ -484,8 +625,16 @@ class MySQLAdapter:
 
 	def commit(self) -> None:
 		self._conn.commit()
+		if self._staged_symbols:
+			self._symbol_cache.update(self._staged_symbols)
+			self._staged_symbols.clear()
 
 	def rollback(self) -> None:
+		self._staged_symbols.clear()
+		self._conn.rollback()
+
+	def finish_read(self) -> None:
+		self._staged_symbols.clear()
 		self._conn.rollback()
 
 	def find_snapshot(self, round_id: int, profile_file: str) -> tuple[int, int] | None:
@@ -502,10 +651,14 @@ class MySQLAdapter:
 			return (int(row[0]), int(row[1]))
 		finally:
 			cur.close()
+			self._conn.rollback()
 
 	def ensure_symbol_ids(self, kind: int, names: list[str]) -> dict[str, int]:
 		clean_names = list(dict.fromkeys(n[:MAX_SYMBOL_LEN] for n in names if n))
-		missing = [n for n in clean_names if (kind, n) not in self._symbol_cache]
+		missing = [
+			n for n in clean_names
+			if (kind, n) not in self._symbol_cache and (kind, n) not in self._staged_symbols
+		]
 		if missing:
 			cur = self._conn.cursor()
 			try:
@@ -518,10 +671,17 @@ class MySQLAdapter:
 				)
 				cur.execute(select_sql, [kind, *missing])
 				for sym_id, sym_name in cur.fetchall():
-					self._symbol_cache[(kind, str(sym_name))] = int(sym_id)
+					self._staged_symbols[(kind, str(sym_name))] = int(sym_id)
 			finally:
 				cur.close()
-		return {n: self._symbol_cache[(kind, n)] for n in clean_names if (kind, n) in self._symbol_cache}
+		result: dict[str, int] = {}
+		for n in clean_names:
+			sym_id = self._symbol_cache.get((kind, n))
+			if sym_id is None:
+				sym_id = self._staged_symbols.get((kind, n))
+			if sym_id is not None:
+				result[n] = sym_id
+		return result
 
 	def upsert_snapshot_procs(self, snapshot_id: int, rows: list[tuple[int, ProcEntry]]) -> None:
 		if not rows:
@@ -648,9 +808,14 @@ def run_once(logs_dirs: list[Path], db: DatabaseAdapter, config: IngestConfig) -
 		"deleted": 0,
 		"errors": 0,
 	}
-	for logs_root in logs_dirs:
-		for round_dir in discover_round_dirs(logs_root):
-			_merge_stats(total, ingest_round_dir(round_dir, db, config))
+	try:
+		for logs_root in logs_dirs:
+			for round_dir in discover_round_dirs(logs_root):
+				_merge_stats(total, ingest_round_dir(round_dir, db, config))
+	finally:
+		finish_read = getattr(db, "finish_read", None)
+		if callable(finish_read):
+			finish_read()
 	return total
 
 
