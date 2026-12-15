@@ -1,0 +1,778 @@
+SUBSYSTEM_DEF(perf_analytics)
+	name = "Perf Analytics"
+	init_stage = INITSTAGE_LAST
+	dependencies = list(
+		/datum/controller/subsystem/dbcore,
+		/datum/controller/subsystem/mapping,
+		/datum/controller/subsystem/time_track,
+		/datum/controller/subsystem/profiler,
+		/datum/controller/subsystem/init_profiler,
+		/datum/controller/subsystem/garbage,
+	)
+	priority = FIRE_PRIORITY_SERVER_MAINT
+	wait = 120 SECONDS
+	ss_flags = SS_BACKGROUND | SS_POST_FIRE_TIMING
+	runlevels = RUNLEVEL_LOBBY | RUNLEVELS_DEFAULT
+
+	/// Whether performance analytics collection is active this round.
+	var/enabled = FALSE
+	/// Re-entry guard for periodic fire() snapshots.
+	var/writing_snapshot = FALSE
+	/// Set to TRUE once Shutdown() has dumped the final profiler JSON.
+	var/shutdown_profile_dumped = FALSE
+	/// World time of the most recent periodic world.Profile() dump.
+	var/last_profile_dump_time = 0
+	/// Total number of periodic world.Profile() dumps triggered this round.
+	var/profile_dump_count = 0
+	/// Whether perf_round_summary has been inserted for this round.
+	var/round_initialized_in_db = FALSE
+	/// Cached symbol dictionary mapping "[kind]:[name]" -> database id.
+	var/list/symbol_ids = list()
+
+	/// Previous snapshot baselines for delta metrics.
+	var/last_db_queries = 0
+	var/last_hard_deletes = 0
+	var/last_gc_total = 0
+	var/last_runtimes = 0
+	var/last_runtimes_skipped = 0
+	var/list/last_ss_slept = list()
+	var/list/last_ss_fires = list()
+
+	/// Round-level accumulators (kept in O(1) memory without storing snapshot history).
+	var/snapshot_count = 0
+	var/spike_count = 0
+	var/sum_players = 0
+	var/peak_players = 0
+	var/sum_tidi = 0
+	var/max_tidi = 0
+	var/sum_maptick = 0
+	var/max_maptick = 0
+	var/sum_cpu = 0
+	var/sum_sendmaps_ms = 0
+	var/sum_air_ms = 0
+	var/sum_mc_ms = 0
+	var/sum_unaccounted_ms = 0
+
+	/// Per-subsystem round accumulators keyed by subsystem symbol name.
+	var/list/ss_cost_sum = list()
+	var/list/ss_cost_max = list()
+	var/list/ss_cost_samples = list()
+	var/list/ss_tick_usage_sum = list()
+	var/list/ss_overrun_max = list()
+
+	/// Active Performance Analytics TGUI controllers keyed by viewer ckey.
+	var/list/open_viewers = list()
+	/// Short-lived query result cache keyed by query signature.
+	var/list/query_cache = list()
+	/// Number of events persisted during this round.
+	var/events_recorded = 0
+	/// Per-category world.time timestamps for event rate limiting.
+	var/list/last_event_time = list()
+
+/datum/controller/subsystem/perf_analytics/stat_entry(msg)
+	if(!enabled)
+		msg = "DISABLED"
+	else
+		msg = "Snaps:[snapshot_count]|Spikes:[spike_count]|Prof:[profile_dump_count]"
+	return ..()
+
+/datum/controller/subsystem/perf_analytics/Initialize()
+	if(!CONFIG_GET(flag/perf_analytics_enabled) || !SSdbcore.IsConnected() || !GLOB.round_id)
+		can_fire = FALSE
+		enabled = FALSE
+		return SS_INIT_NO_NEED
+
+	enabled = TRUE
+	can_fire = TRUE
+	wait = CONFIG_GET(number/perf_analytics_interval)
+	last_profile_dump_time = world.time
+	write_round_meta()
+	SSticker.OnRoundstart(CALLBACK(src, PROC_REF(on_round_start)))
+	INVOKE_ASYNC(src, PROC_REF(bootstrap_round_records), TRUE)
+	return SS_INIT_SUCCESS
+
+/datum/controller/subsystem/perf_analytics/OnConfigLoad()
+	if(!CONFIG_GET(flag/perf_analytics_enabled) || !SSdbcore.IsConnected() || !GLOB.round_id)
+		can_fire = FALSE
+		enabled = FALSE
+		return
+
+	enabled = TRUE
+	can_fire = TRUE
+	wait = CONFIG_GET(number/perf_analytics_interval)
+	if(initialized && !round_initialized_in_db)
+		write_round_meta()
+		INVOKE_ASYNC(src, PROC_REF(bootstrap_round_records), TRUE)
+
+/// Returns TRUE when this subsystem is responsible for triggering profiler JSON dumps.
+/datum/controller/subsystem/perf_analytics/proc/manages_profile_dumps()
+	return enabled && CONFIG_GET(flag/perf_analytics_auto_profile) && SSprofiler?.profiling_active
+
+/datum/controller/subsystem/perf_analytics/proc/write_round_meta()
+	var/list/meta = list(
+		"round_id" = text2num(GLOB.round_id),
+		"map_name" = SSmapping.current_map?.map_name,
+		"master_commit" = GLOB.revdata?.originmastercommit,
+		"head_commit" = GLOB.revdata?.commit,
+		"table_prefix" = CONFIG_GET(string/feedback_tableprefix),
+	)
+	var/meta_file = file("[GLOB.log_directory]/profiler/round_meta.json")
+	if(fexists(meta_file))
+		fdel(meta_file)
+	WRITE_FILE(meta_file, json_encode(meta))
+
+/datum/controller/subsystem/perf_analytics/proc/on_round_start()
+	record_event("lifecycle", "round_start", SSmapping.current_map?.map_name)
+
+/datum/controller/subsystem/perf_analytics/proc/truncate_text(text_value, max_len)
+	if(isnull(text_value))
+		return null
+	var/str = "[text_value]"
+	if(length_char(str) <= max_len)
+		return str
+	return copytext_char(str, 1, max_len + 1)
+
+/datum/controller/subsystem/perf_analytics/proc/bootstrap_round_records(async = TRUE)
+	if(round_initialized_in_db || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
+		return
+	round_initialized_in_db = TRUE
+
+	var/round_num = text2num(GLOB.round_id)
+	var/list/testmerges = GLOB.revdata?.testmerge
+	var/tm_count = length(testmerges)
+	var/list/summary_rows = list(list(
+		"round_id" = round_num,
+		"map_name" = truncate_text(SSmapping.current_map?.map_name, 64),
+		"master_commit" = truncate_text(GLOB.revdata?.originmastercommit, 40),
+		"head_commit" = truncate_text(GLOB.revdata?.commit, 40),
+		"has_testmerges" = tm_count > 0 ? 1 : 0,
+		"testmerge_count" = tm_count,
+		"byond_version" = truncate_text("[world.byond_version].[world.byond_build]", 16),
+		"init_total_ms" = max(0, Master.total_init_time_ms),
+	))
+	SSdbcore.MassInsert(
+		format_table_name("perf_round_summary"),
+		summary_rows,
+		duplicate_key = TRUE,
+		ignore_errors = TRUE,
+		async = async,
+		special_columns = list("started_at" = "NOW()"),
+	)
+
+	if(tm_count > 0)
+		var/list/tm_rows = list()
+		for(var/datum/tgs_revision_information/test_merge/tm as anything in testmerges)
+			tm_rows += list(list(
+				"round_id" = round_num,
+				"pr_number" = tm.number,
+				"pr_commit" = truncate_text(tm.head_commit, 40),
+				"pr_title" = truncate_text(tm.title, 255),
+				"pr_author" = truncate_text(tm.author, 64),
+			))
+		SSdbcore.MassInsert(
+			format_table_name("perf_round_testmerges"),
+			tm_rows,
+			duplicate_key = TRUE,
+			ignore_errors = TRUE,
+			async = async,
+		)
+
+	var/init_file = SSinit_profiler?.init_profile_written ? "init_profiler.json" : null
+	capture_and_write_snapshot(PERF_TRIGGER_INIT, 0, init_file, async = async)
+	if(async)
+		prune_expired_data(async = TRUE)
+
+/datum/controller/subsystem/perf_analytics/fire(resumed = FALSE)
+	if(!enabled || writing_snapshot || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
+		return
+	if(length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
+		return
+
+	writing_snapshot = TRUE
+	INVOKE_ASYNC(src, PROC_REF(run_periodic_snapshot))
+
+/datum/controller/subsystem/perf_analytics/proc/run_periodic_snapshot()
+	try
+		var/profile_file = null
+		var/tidi_pause = CONFIG_GET(number/perf_analytics_profile_pause_tidi)
+		var/profile_interval = CONFIG_GET(number/perf_analytics_profile_interval)
+		var/profile_due = (world.time - last_profile_dump_time) >= profile_interval
+		if(profile_due && manages_profile_dumps() && (!tidi_pause || SStime_track.time_dilation_avg < tidi_pause))
+			profile_file = SSprofiler.DumpFile(allow_yield = TRUE, trigger = "periodic")
+			if(profile_file)
+				last_profile_dump_time = world.time
+				profile_dump_count++
+
+		if(enabled && SSdbcore.IsConnected() && !SSdbcore.shutting_down)
+			capture_and_write_snapshot(PERF_TRIGGER_PERIODIC, 0, profile_file, async = TRUE)
+	catch(var/exception/err)
+		stack_trace("Perf Analytics snapshot failed: [err]")
+	writing_snapshot = FALSE
+
+/// Records a tickdrift spike snapshot and event without sleeping Master.Loop().
+/datum/controller/subsystem/perf_analytics/proc/record_spike(drift_delta, profile_file = null)
+	set waitfor = FALSE
+	if(!enabled || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
+		return
+	if(length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
+		return
+
+	capture_and_write_snapshot(PERF_TRIGGER_SPIKE, drift_delta, profile_file, async = TRUE)
+	record_event("spike", "tickdrift_spike", "drift=[round(drift_delta, 0.1)]ds")
+
+/// Records a lightweight performance marker event for the current round.
+/datum/controller/subsystem/perf_analytics/proc/record_event(category, label, details = null)
+	set waitfor = FALSE
+	if(!enabled || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
+		return
+	if(events_recorded >= PERF_MAX_EVENTS_PER_ROUND)
+		return
+	if(length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
+		return
+	if(category != "lifecycle")
+		var/cooldown = 1 SECONDS
+		if(category == "explosion")
+			cooldown = 3 SECONDS
+		else if(category == "spike")
+			cooldown = 5 SECONDS
+		var/last_at = last_event_time[category]
+		if(!isnull(last_at) && (world.time - last_at) < cooldown)
+			return
+	events_recorded++
+	last_event_time[category] = world.time
+	SSdbcore.FireAndForget(
+		"INSERT INTO [format_table_name("perf_events")] (round_id, recorded_at, round_time_ds, category, label, details) VALUES (:round_id, NOW(), :round_time_ds, :category, :label, :details)",
+		list(
+			"round_id" = text2num(GLOB.round_id),
+			"round_time_ds" = max(0, round(world.time)),
+			"category" = truncate_text(category, 32),
+			"label" = truncate_text(label, 128),
+			"details" = truncate_text(details, 255),
+		),
+	)
+
+/// Deletes one bounded batch of expired detailed snapshots and events on round start.
+/datum/controller/subsystem/perf_analytics/proc/prune_expired_data(async = TRUE)
+	if(!SSdbcore.IsConnected() || (async && SSdbcore.shutting_down))
+		return
+	var/retention_days = CONFIG_GET(number/perf_analytics_retention_days)
+	var/spike_days = CONFIG_GET(number/perf_analytics_spike_retention_days)
+	if(retention_days <= 0)
+		return
+	if(length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
+		return
+
+	var/t_snap = format_table_name("perf_snapshot")
+	var/t_ss = format_table_name("perf_snapshot_subsystems")
+	var/t_sp = format_table_name("perf_snapshot_procs")
+	var/t_events = format_table_name("perf_events")
+
+	var/list/snap_args = list("days" = round(retention_days))
+	var/spike_clause = ""
+	if(spike_days > 0)
+		spike_clause = " OR (trigger_type = 2 AND recorded_at < (NOW() - INTERVAL :spike_days DAY))"
+		snap_args["spike_days"] = round(spike_days)
+
+	var/datum/db_query/query_ids = SSdbcore.NewQuery({"
+		SELECT id
+		FROM [t_snap]
+		WHERE (trigger_type IN (1, 3, 4) AND recorded_at < (NOW() - INTERVAL :days DAY))[spike_clause]
+		ORDER BY id ASC
+		LIMIT [PERF_PRUNE_SNAPSHOT_BATCH]
+	"}, snap_args)
+	if(!query_ids)
+		return
+	var/list/expired_ids = list()
+	if(query_ids.Execute(async = async))
+		while(query_ids.NextRow())
+			var/sid = text2num(query_ids.item[1])
+			if(sid && sid > 0)
+				expired_ids += "[round(sid)]"
+	qdel(query_ids)
+
+	if(length(expired_ids) && !(async && SSdbcore.shutting_down) && SSdbcore.IsConnected())
+		var/id_csv = expired_ids.Join(",")
+		SSdbcore.FireAndForget("DELETE FROM [t_ss] WHERE snapshot_id IN ([id_csv])")
+		SSdbcore.FireAndForget("DELETE FROM [t_sp] WHERE snapshot_id IN ([id_csv])")
+		SSdbcore.FireAndForget("DELETE FROM [t_snap] WHERE id IN ([id_csv])")
+
+	if(!(async && SSdbcore.shutting_down) && SSdbcore.IsConnected())
+		SSdbcore.FireAndForget(
+			"DELETE FROM [t_events] WHERE recorded_at < (NOW() - INTERVAL :days DAY) ORDER BY id ASC LIMIT [PERF_PRUNE_EVENT_BATCH]",
+			list("days" = round(retention_days)),
+		)
+
+/// Ensures symbol IDs exist in perf_symbol_dict and caches them in symbol_ids.
+/datum/controller/subsystem/perf_analytics/proc/ensure_symbol_ids(kind, list/names, async = TRUE)
+	if(!length(names) || !SSdbcore.IsConnected())
+		return
+	var/list/missing_rows = list()
+	var/list/missing_names = list()
+	for(var/name in names)
+		var/clean_name = truncate_text(name, 255)
+		var/cache_key = "[kind]:[clean_name]"
+		if(isnull(symbol_ids[cache_key]))
+			missing_names += clean_name
+			missing_rows += list(list(
+				"kind" = kind,
+				"name" = clean_name,
+			))
+
+	if(!length(missing_rows))
+		return
+	if(async && SSdbcore.shutting_down)
+		return
+
+	SSdbcore.MassInsert(
+		format_table_name("perf_symbol_dict"),
+		missing_rows,
+		ignore_errors = TRUE,
+		async = async,
+	)
+	if(async && SSdbcore.shutting_down)
+		return
+
+	var/list/placeholders = list()
+	var/list/query_args = list("kind" = kind)
+	var/idx = 0
+	for(var/sym_name in missing_names)
+		idx++
+		var/param_key = "n[idx]"
+		placeholders += ":[param_key]"
+		query_args[param_key] = sym_name
+
+	var/datum/db_query/query_symbols = SSdbcore.NewQuery(
+		"SELECT id, name FROM [format_table_name("perf_symbol_dict")] WHERE kind = :kind AND name IN ([placeholders.Join(", ")])",
+		query_args,
+		allow_during_shutdown = !async,
+	)
+	if(!query_symbols)
+		return
+	if(query_symbols.Execute(async = async))
+		while(query_symbols.NextRow())
+			var/sym_id = text2num(query_symbols.item[1])
+			var/sym_name = query_symbols.item[2]
+			symbol_ids["[kind]:[sym_name]"] = sym_id
+	qdel(query_symbols)
+
+/datum/controller/subsystem/perf_analytics/proc/capture_and_write_snapshot(trigger_type, drift_delta = 0, profile_file = null, async = TRUE)
+	if(!SSdbcore.IsConnected() || !GLOB.round_id)
+		return
+	if(async && SSdbcore.shutting_down)
+		return
+
+	// Capture all game state synchronously before any DB yield.
+	var/round_num = text2num(GLOB.round_id)
+	var/round_time_ds = max(0, round(world.time))
+	var/players = length(GLOB.clients)
+	var/living_mobs = length(GLOB.alive_mob_list)
+	var/dead_mobs = length(GLOB.dead_mob_list)
+	var/tidi = SStime_track ? SStime_track.time_dilation_current : 0
+	var/tidi_avg = SStime_track ? SStime_track.time_dilation_avg : 0
+	var/tickdrift = Master.tickdrift
+	var/maptick = MAPTICK_LAST_INTERNAL_TICK_USAGE
+	var/world_cpu = world.cpu
+	var/sendmaps_ms = SStime_track ? SStime_track.last_sendmaps_ms : 0
+	var/air_ms = SSair ? SSair.cost : 0
+	var/timers_count = SStimer ? length(SStimer.timer_id_dict) : 0
+	var/machines_processing = SSmachines ? (length(SSmachines.processing) + length(SSmachines.processing_early) + length(SSmachines.processing_late)) : 0
+	var/air_active_turfs = SSair ? length(SSair.active_turfs) : 0
+	var/air_excited_groups = SSair ? length(SSair.excited_groups) : 0
+	var/air_hotspots = SSair ? length(SSair.hotspots) : 0
+	var/db_active = length(SSdbcore.queries_active)
+	var/db_standby = length(SSdbcore.queries_standby)
+
+	var/cur_db_queries = SSdbcore.total_queries_count
+	var/db_queries_delta = max(0, cur_db_queries - last_db_queries)
+	last_db_queries = cur_db_queries
+
+	var/cur_hard_deletes = SSgarbage ? SSgarbage.totaldels : 0
+	var/hard_deletes_delta = max(0, cur_hard_deletes - last_hard_deletes)
+	last_hard_deletes = cur_hard_deletes
+
+	var/cur_gc_total = SSgarbage ? SSgarbage.totalgcs : 0
+	var/gc_total_delta = max(0, cur_gc_total - last_gc_total)
+	last_gc_total = cur_gc_total
+
+	var/cur_runtimes = GLOB.total_runtimes
+	var/runtimes_delta = max(0, cur_runtimes - last_runtimes)
+	last_runtimes = cur_runtimes
+
+	var/cur_runtimes_skipped = GLOB.total_runtimes_skipped
+	var/runtimes_skipped_delta = max(0, cur_runtimes_skipped - last_runtimes_skipped)
+	last_runtimes_skipped = cur_runtimes_skipped
+
+	var/mc_total_ms = 0
+	var/mc_per_tick_ms = 0
+	var/list/ss_entries = list()
+	var/list/ss_names = list()
+	var/list/ss_seen = list()
+	var/track_round_ss = (trigger_type == PERF_TRIGGER_PERIODIC || trigger_type == PERF_TRIGGER_SPIKE)
+	for(var/datum/controller/subsystem/subsystem as anything in Master.subsystems)
+		var/ss_name = truncate_text(subsystem.name || "[subsystem.type]", 255)
+		var/prev_slept = last_ss_slept[ss_name] || 0
+		var/slept_delta = max(0, subsystem.slept_count - prev_slept)
+		last_ss_slept[ss_name] = subsystem.slept_count
+
+		var/prev_fires = last_ss_fires[ss_name] || 0
+		var/fires_delta = max(0, subsystem.times_fired - prev_fires)
+		last_ss_fires[ss_name] = subsystem.times_fired
+
+		if(subsystem.ss_flags & SS_NO_FIRE)
+			continue
+
+		mc_total_ms += subsystem.cost
+		var/ss_wait = max(subsystem.wait, world.tick_lag)
+		mc_per_tick_ms += subsystem.cost * (world.tick_lag / ss_wait)
+
+		if(track_round_ss)
+			ss_cost_sum[ss_name] += subsystem.cost
+			ss_cost_samples[ss_name] += 1
+			if(subsystem.cost > (ss_cost_max[ss_name] || 0))
+				ss_cost_max[ss_name] = subsystem.cost
+			ss_tick_usage_sum[ss_name] += subsystem.tick_usage
+			if(subsystem.tick_overrun > (ss_overrun_max[ss_name] || 0))
+				ss_overrun_max[ss_name] = subsystem.tick_overrun
+
+		if((subsystem.cost > 0 || subsystem.tick_overrun > 0 || slept_delta > 0 || fires_delta > 0) && !ss_seen[ss_name])
+			ss_seen[ss_name] = TRUE
+			ss_names += ss_name
+			ss_entries += list(list(
+				"name" = ss_name,
+				"cost_ms" = subsystem.cost,
+				"tick_usage" = subsystem.tick_usage,
+				"tick_overrun" = subsystem.tick_overrun,
+				"ticks" = subsystem.ticks,
+				"slept_delta" = slept_delta,
+				"fires_delta" = fires_delta,
+			))
+
+	var/unaccounted_ms = max(0, TICK_DELTA_TO_MS(world_cpu) - TICK_DELTA_TO_MS(maptick) - mc_per_tick_ms)
+
+	if(track_round_ss)
+		snapshot_count++
+		if(trigger_type == PERF_TRIGGER_SPIKE)
+			spike_count++
+		sum_players += players
+		if(players > peak_players)
+			peak_players = players
+		sum_tidi += tidi
+		if(tidi > max_tidi)
+			max_tidi = tidi
+		sum_maptick += maptick
+		if(maptick > max_maptick)
+			max_maptick = maptick
+		sum_cpu += world_cpu
+		sum_sendmaps_ms += sendmaps_ms
+		sum_air_ms += air_ms
+		sum_mc_ms += mc_total_ms
+		sum_unaccounted_ms += unaccounted_ms
+
+	ensure_symbol_ids(PERF_SYMBOL_SUBSYSTEM, ss_names, async = async)
+	if(async && SSdbcore.shutting_down)
+		return
+
+	var/datum/db_query/query_snapshot = SSdbcore.NewQuery({"
+		INSERT INTO [format_table_name("perf_snapshot")] (
+			round_id, recorded_at, round_time_ds, trigger_type, drift_delta_ds,
+			players, living_mobs, dead_mobs, tidi, tidi_avg, tickdrift, maptick, world_cpu,
+			mc_total_ms, sendmaps_ms, air_ms, unaccounted_ms, timers_count,
+			db_queries_delta, db_active, db_standby,
+			hard_deletes_delta, gc_total_delta, runtimes_delta, runtimes_skipped_delta,
+			machines_processing, air_active_turfs, air_excited_groups, air_hotspots,
+			profile_file, procs_ingested
+		) VALUES (
+			:round_id, NOW(), :round_time_ds, :trigger_type, :drift_delta_ds,
+			:players, :living_mobs, :dead_mobs, :tidi, :tidi_avg, :tickdrift, :maptick, :world_cpu,
+			:mc_total_ms, :sendmaps_ms, :air_ms, :unaccounted_ms, :timers_count,
+			:db_queries_delta, :db_active, :db_standby,
+			:hard_deletes_delta, :gc_total_delta, :runtimes_delta, :runtimes_skipped_delta,
+			:machines_processing, :air_active_turfs, :air_excited_groups, :air_hotspots,
+			:profile_file, 0
+		)
+	"}, list(
+		"round_id" = round_num,
+		"round_time_ds" = round_time_ds,
+		"trigger_type" = trigger_type,
+		"drift_delta_ds" = drift_delta,
+		"players" = players,
+		"living_mobs" = living_mobs,
+		"dead_mobs" = dead_mobs,
+		"tidi" = tidi,
+		"tidi_avg" = tidi_avg,
+		"tickdrift" = tickdrift,
+		"maptick" = maptick,
+		"world_cpu" = world_cpu,
+		"mc_total_ms" = mc_total_ms,
+		"sendmaps_ms" = sendmaps_ms,
+		"air_ms" = air_ms,
+		"unaccounted_ms" = unaccounted_ms,
+		"timers_count" = timers_count,
+		"db_queries_delta" = db_queries_delta,
+		"db_active" = db_active,
+		"db_standby" = db_standby,
+		"hard_deletes_delta" = hard_deletes_delta,
+		"gc_total_delta" = gc_total_delta,
+		"runtimes_delta" = runtimes_delta,
+		"runtimes_skipped_delta" = runtimes_skipped_delta,
+		"machines_processing" = machines_processing,
+		"air_active_turfs" = air_active_turfs,
+		"air_excited_groups" = air_excited_groups,
+		"air_hotspots" = air_hotspots,
+		"profile_file" = truncate_text(profile_file, 255),
+	), allow_during_shutdown = !async)
+	if(!query_snapshot)
+		return
+	var/ok = query_snapshot.Execute(async = async)
+	var/snapshot_id = query_snapshot.last_insert_id
+	qdel(query_snapshot)
+
+	if(!ok || !snapshot_id || !length(ss_entries))
+		return
+	if(async && SSdbcore.shutting_down)
+		return
+
+	var/list/ss_rows = list()
+	for(var/list/entry in ss_entries)
+		var/sym_id = symbol_ids["[PERF_SYMBOL_SUBSYSTEM]:[entry["name"]]"]
+		if(!sym_id)
+			continue
+		ss_rows += list(list(
+			"snapshot_id" = snapshot_id,
+			"symbol_id" = sym_id,
+			"cost_ms" = entry["cost_ms"],
+			"tick_usage" = entry["tick_usage"],
+			"tick_overrun" = entry["tick_overrun"],
+			"ticks" = entry["ticks"],
+			"slept_delta" = entry["slept_delta"],
+			"fires_delta" = entry["fires_delta"],
+		))
+	if(length(ss_rows))
+		SSdbcore.MassInsert(
+			format_table_name("perf_snapshot_subsystems"),
+			ss_rows,
+			duplicate_key = TRUE,
+			ignore_errors = TRUE,
+			async = async,
+		)
+
+	if(track_round_ss && !(async && SSdbcore.shutting_down))
+		write_round_summary_metrics(ended = FALSE, async = async)
+		if(snapshot_count == 1 || (snapshot_count % 5) == 0)
+			write_round_subsystems_summary(async = async)
+			write_round_harddels_summary(async = async)
+
+/datum/controller/subsystem/perf_analytics/Shutdown()
+	if(!enabled || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
+		return ..()
+
+	if(!round_initialized_in_db)
+		bootstrap_round_records(async = FALSE)
+
+	var/profile_file = null
+	if(manages_profile_dumps())
+		profile_file = SSprofiler.DumpFile(allow_yield = FALSE, trigger = "shutdown")
+		shutdown_profile_dumped = TRUE
+
+	capture_and_write_snapshot(PERF_TRIGGER_SHUTDOWN, 0, profile_file, async = FALSE)
+	write_round_subsystems_summary(async = FALSE)
+	write_round_harddels_summary(async = FALSE)
+	write_round_summary_metrics(ended = TRUE, async = FALSE)
+	return ..()
+
+/datum/controller/subsystem/perf_analytics/proc/write_round_subsystems_summary(async = FALSE)
+	if(async && SSdbcore.shutting_down)
+		return
+	var/round_num = text2num(GLOB.round_id)
+	var/list/ss_names = list()
+	var/list/ss_seen = list()
+	for(var/datum/controller/subsystem/subsystem as anything in Master.subsystems)
+		var/ss_name = truncate_text(subsystem.name || "[subsystem.type]", 255)
+		if(ss_seen[ss_name])
+			continue
+		ss_seen[ss_name] = subsystem
+		ss_names += ss_name
+
+	if(!length(ss_names))
+		return
+
+	ensure_symbol_ids(PERF_SYMBOL_SUBSYSTEM, ss_names, async = async)
+	if(async && SSdbcore.shutting_down)
+		return
+	var/list/rows = list()
+	for(var/ss_name in ss_seen)
+		var/sym_id = symbol_ids["[PERF_SYMBOL_SUBSYSTEM]:[ss_name]"]
+		if(!sym_id)
+			continue
+		var/datum/controller/subsystem/subsystem = ss_seen[ss_name]
+		var/samples = ss_cost_samples[ss_name] || 0
+		var/avg_cost = samples > 0 ? (ss_cost_sum[ss_name] / samples) : subsystem.cost
+		var/avg_usage = samples > 0 ? (ss_tick_usage_sum[ss_name] / samples) : subsystem.tick_usage
+		var/max_cost = ss_cost_max[ss_name] || subsystem.cost
+		var/max_overrun = ss_overrun_max[ss_name] || subsystem.tick_overrun
+		rows += list(list(
+			"round_id" = round_num,
+			"symbol_id" = sym_id,
+			"init_ms" = subsystem.init_time_ms,
+			"avg_cost_ms" = avg_cost,
+			"max_cost_ms" = max_cost,
+			"avg_tick_usage" = avg_usage,
+			"max_tick_overrun" = max_overrun,
+			"slept_total" = subsystem.slept_count,
+			"fires_total" = subsystem.times_fired,
+		))
+	if(length(rows))
+		SSdbcore.MassInsert(
+			format_table_name("perf_round_subsystems"),
+			rows,
+			duplicate_key = TRUE,
+			ignore_errors = TRUE,
+			async = async,
+		)
+
+/datum/controller/subsystem/perf_analytics/proc/write_round_harddels_summary(async = FALSE)
+	if(async && SSdbcore.shutting_down)
+		return
+	if(!SSgarbage || !length(SSgarbage.items))
+		return
+
+	var/list/sorted_items = SSgarbage.items.Copy()
+	sortTim(sorted_items, GLOBAL_PROC_REF(cmp_qdel_item_time), TRUE)
+
+	var/list/hd_names = list()
+	var/list/hd_by_name = list()
+	for(var/path in sorted_items)
+		var/datum/qdel_item/item = sorted_items[path]
+		if(!item)
+			continue
+		if(item.hard_delete_time <= 0 && item.destroy_time <= 0 && item.failures <= 0 && item.hard_deletes <= 0)
+			continue
+		var/hd_name = truncate_text(path, 255)
+		if(hd_by_name[hd_name])
+			continue
+		hd_by_name[hd_name] = item
+		hd_names += hd_name
+		if(length(hd_names) >= PERF_HARDDEL_TOP_LIMIT)
+			break
+
+	if(!length(hd_names))
+		return
+
+	ensure_symbol_ids(PERF_SYMBOL_QDEL, hd_names, async = async)
+	if(async && SSdbcore.shutting_down)
+		return
+	var/round_num = text2num(GLOB.round_id)
+	var/list/rows = list()
+	for(var/hd_name in hd_by_name)
+		var/sym_id = symbol_ids["[PERF_SYMBOL_QDEL]:[hd_name]"]
+		if(!sym_id)
+			continue
+		var/datum/qdel_item/item = hd_by_name[hd_name]
+		rows += list(list(
+			"round_id" = round_num,
+			"symbol_id" = sym_id,
+			"qdels" = item.qdels,
+			"failures" = item.failures,
+			"hard_deletes" = item.hard_deletes,
+			"destroy_ms" = item.destroy_time,
+			"hard_delete_ms" = item.hard_delete_time,
+			"hard_delete_max_ms" = item.hard_delete_max,
+			"slept_destroy" = item.slept_destroy,
+		))
+	if(length(rows))
+		SSdbcore.MassInsert(
+			format_table_name("perf_round_harddels"),
+			rows,
+			duplicate_key = TRUE,
+			ignore_errors = TRUE,
+			async = async,
+		)
+
+/datum/controller/subsystem/perf_analytics/proc/write_round_summary_metrics(ended = FALSE, async = TRUE)
+	if(async && SSdbcore.shutting_down)
+		return
+	var/avg_players = snapshot_count > 0 ? (sum_players / snapshot_count) : length(GLOB.clients)
+	var/avg_tidi = snapshot_count > 0 ? (sum_tidi / snapshot_count) : (SStime_track ? SStime_track.time_dilation_avg : 0)
+	var/avg_maptick = snapshot_count > 0 ? (sum_maptick / snapshot_count) : MAPTICK_LAST_INTERNAL_TICK_USAGE
+	var/avg_cpu = snapshot_count > 0 ? (sum_cpu / snapshot_count) : world.cpu
+	var/avg_sendmaps_ms = snapshot_count > 0 ? (sum_sendmaps_ms / snapshot_count) : (SStime_track ? SStime_track.last_sendmaps_ms : 0)
+	var/avg_air_ms = snapshot_count > 0 ? (sum_air_ms / snapshot_count) : (SSair ? SSair.cost : 0)
+	var/avg_mc_ms = snapshot_count > 0 ? (sum_mc_ms / snapshot_count) : 0
+	var/avg_unaccounted_ms = snapshot_count > 0 ? (sum_unaccounted_ms / snapshot_count) : 0
+
+	var/end_columns = ended ? "ended_at = NOW(), end_state = :end_state, mode_result = :mode_result," : ""
+	var/list/query_args = list(
+		"duration_sec" = max(0, round(world.time * 0.1)),
+		"init_total_ms" = max(0, Master.total_init_time_ms),
+		"snapshot_count" = snapshot_count,
+		"spike_count" = spike_count,
+		"avg_players" = avg_players,
+		"peak_players" = peak_players,
+		"avg_tidi" = avg_tidi,
+		"max_tidi" = max_tidi,
+		"avg_maptick" = avg_maptick,
+		"max_maptick" = max_maptick,
+		"avg_cpu" = avg_cpu,
+		"avg_sendmaps_ms" = avg_sendmaps_ms,
+		"avg_air_ms" = avg_air_ms,
+		"avg_mc_ms" = avg_mc_ms,
+		"avg_unaccounted_ms" = avg_unaccounted_ms,
+		"hard_deletes_total" = SSgarbage ? SSgarbage.totaldels : 0,
+		"runtimes_total" = GLOB.total_runtimes,
+		"runtimes_skipped_total" = GLOB.total_runtimes_skipped,
+		"round_id" = text2num(GLOB.round_id),
+	)
+	if(ended)
+		query_args["end_state"] = truncate_text(SSticker?.end_state, 64)
+		query_args["mode_result"] = truncate_text(SSticker?.mode_result, 64)
+
+	var/datum/db_query/query_update = SSdbcore.NewQuery({"
+		UPDATE [format_table_name("perf_round_summary")]
+		SET
+			[end_columns]
+			duration_sec = :duration_sec,
+			init_total_ms = :init_total_ms,
+			snapshot_count = :snapshot_count,
+			spike_count = :spike_count,
+			avg_players = :avg_players,
+			peak_players = :peak_players,
+			avg_tidi = :avg_tidi,
+			max_tidi = :max_tidi,
+			avg_maptick = :avg_maptick,
+			max_maptick = :max_maptick,
+			avg_cpu = :avg_cpu,
+			avg_sendmaps_ms = :avg_sendmaps_ms,
+			avg_air_ms = :avg_air_ms,
+			avg_mc_ms = :avg_mc_ms,
+			avg_unaccounted_ms = :avg_unaccounted_ms,
+			hard_deletes_total = :hard_deletes_total,
+			runtimes_total = :runtimes_total,
+			runtimes_skipped_total = :runtimes_skipped_total
+		WHERE round_id = :round_id
+	"}, query_args, allow_during_shutdown = !async)
+	if(!query_update)
+		return
+	query_update.Execute(async = async)
+	qdel(query_update)
+
+/// Returns a cached UI query payload if fresh, or null.
+/datum/controller/subsystem/perf_analytics/proc/get_cached_result(cache_key)
+	var/list/entry = query_cache[cache_key]
+	if(!entry)
+		return null
+	if(world.time > entry["expires"])
+		query_cache -= cache_key
+		return null
+	return entry["value"]
+
+/// Stores a UI query payload in the bounded TTL cache.
+/datum/controller/subsystem/perf_analytics/proc/set_cached_result(cache_key, value, ttl = PERF_UI_CACHE_TTL)
+	if(!cache_key)
+		return
+	if(length(query_cache) >= PERF_UI_CACHE_MAX && isnull(query_cache[cache_key]))
+		var/oldest_key = query_cache[1]
+		query_cache -= oldest_key
+	query_cache[cache_key] = list(
+		"expires" = world.time + ttl,
+		"value" = value,
+	)

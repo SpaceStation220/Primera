@@ -14,6 +14,12 @@ SUBSYSTEM_DEF(time_track)
 	var/last_tick_realtime = 0
 	var/last_tick_byond_time = 0
 	var/last_tick_tickcount = 0
+	/// Latest 10-second SendMaps total duration in milliseconds.
+	var/last_sendmaps_ms = 0
+	/// Accumulated sendmaps packet values and calls between profiler dumps.
+	var/list/sendmaps_window_totals = list()
+	/// Previous cumulative sendmaps totals keyed by packet name (for per-tick deltas).
+	var/list/last_sendmaps_totals = list()
 	var/list/sendmaps_names_map = list(
 		"SendMaps" = "send_maps",
 		"SendMaps: Initial housekeeping" = "initial_house",
@@ -112,6 +118,7 @@ SUBSYSTEM_DEF(time_track)
 	for(var/list/packet in send_maps_data)
 		send_maps_sort[packet["name"]] = packet
 
+	last_sendmaps_ms = 0
 	var/list/send_maps_values = list()
 	for(var/entry_name in sendmaps_names_map)
 		var/list/packet = send_maps_sort[entry_name]
@@ -119,8 +126,26 @@ SUBSYSTEM_DEF(time_track)
 			send_maps_values += 0
 			send_maps_values += 0
 			continue
-		send_maps_values += packet["value"]
-		send_maps_values += packet["calls"]
+		var/cur_val = packet["value"]
+		var/cur_calls = packet["calls"]
+		var/list/prev = last_sendmaps_totals[entry_name]
+		var/delta_val = prev ? (cur_val >= prev["value"] ? (cur_val - prev["value"]) : cur_val) : cur_val
+		var/delta_calls = prev ? (cur_calls >= prev["calls"] ? (cur_calls - prev["calls"]) : cur_calls) : cur_calls
+		if(!prev)
+			last_sendmaps_totals[entry_name] = list("value" = cur_val, "calls" = cur_calls)
+		else
+			prev["value"] = cur_val
+			prev["calls"] = cur_calls
+		if(entry_name == "SendMaps")
+			last_sendmaps_ms = max(0, delta_val * 1000)
+		var/list/accum = sendmaps_window_totals[entry_name]
+		if(!accum)
+			accum = list("value" = 0, "calls" = 0)
+			sendmaps_window_totals[entry_name] = accum
+		accum["value"] += max(0, delta_val)
+		accum["calls"] += max(0, delta_calls)
+		send_maps_values += cur_val
+		send_maps_values += cur_calls
 
 	SSblackbox.record_feedback("associative", "time_dilation_current", 1, list("[ISOtime()]" = list("current" = "[time_dilation_current]", "avg_fast" = "[time_dilation_avg_fast]", "avg" = "[time_dilation_avg]", "avg_slow" = "[time_dilation_avg_slow]")))
 	log_perf(
@@ -153,3 +178,16 @@ SUBSYSTEM_DEF(time_track)
 	)
 
 	SSdbcore.reset_tracking()
+
+/// Returns accumulated sendmaps packets since the previous dump and resets the window accumulators.
+/datum/controller/subsystem/time_track/proc/consume_sendmaps_window()
+	var/list/result = list()
+	for(var/entry_name in sendmaps_window_totals)
+		var/list/accum = sendmaps_window_totals[entry_name]
+		result += list(list(
+			"name" = entry_name,
+			"value" = accum["value"],
+			"calls" = accum["calls"],
+		))
+	sendmaps_window_totals.Cut()
+	return result

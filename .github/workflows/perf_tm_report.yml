@@ -1,0 +1,76 @@
+name: Performance TM Report
+
+on:
+  schedule:
+    - cron: "15 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  perf_tm_report:
+    name: Performance TM Report
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check for PERF_TM_REPORTS_URL
+        id: secrets_set
+        env:
+          REPORTS_URL: ${{ secrets.PERF_TM_REPORTS_URL }}
+        run: |
+          if [ -n "$REPORTS_URL" ]; then
+            echo "ENABLED=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish PR performance comments
+        if: steps.secrets_set.outputs.ENABLED == 'true'
+        uses: actions/github-script@v9
+        env:
+          PERF_TM_REPORTS_URL: ${{ secrets.PERF_TM_REPORTS_URL }}
+        with:
+          script: |
+            const resp = await fetch(process.env.PERF_TM_REPORTS_URL);
+            if (!resp.ok) {
+              throw new Error(`Failed to fetch PR reports: ${resp.status} ${await resp.text()}`);
+            }
+            const reports = await resp.json();
+            if (!Array.isArray(reports)) {
+              throw new Error('Expected JSON array of PR reports.');
+            }
+            for (const report of reports) {
+              const prNumber = Number(report.pr_number);
+              const marker = String(report.marker || '');
+              const body = String(report.body || '');
+              if (!prNumber || !marker || !body) {
+                continue;
+              }
+              const { data: comments } = await github.rest.issues.listComments({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                per_page: 100,
+              });
+              const existing = comments.find((c) => (c.body || '').startsWith(marker));
+              if (existing) {
+                if ((existing.body || '').trim() === body.trim()) {
+                  console.log(`PR #${prNumber}: unchanged`);
+                  continue;
+                }
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: existing.id,
+                  body,
+                });
+                console.log(`PR #${prNumber}: updated`);
+              } else {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: prNumber,
+                  body,
+                });
+                console.log(`PR #${prNumber}: created`);
+              }
+            }

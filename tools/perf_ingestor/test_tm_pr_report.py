@@ -1,0 +1,325 @@
+"""Unit tests for tools/perf_ingestor/tm_pr_report.py."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import io
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import tm_pr_report  # noqa: E402
+
+
+class SQLiteTMReportAdapter:
+	def __init__(self) -> None:
+		self.conn = sqlite3.connect(":memory:")
+		self.conn.executescript(
+			"""
+			CREATE TABLE perf_symbol_dict (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				kind INTEGER NOT NULL,
+				name TEXT NOT NULL,
+				UNIQUE(kind, name)
+			);
+			CREATE TABLE perf_round_summary (
+				round_id INTEGER PRIMARY KEY,
+				started_at TEXT NOT NULL,
+				master_commit TEXT,
+				has_testmerges INTEGER NOT NULL DEFAULT 0,
+				init_total_ms INTEGER NOT NULL DEFAULT 0,
+				spike_count INTEGER NOT NULL DEFAULT 0,
+				avg_players REAL NOT NULL DEFAULT 0,
+				avg_tidi REAL NOT NULL DEFAULT 0,
+				avg_mc_ms REAL NOT NULL DEFAULT 0,
+				avg_sendmaps_ms REAL NOT NULL DEFAULT 0,
+				avg_air_ms REAL NOT NULL DEFAULT 0,
+				avg_unaccounted_ms REAL NOT NULL DEFAULT 0,
+				hard_deletes_total INTEGER NOT NULL DEFAULT 0
+			);
+			CREATE TABLE perf_round_testmerges (
+				round_id INTEGER NOT NULL,
+				pr_number INTEGER NOT NULL,
+				pr_title TEXT,
+				PRIMARY KEY (round_id, pr_number)
+			);
+			CREATE TABLE perf_round_subsystems (
+				round_id INTEGER NOT NULL,
+				symbol_id INTEGER NOT NULL,
+				avg_cost_ms REAL NOT NULL DEFAULT 0,
+				PRIMARY KEY (round_id, symbol_id)
+			);
+			CREATE TABLE perf_round_procs (
+				round_id INTEGER NOT NULL,
+				phase INTEGER NOT NULL,
+				symbol_id INTEGER NOT NULL,
+				self_ms REAL NOT NULL DEFAULT 0,
+				PRIMARY KEY (round_id, phase, symbol_id)
+			);
+			CREATE TABLE perf_round_harddels (
+				round_id INTEGER NOT NULL,
+				symbol_id INTEGER NOT NULL,
+				hard_delete_ms REAL NOT NULL DEFAULT 0,
+				PRIMARY KEY (round_id, symbol_id)
+			);
+			"""
+		)
+		self.conn.commit()
+
+	def add_symbol(self, kind: int, name: str) -> int:
+		self.conn.execute(
+			"INSERT OR IGNORE INTO perf_symbol_dict (kind, name) VALUES (?, ?)",
+			(kind, name),
+		)
+		row = self.conn.execute(
+			"SELECT id FROM perf_symbol_dict WHERE kind = ? AND name = ?",
+			(kind, name),
+		).fetchone()
+		return int(row[0])
+
+	def add_round(
+		self,
+		round_id: int,
+		master_commit: str,
+		has_tm: int,
+		avg_tidi: float,
+		avg_mc_ms: float,
+		init_total_ms: int,
+		days_ago: int = 1,
+	) -> None:
+		ts = (datetime.now(timezone.utc) - timedelta(days=days_ago)).strftime("%Y-%m-%d %H:%M:%S")
+		self.conn.execute(
+			"""
+			INSERT INTO perf_round_summary (
+				round_id, started_at, master_commit, has_testmerges,
+				init_total_ms, spike_count, avg_players, avg_tidi,
+				avg_mc_ms, avg_sendmaps_ms, avg_air_ms, avg_unaccounted_ms, hard_deletes_total
+			) VALUES (?, ?, ?, ?, ?, 1, 70.0, ?, ?, 12.0, 4.0, 2.0, 100)
+			""",
+			(round_id, ts, master_commit, has_tm, init_total_ms, avg_tidi, avg_mc_ms),
+		)
+
+	def fetch_recent_tm_prs(self, min_rounds: int, lookback_days: int, limit: int) -> list[dict]:
+		cutoff = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime("%Y-%m-%d %H:%M:%S")
+		rows = self.conn.execute(
+			"""
+			SELECT tm.pr_number, MAX(tm.pr_title),
+				GROUP_CONCAT(DISTINCT tm.round_id),
+				GROUP_CONCAT(DISTINCT r.master_commit),
+				MAX(tm.round_id) AS last_rid
+			FROM perf_round_testmerges tm
+			JOIN perf_round_summary r ON r.round_id = tm.round_id
+			WHERE r.started_at >= ?
+			GROUP BY tm.pr_number
+			HAVING COUNT(DISTINCT tm.round_id) >= ?
+			ORDER BY last_rid DESC
+			LIMIT ?
+			""",
+			(cutoff, min_rounds, limit),
+		).fetchall()
+		return [
+			{
+				"pr_number": int(pr_num),
+				"pr_title": str(title or ""),
+				"round_ids": [int(x) for x in str(rids or "").split(",") if x],
+				"master_commits": [x for x in str(commits or "").split(",") if x],
+			}
+			for pr_num, title, rids, commits, _ in rows
+		]
+
+	def fetch_round_metrics(self, round_ids: list[int]) -> tm_pr_report.RoundMetrics | None:
+		if not round_ids:
+			return None
+		placeholders = ", ".join(["?"] * len(round_ids))
+		row = self.conn.execute(
+			f"""
+			SELECT COUNT(*), AVG(avg_players), AVG(avg_tidi), AVG(avg_mc_ms),
+				AVG(avg_sendmaps_ms), AVG(avg_air_ms), AVG(avg_unaccounted_ms),
+				AVG(init_total_ms), AVG(spike_count), AVG(hard_deletes_total)
+			FROM perf_round_summary
+			WHERE round_id IN ({placeholders})
+			""",
+			round_ids,
+		).fetchone()
+		if not row or not row[0]:
+			return None
+		return tm_pr_report.RoundMetrics(
+			rounds=int(row[0]),
+			avg_players=float(row[1] or 0.0),
+			avg_tidi=float(row[2] or 0.0),
+			avg_mc_ms=float(row[3] or 0.0),
+			avg_sendmaps_ms=float(row[4] or 0.0),
+			avg_air_ms=float(row[5] or 0.0),
+			avg_unaccounted_ms=float(row[6] or 0.0),
+			avg_init_ms=float(row[7] or 0.0),
+			avg_spikes=float(row[8] or 0.0),
+			avg_harddels=float(row[9] or 0.0),
+		)
+
+	def fetch_clean_baseline_round_ids(self, master_commits: list[str], lookback_days: int) -> list[int]:
+		if not master_commits:
+			return []
+		cutoff = (datetime.now(timezone.utc) - timedelta(days=lookback_days * 2)).strftime("%Y-%m-%d %H:%M:%S")
+		placeholders = ", ".join(["?"] * len(master_commits))
+		rows = self.conn.execute(
+			f"""
+			SELECT round_id FROM perf_round_summary
+			WHERE has_testmerges = 0 AND master_commit IN ({placeholders}) AND started_at >= ?
+			ORDER BY round_id DESC
+			""",
+			[*master_commits, cutoff],
+		).fetchall()
+		return [int(r[0]) for r in rows]
+
+	def fetch_symbol_averages(self, kind: str, round_ids: list[int]) -> dict[str, float]:
+		if not round_ids:
+			return {}
+		placeholders = ", ".join(["?"] * len(round_ids))
+		if kind == "procs":
+			sql = (
+				f"SELECT d.name, AVG(rp.self_ms) FROM perf_round_procs rp "
+				f"JOIN perf_symbol_dict d ON d.id = rp.symbol_id "
+				f"WHERE rp.phase = 1 AND rp.round_id IN ({placeholders}) GROUP BY d.id, d.name"
+			)
+		elif kind == "subsystems":
+			sql = (
+				f"SELECT d.name, AVG(rs.avg_cost_ms) FROM perf_round_subsystems rs "
+				f"JOIN perf_symbol_dict d ON d.id = rs.symbol_id "
+				f"WHERE rs.round_id IN ({placeholders}) GROUP BY d.id, d.name"
+			)
+		else:
+			sql = (
+				f"SELECT d.name, AVG(rh.hard_delete_ms) FROM perf_round_harddels rh "
+				f"JOIN perf_symbol_dict d ON d.id = rh.symbol_id "
+				f"WHERE rh.round_id IN ({placeholders}) GROUP BY d.id, d.name"
+			)
+		return {str(r[0]): float(r[1] or 0.0) for r in self.conn.execute(sql, round_ids).fetchall()}
+
+
+class _FakeHTTPResponse:
+	def __init__(self, data: object) -> None:
+		self._buf = io.BytesIO(json.dumps(data).encode("utf-8"))
+
+	def read(self) -> bytes:
+		return self._buf.read()
+
+	def __enter__(self) -> _FakeHTTPResponse:
+		return self
+
+	def __exit__(self, *args: object) -> None:
+		return None
+
+
+class _FakeOpener:
+	def __init__(self, initial_comments: list[dict] | None = None) -> None:
+		self.comments = list(initial_comments or [])
+		self.requests: list[tuple[str, str, dict | None]] = []
+
+	def open(self, req: object, timeout: int = 20) -> _FakeHTTPResponse:
+		method = req.get_method()  # type: ignore[attr-defined]
+		url = req.full_url  # type: ignore[attr-defined]
+		raw_data = req.data  # type: ignore[attr-defined]
+		payload = json.loads(raw_data.decode("utf-8")) if raw_data else None
+		self.requests.append((method, url, payload))
+		if method == "GET":
+			return _FakeHTTPResponse(self.comments)
+		if method == "POST":
+			created = {"id": 999, "body": payload["body"]}
+			self.comments.append(created)
+			return _FakeHTTPResponse(created)
+		if method == "PATCH":
+			for item in self.comments:
+				if url.endswith(f"/{item['id']}"):
+					item["body"] = payload["body"]
+					return _FakeHTTPResponse(item)
+		return _FakeHTTPResponse({})
+
+
+class TMPRReportTests(unittest.TestCase):
+	def test_build_reports_respects_min_rounds_and_computes_ab_deltas(self) -> None:
+		db = SQLiteTMReportAdapter()
+		ss_id = db.add_symbol(1, "Atmospherics")
+		proc_id = db.add_symbol(2, "/datum/gas_mixture/proc/react")
+		hd_id = db.add_symbol(3, "/obj/effect/smoke")
+
+		# Clean baseline on commit aaa111 (2 rounds)
+		db.add_round(101, "aaa1111", 0, avg_tidi=5.0, avg_mc_ms=20.0, init_total_ms=10000)
+		db.add_round(102, "aaa1111", 0, avg_tidi=5.0, avg_mc_ms=20.0, init_total_ms=10000)
+		for rid in (101, 102):
+			db.conn.execute("INSERT INTO perf_round_subsystems VALUES (?, ?, 4.0)", (rid, ss_id))
+			db.conn.execute("INSERT INTO perf_round_procs VALUES (?, 1, ?, 100.0)", (rid, proc_id))
+			db.conn.execute("INSERT INTO perf_round_harddels VALUES (?, ?, 50.0)", (rid, hd_id))
+
+		# PR #501 with 3 rounds (meets min_rounds=3) on aaa111 -> clear regression
+		for rid in (201, 202, 203):
+			db.add_round(rid, "aaa1111", 1, avg_tidi=12.0, avg_mc_ms=32.0, init_total_ms=11000)
+			db.conn.execute("INSERT INTO perf_round_testmerges VALUES (?, 501, 'Heavy atmos rework')", (rid,))
+			db.conn.execute("INSERT INTO perf_round_subsystems VALUES (?, ?, 11.5)", (rid, ss_id))
+			db.conn.execute("INSERT INTO perf_round_procs VALUES (?, 1, ?, 450.0)", (rid, proc_id))
+			db.conn.execute("INSERT INTO perf_round_harddels VALUES (?, ?, 220.0)", (rid, hd_id))
+
+		# PR #502 with only 2 rounds -> skipped when min_rounds=3
+		for rid in (301, 302):
+			db.add_round(rid, "bbb2222", 1, avg_tidi=4.0, avg_mc_ms=18.0, init_total_ms=9500)
+			db.conn.execute("INSERT INTO perf_round_testmerges VALUES (?, 502, 'Small tweak')", (rid,))
+		db.conn.commit()
+
+		reports = tm_pr_report.build_pr_reports(db, min_rounds=3, lookback_days=14, limit=10)
+		self.assertEqual([r.pr_number for r in reports], [501])
+		rep = reports[0]
+		self.assertEqual(rep.pr_metrics.rounds, 3)
+		self.assertIsNotNone(rep.base_metrics)
+		assert rep.base_metrics is not None
+		self.assertEqual(rep.base_metrics.rounds, 2)
+		self.assertAlmostEqual(rep.top_procs[0].delta_ms, 350.0)
+		self.assertAlmostEqual(rep.top_subsystems[0].delta_ms, 7.5)
+		self.assertAlmostEqual(rep.top_harddels[0].delta_ms, 170.0)
+
+		comment = tm_pr_report.render_pr_comment(rep)
+		self.assertTrue(comment.startswith("<!-- perf-analytics-tm-report:PR#501 -->"))
+		self.assertIn("⚠️", comment)
+		self.assertIn("/datum/gas_mixture/proc/react", comment)
+
+	def test_render_without_clean_baseline_handles_gracefully(self) -> None:
+		db = SQLiteTMReportAdapter()
+		for rid in (401, 402, 403):
+			db.add_round(rid, "ccc3333", 1, avg_tidi=6.0, avg_mc_ms=21.0, init_total_ms=10200)
+			db.conn.execute("INSERT INTO perf_round_testmerges VALUES (?, 601, 'No baseline PR')", (rid,))
+		db.conn.commit()
+
+		reports = tm_pr_report.build_pr_reports(db, min_rounds=3)
+		self.assertEqual(len(reports), 1)
+		self.assertIsNone(reports[0].base_metrics)
+		comment = tm_pr_report.render_pr_comment(reports[0])
+		self.assertIn("Недостаточно чистых раундов", comment)
+
+	def test_publish_github_comment_creates_skips_and_updates(self) -> None:
+		opener = _FakeOpener()
+		marker = tm_pr_report.make_marker(777)
+		body_v1 = f"{marker}\nReport v1\n"
+		body_v2 = f"{marker}\nReport v2\n"
+
+		status1 = tm_pr_report.publish_github_comment(
+			"org/repo", 777, body_v1, "tok", opener=opener,
+		)
+		self.assertEqual(status1, "created")
+
+		status2 = tm_pr_report.publish_github_comment(
+			"org/repo", 777, body_v1, "tok", opener=opener,
+		)
+		self.assertEqual(status2, "unchanged")
+
+		status3 = tm_pr_report.publish_github_comment(
+			"org/repo", 777, body_v2, "tok", opener=opener,
+		)
+		self.assertEqual(status3, "updated")
+		self.assertEqual([m for m, _u, _p in opener.requests], ["GET", "POST", "GET", "GET", "PATCH"])
+		self.assertEqual(opener.comments[0]["body"], body_v2)
+
+
+if __name__ == "__main__":
+	unittest.main()
