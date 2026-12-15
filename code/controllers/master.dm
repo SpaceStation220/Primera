@@ -802,13 +802,14 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 		// During backoff, use spare ticks for flight without changing the next regular wake or advancing the MC.
 		if (sleep_delta > 1 && sleep_duration >= 2 TICKS && (SSprojectiles in tickersubsystems))
 			var/next_full_pass = world.time + sleep_duration
-			while (sleep_duration >= 2 TICKS && SSprojectiles.can_fire > 0 && length(SSprojectiles.processing))
+			while (sleep_duration >= 2 TICKS && SSprojectiles.can_fire > 0)
 				sleep(world.tick_lag)
 				sleep_duration = next_full_pass - world.time
-				if (sleep_duration <= 0 || processing <= 0 || init_stage != init_stage_completed)
+				if (sleep_duration <= 0 || processing <= 0 || init_stage != init_stage_completed || SSprojectiles.can_fire <= 0)
 					break
-				if (SSprojectiles.can_fire <= 0 || !length(SSprojectiles.processing))
-					break
+				// The first projectile can arrive during backoff, even if the last pass emptied the queue.
+				if (!length(SSprojectiles.processing))
+					continue
 				if (TICK_USAGE >= TICK_LIMIT_MC)
 					continue
 

@@ -1054,8 +1054,8 @@
 		if (homing)
 			process_homing()
 
-		// We've hit a timestop field, abort any remaining movement
-		if (paused)
+		// Only check the tick budget if there's another segment to process.
+		if (paused || pixels_to_move <= 0)
 			return movements_done
 
 		// Prevents long-range high-speed projectiles from ruining the server performance by moving 100 tiles per tick when subsystem is set to a high cap
