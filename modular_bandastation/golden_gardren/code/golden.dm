@@ -1,3 +1,8 @@
+/datum/armor/mecha_golden_gardren_half/golden
+	melee = 70
+	bullet = 60
+	laser = 60
+
 /obj/vehicle/sealed/mecha/golden
 	parent_type = /obj/vehicle/sealed/mecha/golden_gardren_base
 	name = "\improper Golden"
@@ -5,8 +10,8 @@
 	icon = 'modular_bandastation/golden_gardren/icons/golden.dmi'
 	icon_state = "golden"
 	base_icon_state = "golden"
-	movedelay = 2.7
-	max_integrity = 200
+	movedelay = 2.35
+	armor_type = /datum/armor/mecha_golden_gardren_half/golden
 	force = 15
 	exit_delay = 30
 	wreckage = /obj/structure/mecha_wreckage/golden
@@ -18,7 +23,7 @@
 
 /obj/vehicle/sealed/mecha/golden/Initialize(mapload, built_manually)
 	. = ..()
-	AddComponent(/datum/component/golden_gardren_shield, 1.25, 4, 8)
+	AddComponent(/datum/component/golden_gardren_shield, 400, 1.25, 4, 8)
 
 /obj/vehicle/sealed/mecha/golden/generate_actions()
 	. = ..()

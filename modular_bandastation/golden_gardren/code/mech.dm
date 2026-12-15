@@ -1,7 +1,20 @@
+/datum/armor/mecha_golden_gardren_half
+	melee = 80
+	bullet = 70
+	laser = 70
+	energy = 40
+	bomb = 60
+	fire = 95
+	acid = 95
+	bio = 10
+	wound = 10
+	consume = 10
+
 /obj/vehicle/sealed/mecha/golden_gardren_base
 	abstract_type = /obj/vehicle/sealed/mecha/golden_gardren_base
 	SET_BASE_PIXEL(-4, 0)
-	armor_type = /datum/armor/mecha_marauder
+	max_integrity = 500
+	armor_type = /datum/armor/mecha_golden_gardren_half
 	mecha_flags = CAN_STRAFE | IS_ENCLOSED | HAS_LIGHTS | BEACON_TRACKABLE
 	mech_type = EXOSUIT_MODULE_SAVANNAH
 	max_temperature = 30000
@@ -21,7 +34,8 @@
 		MECHA_POWER = 1,
 		MECHA_ARMOR = 1,
 	)
-	factory_cell_type = /obj/item/stock_parts/power_store/cell/bluespace
+	factory_cell_type = /obj/item/stock_parts/power_store/cell/infinite/abductor
+	removable_cell = FALSE
 	var/heavy_emergency_smoke = FALSE
 	var/datum/golden_gardren_pai/pai_link
 	var/summon_jets_active = FALSE

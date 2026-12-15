@@ -9,13 +9,11 @@
 	base_icon_state = "golden_gardren"
 	SET_BASE_PIXEL(-16, 0)
 	movedelay = 3
-	max_integrity = 450
+	max_integrity = 1000
 	armor_type = /datum/armor/mecha_golden_gardren
 	force = 45
 	max_occupants = 2
 	equipment_action_control_flag = VEHICLE_CONTROL_EQUIPMENT
-	factory_cell_type = /obj/item/stock_parts/power_store/cell/infinite/abductor
-	removable_cell = FALSE
 	heavy_emergency_smoke = TRUE
 	wreckage = /obj/structure/mecha_wreckage/golden_gardren
 	equip_by_category = list(
@@ -32,16 +30,19 @@
 
 /datum/armor/mecha_golden_gardren
 	melee = 90
-	bullet = 90
-	laser = 90
-	energy = 45
-	bomb = 75
-	fire = 100
-	acid = 100
+	bullet = 80
+	laser = 80
+	energy = 80
+	bomb = 80
+	fire = 95
+	acid = 95
+	bio = 10
+	wound = 10
+	consume = 80
 
 /obj/vehicle/sealed/mecha/golden_gardren/Initialize(mapload, built_manually)
 	. = ..()
-	AddComponent(/datum/component/golden_gardren_shield, 2, 16, 20)
+	AddComponent(/datum/component/golden_gardren_shield, 600, 2, 16, 20)
 	AddComponent(/datum/component/golden_gardren_phasing)
 	AddComponent(/datum/component/golden_gardren_fist, 32)
 

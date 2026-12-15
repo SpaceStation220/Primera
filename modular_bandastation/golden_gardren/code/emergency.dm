@@ -158,14 +158,19 @@
 	var/list/taken_turfs = list()
 	for(var/mob/pilot as anything in landings)
 		var/turf/landing = landings[pilot]
-		if(mech.is_occupant(pilot) && !landing_blocker(landing))
+		if(!QDELETED(pilot) && pilot.loc == mech && !ispAI(pilot) && !isAI(pilot) && mech.is_occupant(pilot) && !landing_blocker(landing))
 			taken_turfs[landing] = pilot
-	var/launched = FALSE
-	for(var/mob/living/pilot as anything in mech.occupants?.Copy())
+	var/launched = 0
+	for(var/mob/living/pilot in mech.occupants?.Copy())
+		if(QDELETED(pilot) || !mech.is_occupant(pilot))
+			continue
+		if(pilot.loc != mech || ispAI(pilot))
+			mech.remove_occupant(pilot)
+			continue
 		var/turf/landing = LAZYACCESS(landings, pilot)
 		mech.mob_exit(pilot, silent = TRUE, forced = TRUE)
 		// mob_exit already handled the AI's return to its core or emergency shunt.
-		if(QDELETED(pilot) || isAI(pilot))
+		if(QDELETED(pilot) || isAI(pilot) || !isturf(pilot.loc))
 			continue
 		if(!landing || taken_turfs[landing] != pilot)
 			landing = golden_gardren_find_exit_turf(mech, taken_turfs)
@@ -178,11 +183,12 @@
 		mech.log_message("[key_name(pilot)] ejected to [AREACOORD(landing)].", LOG_MECHA)
 		if(use_capsules)
 			launch_capsule(pilot, landing)
-			launched = TRUE
+			launched++
 		else
 			pilot.forceMove(landing)
 	if(launched)
-		mech.visible_message(span_warning("Из [mech.declent_ru(GENITIVE)] с грохотом вылетают спасательные капсулы!"))
+		var/launch_message = launched == 1 ? "вылетает спасательная капсула" : "вылетают спасательные капсулы"
+		mech.visible_message(span_warning("Из [mech.declent_ru(GENITIVE)] с грохотом [launch_message]!"))
 		playsound(mech, 'sound/vehicles/mecha/hydraulic.ogg', 75, TRUE)
 	if(heavy_smoke && destroying)
 		var/turf/origin = get_turf(mech)

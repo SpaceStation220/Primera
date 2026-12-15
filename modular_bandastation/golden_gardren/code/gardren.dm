@@ -5,8 +5,7 @@
 	icon = 'modular_bandastation/golden_gardren/icons/gardren.dmi'
 	icon_state = "gardren"
 	base_icon_state = "gardren"
-	movedelay = 2.35
-	max_integrity = 250
+	movedelay = 2.7
 	force = 25
 	wreckage = /obj/structure/mecha_wreckage/gardren
 

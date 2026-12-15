@@ -6,17 +6,19 @@
 
 /datum/component/golden_gardren_shield
 	var/active = FALSE
-	var/charge = 300
-	var/max_charge = 300
+	var/charge
+	var/max_charge
 	var/overlay_scale = 1
 	var/overlay_offset_w = 0
 	var/overlay_offset_z = 4
 	COOLDOWN_DECLARE(toggle_cooldown)
 	COOLDOWN_DECLARE(recharge_cooldown)
 
-/datum/component/golden_gardren_shield/Initialize(overlay_scale = 1, overlay_offset_w = 0, overlay_offset_z = 4)
+/datum/component/golden_gardren_shield/Initialize(capacity, overlay_scale = 1, overlay_offset_w = 0, overlay_offset_z = 4)
 	if(!istype(parent, /obj/vehicle/sealed/mecha))
 		return COMPONENT_INCOMPATIBLE
+	charge = capacity
+	max_charge = capacity
 	src.overlay_scale = overlay_scale
 	src.overlay_offset_w = overlay_offset_w
 	src.overlay_offset_z = overlay_offset_z

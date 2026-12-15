@@ -37,7 +37,35 @@
 	TEST_ASSERT(!QDELETED(gunner) && isturf(gunner.loc), "The Golden pilot was not ejected when the frame was destroyed")
 
 /datum/unit_test/proc/assert_golden_gardren_loadout(obj/vehicle/sealed/mecha/golden_gardren_base/mech)
-	var/expected_laser = istype(mech, /obj/vehicle/sealed/mecha/golden_gardren) ? /obj/item/mecha_parts/mecha_equipment/weapon/energy/laser/heavy/golden_gardren : /obj/item/mecha_parts/mecha_equipment/weapon/energy/laser
+	var/combined = istype(mech, /obj/vehicle/sealed/mecha/golden_gardren)
+	var/golden = istype(mech, /obj/vehicle/sealed/mecha/golden)
+	TEST_ASSERT_EQUAL(mech.max_integrity, combined ? 1000 : 500, "Wrong maximum integrity for [mech]")
+	TEST_ASSERT_EQUAL(mech.movedelay, combined ? 3 : (golden ? 2.35 : 2.7), "Wrong movement delay for [mech]")
+	var/datum/component/golden_gardren_shield/shield = mech.GetComponent(/datum/component/golden_gardren_shield)
+	var/expected_capacity = combined ? 600 : (golden ? 400 : null)
+	TEST_ASSERT_EQUAL(shield?.max_charge, expected_capacity, "Wrong shield capacity for [mech]")
+	TEST_ASSERT_EQUAL(shield?.charge, expected_capacity, "Wrong initial shield charge for [mech]")
+	TEST_ASSERT(istype(mech.cell, /obj/item/stock_parts/power_store/cell/infinite/abductor) && !mech.removable_cell, "[mech] has no fixed void core")
+	TEST_ASSERT(mech.use_energy(100) && mech.cell.charge == mech.cell.maxcharge, "[mech] drained its void core")
+	var/datum/armor/marauder = get_armor_by_type(/datum/armor/mecha_marauder)
+	for(var/rating in ARMOR_LIST_ALL)
+		var/expected = combined ? 80 : marauder.get_rating(rating) + 10
+		if(golden && (rating == MELEE || rating == BULLET || rating == LASER))
+			expected -= 10
+		switch(rating)
+			if(BIO, WOUND)
+				expected = 10
+			if(FIRE, ACID)
+				expected = 95
+			if(BOMB)
+				expected = combined ? 80 : 60
+			if(MELEE)
+				if(combined)
+					expected = 90
+			if(BULLET, LASER)
+				expected += 15
+		TEST_ASSERT_EQUAL(mech.get_armor_rating(rating), expected, "Wrong equipped [rating] armor for [mech]")
+	var/expected_laser = combined ? /obj/item/mecha_parts/mecha_equipment/weapon/energy/laser/heavy/golden_gardren : /obj/item/mecha_parts/mecha_equipment/weapon/energy/laser
 	var/obj/item/mecha_parts/mecha_equipment/weapon/laser = mech.equip_by_category[MECHA_L_ARM]
 	TEST_ASSERT_EQUAL(laser?.type, expected_laser, "[mech] has the wrong laser")
 	TEST_ASSERT_NOTNULL(mech.get_machine_gun(), "[mech] has no right-arm Ultra AC 2")
@@ -394,7 +422,9 @@
 	TEST_ASSERT_EQUAL(main_pilot.loc, gardren, "The main seat pilot did not go back into the Gardren")
 	TEST_ASSERT_EQUAL(gunner.loc, golden, "The weapons seat pilot did not go back into the Golden")
 	TEST_ASSERT_EQUAL(gardren.cell, gardren_cell, "The Gardren did not get its cell back")
-	TEST_ASSERT_EQUAL(gardren_cell.percent(), 75, "Separation changed the remaining battery charge")
+	TEST_ASSERT_EQUAL(gardren_cell.percent(), 100, "Separation drained the Gardren's void core")
+	assert_golden_gardren_loadout(golden)
+	assert_golden_gardren_loadout(gardren)
 	TEST_ASSERT(QDELETED(core), "Separation released a reusable void core")
 	TEST_ASSERT(!golden.completely_disabled && !gardren.completely_disabled, "A half stayed switched off after separation")
 	TEST_ASSERT_EQUAL(gardren.get_integrity(), round(gardren.max_integrity / 2), "The Gardren did not take its share of the damage")
@@ -520,6 +550,43 @@
 	TEST_ASSERT(QDELETED(core), "The wreck left behind a recoverable void core")
 	qdel(wreck)
 
+/datum/unit_test/golden_gardren_single_capsule
+	normal_floor_required = TRUE
+
+/datum/unit_test/golden_gardren_single_capsule/Run()
+	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren)
+	var/turf/origin = get_turf(frame)
+	var/mob/living/carbon/human/consistent/pilot = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/consistent/former = allocate(/mob/living/carbon/human/consistent, get_step(origin, NORTH))
+	var/turf/outside = former.loc
+	frame.mob_enter(pilot, silent = TRUE)
+	var/obj/item/pai_card/card = allocate(/obj/item/pai_card, frame)
+	var/mob/living/silicon/pai/pai = allocate(/mob/living/silicon/pai, card)
+	card.set_personality(pai)
+	var/datum/golden_gardren_pai/link = allocate(/datum/golden_gardren_pai, frame, card)
+	link.online = TRUE
+	link.refresh()
+	var/list/existing = list()
+	for(var/obj/effect/pod_landingzone/zone in range(6, origin))
+		existing += zone
+	frame.take_damage(frame.get_integrity() + 1, BRUTE)
+	var/datum/component/golden_gardren_ejection/ejection = frame.GetComponent(/datum/component/golden_gardren_ejection)
+	TEST_ASSERT(ejection.dying, "The single pilot got no ejection countdown")
+	frame.add_occupant(former, VEHICLE_CONTROL_EQUIPMENT)
+	ejection.finish_countdown()
+	var/capsules = 0
+	for(var/obj/effect/pod_landingzone/zone in range(6, origin))
+		if(zone in existing)
+			continue
+		capsules++
+		TEST_ASSERT_EQUAL(zone.pod, pilot.loc, "A second pod was sent for someone outside the cockpit")
+	TEST_ASSERT_EQUAL(capsules, 1, "The one-pilot frame must launch exactly one capsule")
+	TEST_ASSERT_EQUAL(former.loc, outside, "A stale seat pulled a former passenger back into the frame")
+	TEST_ASSERT_EQUAL(card.loc, origin, "The pAI card was put in a capsule")
+	TEST_ASSERT_EQUAL(pai.loc, card, "The pAI was separated from its card")
+	for(var/obj/structure/mecha_wreckage/golden_gardren/wreck in origin)
+		qdel(wreck)
+
 /datum/unit_test/golden_gardren_halves_eject
 	priority = TEST_LONGER
 
@@ -529,7 +596,7 @@
 		var/mob/living/carbon/human/consistent/pilot = allocate(/mob/living/carbon/human/consistent)
 		half.mob_enter(pilot, silent = TRUE)
 		var/turf/half_turf = half.loc
-		TEST_ASSERT(istype(half.cell, /obj/item/stock_parts/power_store/cell/bluespace), "[half] has no bluespace battery")
+		var/obj/item/stock_parts/power_store/core = half.cell
 		var/expected_utility_slots = half_type == /obj/vehicle/sealed/mecha/gardren ? 2 : 3
 		TEST_ASSERT_EQUAL(half.max_equip_by_category[MECHA_UTILITY], expected_utility_slots, "[half] lost its chassis-specific slot limit")
 		var/obj/item/mecha_parts/mecha_equipment/weapon/laser = half.equip_by_category[MECHA_L_ARM]
@@ -542,6 +609,7 @@
 		TEST_ASSERT(!QDELETED(half) && golden_gardren_is_ejecting(half), "[half_type] blew up at once instead of burning through the ejection countdown")
 		golden_gardren_wait_for_blow_up(half)
 		TEST_ASSERT(QDELETED(half), "[half_type] did not blow up when the countdown ran out")
+		TEST_ASSERT(QDELETED(core), "[half_type] left a reusable void core in the wreck")
 		TEST_ASSERT(!QDELETED(pilot), "The pilot of [half_type] was deleted together with it")
 		var/turf/landing = golden_gardren_capsule_target(pilot, half_turf)
 		TEST_ASSERT_NOTNULL(landing, "The pilot of [half_type] was not fired clear in a capsule")
@@ -942,6 +1010,12 @@
 	frame.setDir(NORTH)
 	frame.relaymove(pai, EAST)
 	TEST_ASSERT_EQUAL(frame.dir, EAST, "The pAI could not turn the frame using the driving controls")
+	var/mob/living/carbon/human/consistent/target = allocate(/mob/living/carbon/human/consistent, get_step(frame, EAST))
+	pai.set_combat_mode(FALSE)
+	click_wrapper(pai, target)
+	TEST_ASSERT(target.get_brute_loss() > 0, "A pAI driver only pushed an adjacent target")
+	TEST_ASSERT(TIMER_COOLDOWN_RUNNING(frame, COOLDOWN_MECHA_MELEE_ATTACK), "The pAI punch bypassed the normal melee cooldown")
+	TEST_ASSERT(!pai.combat_mode, "The pAI stayed in combat mode after a mech punch")
 
 	driver.SetUnconscious(0, ignore_canstun = TRUE)
 	TEST_ASSERT_EQUAL(frame.seat_operator(VEHICLE_CONTROL_DRIVE), driver, "The waking driver did not reclaim the controls")

@@ -207,8 +207,17 @@
 
 /datum/golden_gardren_pai/proc/on_click(datum/source, atom/target, list/modifiers)
 	SIGNAL_HANDLER
-	if(flags_for(controlled, pai) && (LAZYACCESS(modifiers, MIDDLE_CLICK) || can_see(controlled, target, 7)))
-		controlled.on_mouseclick(pai, target, modifiers)
+	var/flags = flags_for(controlled, pai)
+	var/toggle_safety = LAZYACCESS(modifiers, MIDDLE_CLICK)
+	if(!flags || (!toggle_safety && !can_see(controlled, target, 7)))
+		return COMSIG_MOB_CANCEL_CLICKON
+	var/mob/living/silicon/pai/operator = pai
+	var/punch = (flags & VEHICLE_CONTROL_MELEE) && !operator.combat_mode && !toggle_safety && !LAZYACCESS(modifiers, SHIFT_CLICK) && !controlled.weapons_safety && controlled.Adjacent(target)
+	if(punch)
+		operator.set_combat_mode(TRUE)
+	controlled.on_mouseclick(operator, target, modifiers)
+	if(punch && !QDELETED(operator))
+		operator.set_combat_mode(FALSE)
 	return COMSIG_MOB_CANCEL_CLICKON
 
 /datum/golden_gardren_pai/proc/on_mech_deleted(obj/vehicle/sealed/mecha/golden_gardren_base/mech)
