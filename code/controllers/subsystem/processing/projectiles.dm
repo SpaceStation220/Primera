@@ -18,3 +18,10 @@ PROCESSING_SUBSYSTEM_DEF(projectiles)
 	 * in order to debug projectile behavior by evenly slowing or speeding all of them up.
 	 */
 	var/pixels_per_decisecond = ICON_SIZE_ALL
+
+/// Input-driven components stay on regular MC passes even when projectiles get extra movement updates.
+PROCESSING_SUBSYSTEM_DEF(weapon_controls)
+	name = "Weapon Controls"
+	wait = 1
+	stat_tag = "WC"
+	ss_flags = SS_NO_INIT|SS_TICKER
