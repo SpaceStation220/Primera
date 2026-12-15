@@ -19,6 +19,9 @@ class SQLiteTestAdapter:
 	def __init__(self, fail_on_commit: bool = False) -> None:
 		self.conn = sqlite3.connect(":memory:")
 		self.fail_on_commit = fail_on_commit
+		self._symbol_cache: dict[tuple[int, str], int] = {}
+		self._staged_symbols: dict[tuple[int, str], int] = {}
+		self.finish_read_calls = 0
 		self._init_schema()
 
 	def _init_schema(self) -> None:
@@ -105,23 +108,48 @@ class SQLiteTestAdapter:
 		if self.fail_on_commit:
 			raise RuntimeError("simulated commit failure")
 		self.conn.commit()
+		if self._staged_symbols:
+			self._symbol_cache.update(self._staged_symbols)
+			self._staged_symbols.clear()
 
 	def rollback(self) -> None:
-		self.conn.rollback()
+		self._staged_symbols.clear()
+		if self.conn.in_transaction:
+			self.conn.rollback()
+
+	def finish_read(self) -> None:
+		self.finish_read_calls += 1
+		self._staged_symbols.clear()
+		if self.conn.in_transaction:
+			self.conn.rollback()
 
 	def ensure_symbol_ids(self, kind: int, names: list[str]) -> dict[str, int]:
 		clean = list(dict.fromkeys(names))
-		for name in clean:
-			self.conn.execute(
-				"INSERT OR IGNORE INTO perf_symbol_dict (kind, name) VALUES (?, ?)",
-				(kind, name),
+		missing = [
+			n for n in clean
+			if (kind, n) not in self._symbol_cache and (kind, n) not in self._staged_symbols
+		]
+		if missing:
+			for name in missing:
+				self.conn.execute(
+					"INSERT OR IGNORE INTO perf_symbol_dict (kind, name) VALUES (?, ?)",
+					(kind, name),
+				)
+			placeholders = ", ".join(["?"] * len(missing))
+			cur = self.conn.execute(
+				f"SELECT id, name FROM perf_symbol_dict WHERE kind = ? AND name IN ({placeholders})",
+				[kind, *missing],
 			)
-		placeholders = ", ".join(["?"] * len(clean))
-		cur = self.conn.execute(
-			f"SELECT id, name FROM perf_symbol_dict WHERE kind = ? AND name IN ({placeholders})",
-			[kind, *clean],
-		)
-		return {row[1]: int(row[0]) for row in cur.fetchall()}
+			for sym_id, sym_name in cur.fetchall():
+				self._staged_symbols[(kind, str(sym_name))] = int(sym_id)
+		result: dict[str, int] = {}
+		for n in clean:
+			sid = self._symbol_cache.get((kind, n))
+			if sid is None:
+				sid = self._staged_symbols.get((kind, n))
+			if sid is not None:
+				result[n] = sid
+		return result
 
 	def find_snapshot(self, round_id: int, profile_file: str) -> tuple[int, int] | None:
 		cur = self.conn.execute(
@@ -255,7 +283,7 @@ class PerfIngestorTests(unittest.TestCase):
 			)
 			(prof_dir / "sendmaps-periodic-120-1.json").write_text("[]", encoding="utf-8")
 			(prof_dir / "profiler-spike-180-2.json").write_text(
-				json.dumps([{"name": "/proc/tick_hot", "self": 0.3, "total": 0.6, "real": 0.6, "over": 0.05, "calls": 10}]),
+				json.dumps([{"name": "/proc/tick_hot", "self": 0.3, "total": 0.6, "real": 0.6, "over": 0.05, "calls": 60}]),
 				encoding="utf-8",
 			)
 
@@ -268,6 +296,7 @@ class PerfIngestorTests(unittest.TestCase):
 			first = ingest.run_once([Path(tmp)], db, cfg)
 			self.assertEqual(first["ingested"], 3)
 			self.assertEqual(first["errors"], 0)
+			self.assertGreaterEqual(db.finish_read_calls, 1)
 
 			# Second pass must be idempotent and never double-count perf_round_procs.
 			second = ingest.run_once([Path(tmp)], db, cfg)
@@ -285,8 +314,8 @@ class PerfIngestorTests(unittest.TestCase):
 			self.assertEqual(len(rows), 2)
 			self.assertEqual(rows[0][0], "/proc/tick_hot")
 			self.assertEqual(rows[0][1], ingest.PHASE_ROUND)
-			self.assertAlmostEqual(rows[0][2], 400.0)
-			self.assertAlmostEqual(rows[0][3], 800.0)
+			self.assertAlmostEqual(rows[0][2], 300.0)
+			self.assertAlmostEqual(rows[0][3], 600.0)
 			self.assertEqual(rows[0][4], 60)
 
 			self.assertEqual(rows[1][0], "/proc/init_heavy")
@@ -505,6 +534,101 @@ class PerfIngestorTests(unittest.TestCase):
 				"SELECT self_ms, calls FROM perf_round_procs WHERE round_id = 4001 AND phase = 3",
 			).fetchall()
 			self.assertEqual(sorted(phase3_after), [(31.0, 20), (42.0, 20)])
+
+	def test_cumulative_profile_deltas_sequence_and_rollback_symbol_cache(self) -> None:
+		with tempfile.TemporaryDirectory() as tmp:
+			round_dir = Path(tmp) / "round_5001"
+			prof_dir = round_dir / "profiler"
+			prof_dir.mkdir(parents=True)
+			(prof_dir / "round_meta.json").write_text(json.dumps({"round_id": 5001}), encoding="utf-8")
+
+			# seq=1: /proc/sub_threshold has 15ms (< min_self_ms=20) so not in Top-K of snap1
+			f1 = prof_dir / "profiler-periodic-300-1.json"
+			f1.write_text(
+				json.dumps([
+					{"name": "/proc/heavy", "self": 0.10, "total": 0.10, "real": 0.10, "over": 0, "calls": 10},
+					{"name": "/proc/sub_threshold", "self": 0.015, "total": 0.015, "real": 0.015, "over": 0, "calls": 5},
+				]),
+				encoding="utf-8",
+			)
+			# seq=2 (spike name starts with 's' > 'p', must still sort before seq=3 periodic)
+			f2 = prof_dir / "profiler-spike-400-2.json"
+			f2.write_text(
+				json.dumps([
+					{"name": "/proc/heavy", "self": 0.15, "total": 0.15, "real": 0.15, "over": 0, "calls": 15},
+					{"name": "/proc/sub_threshold", "self": 0.045, "total": 0.045, "real": 0.045, "over": 0, "calls": 12},
+				]),
+				encoding="utf-8",
+			)
+			# seq=3: /proc/heavy grew by another 0.05 (to 0.20), calls=20
+			f3 = prof_dir / "profiler-periodic-600-3.json"
+			f3.write_text(
+				json.dumps([
+					{"name": "/proc/heavy", "self": 0.20, "total": 0.20, "real": 0.20, "over": 0, "calls": 20},
+					{"name": "/proc/sub_threshold", "self": 0.045, "total": 0.045, "real": 0.045, "over": 0, "calls": 12},
+				]),
+				encoding="utf-8",
+			)
+
+			db = SQLiteTestAdapter(fail_on_commit=True)
+			s1 = db.insert_snapshot(5001, 1, "profiler/profiler-periodic-300-1.json")
+			s3 = db.insert_snapshot(5001, 1, "profiler/profiler-periodic-600-3.json")
+
+			# First run: commit fails on s1 (symbol cache MUST rollback), and s2 is pending so s3 waits.
+			cfg_del = ingest.IngestConfig(top_self=1, top_total=0, top_over=0, min_self_ms=20.0, delete_after_ingest=True)
+			res_err = ingest.run_once([Path(tmp)], db, cfg_del)
+			self.assertEqual(res_err["errors"], 1)
+			self.assertEqual(len(db._symbol_cache), 0)
+			self.assertEqual(len(db._staged_symbols), 0)
+			self.assertEqual(
+				db.conn.execute("SELECT COUNT(*) FROM perf_symbol_dict").fetchone()[0],
+				0,
+			)
+
+			# Fix commit, keep s2 missing -> s1 ingests, then stops at pending s2 (s3 NOT ingested out of order).
+			db.fail_on_commit = False
+			res_p1 = ingest.run_once([Path(tmp)], db, cfg_del)
+			self.assertEqual(res_p1["ingested"], 1)
+			self.assertEqual(res_p1["skipped_pending"], 1)
+			self.assertFalse(f1.exists())
+			self.assertTrue(f2.exists())
+			self.assertTrue(f3.exists())
+			self.assertEqual(db.conn.execute("SELECT procs_ingested FROM perf_snapshot WHERE id = ?", (s3,)).fetchone()[0], 0)
+
+			# Now s2 row appears -> both s2 and s3 ingest in sequence order with exact deltas.
+			s2 = db.insert_snapshot(5001, 2, "profiler/profiler-spike-400-2.json")
+			res_p2 = ingest.run_once([Path(tmp)], db, cfg_del)
+			self.assertEqual(res_p2["ingested"], 2)
+
+			# Verify every perf_snapshot_procs row joins cleanly to perf_symbol_dict (rollback didn't break dict)
+			s2_rows = dict(
+				db.conn.execute(
+					"""
+					SELECT d.name, sp.self_ms
+					FROM perf_snapshot_procs sp
+					INNER JOIN perf_symbol_dict d ON d.id = sp.symbol_id
+					WHERE sp.snapshot_id = ?
+					""",
+					(s2,),
+				).fetchall()
+			)
+			self.assertAlmostEqual(s2_rows["/proc/heavy"], 50.0)
+			# Sub-threshold proc delta: 45ms - 15ms = 30ms (not 45ms)
+			self.assertAlmostEqual(s2_rows["/proc/sub_threshold"], 30.0)
+
+			# Round totals equal final cumulative dump, not inflated by intermediate dumps.
+			round_rows = dict(
+				db.conn.execute(
+					"""
+					SELECT d.name, rp.self_ms
+					FROM perf_round_procs rp
+					INNER JOIN perf_symbol_dict d ON d.id = rp.symbol_id
+					WHERE rp.round_id = 5001 AND rp.phase = 1
+					""",
+				).fetchall()
+			)
+			self.assertAlmostEqual(round_rows["/proc/heavy"], 200.0)
+			self.assertAlmostEqual(round_rows["/proc/sub_threshold"], 30.0)
 
 
 if __name__ == "__main__":

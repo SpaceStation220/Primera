@@ -1156,7 +1156,9 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 
 	var/list/baseline_by_commit = list()
 	if(length(needed_commits))
-		var/list/base_filter = build_round_where(params, "", default_clean = TRUE)
+		var/list/base_params = params.Copy()
+		base_params["clean_only"] = 1
+		var/list/base_filter = build_round_where(base_params, "", default_clean = TRUE)
 		var/list/base_clauses = base_filter["clauses"]
 		var/list/base_args = base_filter["args"]
 		var/base_where = length(base_clauses) ? "AND [base_clauses.Join(" AND ")]" : ""
