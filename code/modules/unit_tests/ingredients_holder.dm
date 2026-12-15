@@ -22,3 +22,15 @@
 	qdel(second)
 	TEST_ASSERT_NULL(burger.custom_materials?[meat], "The last patty left a zero meat entry.")
 	TEST_ASSERT_EQUAL(first.custom_materials[meat], portion, "Changing the burger modified the patty's materials.")
+
+/// An ingredient can leave a holder before add_ingredient has credited its materials.
+/datum/unit_test/ingredients_holder_uncredited_exit/Run()
+	var/obj/item/food/bun/bun = allocate(/obj/item/food/bun)
+	var/obj/item/food/patty/plain/patty = allocate(/obj/item/food/patty/plain)
+	var/datum/material/meat = SSmaterials.get_material(/datum/material/meat)
+	TEST_ASSERT(patty.custom_materials[meat] > 0, "The test needs a patty containing meat.")
+	TEST_ASSERT_NULL(bun.custom_materials?[meat], "The bun must start without meat.")
+	patty.forceMove(bun)
+	TEST_ASSERT_EQUAL(patty.loc, bun, "The patty never entered the bun.")
+	patty.forceMove(get_turf(bun))
+	TEST_ASSERT_NULL(bun.custom_materials?[meat], "An uncredited exit created a negative meat entry.")
