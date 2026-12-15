@@ -91,7 +91,7 @@
 | `code/actions.dm` | Смена места, обновление кнопок и ракетный удар |
 | `code/summon.dm` | Имплант вызова |
 | `code/tests/golden_gardren_tests.dm` | 27 юнит-тестов, включая свечение при трансформации, передачу управления пИИ и последствия посадки |
-| `icons/`, `sound/`, `CREDITS.md` | Спрайты, иконки кнопок, звуки трансформации, шагов и полёта, их атрибуция. [Лист спрайтов](sprites.png) и [анимация тяги](summon_jets.gif) |
+| `icons/`, `sound/` | Спрайты, иконки кнопок, звуки трансформации, шагов и полёта. [Авторы и лицензии](#авторы-и-лицензии). [Лист спрайтов](sprites.png) и [анимация тяги](summon_jets.gif) |
 
 Для проверки модуля используйте DreamChecker и тесты `/datum/unit_test/golden_gardren_*`. Версии инструментов для CI указаны в [dependencies.sh](../../../dependencies.sh).
 
@@ -145,3 +145,24 @@
 | 31 | Вызвать по очереди Голдена, Гардрена и Голден-Гардрена. Проверить четыре направления в освещённом и тёмном помещении | У Голдена струи выходят из рук, у Гардрена и Голден-Гардрена из ранца. Слышны набор тяги при взлёте (1,5 с), торможение при снижении (0,8 с) и удар при посадке. После посадки или отмены вызова струи исчезают |
 | 31а | Вызвать мех на обычную плитку, обшивку и усиленный пол. Завести на метку тестового персонажа и животное, оставить наблюдателя рядом | На старте виден густой дым. При посадке на метке погибают оба, наблюдатель ощущает тряску без урона. Под плиткой остаётся повреждённая обшивка, пробоины нет. Усиленный пол цел |
 | 32 | После ракетного удара сменить стрелка | Новый стрелок видит текущее заполнение шкалы. После восстановления возвращается цветной значок |
+
+## Авторы и лицензии
+
+Исходные спрайты и концепты мехов и кнопок подготовил ZloyPe4eneg. Для обновления графики использованы эскизы OpenAI ImageGen по предоставленной иллюстрации серо-зелёного меха. Автор иллюстрации неизвестен. Иллюстрация и эскизы в DMI не включены. Иконка ракетного удара основана на `mech_ivanov` из [actions_mecha.dmi](../../../icons/mob/actions/actions_mecha.dmi). Изменена палитра и добавлена шкала восстановления.
+
+Спрайты и звуки модуля распространяются по [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Ниже указаны авторы и лицензии исходных записей.
+
+Для звуков трансформации, шагов и полёта использованы фрагменты записей из каталога `sound/` проекта. При монтаже изменены скорость, высота и частотный баланс. Рёв двигателя, резонанс корпуса и отражения звука синтезированы для этой версии. Формат Ogg Vorbis, моно, 44,1 кГц.
+
+| Исходные файлы в `sound/` | Авторы и записи | Лицензия источника |
+| --- | --- | --- |
+| `items/modsuit/rigstep_chonk.ogg` | majormoth, Aurora, см. [атрибуцию](../../../sound/items/attributions.txt) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `machines/crate/crate_close.ogg` | [lawnjelly](https://freesound.org/s/156892/) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `misc/metal_creak.ogg` | [BloodPixelHero, Metal door creak](https://freesound.org/s/585323/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `machines/airlock/airlock_latch_hiss.ogg` | [Usernameis1337](https://freesound.org/s/632755/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `effects/heavy_drop1.ogg`, `effects/heavy_drop2.ogg` | [Rottako 1](https://freesound.org/s/693581/), [Rottako 2](https://freesound.org/s/693582/), обработка ArcaneMusic | CC0 |
+| `effects/node_drilling.ogg` | [jedg](https://freesound.org/s/505826/), обработка ArcaneMusic | CC0 |
+| `items/handling/materials/metal_pick_up.ogg` | [Hotlavaman](https://freesound.org/s/108673/) | CC0 |
+| `machines/lever/lever_start.ogg`, `machines/lever/lever_stop.ogg` | [A_Kuha](https://freesound.org/s/676412/) | CC0 |
+| `ambience/earth_rumble/earth_rumble.ogg` | [uagadugu, Cracking Earthquake](https://freesound.org/s/222521/) | CC0 |
+| `items/jet_ignite.ogg`, `items/jet_active.ogg`, `items/jet_off.ogg` | [kyles](https://freesound.org/s/453408/) | CC0 |
