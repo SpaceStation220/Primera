@@ -241,9 +241,9 @@
 
 /obj/item/gun/proc/fire_sounds()
 	if(suppressed)
-		playsound(src, suppressed_sound, suppressed_volume, vary_fire_sound, ignore_walls = FALSE, extrarange = SILENCED_SOUND_EXTRARANGE, falloff_distance = 0)
+		playsound(src, suppressed_sound, suppressed_volume, vary_fire_sound, ignore_walls = FALSE, extrarange = SILENCED_SOUND_EXTRARANGE, falloff_distance = 0, audible_description = "выстрел")
 	else
-		playsound(src, fire_sound, fire_sound_volume, vary_fire_sound)
+		playsound(src, fire_sound, fire_sound_volume, vary_fire_sound, audible_description = "выстрел")
 
 /obj/item/gun/proc/muzzle_flash_on()
 	if (can_muzzle_flash)
@@ -446,7 +446,9 @@
 
 		var/gun_count = length(valid_guns)
 		if(gun_count)
-			bonus_spread += src.dual_wield_spread // no scaling since it's technically the first shot
+			bonus_spread += src.dual_wield_spread // Only offhand guns increase the penalty multiplier.
+			if(ignores_dual_wield_spread(user))
+				bonus_spread = 0
 			for(var/i in 1 to gun_count)
 				var/obj/item/gun/gun = valid_guns[i]
 				addtimer(CALLBACK(gun, TYPE_PROC_REF(/obj/item/gun, process_fire), target, user, TRUE, params, null, bonus_spread), i)
@@ -454,6 +456,11 @@
 	return process_fire(target, user, TRUE, params, null, bonus_spread)
 
 #undef AKIMBO_PENALTY_SCALING
+
+/// Whether the shooter is smoking a holo-cigar that cancels extra spread from dual wielding.
+/obj/item/gun/proc/ignores_dual_wield_spread(mob/living/user)
+	var/obj/item/cigarette/holo_cigar/cigar = user.get_item_by_slot(ITEM_SLOT_MASK)
+	return istype(cigar) && cigar.lit
 
 /obj/item/gun/proc/check_botched(mob/living/user, atom/target)
 	if(clumsy_check)
@@ -588,6 +595,9 @@
 	if(user && HAS_TRAIT(user, TRAIT_DOUBLE_TAP))
 		modified_burst_delay = ROUND_UP(burst_delay * 0.5)
 		modified_fire_delay = ROUND_UP(fire_delay * 0.5)
+	if(user?.has_status_effect(/datum/status_effect/forced_combat/cyberpsychosis))
+		modified_burst_delay *= 0.8
+		modified_fire_delay *= 0.8
 
 	if(burst_size > 1)
 		firing_burst = TRUE

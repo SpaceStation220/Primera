@@ -146,7 +146,7 @@
 	if(!HAS_SILICON_ACCESS(user))
 		return TRUE
 	. = TRUE
-	if(isAI(user) || iscyborg(user))
+	if(isAI(user) || iscyborg(user) || istype(user, /mob/living/basic/tanya_operator))
 		if(aidisabled || user.has_status_effect(/datum/status_effect/firewalled))
 			. = FALSE
 		else if(istype(malfai) && !(malfai == user || (user in malfai.connected_robots)))
@@ -155,7 +155,7 @@
 		balloon_alert(user, "он отключён!")
 	return .
 
-/obj/machinery/power/apc/shock(mob/living/shocking, chance, shock_source, siemens_coeff)
+/obj/machinery/power/apc/shock(mob/living/shocking, chance, shock_source, siemens_coeff, allow_modifiers)
 	if(isalien(shocking))
 		return FALSE
 	shock_source = src

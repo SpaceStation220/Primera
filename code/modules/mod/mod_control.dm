@@ -78,6 +78,8 @@
 	var/datum/mod_link/mod_link
 	/// The starting MODlink frequency, overridden on subtypes that want it to be something.
 	var/starting_frequency = null
+	/// Whether receiving this MOD as part of an outfit deploys and seals it immediately.
+	var/activate_on_outfit_equip = TRUE
 	/// Delay between moves as AI.
 	var/static/movedelay = 0
 	/// Cooldown for AI moves.
@@ -235,7 +237,7 @@
 	return ..()
 
 /obj/item/mod/control/wrench_act(mob/living/user, obj/item/wrench)
-	if(seconds_electrified && get_charge() && shock(user, 100))
+	if(seconds_electrified && get_charge() && shock(user, 125))
 		return ITEM_INTERACT_BLOCKING
 	if(open)
 		if(!core)
@@ -391,7 +393,8 @@
 
 /obj/item/mod/control/on_outfit_equip(mob/living/carbon/human/outfit_wearer, visuals_only, item_slot)
 	. = ..()
-	quick_activation()
+	if(activate_on_outfit_equip)
+		quick_activation()
 
 /obj/item/mod/control/doStrip(mob/stripper, mob/owner)
 	if(active && !toggle_activate(stripper, force_deactivate = TRUE))
@@ -611,7 +614,7 @@
 		return
 	picked_module.on_select(user)
 
-/obj/item/mod/control/shock(mob/living/shocking, chance, shock_source, siemens_coeff)
+/obj/item/mod/control/shock(mob/living/shocking, chance, shock_source, siemens_coeff, allow_modifiers)
 	if(get_charge() < 1)
 		return FALSE
 	if(isnull(siemens_coeff))
@@ -833,6 +836,7 @@
 	mod_link.end_call()
 	mod_link.frequency = null
 
+/// Returns the visor that matches the wearer's helmet, including species-specific glass when available.
 /obj/item/mod/control/proc/get_visor_overlay(mutable_appearance/standing)
 	var/list/overrides = list()
 	SEND_SIGNAL(src, COMSIG_MOD_GET_VISOR_OVERLAY, standing, overrides)
@@ -840,7 +844,8 @@
 		return overrides[1]
 	var/visor_state = "[skin]-helmet-visor"
 	var/visor_icon = worn_icon
-	if(wearer?.get_bodypart(BODY_ZONE_HEAD)?.limb_id == SPECIES_RESOMI)
+	var/head_species = wearer?.get_bodypart(BODY_ZONE_HEAD)?.limb_id
+	if(istype(theme, /datum/mod_theme/expedition) || (head_species in list(SPECIES_RESOMI, SPECIES_VULPKANIN, SPECIES_TAJARAN, SPECIES_MOTH, SPECIES_LIZARD)))
 		var/obj/item/helmet = get_part_from_slot(ITEM_SLOT_HEAD)
-		visor_icon = helmet?.get_species_worn_icon(SPECIES_RESOMI, visor_state, ITEM_SLOT_HEAD) || worn_icon
+		visor_icon = helmet?.get_species_worn_icon(head_species, visor_state, ITEM_SLOT_HEAD) || worn_icon
 	return mutable_appearance(visor_icon, visor_state, layer = standing.layer + 0.1)

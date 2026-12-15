@@ -334,7 +334,7 @@
 	if(issilicon(user) || !iscarbon(user))
 		return ..()
 
-	if(isElectrified() && shock(user, 100))
+	if(isElectrified() && shock(user, allow_modifiers = FALSE))
 		return
 
 	if(SEND_SIGNAL(user, COMSIG_CARBON_BUMPED_AIRLOCK_OPEN, src) & STOP_BUMP)
@@ -483,7 +483,7 @@
 /obj/machinery/door/airlock/proc/regainBackupPower()
 	set_backup_outage(0 SECONDS)
 
-/obj/machinery/door/airlock/shock(mob/living/shocking, chance, shock_source, siemens_coeff)
+/obj/machinery/door/airlock/shock(mob/living/shocking, chance, shock_source, siemens_coeff, allow_modifiers)
 	if(!hasPower()) // unpowered, no shock
 		return FALSE
 	if(!isliving(shocking))
@@ -877,7 +877,7 @@
 			attack_ai(user) //bring up airlock dialog
 
 /obj/machinery/door/airlock/attack_animal(mob/user, list/modifiers)
-	if(isElectrified() && shock(user, 100))
+	if(isElectrified() && shock(user, allow_modifiers = FALSE))
 		return
 	return ..()
 
@@ -889,7 +889,7 @@
 	if(.)
 		return
 	if(!HAS_SILICON_ACCESS(user))
-		if(isElectrified() && shock(user, 100))
+		if(isElectrified() && shock(user, allow_modifiers = FALSE))
 			return
 
 	if(ishuman(user) && prob(40) && density)
@@ -1089,7 +1089,7 @@
 	return ITEM_INTERACT_SUCCESS
 
 /obj/machinery/door/airlock/attacked_by(obj/item/attacking_item, mob/living/user, list/modifiers, list/attack_modifiers)
-	if(!HAS_SILICON_ACCESS(user) && isElectrified() && (attacking_item.obj_flags & CONDUCTS_ELECTRICITY) && shock(user, 75))
+	if(!HAS_SILICON_ACCESS(user) && isElectrified() && (attacking_item.obj_flags & CONDUCTS_ELECTRICITY) && shock(user, 75, allow_modifiers = FALSE))
 		return ATTACK_FAILED
 	return ..()
 
@@ -1292,8 +1292,7 @@
 		to_chat(user, span_warning("The airlock's motors resist your efforts to force it!"))
 		return
 
-	var/check_electrified = isElectrified() //setting this so we can check if the mob got shocked during the do_after below
-	if(check_electrified && shock(user,100))
+	if(isElectrified() && shock(user, allow_modifiers = FALSE))
 		return //it's like sticking a fork in a power socket
 
 	if(!density)//already open
@@ -1317,7 +1316,7 @@
 
 	prying_so_hard = FALSE
 
-	if(check_electrified && shock(user, 100))
+	if(isElectrified() && shock(user, allow_modifiers = FALSE))
 		return
 
 	open(BYPASS_DOOR_CHECKS, user)
@@ -1408,7 +1407,8 @@
 	// If we got here, shit's fucked, hope parent can help us out here
 	return ..()
 
-/obj/machinery/door/airlock/close(forced = DEFAULT_DOOR_CHECKS, force_crush = FALSE)
+/** Close the airlock. Docking release can ignore doorway contents so they stay in place without holding the door open. */
+/obj/machinery/door/airlock/close(forced = DEFAULT_DOOR_CHECKS, force_crush = FALSE, ignore_obstructions = FALSE)
 	if(operating || welded || locked || seal)
 		return FALSE
 	if(density)
@@ -1418,7 +1418,7 @@
 			return FALSE
 
 	var/dangerous_close = !safe || force_crush
-	if(!dangerous_close)
+	if(!dangerous_close && !ignore_obstructions)
 		for(var/turf/checked_turf in locs)
 			for(var/atom/movable/blocking in checked_turf)
 				var/sigreturn = SEND_SIGNAL(blocking, COMSIG_MOVABLE_BLOCKING_AIRLOCK, src, forced, force_crush)
@@ -1434,7 +1434,7 @@
 		return FALSE
 
 	var/obj/structure/window/killthis = (locate(/obj/structure/window) in get_turf(src))
-	if(killthis)
+	if(killthis && !ignore_obstructions)
 		SSexplosions.med_mov_atom += killthis
 	SEND_SIGNAL(src, COMSIG_AIRLOCK_CLOSE, forced)
 	set_airlock_state(AIRLOCK_CLOSING, animated = TRUE, force_type = forced)
@@ -1465,7 +1465,7 @@
 	sleep(close_delay)
 	set_airlock_state(AIRLOCK_CLOSED, animated = FALSE)
 	delayed_close_requested = FALSE
-	if(!dangerous_close)
+	if(!dangerous_close && !ignore_obstructions)
 		CheckForMobs()
 	return TRUE
 
@@ -1525,8 +1525,8 @@
 	update_appearance()
 
 /obj/machinery/door/airlock/CanAStarPass(to_dir, datum/can_pass_info/pass_info)
-	//Airlock is passable if it is open (!density), bot has access, and is not bolted shut or powered off)
-	return !density || (check_access_list(pass_info.access) && !locked && hasPower() && !pass_info.no_id)
+	// Closed doors must be both accessible and mechanically able to open.
+	return !density || (check_access_list(pass_info.access) && !locked && !welded && !seal && hasPower() && !pass_info.no_id)
 
 /obj/machinery/door/airlock/emag_act(mob/user, obj/item/card/emag/emag_card)
 	if(!operating && density && hasPower() && !(obj_flags & EMAGGED))
@@ -1555,7 +1555,7 @@
 	loseBackupPower()
 
 /obj/machinery/door/airlock/attack_alien(mob/living/carbon/alien/adult/user, list/modifiers)
-	if(isElectrified() && shock(user, 100)) //Mmm, fried xeno!
+	if(isElectrified() && shock(user, allow_modifiers = FALSE)) //Mmm, fried xeno!
 		add_fingerprint(user)
 		return
 	if(!density) //Already open
@@ -1944,7 +1944,7 @@
 	SIGNAL_HANDLER
 	if(locked)
 		unbolt()
-		say("Link broken, unbolting.")
+		say("Связь разорвана, разблокировка болтов.")
 	cycle_pump = null
 
 // Station Airlocks Regular
@@ -2561,7 +2561,7 @@
 	greyscale_config = /datum/greyscale_config/material_airlock
 	assemblytype = /obj/structure/door_assembly/door_assembly_material
 
-/obj/machinery/door/airlock/material/close(forced, force_crush)
+/obj/machinery/door/airlock/material/close(forced, force_crush, ignore_obstructions)
 	. = ..()
 	if(!.)
 		return

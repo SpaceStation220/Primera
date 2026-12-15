@@ -16,6 +16,8 @@ GLOBAL_LIST_EMPTY(features_by_species)
  *
  */
 /datum/species
+	/// Species used by monkeyize; non-human races can supply their own lesser form.
+	var/primitive_form = /datum/species/monkey
 	///If the game needs to manually check your race to do something not included in a proc here, it will use this.
 	var/id
 	/// Minimum donor tier to choose this species in character preferences.
@@ -60,6 +62,10 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	var/skinned_type
 	///flags for inventory slots the race can't equip stuff to. Golems cannot wear jumpsuits, for example.
 	var/no_equip_flags
+	/// Item type that can use the ID slot without a uniform.
+	var/obj/item/uniformless_id_type
+	/// Item type that can use the belt slot without a uniform.
+	var/obj/item/uniformless_belt_type
 	/// What languages this species can understand and say.
 	/// Use a [language holder datum][/datum/language_holder] typepath in this var.
 	/// Should never be null.
@@ -308,7 +314,10 @@ GLOBAL_LIST_EMPTY(features_by_species)
 			continue
 
 		var/used_neworgan = FALSE
-		new_organ = SSwardrobe.provide_type(new_organ)
+		if(istype(organ_holder, /mob/living/carbon/human/dummy/outfit_check))
+			new_organ = new new_organ
+		else
+			new_organ = SSwardrobe.provide_type(new_organ)
 		var/should_have = new_organ.get_availability(src, organ_holder) && should_visual_organ_apply_to(new_organ, organ_holder)
 
 		// Check for an existing organ, and if there is one check to see if we should remove it
@@ -535,15 +544,26 @@ GLOBAL_LIST_EMPTY(features_by_species)
 
 	return new_features
 
+/// Checks the item exception for a slot, or whether the slot has any exception when no item is supplied.
+/datum/species/proc/allows_uniformless_item(slot, obj/item/item)
+	var/allowed_type
+	switch(slot)
+		if(ITEM_SLOT_ID)
+			allowed_type = uniformless_id_type
+		if(ITEM_SLOT_BELT)
+			allowed_type = uniformless_belt_type
+	return allowed_type && (isnull(item) || istype(item, allowed_type))
+
 /datum/species/proc/can_equip(obj/item/I, slot, disable_warning, mob/living/carbon/human/H, bypass_equip_delay_self = FALSE, ignore_equipped = FALSE, indirect_action = FALSE)
 	if(no_equip_flags & slot)
 		if(!I.species_exception || !is_type_in_list(src, I.species_exception))
-			return FALSE
+			return H.inventory_rejected("Этот слот недоступен для вида манекена.")
 
 	// if there's an item in the slot we want, fail
 	if(!ignore_equipped)
-		if(H.get_item_by_slot(slot))
-			return FALSE
+		var/obj/item/occupied = H.get_item_by_slot(slot)
+		if(occupied)
+			return H.inventory_rejected("Слот уже занят предметом [occupied.name].")
 
 	// this check prevents us from equipping something to a slot it doesn't support, WITH the exceptions of storage slots (pockets, suit storage, and backpacks)
 	// we don't require having those slots defined in the item's slot_flags, so we'll rely on their own checks further down
@@ -555,7 +575,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 		else if(slot & (ITEM_SLOT_SUITSTORE|ITEM_SLOT_HANDS))
 			excused = TRUE
 		if(!excused)
-			return FALSE
+			return H.inventory_rejected(slot & (ITEM_SLOT_LPOCKET|ITEM_SLOT_RPOCKET) ? "Предмет слишком большой для кармана." : "Предмет не подходит для этого слота.")
 
 	switch(slot)
 		// BANDASTATION ADDITION START - Removable underclothing
@@ -570,7 +590,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 			return FALSE
 		if(ITEM_SLOT_MASK)
 			if(!H.get_bodypart(BODY_ZONE_HEAD))
-				return FALSE
+				return H.inventory_rejected("Для этого слота нужна голова.")
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_NECK)
 			return TRUE
@@ -580,53 +600,53 @@ GLOBAL_LIST_EMPTY(features_by_species)
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_GLOVES)
 			if(H.num_hands == 0)
-				return FALSE
+				return H.inventory_rejected("На манекене нет рук.")
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_FEET)
 			if(H.num_legs < 2)
-				return FALSE
+				return H.inventory_rejected("Для этой экипировки нужны обе ноги.")
 			if((H.bodytype & BODYTYPE_DIGITIGRADE) && !(I.item_flags & IGNORE_DIGITIGRADE))
 				if(!(I.supports_variations_flags & DIGITIGRADE_VARIATIONS))
 					if(!disable_warning)
 						to_chat(H, span_warning("Обувь здесь не подходит к вашим ступам!"))
-					return FALSE
+					return H.inventory_rejected("Обувь не подходит к форме стоп манекена.")
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_BELT)
 			var/obj/item/bodypart/O = H.get_bodypart(BODY_ZONE_CHEST)
-			if(!H.w_uniform && !HAS_TRAIT(H, TRAIT_NO_JUMPSUIT) && (!O || IS_ORGANIC_LIMB(O)))
+			if(!H.w_uniform && !HAS_TRAIT(H, TRAIT_NO_JUMPSUIT) && (!O || IS_ORGANIC_LIMB(O)) && !allows_uniformless_item(slot, I))
 				if(!disable_warning)
 					to_chat(H, span_warning("Вам нужно сперва надеть комбинезон, чтобы прикрепить [I.declent_ru(ACCUSATIVE)]"))
-				return FALSE
+				return H.inventory_rejected("Сначала нужно надеть форму.")
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_EYES)
 			if(!H.get_bodypart(BODY_ZONE_HEAD))
-				return FALSE
+				return H.inventory_rejected("Для этого слота нужна голова.")
 			var/obj/item/organ/eyes/eyes = H.get_organ_slot(ORGAN_SLOT_EYES)
 			if(eyes?.no_glasses)
-				return FALSE
+				return H.inventory_rejected("Глаза манекена не позволяют надеть очки.")
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_HEAD)
 			if(!H.get_bodypart(BODY_ZONE_HEAD))
-				return FALSE
+				return H.inventory_rejected("Для этого слота нужна голова.")
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		// AI EDIT START - Support independent left and right ear slots
 		if(ITEM_SLOT_EAR_RIGHT, ITEM_SLOT_EAR_LEFT) // BANDASTATION EDIT - Separate ear slots
 		// AI EDIT END
 			if(!H.get_bodypart(BODY_ZONE_HEAD))
-				return FALSE
+				return H.inventory_rejected("Для этого слота нужна голова.")
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_ICLOTHING)
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_ID)
 			var/obj/item/bodypart/O = H.get_bodypart(BODY_ZONE_CHEST)
-			if(!H.w_uniform && !HAS_TRAIT(H, TRAIT_NO_JUMPSUIT) && (!O || IS_ORGANIC_LIMB(O)))
+			if(!H.w_uniform && !HAS_TRAIT(H, TRAIT_NO_JUMPSUIT) && (!O || IS_ORGANIC_LIMB(O)) && !allows_uniformless_item(slot, I))
 				if(!disable_warning)
 					to_chat(H, span_warning("Вам нужно сперва надеть комбинезон, чтобы прикрепить [I.declent_ru(ACCUSATIVE)]!"))
-				return FALSE
+				return H.inventory_rejected("Сначала нужно надеть форму.")
 			return equip_delay_self_check(I, H, bypass_equip_delay_self)
 		if(ITEM_SLOT_LPOCKET)
 			if(HAS_TRAIT(I, TRAIT_NODROP)) //Pockets aren't visible, so you can't move TRAIT_NODROP items into them.
-				return FALSE
+				return H.inventory_rejected("Этот предмет нельзя убрать в карман.")
 			if(!isnull(H.l_store) && H.l_store != I) // no pocket swaps at all
 				return FALSE
 
@@ -635,11 +655,11 @@ GLOBAL_LIST_EMPTY(features_by_species)
 			if(!H.w_uniform && !HAS_TRAIT(H, TRAIT_NO_JUMPSUIT) && (!O || IS_ORGANIC_LIMB(O)))
 				if(!disable_warning)
 					to_chat(H, span_warning("Вам нужно сперва надеть комбинезон, чтобы прикрепить [I.declent_ru(ACCUSATIVE)]!"))
-				return FALSE
+				return H.inventory_rejected("Сначала нужно надеть форму.")
 			return TRUE
 		if(ITEM_SLOT_RPOCKET)
 			if(HAS_TRAIT(I, TRAIT_NODROP))
-				return FALSE
+				return H.inventory_rejected("Этот предмет нельзя убрать в слот хранения.")
 			if(!isnull(H.r_store) && H.r_store != I)
 				return FALSE
 
@@ -648,26 +668,26 @@ GLOBAL_LIST_EMPTY(features_by_species)
 			if(!H.w_uniform && !HAS_TRAIT(H, TRAIT_NO_JUMPSUIT) && (!O || IS_ORGANIC_LIMB(O)))
 				if(!disable_warning)
 					to_chat(H, span_warning("Вам нужно сперва надеть комбинезон, чтобы прикрепить [I.declent_ru(ACCUSATIVE)]!"))
-				return FALSE
+				return H.inventory_rejected("Сначала нужно надеть форму.")
 			return TRUE
 		if(ITEM_SLOT_SUITSTORE)
 			if(HAS_TRAIT(I, TRAIT_NODROP))
-				return FALSE
+				return H.inventory_rejected("Этот предмет нельзя убрать в слот хранения.")
 			var/obj/item/clothing/suit/suit = H.get_item_by_slot(ITEM_SLOT_OCLOTHING)
 			if(!istype(suit))
 				if(!disable_warning)
 					to_chat(H, span_warning("Вам нужно сперва надеть костюм, чтобы прикрепить [I.declent_ru(ACCUSATIVE)]!"))
-				return FALSE
+				return H.inventory_rejected("Сначала нужно надеть костюм.")
 			var/any_suit_storage = (is_type_in_typecache(I, GLOB.any_suit_storage) || I.w_class == WEIGHT_CLASS_TINY)
 			if(any_suit_storage)
 				return TRUE
 			if(I.w_class > WEIGHT_CLASS_BULKY)
 				if(!disable_warning)
 					to_chat(H, span_warning("[capitalize(I.declent_ru(NOMINATIVE))] имеет слишком большой размер!")) //should be src?
-				return FALSE
+				return H.inventory_rejected("Предмет слишком большой для слота костюма.")
 			if(is_type_in_list(I, suit.allowed))
 				return TRUE
-			return FALSE
+			return H.inventory_rejected("Этот костюм не принимает такой предмет.")
 		if(ITEM_SLOT_HANDCUFFED)
 			if(!istype(I, /obj/item/restraints/handcuffs))
 				return FALSE
@@ -678,7 +698,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 			if(!istype(I, /obj/item/restraints/legcuffs))
 				return FALSE
 			if(H.num_legs < 2)
-				return FALSE
+				return H.inventory_rejected("Для этой экипировки нужны обе ноги.")
 			return TRUE
 	return FALSE //Unsupported slot
 
@@ -868,7 +888,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 			miss_chance = clamp(UNARMED_MISS_CHANCE_BASE - limb_accuracy + (puncher_brute_and_burn / 2), 0, UNARMED_MISS_CHANCE_MAX) //Limb miss chance + various damage. capped at 80 so there is at least a chance to land a hit.
 
 	if(!damage || !affecting || prob(miss_chance))//future-proofing for species that have 0 damage/weird cases where no zone is targeted
-		playsound(target.loc, attacking_bodypart.unarmed_miss_sound, 25, TRUE, -1)
+		playsound_quiet_impact(target.loc, attacking_bodypart.unarmed_miss_sound, 25)
 		target.visible_message(span_danger("[capitalize(user.declent_ru(NOMINATIVE))] [ru_attack_verb(atk_verb, GLOB.ru_attack_verbs_unarmed)] и промахивается по [target.declent_ru(DATIVE)]!"), \
 						span_danger("[capitalize(user.declent_ru(NOMINATIVE))] [ru_attack_verb(atk_verb, GLOB.ru_attack_verbs_unarmed)] и промахивается по вам!"), span_hear("Вы слышите свист!"), COMBAT_MESSAGE_RANGE, user)
 		to_chat(user, span_warning("Вы [ru_attack_verb(atk_verb, GLOB.ru_attack_verbs_unarmed)]е и промахиваетесь по [target.declent_ru(DATIVE)]!"))
@@ -917,7 +937,7 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	if(smack_attack && attack_type == BRUTE && (affecting.bodytype & BODYTYPE_ROBOTIC))
 		smack_sound = 'sound/effects/bang.ogg'
 
-	playsound(target, smack_sound, atk_effect == ATTACK_EFFECT_SMASH ? 33 : 25, TRUE, -1)
+	playsound_quiet_impact(target, smack_sound, atk_effect == ATTACK_EFFECT_SMASH ? 33 : 25)
 
 	if(kicking || grappled) //kicks and punches when grappling bypass armor slightly.
 		if(damage >= 12 || (damage >= 9 && prob(66)))

@@ -37,6 +37,13 @@
 	///The catalogue key each viewer was last sent, by REF(), so the catalogue is only resent when it changes.
 	var/list/sent_catalogue_keys
 
+/datum/computer_file/program/budgetorders/can_run(mob/user, loud = FALSE, access_to_check, downloading = FALSE, list/access)
+	if(!SSshuttle.supply)
+		if(loud && user)
+			to_chat(user, span_warning("Штатное снабжение недоступно."))
+		return FALSE
+	return ..()
+
 /datum/computer_file/program/budgetorders/proc/is_visible_pack(mob/user, paccess_to_check, list/access, contraband)
 	if(HAS_SILICON_ACCESS(user)) //Borgs can't buy things.
 		return FALSE
@@ -99,8 +106,8 @@
 			can_approve_requests = FALSE
 	else
 		requestonly = TRUE
-	if(buyer)
-		data["points"] = buyer.account_balance
+
+	data["points"] = buyer?.account_balance || 0
 	// To recap above because it's kind of a mess, here's all the options:
 		//Head of staff ID card: Can approve, buy, and make purchases using their own departmental budgets.
 		//ID card, not a head of staff: can request items from cargo using departmental budget.
@@ -111,12 +118,15 @@
 	//Data regarding the User's capability to buy things.
 	data["away"] = SSshuttle.supply.getDockedId() == docking_away
 	data["self_paid"] = self_paid
+	var/obj/item/card/id/customer_id = id_card || astype(user, /mob/living/carbon/human)?.get_idcard(TRUE)
+	var/datum/bank_account/payer = self_paid ? customer_id?.registered_account : buyer
+	data["goody_order_cost_modifier"] = payer ? payer.get_cargo_order_cost_modifier(TRUE) : 1
+	data["private_order_cost_modifier"] = payer ? payer.get_cargo_order_cost_modifier(FALSE) : 1
 	data["docked"] = SSshuttle.supply.mode == SHUTTLE_IDLE
 	data["loan"] = !!SSshuttle.shuttle_loan
 	data["loan_dispatched"] = SSshuttle.shuttle_loan && SSshuttle.shuttle_loan.dispatched
 	data["can_send"] = FALSE //There is no situation where I want the app to be able to send the shuttle AWAY from the station, but conversely is fine.
 	data["can_approve_requests"] = can_approve_requests
-	data["app_cost"] = TRUE
 	var/message = "Remember to stamp and send back the supply manifests."
 	if(SSshuttle.centcom_message)
 		message = SSshuttle.centcom_message
@@ -229,11 +239,11 @@
 				return
 			if(SSshuttle.supply.getDockedId() == docking_home)
 				SSshuttle.moveShuttle(cargo_shuttle, docking_away, TRUE)
-				computer.say("The supply shuttle is departing.")
+				computer.say("Грузовой шаттл отправляется.")
 				user.investigate_log("sent the supply shuttle away.", INVESTIGATE_CARGO)
 			else
 				user.investigate_log("called the supply shuttle.", INVESTIGATE_CARGO)
-				computer.say("The supply shuttle has been called and will arrive in [SSshuttle.supply.timeLeft(600)] minute\s.")
+				computer.say("Грузовой шаттл вызван и прибудет через [SSshuttle.supply.timeLeft(600)] мин.")
 				SSshuttle.moveShuttle(cargo_shuttle, docking_home, TRUE)
 			. = TRUE
 		if("loan")
@@ -250,7 +260,7 @@
 				return
 			else
 				SSshuttle.shuttle_loan.loan_shuttle()
-				computer.say("The supply shuttle has been loaned to CentCom.")
+				computer.say("Грузовой шаттл передан в распоряжение ЦентКома.")
 				user.investigate_log("accepted a shuttle loan event.", INVESTIGATE_CARGO)
 				user.log_message("accepted a shuttle loan event.", LOG_GAME)
 				. = TRUE
@@ -279,23 +289,23 @@
 			var/obj/item/card/id/id_card_customer = computer.stored_id?.GetID()
 			if(!id_card_customer)
 				id_card_customer = hwoman?.get_idcard(TRUE) //Grab from hands/mob if there's no id_card slot to prioritize.
-			name = id_card_customer?.registered_account.account_holder
+			name = id_card_customer?.registered_account?.account_holder
 
 			if(self_paid)
 				if(!istype(id_card_customer))
-					computer.say("No ID card detected.")
+					computer.say("ID-карта не обнаружена.")
 					return
 				if(IS_DEPARTMENTAL_CARD(id_card_customer))
-					computer.say("[id_card_customer] cannot be used to make purchases.")
+					computer.say("[id_card_customer] нельзя использовать для покупок.")
 					return
 				account = id_card_customer.registered_account
-				name = id_card_customer.registered_account.account_holder
 				if(!istype(account))
-					computer.say("Invalid bank account.")
+					computer.say("Недействительный банковский счёт.")
 					return
 
 			var/reason = ""
 			var/datum/bank_account/personal_department
+			var/was_self_paid = self_paid
 			if((requestonly && !self_paid) || !(computer.stored_id?.GetID()))
 				reason = tgui_input_text(user, "Reason", name, max_length = MAX_MESSAGE_LEN)
 				if(isnull(reason) || ..())
@@ -310,14 +320,21 @@
 					if(dept_choice == "Cargo Budget")
 						personal_department = null
 
+			if(was_self_paid != self_paid)
+				return
+			if(self_paid)
+				var/obj/item/card/id/current_id = computer.stored_id?.GetID() || hwoman?.get_idcard(TRUE)
+				if(current_id != id_card_customer || QDELETED(account) || current_id?.registered_account != account || ..())
+					return
+
 			if((pack.order_flags & ORDER_GOODY) && !self_paid)
 				playsound(computer, 'sound/machines/buzz/buzz-sigh.ogg', 50, FALSE)
-				computer.say("ERROR: Small crates may only be purchased by private accounts.")
+				computer.say("ОШИБКА: Малые ящики могут быть приобретены только с личных счетов.")
 				return
 
 			if(SSshuttle.supply.get_order_count(pack) == OVER_ORDER_LIMIT)
 				playsound(computer, 'sound/machines/buzz/buzz-sigh.ogg', 50, FALSE)
-				computer.say("ERROR: No more then [CARGO_MAX_ORDER] of any pack may be ordered at once")
+				computer.say("ОШИБКА: Нельзя заказать более [CARGO_MAX_ORDER] единиц одного набора за раз.")
 				return
 
 			if(!self_paid)
@@ -329,17 +346,17 @@
 				SO.generateRequisition(T)
 				computer.stored_paper -= 1
 				if(computer.stored_paper <= 4)
-					computer.say("Paper's storage has only [computer.stored_paper] papers. Refill please!")
+					computer.say("В лотке осталось всего [computer.stored_paper] листов бумаги. Пожалуйста, пополните!")
 					if(computer.stored_paper <= 1)
-						computer.say("Only 1 paper has left, refill please!")
+						computer.say("Остался всего 1 лист бумаги, пожалуйста, пополните!")
 			else
-				computer.say("Requisition cannot be printed, paper storage is empty. Please insert more paper!")
+				computer.say("Невозможно распечатать бланк заказа, лоток для бумаги пуст. Пожалуйста, вставьте бумагу!")
 			if((requestonly && !self_paid) || !(computer.stored_id?.GetID()))
 				SSshuttle.request_list += SO
 			else
 				SSshuttle.shopping_list += SO
 				if(self_paid)
-					computer.say("Order processed. The price will be charged to [account.account_holder]'s bank account on delivery.")
+					computer.say("Заказ обработан. Стоимость будет списана со счёта [account.account_holder] при доставке.")
 			playsound(computer, 'sound/effects/coin2.ogg', 40, TRUE)
 			. = TRUE
 		if("remove")

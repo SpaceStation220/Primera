@@ -588,6 +588,7 @@
 ///A modified mining capsule from the black market and sometimes random loot.
 /obj/item/survivalcapsule/fishing
 	name = "fishing spot capsule"
+	contraband_type_categories = CONTRABAND_CATEGORY_UNCLASSIFIED
 	desc = "An illegally modified mining capsule containing a small fishing spot connected to some faraway place."
 	icon_state = "capsule_fishing"
 	initial_language_holder = /datum/language_holder/speaking_machine
@@ -599,7 +600,6 @@
 
 /obj/item/survivalcapsule/fishing/Initialize(mapload)
 	. = ..()
-	ADD_TRAIT(src, TRAIT_CONTRABAND, INNATE_TRAIT)
 	register_context()
 	voice = SStts.random_tts_voice()
 
@@ -655,15 +655,15 @@
 /obj/item/survivalcapsule/fishing/fail_feedback(status)
 	switch(status)
 		if(SHELTER_DEPLOY_BAD_AREA)
-			say("I refuse to deploy in this area.")
+			say("Я отказываюсь разворачиваться в этой зоне.")
 		if(SHELTER_DEPLOY_BAD_TURFS)
-			say("The walls are too close! I need [template.width]x[template.height] area to deploy.")
+			say("Стены слишком близко! Мне нужна зона [template.width]x[template.height] для развёртывания.")
 		if(SHELTER_DEPLOY_ANCHORED_OBJECTS)
-			say("Get these anchored objects out of the way! I need [template.width]x[template.height] area to deploy.")
+			say("Уберите эти закреплённые объекты с пути! Мне нужна зона [template.width]x[template.height] для развёртывания.")
 		if(SHELTER_DEPLOY_BANNED_OBJECTS)
-			say("Remove all cables and pipes around me in a [template.width]x[template.height] area or I won't deploy.")
+			say("Уберите все кабели и трубы вокруг меня в зоне [template.width]x[template.height], иначе я не развернусь.")
 		if(SHELTER_DEPLOY_OUTSIDE_MAP)
-			say("For fucks sake, deploy me somewhere less far fatched!")
+			say("Да твою ж мать, разверни меня где-нибудь в менее глухом месте!")
 
 /obj/item/survivalcapsule/fishing/trigger_admin_alert(mob/triggerer, turf/trigger_loc)
 	var/datum/map_template/shelter/fishing/spot = template

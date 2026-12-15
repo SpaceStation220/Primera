@@ -15,8 +15,10 @@
  * * falloff_distance - Distance at which falloff begins. Sound is at peak volume (in regards to falloff) aslong as it is in this range.
  * * volume_preference - Optional: Will be checked to modify the volume of the sound for each listener.
  * * min_volume - minimum volume the sound can reach at max_range.
+ * * block_closed_doors - Also check closed transparent doors for sounds that respect walls.
+ * * audible_description - Optional description for systems that capture this sound when a mob hears it.
  */
-/proc/playsound(atom/source, soundin, vol as num, vary, extrarange as num, falloff_exponent = SOUND_FALLOFF_EXPONENT, frequency = null, channel = 0, pressure_affected = TRUE, ignore_walls = TRUE, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, use_reverb = TRUE, datum/preference/numeric/volume/volume_preference = null, min_volume = 3)
+/proc/playsound(atom/source, soundin, vol as num, vary, extrarange as num, falloff_exponent = SOUND_FALLOFF_EXPONENT, frequency = null, channel = 0, pressure_affected = TRUE, ignore_walls = TRUE, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, use_reverb = TRUE, datum/preference/numeric/volume/volume_preference = null, min_volume = 3, block_closed_doors = FALSE, audible_description)
 	if(isarea(source))
 		CRASH("playsound(): source is an area")
 
@@ -65,17 +67,52 @@
 
 		if(below_turf && istransparentturf(turf_source))
 			listeners += get_hearers_in_view(maxdistance, below_turf, RECURSIVE_CONTENTS_CLIENT_MOBS, TRUE)
-		for(var/mob/listening_ghost as anything in SSmobs.dead_players_by_zlevel[source_z])
-			listeners += listening_ghost
+		if(!block_closed_doors)
+			for(var/mob/listening_ghost as anything in SSmobs.dead_players_by_zlevel[source_z])
+				listeners += listening_ghost
 
 	for(var/mob/listening_mob in listeners)//had nulls sneak in here, hence the typecheck
 		var/turf/mob_turf = get_turf(listening_mob)
 		if(!mob_turf)
 			continue
 		if(get_dist_euclidean(mob_turf, turf_source) <= maxdistance)
-			listening_mob.playsound_local(turf_source, soundin, vol, vary, frequency, falloff_exponent, channel, pressure_affected, S, maxdistance, falloff_distance, 1, use_reverb, volume_preference)
+			if(block_closed_doors)
+				var/turf/path_origin = turf_source
+				if(mob_turf.z != source_z)
+					path_origin = locate(turf_source.x, turf_source.y, mob_turf.z)
+				if(quiet_impact_path_is_blocked(path_origin, mob_turf))
+					continue
+			listening_mob.playsound_local(turf_source, soundin, vol, vary, frequency, falloff_exponent, channel, pressure_affected, S, maxdistance, falloff_distance, 1, use_reverb, volume_preference, audible_description = audible_description)
 
 	return listeners
+
+/// Plays a knife or unarmed impact that cannot carry past walls or closed doors.
+/proc/playsound_quiet_impact(atom/source, soundin, volume, vary = TRUE)
+	return playsound(source, soundin, volume, vary, extrarange = SILENCED_SOUND_EXTRARANGE, ignore_walls = FALSE, block_closed_doors = TRUE)
+
+/// Checks walls and closed doors along a sound's route on the listener's level.
+/proc/quiet_impact_path_is_blocked(turf/source, turf/listener)
+	if(source == listener)
+		return FALSE
+
+	var/list/turf/path = get_line(source, listener)
+	for(var/index in 1 to length(path))
+		var/turf/path_turf = path[index]
+		if(isclosedturf(path_turf))
+			return TRUE
+		var/crossed_directions = NONE
+		if(index > 1)
+			crossed_directions |= get_dir(path_turf, path[index - 1])
+		if(index < length(path))
+			crossed_directions |= get_dir(path_turf, path[index + 1])
+		for(var/obj/obstacle in path_turf)
+			if(!obstacle.density)
+				continue
+			if(!istype(obstacle, /obj/machinery/door) && !istype(obstacle, /obj/structure/mineral_door) && !istype(obstacle, /obj/structure/fluff/airlock_filler))
+				continue
+			if(!(obstacle.flags_1 & ON_BORDER_1) || (obstacle.dir & crossed_directions))
+				return TRUE
+	return FALSE
 
 /**
  * Plays a sound with a specific point of origin for src mob
@@ -98,9 +135,11 @@
  * * wait - bool default FALSE, determines if we wait for the sound to finish // BANDASTATION ADDITION: Add wait arg
  * * volume_preference - Optional: Will be checked to modify the volume of the sound.
  * * min_volume - minimum volume the sound can reach at max_range.
+ * * audible_description - Optional description for systems that capture this sound when a mob hears it.
  */
-/mob/proc/playsound_local(turf/turf_source, soundin, vol as num, vary, frequency, falloff_exponent = SOUND_FALLOFF_EXPONENT, channel = 0, pressure_affected = TRUE, sound/sound_to_use, max_distance, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, distance_multiplier = 1, use_reverb = TRUE, wait = FALSE, datum/preference/numeric/volume/volume_preference = null, min_volume = 5) // BANDASTATION EDIT: Add wait arg
-	if(!client || HAS_TRAIT(src, TRAIT_DEAF))
+/mob/proc/playsound_local(turf/turf_source, soundin, vol as num, vary, frequency, falloff_exponent = SOUND_FALLOFF_EXPONENT, channel = 0, pressure_affected = TRUE, sound/sound_to_use, max_distance, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, distance_multiplier = 1, use_reverb = TRUE, wait = FALSE, datum/preference/numeric/volume/volume_preference = null, min_volume = 5, audible_description) // BANDASTATION EDIT: Add wait arg
+	SHOULD_CALL_PARENT(TRUE)
+	if(!client || HAS_TRAIT(src, TRAIT_DEAF) || (isturf(turf_source) && isnewplayer(src)))
 		return
 
 	if(!sound_to_use)
@@ -180,6 +219,8 @@
 		to_chat(src, span_admin("Max Range-[max_distance] Distance-[distance] Vol-[round(sound_to_use.volume, 0.01)] Sound-[sound_to_use.file]"))
 
 	SEND_SOUND(src, sound_to_use)
+	if(audible_description && isturf(turf_source) && sound_to_use.file && sound_to_use.volume > 0 && !(sound_to_use.status & (SOUND_UPDATE | SOUND_MUTE)))
+		SEND_SIGNAL(src, COMSIG_MOB_HEARD_SOUND, turf_source, sound_to_use, audible_description)
 	return TRUE
 
 /proc/sound_to_playing_players(soundin, volume = 100, vary = FALSE, frequency = 0, channel = 0, pressure_affected = FALSE, sound/S, datum/preference/numeric/volume/volume_preference = null)
@@ -226,6 +267,7 @@
  * Creates a soundtoken datum (a sound that updates for movement).
  * allowed_listeners is an optional list of mobs that are the only ones that can hear this sound ever.
  * sound_length is an optional length of the sound. Things like TTS need to pass this since we can't dynamically grab the length in that case.
+ * audible_description is an optional description for systems that capture this sound when a mob hears it.
  */
-/proc/playsoundtoken(atom/source, soundin, volume, range, falloff_exponent = SOUND_FALLOFF_EXPONENT, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, allowed_listeners, sound_length)
-	return new /datum/sound_token(source, soundin, range, volume, falloff_exponent, falloff_distance, allowed_listeners, sound_length, _delete_on_end = TRUE)
+/proc/playsoundtoken(atom/source, soundin, volume, range, falloff_exponent = SOUND_FALLOFF_EXPONENT, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, allowed_listeners, sound_length, audible_description)
+	return new /datum/sound_token(source, soundin, range, volume, falloff_exponent, falloff_distance, allowed_listeners, sound_length, _delete_on_end = TRUE, audible_description = audible_description)

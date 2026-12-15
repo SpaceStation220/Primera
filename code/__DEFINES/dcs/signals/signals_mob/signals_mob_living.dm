@@ -54,6 +54,8 @@
 #define COMSIG_LIVING_MINOR_SHOCK "living_minor_shock"
 ///from base of mob/living/revive() (full_heal, admin_revive)
 #define COMSIG_LIVING_REVIVE "living_revive"
+/// After physical implantation/removal changes a living mob's implants list (including rejected hardware).
+#define COMSIG_LIVING_IMPLANTS_CHANGED "living_implants_changed"
 ///from base of mob/living/set_buckled(): (new_buckled)
 #define COMSIG_LIVING_SET_BUCKLED "living_set_buckled"
 ///from base of mob/living/set_body_position(): (new_position, old_position)
@@ -155,6 +157,8 @@
 #define COMSIG_LIVING_SLAPPED "living_slapped"
 ///from /obj/item/hand_item/attack(): (source=mob/living/attacker, mob/living/attacked)
 #define COMSIG_LIVING_HAND_ITEM_ATTACK "living_hand_item_attack"
+/// Sent to the target before a close unarmed attack or grab: (mob/living/attacker). Return COMPONENT_CANCEL_ATTACK_CHAIN to prevent contact.
+#define COMSIG_LIVING_PRE_UNARMED_CONTACT "living_pre_unarmed_contact"
 /// from /mob/living/*/UnarmedAttack(), before sending [COMSIG_LIVING_UNARMED_ATTACK]: (mob/living/source, atom/target, proximity, modifiers)
 /// The only reason this exists is so hulk can fire before Fists of the North Star.
 /// Note that this is called before [/mob/living/proc/can_unarmed_attack] is called, so be wary of that.
@@ -260,7 +264,7 @@
 /// From /datum/ai/behavior/climb_tree/perform() : (mob/living/basic/living_pawn)
 #define COMSIG_LIVING_CLIMB_TREE "living_climb_tree"
 
-///from /mob/living/proc/check_block(): (atom/hit_by, damage, attack_text, attack_type, armour_penetration, damage_type)
+///from /mob/living/proc/check_block(): (atom/hit_by, damage, attack_text, attack_type, armour_penetration, damage_type, attack_flag, atom/attack_origin)
 #define COMSIG_LIVING_CHECK_BLOCK "living_check_block"
 	#define FAILED_BLOCK NONE
 	#define SUCCESSFUL_BLOCK (1<<0)

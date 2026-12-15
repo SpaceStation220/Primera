@@ -402,6 +402,9 @@
 
 	. = limb_count_update
 	if(!.)
+		if(update_limb_data)
+			update_eyes()
+			update_hair()
 		return
 
 	remove_overlay(BODYPARTS_LAYER)
@@ -466,6 +469,9 @@
 
 /obj/item/bodypart/head/generate_icon_key()
 	. = ..()
+	// A head cache change also refreshes the separate hair layer on equip and removal.
+	if(wearing_expedition_helmet())
+		. += "expedition_helmet"
 	if(lip_style)
 		. += lip_color
 		. += lip_style
@@ -479,6 +485,8 @@
 	. += limb_id
 	. += husk_type
 	. += is_husked == HUSKED_ZOMBIE ? "zombie_husk" : "burn_husk"
+	if(cremation_stage >= CREMATION_CHARRED)
+		. += "cremation[cremation_stage]"
 	. += body_zone
 	if(is_invisible)
 		. += "invisible"

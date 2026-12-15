@@ -87,12 +87,17 @@
 	to_chat(owner.current, span_notice("[greet_text]"))
 	owner.announce_objectives()
 
+/// Set up abductor anatomy, team communication, equipment, and the ship spawn point.
 /datum/antagonist/abductor/proc/finalize_abductor()
 	//Equip
 	var/mob/living/carbon/human/new_abductor = owner.current
 	new_abductor.set_species(/datum/species/abductor)
-	var/obj/item/organ/tongue/abductor/abductor_tongue = new_abductor.get_organ_slot(ORGAN_SLOT_TONGUE)
-	abductor_tongue.mothership = "[team.name]"
+	if(new_abductor.get_bodypart(BODY_ZONE_HEAD))
+		var/obj/item/organ/tongue/abductor/abductor_tongue = new_abductor.get_organ_slot(ORGAN_SLOT_TONGUE)
+		if(!istype(abductor_tongue))
+			abductor_tongue = new()
+			abductor_tongue.replace_into(new_abductor)
+		abductor_tongue.mothership = "[team.name]"
 
 	new_abductor.real_name = "[team.name] [sub_role]"
 	new_abductor.equipOutfit(outfit)
@@ -100,7 +105,6 @@
 	// If we have a team skincolor, apply it here. Applied by admins or 2% chance of natural occurance
 	if(!isnull(team.team_skincolor))
 		for(var/obj/item/bodypart/part as anything in new_abductor.get_bodyparts())
-			part.should_draw_greyscale = TRUE
 			part.add_color_override(team.team_skincolor, LIMB_COLOR_AYYLMAO)
 
 		new_abductor.update_body_parts(update_limb_data = TRUE)

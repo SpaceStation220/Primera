@@ -29,9 +29,17 @@
 		return "gurgles"
 	return  ru_say_verb(tongue.temp_say_mod) || ru_say_verb(tongue.say_mod) || ..()
 
+/// A covered face is identified only by the worn ID, never by the underlying voice name.
 /mob/living/carbon/human/get_voice(add_id_name = FALSE)
 	if(HAS_TRAIT(src, TRAIT_UNKNOWN_VOICE))
 		return "Unknown"
+	if(HAS_TRAIT(src, TRAIT_VOICE_MATCHES_ID))
+		var/list/identity = list(null, null, null)
+		SEND_SIGNAL(src, COMSIG_HUMAN_GET_FORCED_NAME, identity)
+		if(identity[VISIBLE_NAME_FORCED])
+			return identity[VISIBLE_NAME_FACE]
+	if(obscured_slots & HIDEFACE)
+		return get_id_name("Неизвестный", honorifics = add_id_name)
 	var/id_name = get_id_name("")
 	if(HAS_TRAIT(src, TRAIT_VOICE_MATCHES_ID) && id_name)
 		return id_name
@@ -43,6 +51,10 @@
 
 /mob/living/carbon/human/get_message_voice(visible_name)
 	. = ..()
+	var/list/identity = list(null, null, null)
+	SEND_SIGNAL(src, COMSIG_HUMAN_GET_VISIBLE_NAME, identity)
+	if(identity[VISIBLE_NAME_ID])
+		return "[.] (as [identity[VISIBLE_NAME_ID]])"
 	if(. != name)
 		. += " (as [get_id_name("Unknown", honorifics = TRUE)])"
 

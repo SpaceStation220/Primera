@@ -106,12 +106,14 @@ GAME_VERB_PROC(/mob/living/carbon/human, open_ipc_emote_panel, "Панель э�
 
 /datum/emote/living/ipc/scream
 	key = "scream"
+	audible_description = "сигнал тревоги"
 	key_third_person = "screams"
 	name = "Сигнал тревоги"
 	message = "издаёт резкий сигнал тревоги!"
 	emote_type = EMOTE_VISIBLE | EMOTE_AUDIBLE
 	trait_required = TRAIT_SILICON_EMOTES_ALLOWED
 	sound = 'sound/mobs/non-humanoids/cyborg/harmalarm.ogg'
+	sound_extra_range = SHORT_RANGE_SOUND_EXTRARANGE
 	manual_specific_emote_audio_cooldown = 10 SECONDS
 	forced_specific_emote_audio_cooldown = 4 SECONDS
 
@@ -133,6 +135,7 @@ GAME_VERB_PROC(/mob/living/carbon/human, open_ipc_emote_panel, "Панель э�
 	key = "yes"
 	name = "Положительный сигнал"
 	message = "издаёт положительный сигнал."
+	message_param = "издаёт положительный сигнал в сторону %t."
 	sound = 'sound/machines/synth/synth_yes.ogg'
 	affected_by_pitch = FALSE
 
@@ -140,6 +143,7 @@ GAME_VERB_PROC(/mob/living/carbon/human, open_ipc_emote_panel, "Панель э�
 	key = "no"
 	name = "Отрицательный сигнал"
 	message = "издаёт отрицательный сигнал."
+	message_param = "издаёт отрицательный сигнал в сторону %t."
 	sound = 'sound/machines/synth/synth_no.ogg'
 	affected_by_pitch = FALSE
 

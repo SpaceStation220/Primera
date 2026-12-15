@@ -4,7 +4,7 @@
 	antagpanel_category = ANTAG_GROUP_SYNDICATE
 	pref_flag = ROLE_OPERATIVE
 	antag_hud_name = "synd"
-	antag_moodlet = /datum/mood_event/focused
+	mental_conditioning = TRUE
 	show_to_ghosts = TRUE
 	hijack_speed = 2 //If you can't take out the station, take the shuttle instead.
 	suicide_cry = "ЗА СИНДИКАТ!!"
@@ -134,6 +134,8 @@
 		return
 
 	var/mob/living/carbon/human/operative = owner.current
+	var/datum/component/cyberpsychosis/cyberpsychosis = operative.GetComponent(/datum/component/cyberpsychosis)
+	cyberpsychosis?.grant_elite_tolerance()
 	ADD_TRAIT(operative, TRAIT_NOFEAR_HOLDUPS, INNATE_TRAIT)
 
 	if(!nukeop_outfit) // this variable is null in instances where an antagonist datum is granted via enslaving the mind (/datum/mind/proc/enslave_mind_to_creator), like in golems.
@@ -143,7 +145,7 @@
 	if(isnull(operative.client) || operative.client.prefs.read_preference(/datum/preference/toggle/nuke_ops_species))
 		operative.set_species(/datum/species/human)
 
-	operative.equip_species_outfit(nukeop_outfit)
+	operative.equip_species_outfit(nukeop_outfit, apply_mental_conditioning = !mental_conditioning)
 
 	return TRUE
 
@@ -197,6 +199,12 @@
 	return GLOB.nukeop_base_start[((team_number - 1) % GLOB.nukeop_base_start.len) + 1]
 
 /datum/antagonist/nukeop/proc/spawn_infiltrator()
+	var/list/overmap_config = SSmapping.current_map?.overmap
+	if(infiltrator_id == "infiltrator_basic" && overmap_config?["nukeops"])
+		if(nuke_team?.load_overmap_ship())
+			return
+		message_admins("Не удалось подготовить «Шершень» у базы Синдиката. Вызывается обычный инфильтратор.")
+
 	var/datum/map_template/shuttle/infiltrator/ship = SSmapping.shuttle_templates[infiltrator_id]
 	var/x = (world.maxx - TRANSITIONEDGE - ship.width)
 	var/y = (world.maxy - TRANSITIONEDGE - ship.height)

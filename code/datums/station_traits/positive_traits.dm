@@ -278,6 +278,7 @@
 		/datum/job/detective = /obj/item/organ/lungs/cybernetic/tier3,
 		/datum/job/doctor = /obj/item/organ/cyberimp/arm/toolkit/surgery,
 		/datum/job/donor/barber = /obj/item/organ/cyberimp/brain/anti_drop,
+		/datum/job/donor/musician = /obj/item/organ/ears/cybernetic,
 		/datum/job/donor/waiter = /obj/item/organ/cyberimp/brain/anti_drop,
 		/datum/job/donor/administrator = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
 		/datum/job/donor/guard = /obj/item/organ/cyberimp/eyes/hud/security,
@@ -288,6 +289,9 @@
 		/datum/job/donor/migrant = /obj/item/organ/heart/cybernetic,
 		/datum/job/donor/representative_tsf = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
 		/datum/job/donor/representative_ussp = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
+		/datum/job/donor/representative_skrell = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
+		/datum/job/donor/representative_elysium = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
+		/datum/job/donor/representative_free_sectors = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
 		/datum/job/donor/navy_junior_officer = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
 		/datum/job/geneticist = /obj/item/organ/fly, //we don't care about implants, we have cancer.
 		/datum/job/head_of_personnel = /obj/item/organ/eyes/robotic,
@@ -308,12 +312,17 @@
 		/datum/job/spacepod_pilot = /obj/item/organ/cyberimp/arm/toolkit/flash,
 		/datum/job/shaft_miner = /obj/item/organ/monster_core/rush_gland,
 		/datum/job/station_engineer = /obj/item/organ/cyberimp/arm/toolkit/toolset,
+		/datum/job/tattoo_artist = /obj/item/organ/cyberimp/brain/anti_drop,
 		/datum/job/warden = /obj/item/organ/cyberimp/eyes/hud/security,
 		// BANDASTATION ADD - START
 		/datum/job/nanotrasen_representative = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
 		/datum/job/blueshield = /obj/item/organ/cyberimp/arm/toolkit/flash,
 		/datum/job/magistrate = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
 		/datum/job/explorer = /obj/item/organ/cyberimp/arm/toolkit/toolset,
+		/datum/job/explorer/leader = /obj/item/organ/cyberimp/arm/toolkit/paperwork,
+		/datum/job/explorer/pilot = /obj/item/organ/cyberimp/chest/thrusters,
+		/datum/job/explorer/medic = /obj/item/organ/cyberimp/eyes/hud/medical,
+		/datum/job/explorer/engineer = /obj/item/organ/cyberimp/arm/toolkit/toolset,
 		/datum/job/spacepod_technician = /obj/item/organ/cyberimp/arm/toolkit/toolset,
 		// BANDASTATION ADD - END
 	)

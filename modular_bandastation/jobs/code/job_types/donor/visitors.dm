@@ -42,8 +42,8 @@
 
 /datum/job/donor/tourist_ussp
 	title = "Tourist USSP"
-	alternate_titles = list("Турист СССП", "Посетитель СССП")
-	description = "Проведите отпуск на станции как гость Союза Советских Социалистических Планет и познакомьтесь с местной жизнью."
+	alternate_titles = list("Турист КССП", "Посетитель КССП")
+	description = "Проведите отпуск на станции как гость Коммунистического Союза Советских Планет и познакомьтесь с местной жизнью."
 	required_donator_level = DONATOR_TIER_2
 	config_tag = "TOURIST_USSP"
 	display_order = JOB_DISPLAY_ORDER_DONOR_TOURIST_USSP
@@ -55,7 +55,7 @@
 	donor_spawn_landmark = JOB_ASSISTANT
 
 /datum/outfit/job/donor/tourist_ussp
-	name = "Tourist USSP"
+	name = "Tourist CUSP"
 	jobtype = /datum/job/donor/tourist_ussp
 	id = /obj/item/card/id/advanced/ussp/donor
 	id_trim = /datum/id_trim/job/donor/tourist_ussp
@@ -69,11 +69,12 @@
 		equipped.grant_language(/datum/language/spinwarder)
 
 /obj/item/card/id/advanced/ussp/donor
+	desc = "An ID straight from CUSP."
 	trim = null
 	wildcard_slots = WILDCARD_LIMIT_GREY
 
 /datum/id_trim/job/donor/tourist_ussp
-	assignment = "Турист СССП"
+	assignment = "Турист КССП"
 	job = /datum/job/donor/tourist_ussp
 	trim_icon = 'modular_bandastation/jobs/icons/obj/card.dmi'
 	trim_state = "trim_ussp"
@@ -115,23 +116,28 @@
 	sechud_icon_state = "hudmigrant"
 	minimal_access = list(ACCESS_LIBRARY, ACCESS_MAINT_TUNNELS)
 
-/datum/job/donor/representative_tsf
-	title = "Representative TSF"
-	alternate_titles = list("Представитель ТСФ", "Дипломат ТСФ", "Публицист ТСФ")
-	description = "Представляйте интересы ТСФ в переговорах с командованием станции и оформляйте достигнутые договорённости."
+/datum/job/donor/representative
+	abstract_type = /datum/job/donor/representative
 	required_donator_level = DONATOR_TIER_4
-	config_tag = "REPRESENTATIVE_TSF"
-	display_order = JOB_DISPLAY_ORDER_DONOR_REPRESENTATIVE_TSF
 	total_positions = 1
 	spawn_positions = 1
 	departments_list = list(/datum/job_department/nanotrasen_representation)
-	supervisors = "дипломатической службой ТСФ"
 	tgui_icon = FA_ICON_HANDSHAKE
-	outfit = /datum/outfit/job/donor/representative_tsf
 	paycheck = PAYCHECK_CREW
 	paycheck_department = ACCOUNT_CIV
 	job_flags = parent_type::job_flags | JOB_ANTAG_PROTECTED
 	donor_spawn_landmark = JOB_ASSISTANT
+
+/datum/job/donor/representative_tsf
+	parent_type = /datum/job/donor/representative
+	title = "Representative TSF"
+	alternate_titles = list("Представитель ТСФ", "Дипломат ТСФ")
+	description = "Представляйте интересы ТСФ в переговорах с командованием станции и оформляйте достигнутые договорённости."
+	config_tag = "REPRESENTATIVE_TSF"
+	display_order = JOB_DISPLAY_ORDER_DONOR_REPRESENTATIVE_TSF
+	tgui_icon = FA_ICON_SUN
+	supervisors = "дипломатической службой ТСФ"
+	outfit = /datum/outfit/job/donor/representative_tsf
 
 /datum/outfit/job/donor/representative_tsf
 	parent_type = /datum/outfit/job/donor/tourist_tsf
@@ -152,29 +158,22 @@
 	job = /datum/job/donor/representative_tsf
 	sechud_icon = DEFAULT_HUDS_DMI
 	sechud_icon_state = SECHUD_TSF
-	minimal_access = list(ACCESS_LIBRARY, ACCESS_MAINT_TUNNELS, ACCESS_COMMAND, ACCESS_RC_ANNOUNCE, ACCESS_EVA)
+	minimal_access = DONOR_REPRESENTATIVE_ACCESS
 
 /datum/job/donor/representative_ussp
+	parent_type = /datum/job/donor/representative
 	title = "Representative USSP"
-	alternate_titles = list("Представитель СССП", "Дипломат СССП", "Пресс-секретарь СССП")
-	description = "Представляйте интересы СССП в переговорах с командованием станции, принимайте обращения и ведите дипломатическую переписку."
-	required_donator_level = DONATOR_TIER_4
+	alternate_titles = list("Представитель КССП", "Дипломат КССП", "Пресс-секретарь КССП")
+	description = "Представляйте интересы КССП в переговорах с командованием станции, принимайте обращения и ведите дипломатическую переписку."
 	config_tag = "REPRESENTATIVE_USSP"
 	display_order = JOB_DISPLAY_ORDER_DONOR_REPRESENTATIVE_USSP
-	total_positions = 1
-	spawn_positions = 1
-	departments_list = list(/datum/job_department/nanotrasen_representation)
-	supervisors = "дипломатической службой СССП"
-	tgui_icon = FA_ICON_HANDSHAKE
+	tgui_icon = FA_ICON_ATOM
+	supervisors = "дипломатической службой КССП"
 	outfit = /datum/outfit/job/donor/representative_ussp
-	paycheck = PAYCHECK_CREW
-	paycheck_department = ACCOUNT_CIV
-	job_flags = parent_type::job_flags | JOB_ANTAG_PROTECTED
-	donor_spawn_landmark = JOB_ASSISTANT
 
 /datum/outfit/job/donor/representative_ussp
 	parent_type = /datum/outfit/job/donor/tourist_ussp
-	name = "Representative USSP"
+	name = "Representative CUSP"
 	jobtype = /datum/job/donor/representative_ussp
 	id_trim = /datum/id_trim/job/donor/representative_ussp
 	uniform = /obj/item/clothing/under/rank/ussp/official
@@ -186,16 +185,99 @@
 
 /datum/id_trim/job/donor/representative_ussp
 	parent_type = /datum/id_trim/job/donor/tourist_ussp
-	assignment = "Представитель СССП"
+	assignment = "Представитель КССП"
 	job = /datum/job/donor/representative_ussp
 	sechud_icon = DEFAULT_HUDS_DMI
 	sechud_icon_state = SECHUD_USSP
-	minimal_access = list(ACCESS_LIBRARY, ACCESS_MAINT_TUNNELS, ACCESS_COMMAND, ACCESS_RC_ANNOUNCE, ACCESS_EVA)
+	minimal_access = DONOR_REPRESENTATIVE_ACCESS
+
+/datum/job/donor/representative_skrell
+	parent_type = /datum/job/donor/representative
+	title = "Skrell Empire Representative"
+	alternate_titles = list("Представитель Империи Скреллов", "Посол Империи")
+	description = "Представляйте Империю Скреллов на переговорах с командованием станции. Принимайте обращения её подданных и помогайте им уладить споры с Нанотрейзен."
+	config_tag = "REPRESENTATIVE_SKRELL"
+	display_order = JOB_DISPLAY_ORDER_DONOR_REPRESENTATIVE_SKRELL
+	tgui_icon = FA_ICON_CIRCLE_NODES
+	supervisors = "дипломатической службой Империи Скреллов"
+	outfit = /datum/outfit/job/donor/representative_skrell
+
+/datum/outfit/job/donor/representative_skrell
+	name = "Skrell Empire Representative"
+	jobtype = /datum/job/donor/representative_skrell
+	id = /obj/item/card/id/advanced/donor_representative/skrell
+	id_trim = /datum/id_trim/job/donor/representative_skrell
+	uniform = /obj/item/clothing/under/diplomatic/skrell
+	suit = /obj/item/clothing/suit/diplomatic/skrell
+	ear_right = /obj/item/radio/headset/headset_com
+	shoes = /obj/item/clothing/shoes/laceup
+	l_hand = /obj/item/storage/briefcase
+	backpack_contents = list(/obj/item/stamp/skrell_empire = 1)
+
+/datum/outfit/job/donor/representative_skrell/post_equip(mob/living/carbon/human/equipped, visuals_only = FALSE)
+	. = ..()
+	if(!visuals_only)
+		equipped.grant_language(/datum/language/qurvolious)
+
+/datum/job/donor/representative_elysium
+	parent_type = /datum/job/donor/representative
+	title = "Elysium Dominion Representative"
+	alternate_titles = list("Представитель Доминиона Элизиум", "Посол Элизиума")
+	description = "Ведите переговоры от имени Доминиона Элизиум. Обсуждайте с командованием условия сотрудничества и оформляйте соглашения для обеих сторон."
+	config_tag = "REPRESENTATIVE_ELYSIUM"
+	display_order = JOB_DISPLAY_ORDER_DONOR_REPRESENTATIVE_ELYSIUM
+	tgui_icon = FA_ICON_DIAMOND
+	supervisors = "дипломатической службой Доминиона Элизиум"
+	outfit = /datum/outfit/job/donor/representative_elysium
+
+/datum/outfit/job/donor/representative_elysium
+	name = "Elysium Dominion Representative"
+	jobtype = /datum/job/donor/representative_elysium
+	id = /obj/item/card/id/advanced/donor_representative/elysium
+	id_trim = /datum/id_trim/job/donor/representative_elysium
+	uniform = /obj/item/clothing/under/diplomatic/elysium
+	suit = /obj/item/clothing/suit/diplomatic/elysium
+	head = /obj/item/clothing/head/elysium_diplomatic_cap
+	ear_right = /obj/item/radio/headset/headset_com
+	shoes = /obj/item/clothing/shoes/laceup
+	l_hand = /obj/item/storage/briefcase
+	backpack_contents = list(
+		/obj/item/stamp/elysium = 1,
+		/obj/item/clothing/suit/diplomatic/elysium/ceremonial = 1,
+	)
+
+/datum/outfit/job/donor/representative_elysium/post_equip(mob/living/carbon/human/equipped, visuals_only = FALSE)
+	. = ..()
+	if(!visuals_only)
+		equipped.grant_language(/datum/language/gutter)
+
+/datum/job/donor/representative_free_sectors
+	parent_type = /datum/job/donor/representative
+	title = "Free Sectors Representative"
+	alternate_titles = list("Представитель Вольных Секторов", "Посол Вольных Секторов")
+	description = "Передавайте командованию обращения из Вольных Секторов. Помогайте независимым экипажам договариваться со станцией о поставках и условиях захода в порт."
+	config_tag = "REPRESENTATIVE_FREE_SECTORS"
+	display_order = JOB_DISPLAY_ORDER_DONOR_REPRESENTATIVE_FREE_SECTORS
+	tgui_icon = FA_ICON_FIRE_FLAME_CURVED
+	supervisors = "общинами Вольных Секторов, которые вас направили"
+	outfit = /datum/outfit/job/donor/representative_free_sectors
+
+/datum/outfit/job/donor/representative_free_sectors
+	name = "Free Sectors Representative"
+	jobtype = /datum/job/donor/representative_free_sectors
+	id = /obj/item/card/id/advanced/donor_representative/free_sectors
+	id_trim = /datum/id_trim/job/donor/representative_free_sectors
+	uniform = /obj/item/clothing/under/diplomatic/free_sectors
+	suit = /obj/item/clothing/suit/diplomatic/free_sectors
+	ear_right = /obj/item/radio/headset/headset_com
+	shoes = /obj/item/clothing/shoes/laceup
+	l_hand = /obj/item/storage/briefcase
+	backpack_contents = list(/obj/item/stamp/free_sectors = 1)
 
 /datum/job/donor/navy_junior_officer
 	title = "Nanotrasen Navy Junior Officer"
 	alternate_titles = list("Младший офицер Центрального командования", "Младший офицер флота Нанотрейзен")
-	description = "Собирайте сведения для Центрального командования, ведите переписку и согласовывайте поручения с представителем Нанотрейзен и капитаном."
+	description = "Собирайте сведения для Центрального командования, ведите переписку и согласовывайте поручения с представителем Нанотрейзен и капитаном. Чтобы вызвать оперативника СРТ для личной охраны, воспользуйтесь пультом из портфеля."
 	required_donator_level = DONATOR_TIER_5
 	config_tag = "NAVY_JUNIOR_OFFICER"
 	display_order = JOB_DISPLAY_ORDER_DONOR_NAVY_JUNIOR_OFFICER
@@ -209,6 +291,21 @@
 	paycheck_department = ACCOUNT_CIV
 	job_flags = parent_type::job_flags | JOB_ANTAG_PROTECTED
 	donor_spawn_landmark = JOB_ASSISTANT
+	/// The escort slot is shared by all holders of this post during the shift.
+	var/srt_dispatched = FALSE
+	/// Prevent overlapping radio requests and ghost polls.
+	var/srt_polling = FALSE
+	/// An unanswered call can be repeated after one minute.
+	COOLDOWN_DECLARE(srt_retry)
+
+/datum/job/donor/navy_junior_officer/after_spawn(mob/living/spawned, client/player_client)
+	. = ..()
+	var/datum/component/cyberpsychosis/cyberpsychosis = spawned.GetComponent(/datum/component/cyberpsychosis)
+	cyberpsychosis?.grant_elite_tolerance()
+	var/obj/item/storage/briefcase/briefcase = spawned.is_holding_item_of_type(/obj/item/storage/briefcase)
+	if(!srt_dispatched && spawned.mind && briefcase && !(locate(/obj/item/srt_escort_remote) in briefcase))
+		var/obj/item/srt_escort_remote/remote = new(briefcase)
+		remote.officer_ref = WEAKREF(spawned.mind)
 
 /datum/outfit/job/donor/navy_junior_officer
 	name = "Nanotrasen Navy Junior Officer"
@@ -216,9 +313,21 @@
 	id = /obj/item/card/id/advanced/nanotrasen_official/navy_junior_officer
 	id_trim = /datum/id_trim/job/donor/navy_junior_officer
 	uniform = /obj/item/clothing/under/rank/centcom/intern
+	suit = /obj/item/clothing/suit/armor/centcom_formal/officer
 	head = /obj/item/clothing/head/hats/intern
+	ear_right = /obj/item/radio/headset/headset_cent
 	shoes = /obj/item/clothing/shoes/laceup
+	back = /obj/item/mod/control/pre_equipped/responsory/commander/junior_officer
+	belt = /obj/item/modular_computer/pda/heads/centcom
 	l_hand = /obj/item/storage/briefcase
+	box = /obj/item/storage/box/survival/centcom
+	backpack_contents = list(
+		/obj/item/gun/ballistic/automatic/pistol/deagle/gold = 1,
+		/obj/item/ammo_box/magazine/m50 = 1,
+		/obj/item/clothing/under/rank/centcom/formal = 1,
+		/obj/item/clothing/head/beret/cent_intern = 1,
+		/obj/item/gift/centcom_junior_officer = 1,
+	)
 	implants = list(/obj/item/implant/mindshield)
 
 /obj/item/card/id/advanced/nanotrasen_official/navy_junior_officer

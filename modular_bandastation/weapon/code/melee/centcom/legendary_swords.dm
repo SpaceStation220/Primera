@@ -18,6 +18,10 @@
 	var/datum/enchantment/enchant
 	/// Ckeys allowed to use this sword without the CentCom officer role.
 	var/list/ckey_whitelist = list("mooniverse")
+	/// Only swords with their own moveset can form a bond.
+	var/list/legendary_abilities
+	/// The bonded mind keeps this action when the item leaves its hands.
+	var/datum/action/cooldown/malice_recall/recall
 	possible_colors = null
 	block_chance = 88
 	two_hand_force = 35
@@ -30,11 +34,50 @@
 	var/datum/component/two_handed/th = src.GetComponent(/datum/component/two_handed)
 	th.wieldsound = wieldsound
 	th.unwieldsound = unwieldsound
-	src.add_enchantment(new/datum/enchantment/dash())
+	// Malice uses the base item path; named swords are its subtypes.
+	if(type == /obj/item/dualsaber/legendary_saber)
+		legendary_abilities = list(
+			/datum/action/cooldown/legendary_sword/malice_dance,
+			/datum/action/cooldown/legendary_sword/malice_shadow,
+			/datum/action/cooldown/legendary_sword/malice_rage,
+			/datum/action/cooldown/legendary_sword/malice_omnislash,
+			/datum/action/cooldown/legendary_sword/malice_guard,
+		)
+	if(!length(legendary_abilities))
+		add_enchantment(new /datum/enchantment/dash())
+		return
+	reach = 5
+	for(var/ability_path in legendary_abilities)
+		add_item_action(ability_path)
 
 /obj/item/dualsaber/legendary_saber/update_icon_state()
 	. = ..()
 	icon_state = inhand_icon_state = HAS_TRAIT(src, TRAIT_WIELDED) ? "[saber_name]_dualsaber[saber_color][HAS_TRAIT(src, TRAIT_WIELDED)]" : "[saber_name]_dualsaber0"
+	if(recall?.in_flight)
+		icon_state = "[saber_name]_dualsaber[saber_color]1"
+	for(var/datum/action/cooldown/legendary_sword/ability in actions)
+		ability.build_all_button_icons(UPDATE_BUTTON_STATUS)
+
+/obj/item/dualsaber/legendary_saber/Destroy()
+	QDEL_NULL(recall)
+	return ..()
+
+/obj/item/dualsaber/legendary_saber/get_sharpness()
+	return recall?.in_flight ? sharpness : ..()
+
+/obj/item/dualsaber/legendary_saber/Process_Spacemove(movement_dir, continuous_move)
+	return recall?.in_flight || ..()
+
+/obj/item/dualsaber/legendary_saber/jedi_spin(mob/living/user)
+	if(type != /obj/item/dualsaber/legendary_saber)
+		return ..()
+	var/datum/status_effect/legendary_sword_sequence/sequence = locate() in user.status_effects
+	if(istype(sequence, /datum/status_effect/malice_dance))
+		dance_rotate(user, CALLBACK(user, TYPE_PROC_REF(/mob, dance_flip)), lifetime = sequence)
+	else if(!sequence)
+		// An ordinary flourish must leave the facing chosen for the next frontal guard intact.
+		animate(user, tag = "malice_flip")
+		user.SpinAnimation(FLIP_EMOTE_DURATION, 1, tag = "malice_flip")
 
 /obj/item/dualsaber/legendary_saber/sorrow_catcher
 	name = "Sorrow Catcher"
@@ -83,17 +126,36 @@
 
 /obj/item/dualsaber/legendary_saber/sister
 	name = "Light Sister"
+	attack_spin_chance = 0
+	legendary_abilities = list(
+		/datum/action/cooldown/legendary_sword/sister_dome,
+		/datum/action/cooldown/legendary_sword/sister_sting,
+		/datum/action/cooldown/legendary_sword/sister_dawn,
+		/datum/action/cooldown/legendary_sword/sister_petals,
+	)
 	desc = "\"Светлая Сестра\" - один из легендарных энергетических мечей Галактики. \
 	Согласно легенде, этот элегантный меч был создан для одного из лидеров Синдиката прошлого, что по иронии судьбы была им же и убита."
 	icon_state = "norm_dualsaber0"
 	inhand_icon_state = "norm_dualsaber0"
 	saber_color = "normandy"
+	meditation_color = COLOR_WHITE
 	refusal_text = "Ты не принадлежишь сестре, верни её законному владельцу."
 	light_color = LIGHT_COLOR_HOLY_MAGIC
 	saber_name = "norm"
 	wieldsound = 'modular_bandastation/weapon/sound/melee/norm_saberon.ogg'
 	unwieldsound = 'modular_bandastation/weapon/sound/melee/norm_saberoff.ogg'
 	hit_wield = 'modular_bandastation/weapon/sound/melee/norm_saberhit.ogg'
+
+/// The Normandy gauntlet closes lower around the hilt than a bare hand.
+/obj/item/dualsaber/legendary_saber/sister/worn_overlays(mutable_appearance/standing, isinhands = FALSE, icon_file, bodyshape = NONE)
+	var/mob/living/carbon/human/wielder = loc
+	if(isinhands && HAS_TRAIT(src, TRAIT_WIELDED) && istype(wielder))
+		var/obj/item/clothing/gloves/combat/normandy/gauntlets = wielder.gloves
+		// Unequipping clears IN_INVENTORY before it clears the wearer's glove slot.
+		if(istype(gauntlets) && (gauntlets.item_flags & IN_INVENTORY))
+			standing.icon = 'modular_bandastation/weapon/icons/melee/sister_gauntlet.dmi'
+			standing.icon_state = icon_file == lefthand_file ? "blade_left" : "blade_right"
+	return ..()
 
 /obj/item/dualsaber/legendary_saber/flee_catcher
 	name = "Flee Catcher"
@@ -130,11 +192,19 @@
 /// Mooniverse's legendary energy sword.
 /obj/item/dualsaber/legendary_saber/dark_star
 	name = "Dark Star"
+	legendary_abilities = list(
+		/datum/action/cooldown/legendary_sword/star_judgment_cut,
+		/datum/action/cooldown/legendary_sword/star_phantom_blades,
+		/datum/action/cooldown/legendary_sword/star_void_slash,
+		/datum/action/cooldown/legendary_sword/star_deep_stinger,
+		/datum/action/cooldown/legendary_sword/star_eclipse_double,
+	)
 	desc = "\"Тёмная Звезда\" - Тёмная звезда - легендарный энергетический меч, цвета ночного неба,  по легенде он был создан из осколков упавшей звезды. Тот кто его носит, обречен на странствия, одиночество и скорбь, ибо звёзды светят лишь в ночи."
 	ckey_whitelist = list("mooniverse")
 	icon_state = "ds_dualsaber0"
 	inhand_icon_state = "ds_dualsaber0"
 	saber_color = "darkstar"
+	meditation_color = "#918cb4"
 	refusal_text = "Тёмная Звезда не признаёт тебя своим хозяином."
 	light_color = COLOR_AMMO_RUBBER
 	saber_name = "ds"
@@ -145,11 +215,17 @@
 /// MiracleSpirit's legendary energy sword.
 /obj/item/dualsaber/legendary_saber/liar
 	name = "Liar"
+	legendary_abilities = list(
+		/datum/action/cooldown/legendary_sword/liar_backstep,
+		/datum/action/cooldown/legendary_sword/liar_last_lie,
+		/datum/action/cooldown/legendary_sword/liar_four_faces,
+	)
 	desc = "\"Лжец \" - один из легендарных энергетических мечей Галактики. Его природа так же обманчива, как и имя: титановая рукоять с багровыми прожилками и особой формой делает удары непредсказуемыми. Жёлтый мерцающий клинок создан был для защиты - отсюда и название. Ведь, как сказано, искусство существует, чтобы люди не умерли от правды. И в этом случае правда буквальна - единственная неизбежная истина мира это смерть."
 	ckey_whitelist = list("miraclespirit")
 	icon_state = "lz_dualsaber0"
 	inhand_icon_state = "lz_dualsaber0"
 	saber_color = "liar"
+	meditation_color = "#ffe269"
 	refusal_text = "Лжец не подчинится лжецу."
 	light_color = LIGHT_COLOR_DIM_YELLOW
 	saber_name = "lz"
@@ -172,14 +248,53 @@
 	unwieldsound = 'modular_bandastation/weapon/sound/melee/lex_saberoff.ogg'
 	hit_wield = 'modular_bandastation/weapon/sound/melee/lex_saberhit.ogg'
 
-/obj/item/dualsaber/legendary_saber/pre_attack(atom/A, mob/living/user, params)
-	var/charged = FALSE
-	var/proximity = get_proximity(A, user)
-	if(isliving(A))
-		charged = enchant?.on_legendary_hit(A, usr, proximity, src)
-	if(!proximity && !charged)
+/obj/item/dualsaber/legendary_saber/pre_attack(atom/target, mob/living/user, list/modifiers, list/attack_modifiers)
+	if(!length(legendary_abilities))
+		var/charged = FALSE
+		var/proximity = get_proximity(target, user)
+		if(isliving(target))
+			charged = enchant?.on_legendary_hit(target, usr, proximity, src)
+		if(!proximity && !charged)
+			return COMPONENT_SKIP_ATTACK
+		return ..()
+	. = ..()
+	if(. || target.IsReachableBy(user))
+		return
+	if(!isliving(target) || !HAS_TRAIT(src, TRAIT_WIELDED) || !user.is_holding(src) || !target.IsReachableBy(user, reach))
 		return COMPONENT_SKIP_ATTACK
-	return ..()
+	var/mob/living/victim = target
+	if(victim.stat == DEAD || !isturf(victim.loc) || !isturf(user.loc) || IS_UNCONSCIOUS_OR_CRIT(user) || HAS_TRAIT(user, TRAIT_PACIFISM))
+		return COMPONENT_SKIP_ATTACK
+	var/turf/origin = user.loc
+	var/normal_block_chance = block_chance
+	block_chance = 100
+	for(var/step_index in 1 to reach)
+		if(victim.IsReachableBy(user))
+			break
+		var/turf/previous_location = user.loc
+		if(!step_to(user, victim, 1) || user.loc == previous_location)
+			break
+		var/obj/effect/temp_visual/decoy/afterimage = new(previous_location, user)
+		animate(afterimage, alpha = 0, color = light_color, time = 0.3 SECONDS)
+	block_chance = normal_block_chance
+	if(user.loc == origin)
+		return COMPONENT_SKIP_ATTACK
+	user.apply_damage(10, STAMINA)
+	if(QDELETED(victim) || !victim.IsReachableBy(user) || IS_UNCONSCIOUS_OR_CRIT(user) || HAS_TRAIT(user, TRAIT_INCAPACITATED) || !user.is_holding(src) || !HAS_TRAIT(src, TRAIT_WIELDED))
+		return COMPONENT_SKIP_ATTACK
+	for(var/datum/action/cooldown/legendary_sword/ability in actions)
+		if(can_use_legendary_ability(user, ability.required_bond))
+			ability.OnSwordDash(user, origin)
+
+/// Attempts a normal protected melee attack with an ability-specific force and reports damage inflicted.
+/obj/item/dualsaber/legendary_saber/proc/legendary_strike(mob/living/user, mob/living/victim, damage, silence_hitsound = FALSE)
+	if(!can_use_legendary_ability(user) || QDELETED(victim) || victim == user || victim.stat == DEAD)
+		return 0
+	if(!isturf(user.loc) || !isturf(victim.loc) || !victim.IsReachableBy(user) || HAS_TRAIT(user, TRAIT_PACIFISM))
+		return 0
+	var/list/attack_modifiers = list(FORCE_OVERRIDE = damage, SILENCE_HITSOUND = silence_hitsound)
+	melee_attack_chain(user, victim, attack_modifiers = attack_modifiers)
+	return LAZYACCESS(attack_modifiers, DAMAGE_DONE) || 0
 
 /obj/item/dualsaber/legendary_saber/proc/add_enchantment(datum/enchantment/E)
 	enchant = E

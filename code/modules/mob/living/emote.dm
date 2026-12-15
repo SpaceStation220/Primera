@@ -9,6 +9,7 @@
 	key = "taunt"
 	key_third_person = "taunts"
 	message = "taunts!"
+	message_param = "taunts %t!"
 	cooldown = 1.6 SECONDS //note when changing this- this is used by the matrix taunt to block projectiles.
 
 /datum/emote/living/taunt/run_emote(mob/living/user, params, type_override, intentional)
@@ -111,6 +112,7 @@
 	cooldown = (15 SECONDS)
 	can_use_flags = EMOTE_CANUSE_UNCONSCIOUS | EMOTE_CANUSE_HARDCRIT | EMOTE_CANUSE_SOFTCRIT
 	sound_wall_ignore = TRUE
+	sound_extra_range = SHORT_RANGE_SOUND_EXTRARANGE
 	vary = TRUE
 	sound_volume = 200
 
@@ -195,6 +197,7 @@
 	key = "frown"
 	key_third_person = "frowns"
 	message = "frowns."
+	message_param = "frowns at %t."
 
 /datum/emote/living/gag
 	key = "gag"
@@ -304,6 +307,7 @@ BANDASTATION REMOVAL - END */
 
 /datum/emote/living/laugh
 	key = "laugh"
+	audible_description = "смех"
 	key_third_person = "laughs"
 	message = "laughs."
 	message_mime = "laughs silently!"
@@ -438,12 +442,14 @@ BANDASTATION REMOVAL - END */
 
 /datum/emote/living/scream
 	key = "scream"
+	audible_description = "крик"
 	key_third_person = "screams"
 	message = "screams!"
 	message_mime = "acts out a scream!"
 	emote_type = EMOTE_VISIBLE | EMOTE_AUDIBLE
 	mob_type_blacklist_typecache = list(/mob/living/brain)
 	sound_wall_ignore = TRUE
+	sound_extra_range = SHORT_RANGE_SOUND_EXTRARANGE
 	use_sound_tokens = TRUE
 	manual_specific_emote_audio_cooldown = 10 SECONDS
 	forced_specific_emote_audio_cooldown = 4 SECONDS
@@ -543,6 +549,7 @@ BANDASTATION REMOVAL - END */
 	key = "smile"
 	key_third_person = "smiles"
 	message = "smiles."
+	message_param = "smiles at %t."
 
 /datum/emote/living/smug
 	key = "smug"
@@ -670,6 +677,7 @@ BANDASTATION REMOVAL - END */
 	key = "wave"
 	key_third_person = "waves"
 	message = "waves."
+	message_param = "waves at %t."
 
 /datum/emote/living/whimper
 	key = "whimper"
@@ -683,6 +691,7 @@ BANDASTATION REMOVAL - END */
 	key_third_person = "wsmiles"
 	name = "smile (Weak)"
 	message = "smiles weakly."
+	message_param = "smiles weakly at %t."
 
 /// The base chance for your yawn to propagate to someone else if they're on the same tile as you
 #define YAWN_PROPAGATE_CHANCE_BASE 12 // BANDASTATION EDIT: base value=20, less yawn's
@@ -732,7 +741,7 @@ BANDASTATION REMOVAL - END */
 
 /// This yawn has been triggered by someone else yawning specifically, likely after a delay. Check again if they don't have the yawned recently trait
 /datum/emote/living/yawn/proc/propagate_yawn(mob/user)
-	if(!istype(user) || TIMER_COOLDOWN_RUNNING(user, COOLDOWN_YAWN_PROPAGATION))
+	if(!istype(user) || QDELETED(user) || TIMER_COOLDOWN_RUNNING(user, COOLDOWN_YAWN_PROPAGATION))
 		return
 	user.emote("yawn")
 

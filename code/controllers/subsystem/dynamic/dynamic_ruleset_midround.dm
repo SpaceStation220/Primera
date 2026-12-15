@@ -142,11 +142,15 @@
 #define POSITIVE_ANSWER 1
 #define NEGATIVE_ANSWER 2
 
+/// Start overmap recruitment immediately; legacy maps retain the ransom exchange.
 /datum/dynamic_ruleset/midround/pirates/proc/send_pirate_threat(list/pirate_selection)
 	var/datum/pirate_gang/chosen_gang = pick_n_take(pirate_selection)
 	///If there was nothing to pull from our requested list, stop here.
 	if(!chosen_gang)
 		message_admins("Error attempting to run the space pirate event, as the given pirate gangs list was empty.")
+		return
+	if(SSmapping.current_map?.overmap)
+		spawn_pirates(null, chosen_gang)
 		return
 	//set payoff
 	var/payoff = 0
@@ -178,12 +182,18 @@
 		else
 			priority_announce(chosen_gang.response_not_enough, sender_override = chosen_gang.ship_name, color_override = chosen_gang.announcement_color)
 
+/// Recruit pirates, then use the map's ship spawning path.
 /datum/dynamic_ruleset/midround/pirates/proc/spawn_pirates(datum/comm_message/threat, datum/pirate_gang/chosen_gang)
 	if(chosen_gang.paid_off)
 		return
 
-	var/list/candidates = SSpolling.poll_ghost_candidates("Do you wish to be considered for a [span_notice("pirate crew of [chosen_gang.name]?")]", check_jobban = ROLE_TRAITOR, alert_pic = /obj/item/claymore/cutlass, role_name_text = "pirate crew")
+	var/list/candidates = SSpolling.poll_ghost_candidates("Do you wish to be considered for a [span_notice("pirate crew of [chosen_gang.name]?")]", check_jobban = list(ROLE_TRAITOR, ROLE_SPACE_PIRATE, ROLE_SYNDICATE), alert_pic = /obj/item/claymore/cutlass, role_name_text = "pirate crew")
 	shuffle_inplace(candidates)
+	if(SSmapping.current_map?.overmap)
+		var/datum/pirate_crew_selection/selection = new(candidates)
+		selection.recruit_crew()
+		qdel(selection)
+		return
 
 	var/template_key = "pirate_[chosen_gang.ship_template_id]"
 	var/datum/map_template/shuttle/pirate/ship = SSmapping.shuttle_templates[template_key]
@@ -293,9 +303,14 @@
  *
  * Applies prefs to a given body. Usually that's what you want, but sometimes you don't, in which case you can override this proc.
  * Returns TRUE if prefs were applied
+ *
+ * Arguments:
+ * * body - The newly created body receiving character preferences.
+ * * do_not_apply - Preference types that this role must not inherit.
  */
-/datum/dynamic_ruleset/midround/from_ghosts/proc/apply_prefs_to_body(mob/living/carbon/human/body)
-	body.client?.prefs.safe_transfer_prefs_to(body)
+/datum/dynamic_ruleset/midround/from_ghosts/proc/apply_prefs_to_body(mob/living/carbon/human/body, list/do_not_apply)
+	var/client/body_client = GET_CLIENT(body)
+	body_client?.prefs.safe_transfer_prefs_to(body, do_not_apply = do_not_apply)
 	body.dna.remove_all_mutations()
 	body.dna.update_dna_identity()
 	return TRUE
@@ -633,6 +648,11 @@
 /datum/dynamic_ruleset/midround/from_ghosts/abductors/create_execute_args()
 	return list(new /datum/team/abductor_team())
 
+/// A fresh abductor must receive its species' anatomy rather than the crew character's augmentations.
+/datum/dynamic_ruleset/midround/from_ghosts/abductors/apply_prefs_to_body(mob/living/carbon/human/body, list/do_not_apply)
+	do_not_apply = do_not_apply ? (do_not_apply | list(/datum/preference/body_modifications)) : list(/datum/preference/body_modifications)
+	return ..(body, do_not_apply)
+
 /datum/dynamic_ruleset/midround/from_ghosts/abductors/assign_role(datum/mind/candidate, datum/team/abductor_team/team)
 	if(candidate == selected_minds[1])
 		candidate.add_antag_datum(/datum/antagonist/abductor/scientist, team) // sets species and moves to spawn point
@@ -655,20 +675,23 @@
 	min_pop = 30
 	max_antag_cap = 1
 	repeatable = FALSE
-	ruleset_lazy_templates = list(LAZY_TEMPLATE_KEY_NINJA_HOLDING_FACILITY)
 	signup_atom_appearance = /obj/item/energy_katana
+	ruleset_lazy_templates = list(LAZY_TEMPLATE_KEY_NINJA_DOJO)
 
 /datum/dynamic_ruleset/midround/from_ghosts/space_ninja/can_be_selected()
-	return ..() && !isnull(find_space_spawn())
+	return ..() && !isnull(get_ninja_spawn())
+
+/datum/dynamic_ruleset/midround/from_ghosts/space_ninja/create_ruleset_body()
+	var/turf/destination = get_ninja_spawn()
+	if(destination)
+		new /obj/effect/temp_visual/dir_setting/ninja/phase(destination, SOUTH)
+		return new /mob/living/carbon/human(destination)
 
 /datum/dynamic_ruleset/midround/from_ghosts/space_ninja/assign_role(datum/mind/candidate)
 	var/mob/living/carbon/human/new_ninja = candidate.current
-	new_ninja.forceMove(find_space_spawn()) // ninja antag datum needs the mob to be in place first
+	if(!istype(new_ninja))
+		return
 	randomize_human_normie(new_ninja)
-	var/new_name = "[pick(GLOB.ninja_titles)] [pick(GLOB.ninja_names)]"
-	new_ninja.name = new_name
-	new_ninja.real_name = new_name
-	new_ninja.dna.update_dna_identity() // ninja antag datum needs dna to be set first
 	candidate.add_antag_datum(/datum/antagonist/ninja)
 
 /datum/dynamic_ruleset/midround/from_ghosts/revenant

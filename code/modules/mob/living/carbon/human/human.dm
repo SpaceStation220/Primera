@@ -25,6 +25,7 @@
 	AddComponent(/datum/component/personal_crafting, ui_human_crafting)
 	AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	AddComponent(/datum/component/bloodysoles/feet)
+	AddComponent(/datum/component/cyberpsychosis)
 	AddElement(/datum/element/ridable, /datum/component/riding/creature/human)
 	AddElement(/datum/element/strippable, GLOB.strippable_human_items, TYPE_PROC_REF(/mob/living/carbon/human/, should_strip))
 	var/static/list/loc_connections = list(
@@ -94,6 +95,16 @@
 		return
 	return ..()
 
+/// Cosmetic ID fields shared by the worn-item link and its detailed examine panel.
+/mob/living/carbon/human/proc/get_id_examine_identity(obj/item/card/id/id)
+	SHOULD_CALL_PARENT(TRUE)
+	var/id_job = id.assignment
+	if(istype(id, /obj/item/card/id/advanced) && !istype(id, /obj/item/card/id/advanced/chameleon))
+		var/obj/item/card/id/advanced/advanced_id = id
+		id_job = advanced_id.trim_assignment_override || id_job
+	. = list("name" = id.registered_name, "job" = id_job, "holder" = declent_ru(GENITIVE))
+	SEND_SIGNAL(src, COMSIG_HUMAN_GET_ID_EXAMINE, id, .)
+
 /mob/living/carbon/human/Topic(href, href_list)
 
 	if(href_list["see_id"])
@@ -119,7 +130,6 @@
 
 		var/id_name = id.registered_name
 		var/id_age = id.registered_age
-		var/id_job = id.assignment
 		// Should probably be recorded on the ID, but this is easier (albiet more restrictive) on chameleon ID users
 		var/datum/record/crew/record = find_record(id_name)
 		var/id_blood_type = record?.blood_type
@@ -132,11 +142,10 @@
 			id_species ||= dna.species.name
 			id_blood_type ||= get_bloodtype()
 
-		else if(istype(id, /obj/item/card/id/advanced))
-			var/obj/item/card/id/advanced/advancedID = id
-			id_job = advancedID.trim_assignment_override || id_job
-
-		var/id_examine = span_slightly_larger(separator_hr("Это <em>ID-карта [declent_ru(GENITIVE)]</em>."))
+		var/list/id_identity = get_id_examine_identity(id)
+		id_name = id_identity["name"]
+		var/id_job = id_identity["job"]
+		var/id_examine = span_slightly_larger(separator_hr("Это <em>ID-карта [id_identity["holder"]]</em>."))
 		id_examine += "<div class='img_by_text_container'>"
 		id_examine += "[id_icon]"
 		id_examine += "<div class='img_text'>"
@@ -892,10 +901,6 @@
 		fireman_carry(M)
 		return TRUE
 
-//src is the user that will be carrying, target is the mob to be carried
-/mob/living/carbon/human/proc/can_piggyback(mob/living/carbon/target)
-	return (istype(target) && !IS_UNCONSCIOUS_OR_CRIT(target))
-
 /mob/living/carbon/human/proc/can_be_firemanned(mob/living/carbon/target)
 	return ishuman(target) && target.body_position == LYING_DOWN
 
@@ -942,22 +947,6 @@
 	mind?.adjust_experience(/datum/skill/athletics, round(experience_reward/(fitness_level || 1), 1)) //Get a bit fitter every time we fireman carry successfully. Deadlift your friends for gains!
 
 	return buckle_mob(target, TRUE, TRUE, CARRIER_NEEDS_ARM)
-
-/mob/living/carbon/human/proc/piggyback(mob/living/carbon/target)
-	if(!can_piggyback(target))
-		to_chat(target, span_warning("Вы не можете сейчас прокатиться на [declent_ru(PREPOSITIONAL)]!"))
-		return
-
-	visible_message(span_notice("[capitalize(target.declent_ru(NOMINATIVE))] начинает залазить на [declent_ru(ACCUSATIVE)]..."))
-	if(!do_after(target, 1.5 SECONDS, target = src) || !can_piggyback(target))
-		visible_message(span_warning("[capitalize(target.declent_ru(DATIVE))] не удается залезь на [target.declent_ru(ACCUSATIVE)]!"))
-		return
-
-	if(INCAPACITATED_IGNORING(target, INCAPABLE_GRAB) || INCAPACITATED_IGNORING(src, INCAPABLE_GRAB))
-		target.visible_message(span_warning("[capitalize(target.declent_ru(NOMINATIVE))] не может удержаться на [declent_ru(PREPOSITIONAL)]!"))
-		return
-
-	return buckle_mob(target, TRUE, TRUE, RIDER_NEEDS_ARMS)
 
 /mob/living/carbon/human/is_buckle_possible(mob/living/target, force, check_loc)
 	if(!HAS_TRAIT(target, TRAIT_CAN_MOUNT_HUMANS))
@@ -1139,35 +1128,6 @@
 
 /mob/living/carbon/human/species/ethereal
 	race = /datum/species/ethereal
-
-#define COLOR_AMP_DARKER 0.33
-
-/mob/living/carbon/human/species/cerulean
-	race = /datum/species/human/cerulean
-
-/mob/living/carbon/human/species/cerulean/set_species(datum/species/mrace, icon_update, pref_load, replace_missing)
-	. = ..()
-	dna.features[FEATURE_FRILLS] = /datum/sprite_accessory/frills/aquatic::name
-	dna.species.mutant_organs[/obj/item/organ/frills] = /datum/sprite_accessory/frills/aquatic::name
-	dna.species.regenerate_organs(src, excluded_zones = (GLOB.all_body_zones - BODY_ZONE_HEAD))
-
-/mob/living/carbon/human/species/cerulean/abyss/set_species(datum/species/mrace, icon_update, pref_load, replace_missing)
-	. = ..()
-	dna.features[FEATURE_TAIL_FISH_COLOR] = sanitize_hexcolor(rgb(
-		min(255, hex2num(copytext(copytext(dna.features[FEATURE_TAIL_FISH_COLOR], 2), 1, 3)) * COLOR_AMP_DARKER),
-		min(255, hex2num(copytext(copytext(dna.features[FEATURE_TAIL_FISH_COLOR], 2), 3, 5)) * COLOR_AMP_DARKER),
-		min(255, hex2num(copytext(copytext(dna.features[FEATURE_TAIL_FISH_COLOR], 2), 5, 7)) * COLOR_AMP_DARKER),
-	))
-	dna.features[FEATURE_HORNS] = /datum/sprite_accessory/horns/angler::name
-	dna.species.mutantlungs = /obj/item/organ/lungs/fish/amphibious
-	dna.species.mutant_organs = list(
-		/obj/item/organ/tail/fish/cerulean/abyss = /datum/sprite_accessory/tails/fish/cerulean::name,
-		/obj/item/organ/horns = /datum/sprite_accessory/horns/angler::name,
-		/obj/item/organ/frills = /datum/sprite_accessory/frills/aquatic::name,
-	)
-	dna.species.regenerate_organs(src, excluded_zones = GLOB.limb_zones)
-
-#undef COLOR_AMP_DARKER
 
 /mob/living/carbon/human/species/moth
 	race = /datum/species/moth

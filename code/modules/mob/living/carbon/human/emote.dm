@@ -80,6 +80,7 @@
 	message = "screeches!"
 	message_mime = "screeches silently."
 	emote_type = EMOTE_AUDIBLE | EMOTE_VISIBLE
+	sound_extra_range = SHORT_RANGE_SOUND_EXTRARANGE
 	manual_specific_emote_audio_cooldown = 10 SECONDS
 	vary = FALSE
 
@@ -109,6 +110,7 @@
 	key = "slit"
 	key_third_person = "slits"
 	message = "drags a finger across their neck."
+	message_param = "drags a finger across their neck at %t."
 	can_use_flags = EMOTE_CANUSE_REQUIRE_HANDS
 
 /datum/emote/living/carbon/human/scratch_h
@@ -119,11 +121,13 @@
 /datum/emote/living/carbon/human/thumb_up
 	key = "thumbsup"
 	message = "gives a thumbs up."
+	message_param = "gives a thumbs up to %t."
 	can_use_flags = EMOTE_CANUSE_REQUIRE_HANDS
 
 /datum/emote/living/carbon/human/thumb_down
 	key = "thumbsdown"
 	message = "gives a thumbs down."
+	message_param = "gives a thumbs down to %t."
 	can_use_flags = EMOTE_CANUSE_REQUIRE_HANDS
 
 /datum/emote/living/carbon/human/time
@@ -146,6 +150,7 @@
 	key = "shush"
 	key_third_person = "shushes"
 	message = "holds a finger to their lips."
+	message_param = "shushes %t with a finger to their lips."
 	can_use_flags = EMOTE_CANUSE_REQUIRE_HANDS
 
 /datum/emote/living/carbon/human/listen
@@ -164,6 +169,7 @@
 	key = "beckon"
 	key_third_person = "beckons"
 	message = "waves a hand for someone to come closer."
+	message_param = "beckons %t closer."
 	can_use_flags = EMOTE_CANUSE_REQUIRE_HANDS
 
 /datum/emote/living/carbon/human/airquote
@@ -175,6 +181,7 @@
 /datum/emote/living/carbon/human/crazy
 	key = "crazy"
 	message = "twirls a finger next to their head."
+	message_param = "twirls a finger next to their head, looking at %t."
 	can_use_flags = EMOTE_CANUSE_REQUIRE_HANDS
 
 /datum/emote/living/carbon/human/squint
@@ -295,6 +302,7 @@
 	key = "roar"
 	key_third_person = "roars"
 	message = "roars!"
+	message_param = "roars at %t!"
 	message_mime = "acts out a roar."
 	emote_type = EMOTE_AUDIBLE | EMOTE_VISIBLE
 

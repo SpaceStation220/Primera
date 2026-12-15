@@ -18,13 +18,18 @@
 
 /datum/unit_test/donor_job_access/Run()
 	var/datum/job/barber = allocate(/datum/job/donor/barber)
+	var/datum/job/tattoo_artist = allocate(/datum/job/tattoo_artist)
 	var/datum/job/veteran = allocate(/datum/job/veteran_advisor)
 	var/datum/client_interface/player_client = allocate(/datum/client_interface)
 	TEST_ASSERT(!barber.can_access_donor_job(player_client), "A non-donor can select Barber.")
+	TEST_ASSERT(!tattoo_artist.can_access_donor_job(player_client), "A non-donor can select Tattoo Artist.")
 	TEST_ASSERT(!veteran.can_access_donor_job(player_client), "A non-donor can select Veteran without the trait.")
 
+	player_client.donator_level = DONATOR_TIER_1
+	TEST_ASSERT(tattoo_artist.can_access_donor_job(player_client), "Tier 1 did not unlock Tattoo Artist.")
 	player_client.donator_level = DONATOR_TIER_2
 	TEST_ASSERT(barber.can_access_donor_job(player_client), "A higher tier did not unlock Barber.")
+	TEST_ASSERT(tattoo_artist.can_access_donor_job(player_client), "A higher tier did not unlock Tattoo Artist.")
 	TEST_ASSERT(!veteran.can_access_donor_job(player_client), "A lower tier unlocked Veteran without the trait.")
 	player_client.donator_level = DONATOR_TIER_3
 	TEST_ASSERT(veteran.can_access_donor_job(player_client), "The required tier did not unlock Veteran.")
@@ -65,6 +70,9 @@
 		/datum/job/donor/representative_tsf = /obj/item/card/id/advanced/tsf/donor,
 		/datum/job/donor/tourist_ussp = /obj/item/card/id/advanced/ussp/donor,
 		/datum/job/donor/representative_ussp = /obj/item/card/id/advanced/ussp/donor,
+		/datum/job/donor/representative_skrell = /obj/item/card/id/advanced/donor_representative/skrell,
+		/datum/job/donor/representative_elysium = /obj/item/card/id/advanced/donor_representative/elysium,
+		/datum/job/donor/representative_free_sectors = /obj/item/card/id/advanced/donor_representative/free_sectors,
 	)
 	for(var/datum/job/job as anything in SSjob.all_occupations)
 		if(!job.required_donator_level)
@@ -85,9 +93,9 @@
 			TEST_ASSERT(!(ACCESS_CENT_GENERAL in card.GetAccess()), "[job.title] inherited Central Command access from the faction card.")
 
 	var/obj/item/card/id/advanced/reprinted_card = allocate(/obj/item/card/id/advanced)
-	SSid_access.apply_trim_to_card(reprinted_card, /datum/id_trim/job/donor/waiter)
-	reprinted_card.job_variant_title = "Хост сервиса"
-	TEST_ASSERT_EQUAL(reprinted_card.get_trim_assignment(), "Хост сервиса", "The issued card hid the selected job title.")
+	SSid_access.apply_trim_to_card(reprinted_card, /datum/id_trim/job/donor/barber)
+	reprinted_card.job_variant_title = "Стилист"
+	TEST_ASSERT_EQUAL(reprinted_card.get_trim_assignment(), "Стилист", "The issued card hid the selected job title.")
 	SSid_access.apply_trim_to_card(reprinted_card, /datum/id_trim/job/assistant)
 	TEST_ASSERT_EQUAL(reprinted_card.get_trim_assignment(), reprinted_card.trim.assignment, "Reprinting a card retained its old job variant.")
 
@@ -95,6 +103,9 @@
 	var/list/expected_departments = list(
 		/datum/job/donor/representative_tsf = 10,
 		/datum/job/donor/representative_ussp = 10,
+		/datum/job/donor/representative_skrell = 10,
+		/datum/job/donor/representative_elysium = 10,
+		/datum/job/donor/representative_free_sectors = 10,
 		/datum/job/donor/barber = 80,
 		/datum/job/donor/waiter = 80,
 		/datum/job/donor/administrator = 80,

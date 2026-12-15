@@ -55,9 +55,14 @@
 
 		var/treatment_distance = isliving(user) && get_dist(src, user) <= CARBON_EXAMINE_EMBEDDING_MAX_DIST
 		for(var/obj/item/embedded as anything in body_part.embedded_objects)
-			if(embedded.get_embed().stealthy_embed)
+			var/datum/embedding/embed = embedded.get_embed()
+			if(embed.stealthy_embed)
 				continue
-			var/harmless = embedded.get_embed().is_harmless()
+			var/custom_text = embed.get_examine_text(user)
+			if(custom_text)
+				. += custom_text
+				continue
+			var/harmless = embed.is_harmless()
 			var/stuck_wordage = harmless ? "застревает" : "впивается"
 			var/embed_line = "\a [embedded]"
 			if (treatment_distance)
@@ -246,9 +251,9 @@
 			var/npc_message = ""
 			if(HAS_TRAIT(brain, TRAIT_GHOSTROLE_ON_REVIVE) || HAS_TRAIT(src, TRAIT_GHOSTROLE_ON_REVIVE))
 				npc_message = "Душа всё ещё тут..."
-			else if(!key)
+			else if(!key && !HAS_TRAIT(src, TRAIT_SSD_SUPPRESSED))
 				npc_message = "[t_He] в полной кататонии. Стресс, связанный с жизнью в глубоком космосе, видимо, переселил [t_him]. Восстановление маловероятно."
-			else if(!client)
+			else if(!client && !HAS_TRAIT(src, TRAIT_SSD_SUPPRESSED))
 				npc_message ="У [ru_p_theirs()] пустой и рассеянный взгляд и, кажется, [ru_p_they()] совершенно ни на что не реагирует. [t_He], возможно, скоро опомнится."
 			if(npc_message)
 				// give some space since this is usually near the end
@@ -274,7 +279,11 @@
 				. += span_notice("<b><i>[t_He] выглядит абсолютно ужасно; вы можете осмотреть подробнее, чтобы разглядеть шрамы...</i></b>")
 
 	if(HAS_TRAIT(src, TRAIT_HUSK))
-		if(HAS_TRAIT_FROM(src, TRAIT_HUSK, /datum/status_effect/zombie::id))
+		if(cremation_stage >= CREMATION_SKELETON)
+			. += span_warning("От тела остался обгоревший скелет.")
+		else if(cremation_stage == CREMATION_CHARRED)
+			. += span_warning("Сквозь остатки обугленной плоти проступают кости.")
+		else if(HAS_TRAIT_FROM(src, TRAIT_HUSK, /datum/status_effect/zombie::id))
 			. += span_warning("[t_His] skin has rotted into a sickly green color.") // future todo: lizards don't have skin, they have scales
 		else
 			. += span_warning("Это тело превратилось в гротескную шелуху.")
@@ -450,7 +459,8 @@
 	if(wear_id && !HAS_TRAIT(wear_id, TRAIT_EXAMINE_SKIP))
 		var/obj/item/card/id/id = wear_id.GetID()
 		if(id && get_dist(user, src) <= ID_EXAMINE_DISTANCE)
-			var/id_href = "<a href='byond://?src=[REF(src)];see_id=1;id_ref=[REF(id)];id_name=[id.registered_name];examine_time=[world.time]'>[wear_id.examine_title(user, declent = ACCUSATIVE)]</a>"
+			var/list/id_identity = get_id_examine_identity(id)
+			var/id_href = "<a href='byond://?src=[REF(src)];see_id=1;id_ref=[REF(id)];id_name=[url_encode(id_identity["name"])];examine_time=[world.time]'>[wear_id.examine_title(user, declent = ACCUSATIVE)]</a>"
 			. += "[t_He] носит [id_href]."
 
 		else

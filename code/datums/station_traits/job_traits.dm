@@ -127,8 +127,17 @@
 	job_to_add = /datum/job/bridge_assistant
 
 /datum/station_trait/job/bridge_assistant/New()
+	var/list/map_changes = get_bridge_assistant_map_changes()
+	if(map_changes?["standard_role"])
+		sign_up_button = FALSE
 	. = ..()
 	RegisterSignal(SSatoms, COMSIG_SUBSYSTEM_POST_INITIALIZE, PROC_REF(add_coffeemaker))
+
+/// Let regular Bridge Assistants use standard job preferences and keep their map-configured slots.
+/datum/station_trait/job/bridge_assistant/assign_lobby_candidates()
+	if(!sign_up_button)
+		return
+	return ..()
 
 /* BANDASTATION REMOVAL - HTML Title Screen
 /datum/station_trait/job/bridge_assistant/on_lobby_button_update_overlays(atom/movable/screen/lobby/button/sign_up/lobby_button, list/overlays)
@@ -252,14 +261,6 @@
 	report_message = "We've evaluated the bartender's monkey to have the mental capacity of the average crewmember. As such, we made them one."
 	show_in_report = TRUE
 	job_to_add = /datum/job/pun_pun
-
-/datum/station_trait/job/pun_pun/New()
-	. = ..()
-	//Make sure we don't have two Pun Puns if loaded before the start of the round.
-	if(SSticker.HasRoundStarted() || !GLOB.the_one_and_only_punpun)
-		return
-	new /obj/effect/landmark/start/pun_pun(GLOB.the_one_and_only_punpun.loc)
-	qdel(GLOB.the_one_and_only_punpun)
 
 /* BANDASTATION REMOVAL - HTML Title Screen
 /datum/station_trait/job/pun_pun/on_lobby_button_update_overlays(atom/movable/screen/lobby/button/sign_up/lobby_button, list/overlays)

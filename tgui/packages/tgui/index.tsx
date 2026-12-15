@@ -6,6 +6,7 @@
 
 // Themes
 import './styles/main.scss';
+import './styles/themes/national-pda.scss';
 import './styles/themes/paper220.scss';
 import './styles/themes/ss220.scss';
 
@@ -16,6 +17,7 @@ import { setupHotReloading } from 'tgui-dev-server/link/client';
 import { App } from './App';
 import { setDebugHotKeys } from './debug/use-debug';
 import { bus } from './events/listeners';
+import { setupMouseButtonPassthrough } from './mouseButtons';
 import { render } from './renderer';
 import { createStackAugmentor } from './stack';
 
@@ -34,6 +36,7 @@ function setupApp() {
     // In the future you could send a winget here to get mousepos/size from the map here if it's necessary
     verbParamsFn: (verb, key) => `${verb} "${key}" 0 0 0 0`,
   });
+  setupMouseButtonPassthrough();
   captureExternalLinks();
 
   Byond.subscribe((type, payload) => bus.dispatch({ type, payload }));

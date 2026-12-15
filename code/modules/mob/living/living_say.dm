@@ -1,6 +1,8 @@
 GLOBAL_LIST_INIT(department_radio_prefixes, list(":", "."))
 
 GLOBAL_LIST_INIT(department_radio_keys, list(
+	"f" = "tanya_network",
+	"а" = "tanya_network",
 	// Location
 	MODE_KEY_R_HAND = MODE_R_HAND,
 	MODE_KEY_L_HAND = MODE_L_HAND,
@@ -15,12 +17,15 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 	RADIO_KEY_SECURITY = RADIO_CHANNEL_SECURITY,
 	RADIO_KEY_JUSTICE = RADIO_CHANNEL_JUSTICE, // BANDASTATION ADD - Jobs Module
 	RADIO_KEY_SUPPLY = RADIO_CHANNEL_SUPPLY,
+	RADIO_KEY_EXPEDITION = RADIO_CHANNEL_EXPEDITION,
 	RADIO_KEY_SERVICE = RADIO_CHANNEL_SERVICE,
 
 	// Faction
 	RADIO_KEY_SYNDICATE = RADIO_CHANNEL_SYNDICATE,
+	RADIO_KEY_SPIDER_CLAN = RADIO_CHANNEL_SPIDER_CLAN,
 	RADIO_KEY_UPLINK = RADIO_CHANNEL_UPLINK,
 	RADIO_KEY_CENTCOM = RADIO_CHANNEL_CENTCOM,
+	RADIO_KEY_NT_PATROL = RADIO_CHANNEL_NT_PATROL,
 
 	// Admin
 	MODE_KEY_ADMIN = MODE_ADMIN,
@@ -48,11 +53,14 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 	"ы" = RADIO_CHANNEL_SECURITY,
 	"д" = RADIO_CHANNEL_JUSTICE,  // BANDASTATION ADD - Jobs Module
 	"г" = RADIO_CHANNEL_SUPPLY,
+	"р" = RADIO_CHANNEL_EXPEDITION,
 	"м" = RADIO_CHANNEL_SERVICE,
 
 	// Faction
 	"е" = RADIO_CHANNEL_SYNDICATE,
+	"ц" = RADIO_CHANNEL_SPIDER_CLAN,
 	"н" = RADIO_CHANNEL_CENTCOM,
+	"й" = RADIO_CHANNEL_NT_PATROL,
 
 	// Admin
 	"з" = MODE_ADMIN,
@@ -117,10 +125,14 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 		return
 
 	var/original_message = message
-	message = get_message_mods(message, message_mods)
-	saymode = SSradio.get_available_say_mode(src, message_mods[RADIO_KEY])
-	if(!forced && (isnull(saymode) || saymode.allows_custom_say_emotes))
-		message = check_for_custom_say_emote(message, message_mods)
+	var/datum/callback/literal_speech_check = message_mods[LITERAL_SPEECH_CHECK]
+	if(literal_speech_check)
+		message_mods -= LITERAL_SPEECH_CHECK
+	else
+		message = get_message_mods(message, message_mods)
+		saymode = SSradio.get_available_say_mode(src, message_mods[RADIO_KEY])
+		if(!forced && (isnull(saymode) || saymode.allows_custom_say_emotes))
+			message = check_for_custom_say_emote(message, message_mods)
 
 	if(!message)
 		return
@@ -134,7 +146,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 		return
 
 	// dead is the only state you can never emote
-	if(stat != DEAD && check_emote(original_message, forced))
+	if(!literal_speech_check && stat != DEAD && check_emote(original_message, forced))
 		return
 
 	// Checks if the saymode or channel extension can be used even if not totally conscious.
@@ -165,6 +177,8 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 
 	if(!try_speak(original_message, ignore_spam, forced, filterproof))
 		return
+	if(literal_speech_check && !literal_speech_check.Invoke())
+		return
 
 	language ||= message_mods[LANGUAGE_EXTENSION] || get_selected_language()
 
@@ -193,7 +207,9 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 	last_say_args_ref = REF(args)
 #endif
 
-	var/list/segments = message_mods[LANGUAGE_MESSAGE_SEGMENTS] || parse_language_segments(message, language)
+	var/list/segments = message_mods[LANGUAGE_MESSAGE_SEGMENTS]
+	if(!segments && !literal_speech_check)
+		segments = parse_language_segments(message, language)
 	if(!isnull(segments) && !length(segments))
 		return
 	if(segments)
@@ -455,7 +471,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 		hearflags |= HEAR_HEARD
 
 	// BANDASTATION ADDITION START - TTS
-	if((hearflags & HEAR_HEARD) && !radio_freq)
+	if((hearflags & HEAR_HEARD) && !radio_freq && !message_mods["music_no_tts"])
 		var/message_to_tts = message_mods[LANGUAGE_MESSAGE_SEGMENTS] ? raw_message : (LAZYACCESS(message_mods, MODE_TTS_MESSAGE_OVERRIDE) || raw_message)
 		speaker.cast_tts(
 			src,

@@ -59,6 +59,8 @@
 #define COMSIG_ATOM_SMOOTHED_ICON "atom_smoothed_icon"
 ///from [/datum/controller/subsystem/processing/dcs/proc/rotate_decals]: (list/datum/element/decal/rotating)
 #define COMSIG_ATOM_DECALS_ROTATING "atom_decals_rotating"
+/// Collect attached decal elements, including decals without an explicit direction: (list/datum/element/decal/decals)
+#define COMSIG_ATOM_GET_DECALS "atom_get_decals"
 ///from base of atom/Entered(): (atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 #define COMSIG_ATOM_ENTERED "atom_entered"
 ///from base of atom/movable/Moved(): (atom/movable/arrived, atom/old_loc, list/atom/old_locs)
@@ -82,7 +84,7 @@
 #define COMSIG_ATOM_CREATEDBY_PROCESSING "atom_createdby_processing"
 ///when an atom is processed (mob/living/user, obj/item/process_item, list/atom/results)
 #define COMSIG_ATOM_PROCESSED "atom_processed"
-///called when teleporting into a possibly protected turf: (channel, turf/origin, turf/destination)
+/// Called on a teleport destination: (channel, turf/origin, turf/destination, atom/movable/traveller)
 #define COMSIG_ATOM_INTERCEPT_TELEPORTING "intercept_teleporting"
 	#define COMPONENT_INTERCEPT_TELEPORT (1<<0)
 ///called when an atom is added to the hearers on get_hearers_in_view(): (list/processing_list, list/hearers)

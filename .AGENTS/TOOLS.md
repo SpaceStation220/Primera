@@ -33,6 +33,20 @@ Setup генерирует локальный `.codex/config.toml` из [шаб�
 
 `bandastation-browser`: изолированный headless Edge 1920×1080, без пользовательских cookies. Для локального интерфейса запусти свой HTTP-сервер и открой его URL. Снимок/DOM и события подтверждают только веб-сценарий, не игровой BYOND runtime. Кадры сохраняй в выделенный TEMP, указанный launcher; штатный shutdown очищает его. Не закрывай пользовательский браузер и чужие серверы.
 
+## Карты через MCP
+
+Для карт используйте отдельный `bandastation-maps`: `tools/agents/setup-maps.ps1`.
+Он добавляет только свою секцию в локальный config и устанавливает закреплённые
+SDK/Windows renderer; чужие таблицы, global config, hooks и excludes сохраняются.
+Проверки: `node tools/agents/mcp/maps-mcp.cjs --check` и
+`node tools/agents/tests/test-maps-mcp.cjs`. Доступность tools именно в текущем
+клиенте проверьте отдельно после подключения/переоткрытия проекта.
+
+Чтение/поиск, изображения, транзакционные правки и maplint описаны в
+[maps/README](../tools/agents/maps/README.md). Перед изменением смотрите общий вид,
+детали и референс; после prepare сравнивайте исходник и кандидат в одинаковых
+координатах/масштабе. Статический PNG/maplint не заменяет проверку механики в BYOND.
+
 ## TGUI в браузере
 
 Для разработки полного интерфейса без входа в игру используй
@@ -43,12 +57,7 @@ Setup генерирует локальный `.codex/config.toml` из [шаб�
 не меняет. Подробный [workflow и формат данных](../tgui/docs/preview.md) применимы
 к любому TGUI с подготовленными данными его DM-контракта.
 
-Проверяй страницу браузерным инструментом, размеры, нужные состояния и action
-payloads. Для отдельных компонентов используй
-[каталог tgui-core](https://tgstation.github.io/tgui-core/). Перед PR выполняй
-`bin/tgui-build.cmd` и обязательные проверки проекта; браузерное preview не
-заменяет DM-тесты и игровой сценарий. `bin/tgui-dev.cmd` оставлен для работы
-с реальным игровым клиентом и его cache. Останавливай только собственные процессы.
+Проверяй страницу браузерным инструментом, размеры, `ui_scale` (`em`/темы), нужные состояния и action payloads. Для отдельных компонентов используй [каталог tgui-core](https://tgstation.github.io/tgui-core/) и токены из `tgui/packages/tgui/styles/`. Перед PR выполняй `tools/build/build.bat tgui tgui-lint tgui-test` (или `bin/tgui-build.cmd`), `dreamchecker`, правила `tools/ci/check_grep.sh` и относящиеся тесты `tools/build/build.bat dm-test`; браузерное preview не заменяет DM-тесты и игровой сценарий. `bin/tgui-dev.cmd` оставлен для live-отладки JS/TSX/SCSS в игровом клиенте; DM hot-reload работает под отладчиком `auxtools` (VS Code `.vscode/launch.json`) сразу после правок DM-кода. Останавливай только собственные процессы.
 
 ## Проверка
 

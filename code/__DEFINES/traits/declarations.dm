@@ -1016,6 +1016,8 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_UNCOMPOSTABLE "uncompostable"
 /// Items with this trait will not have their worn icon overlayed.
 #define TRAIT_NO_WORN_ICON "no_worn_icon"
+/// The glove or boot sprite extends up the limb and uses the same height filters as the body.
+#define TRAIT_WORN_FULL_BODY_HEIGHT "worn_full_body_height"
 /// Items with this trait will not appear when examined.
 #define TRAIT_EXAMINE_SKIP "examine_skip"
 /// Objects with this trait cannot be repaired with duct tape
@@ -1699,6 +1701,9 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 /// Mob just doesn't fucking care. No mood and no sanity.
 #define TRAIT_APATHETIC "apathetic"
 
+/// Mob has undergone mental conditioning, reducing negative moodlets by 75% and granting a passive focus moodlet.
+#define TRAIT_MENTALLY_CONDITIONED "mentally_conditioned"
+
 /// Mob can't be inflicted with the split personality trauma.
 #define TRAIT_NO_SPLIT_PERSONALITY "no_split_personality"
 
@@ -1795,5 +1800,8 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 
 /// Mobs with this trait will appear as human to medical scanners even if they are not human
 #define TRAIT_HUMAN_DISGUISE "human_disguise"
+
+/// A temporary control handoff must not mark or forcibly put the body to sleep as SSD.
+#define TRAIT_SSD_SUPPRESSED "ssd_suppressed"
 
 // END TRAIT DEFINES

@@ -337,14 +337,25 @@
 	cell = new /obj/item/stock_parts/power_store/cell/infinite(src)
 	update_power()
 
-/obj/item/defibrillator/compact/combat/loaded/nanotrasen
+/obj/item/defibrillator/compact/combat/nanotrasen
 	name = "elite Nanotrasen defibrillator"
-	desc = "A belt-equipped state-of-the-art defibrillator. Can revive through thick clothing, has an experimental self-recharging battery, and can be utilized as a weapon via applying the paddles while in a combat stance."
+	contraband_type_categories = NONE
+	desc = "A belt-equipped defibrillator that can revive through thick clothing, with standard medical safeties and a replaceable battery. Its electronics and battery compartment are shielded against electromagnetic pulses."
+	combat = TRUE
+	safety = TRUE
+	cooldown_duration = 5 SECONDS
 	icon_state = "defibnt" //needs defib inhand sprites
 	inhand_icon_state = null
 	worn_icon_state = "defibnt"
-	paddle_type = /obj/item/shockpaddles/syndicate/nanotrasen
+	paddle_type = /obj/item/shockpaddles/nanotrasen
 	paddle_state = "defibnt-paddles"
+
+/// Sets up the NT unit's regular battery and EMP protection.
+/obj/item/defibrillator/compact/combat/nanotrasen/Initialize(mapload)
+	. = ..()
+	cell = new /obj/item/stock_parts/power_store/cell/high(src)
+	AddElement(/datum/element/empprotection, EMP_PROTECT_SELF|EMP_PROTECT_CONTENTS)
+	update_power()
 
 //paddles
 
@@ -651,31 +662,9 @@
 					user.visible_message(span_warning("[req_defib ? "[defib]" : "[src]"] buzzes: Resuscitation failed - [fail_reason]"))
 					playsound(src, 'sound/machines/defib/defib_failed.ogg', 50, FALSE)
 				else
-					var/total_brute = H.get_brute_loss()
-					var/total_burn = H.get_fire_loss()
-
-					var/need_mob_update = FALSE
-					//If the body has been fixed so that they would not be in crit when defibbed, give them oxyloss to put them back into crit
-					if (H.health > HALFWAYCRITDEATH)
-						need_mob_update += H.adjust_oxy_loss(H.health - HALFWAYCRITDEATH, updating_health = FALSE)
-					else
-						var/overall_damage = total_brute + total_burn + H.get_tox_loss() + H.get_oxy_loss()
-						var/mobhealth = H.health
-						need_mob_update += H.adjust_oxy_loss((mobhealth - HALFWAYCRITDEATH) * (H.get_oxy_loss() / overall_damage), updating_health = FALSE)
-						need_mob_update += H.adjust_tox_loss((mobhealth - HALFWAYCRITDEATH) * (H.get_tox_loss() / overall_damage), updating_health = FALSE, forced = TRUE) // force tox heal for toxin lovers too
-						need_mob_update += H.adjust_fire_loss((mobhealth - HALFWAYCRITDEATH) * (total_burn / overall_damage), updating_health = FALSE)
-						need_mob_update += H.adjust_brute_loss((mobhealth - HALFWAYCRITDEATH) * (total_brute / overall_damage), updating_health = FALSE)
-					if(need_mob_update)
-						H.updatehealth() // Previous "adjust" procs don't update health, so we do it manually.
 					user.visible_message(span_notice("[req_defib ? "[defib]" : "[src]"] pings: Resuscitation successful."))
 					playsound(src, 'sound/machines/defib/defib_success.ogg', 50, FALSE)
-					H.set_heartattack(FALSE)
-					if(defib_result == DEFIB_POSSIBLE)
-						H.grab_ghost()
-					H.revive()
-					H.emote("gasp")
-					H.set_jitter_if_lower(200 SECONDS)
-					SEND_SIGNAL(H, COMSIG_LIVING_MINOR_SHOCK)
+					H.apply_defibrillation(defib_result)
 					if(HAS_MIND_TRAIT(user, TRAIT_MORBID))
 						user.add_mood_event("morbid_saved_life", /datum/mood_event/morbid_saved_life)
 					else
@@ -742,9 +731,9 @@
 	inhand_icon_state = "syndiepaddles0"
 	base_icon_state = "syndiepaddles"
 
-/obj/item/shockpaddles/syndicate/nanotrasen
+/obj/item/shockpaddles/nanotrasen
 	name = "elite Nanotrasen defibrillator paddles"
-	desc = "A pair of paddles used to revive deceased ERT members. They possess both the ability to penetrate armor and to deliver powerful or disabling shocks offensively."
+	desc = "A pair of paddles used to revive deceased ERT members. Standard medical safeties prevent offensive shocks."
 	icon_state = "ntpaddles0"
 	inhand_icon_state = "ntpaddles0"
 	base_icon_state = "ntpaddles"
@@ -752,6 +741,33 @@
 /obj/item/shockpaddles/syndicate/cyborg
 	req_defib = FALSE
 
-#undef HALFWAYCRITDEATH
 #undef DEFIB_CAN_HURT
 #undef DEFIB_RESET_TIMER
+
+/// Apply the native successful defibrillator result; callers own admission, sound, and logging.
+/mob/living/carbon/proc/apply_defibrillation(defib_result)
+	var/total_brute = get_brute_loss()
+	var/total_burn = get_fire_loss()
+
+	var/need_mob_update = FALSE
+	//If the body has been fixed so that they would not be in crit when defibbed, give them oxyloss to put them back into crit
+	if (health > HALFWAYCRITDEATH)
+		need_mob_update += adjust_oxy_loss(health - HALFWAYCRITDEATH, updating_health = FALSE)
+	else
+		var/overall_damage = total_brute + total_burn + get_tox_loss() + get_oxy_loss()
+		var/mobhealth = health
+		need_mob_update += adjust_oxy_loss((mobhealth - HALFWAYCRITDEATH) * (get_oxy_loss() / overall_damage), updating_health = FALSE)
+		need_mob_update += adjust_tox_loss((mobhealth - HALFWAYCRITDEATH) * (get_tox_loss() / overall_damage), updating_health = FALSE, forced = TRUE) // force tox heal for toxin lovers too
+		need_mob_update += adjust_fire_loss((mobhealth - HALFWAYCRITDEATH) * (total_burn / overall_damage), updating_health = FALSE)
+		need_mob_update += adjust_brute_loss((mobhealth - HALFWAYCRITDEATH) * (total_brute / overall_damage), updating_health = FALSE)
+	if(need_mob_update)
+		updatehealth() // Previous "adjust" procs don't update health, so we do it manually.
+	set_heartattack(FALSE)
+	if(defib_result == DEFIB_POSSIBLE)
+		grab_ghost()
+	revive()
+	emote("gasp")
+	set_jitter_if_lower(200 SECONDS)
+	SEND_SIGNAL(src, COMSIG_LIVING_MINOR_SHOCK)
+
+#undef HALFWAYCRITDEATH
