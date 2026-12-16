@@ -60,6 +60,9 @@
 @include meta.load-css('./interfaces/SlotMachine.scss');
 @include meta.load-css('./interfaces/SpacepodStatus.scss'); // BANDASTATION ADDITION: spacepod telemetry
 @include meta.load-css('./interfaces/SpaceNavigation.scss');
+@include meta.load-css('./interfaces/ShipConsole.scss');
+@include meta.load-css('./interfaces/ShipEngineering.scss');
+@include meta.load-css('./interfaces/ShipSurvey.scss');
 @include meta.load-css('./interfaces/ShipWeapons.scss');
 @include meta.load-css('./interfaces/ShipCombatPower.scss');
 @include meta.load-css('./interfaces/ShipDropPods.scss');
