@@ -19,6 +19,14 @@
 			"changes": "Four TGUI previews of the planetary survey, power, engine and dock panels with sample data."
 		},
 		{
+			"path": "modular_bandastation/overmap/docs/ship-dispatch.png",
+			"sha256": "b8f67081f0e5842d672d7a42ff21e8f0dc63a23589fc227582fd9b9a18043a74",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["BandaStation contributors", "TGUI contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#корабельные-пульты"},
+			"changes": "TGUI preview of the station ship dispatch terminal with sample berths and a supply budget."
+		},
+		{
 			"path": "modular_bandastation/overmap/icons/comet_clothing.dmi",
 			"sha256": "42943e0e25cf14ec19946e1b8c1dbf5b2635936a248f32fea2f29e2360126093",
 			"license": "CC-BY-SA-3.0",
