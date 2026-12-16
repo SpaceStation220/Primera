@@ -92,7 +92,7 @@
 	QDEL_NULL(operator_record)
 	QDEL_NULL(operator_identity)
 	if(held_credits)
-		account.command_tablet_release(held_credits)
+		account.release_credits(held_credits)
 	SSovermap.unregister_sector(sector)
 	for(var/turf/tile as anything in original_areas)
 		tile.change_area(get_area(tile), original_areas[tile])
@@ -135,7 +135,7 @@
 	account = SSeconomy.get_dep_account(ACCOUNT_CIV)
 	var/datum/bank_account/department/cargo_account = SSeconomy.get_dep_account(ACCOUNT_CAR)
 	var/cargo_balance = cargo_account.account_balance
-	test_advance = max(0, price + account.command_tablet_reserved - account.account_balance)
+	test_advance = max(0, price - account.account_balance)
 	if(test_advance)
 		account.adjust_money(test_advance, "Unit test shuttle dispatch")
 	var/balance = account.account_balance
@@ -174,12 +174,12 @@
 	terminal.ui_act("order", params, ui, ui.state)
 	TEST_ASSERT(!second.berth_reservation && account.account_balance == balance, "A foreign berth ID must not bill the department or reserve the other receiver's dock.")
 	params["dock_id"] = first.id
-	var/hold = balance - account.command_tablet_reserved - price + 1
-	TEST_ASSERT(account.command_tablet_reserve(hold), "The department must be able to reserve part of its balance for another order.")
+	var/hold = balance - price + 1
+	TEST_ASSERT(account.reserve_credits(hold), "The department must be able to reserve part of its balance for another order.")
 	held_credits = hold
 	terminal.ui_act("order", params, ui, ui.state)
-	TEST_ASSERT(!first.berth_reservation && account.account_balance == balance, "The ship cannot be paid for with reserved credits.")
-	account.command_tablet_release(held_credits)
+	TEST_ASSERT(!first.berth_reservation && account.account_balance == balance - hold, "The ship cannot be paid for with reserved credits.")
+	account.release_credits(held_credits)
 	held_credits = 0
 	TEST_ASSERT(terminal.ui_act("order", params, ui, ui.state), "The authorized terminal must accept an order for its published berth.")
 	var/datum/overmap/shuttle_order/paid = first.berth_order()
@@ -661,6 +661,48 @@
 	TEST_ASSERT_EQUAL(get_turf(hatch), locate(bay.x + 6, bay.y + 10, bay.z), "The rotated hatch must line up with row ten of the dock")
 	TEST_ASSERT(!isspaceturf(locate(bay.x + 7, bay.y + 10, bay.z)), "Docking must fill the gap at the rotated hatch")
 	TEST_ASSERT(isspaceturf(locate(bay.x + 7, bay.y + 4, bay.z)), "The original row cannot receive the rotated passage")
+
+/// Count real hull projections while keeping the planet's occupancy checks.
+/obj/docking_port/stationary/overmap_berth/standard/planet_pad/unit_test
+	/// Full footprint checks requested by the fitter.
+	var/projections = 0
+
+/obj/docking_port/stationary/overmap_berth/standard/planet_pad/unit_test/project_hull(obj/docking_port/mobile/overmap_ship/ship, turf/anchor, facing, list/source, list/clearance)
+	projections++
+	return ..()
+
+/// A clear pad needs one projection. Obstructions must preserve the order of tied anchors and headings.
+/datum/unit_test/overmap_standard_dock/planet_pad_selection/Run()
+	TEST_ASSERT_NOTNULL(site, "The real dock fixture must finish setup")
+	var/turf/first_anchor = get_turf(bay)
+	qdel(bay, force = TRUE)
+	var/obj/docking_port/stationary/overmap_berth/standard/planet_pad/unit_test/pad = allocate(__IMPLIED_TYPE__, get_step(first_anchor, SOUTH))
+	bay = pad
+	site.berth = pad
+	pad.width = hull_width + 1
+	pad.height = hull_length + 2
+	var/obj/docking_port/stationary/overmap_site/standard/berth = pad.prepare_berth(ship)
+	TEST_ASSERT_EQUAL(get_turf(berth), first_anchor, "The western anchor must win the tie between equally centered positions")
+	TEST_ASSERT_EQUAL(pad.projections, 1, "An empty pad must only project the closest hull")
+	pad.clear_berth()
+
+	var/obj/structure/girder/blocker = allocate(/obj/structure/girder, first_anchor)
+	station_objects += blocker
+	berth = pad.prepare_berth(ship)
+	TEST_ASSERT_EQUAL(get_turf(berth), get_step(first_anchor, EAST), "A new obstruction must force the other equally close anchor")
+	TEST_ASSERT_EQUAL(berth.dir, ship.dir, "A clear position in the incoming heading must take priority")
+	pad.clear_berth()
+
+	// With no room to shift, only a half-turn puts the hull's cutout over the girder.
+	pad.width = hull_width
+	pad.height = hull_length
+	blocker.forceMove(locate(pad.x + hull_width - 3, pad.y, pad.z))
+	berth = pad.prepare_berth(ship)
+	TEST_ASSERT_NOTNULL(berth, "A rotated cutout must be free to straddle the obstruction")
+	TEST_ASSERT_EQUAL(berth.dir, SOUTH, "The incoming footprint is obstructed and its reverse is clear")
+	pad.clear_berth()
+	blocker.forceMove(first_anchor)
+	TEST_ASSERT_NULL(pad.prepare_berth(ship), "A girder under every possible heading must prevent a landing")
 
 /// A blocker outside the landing footprint must prevent arrival when it occupies the only possible passage.
 /datum/unit_test/overmap_standard_dock/blocked_passage/Run()

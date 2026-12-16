@@ -1,4 +1,5 @@
 #define COMMAND_TABLET_CAPTAIN "captain"
+#define COMMAND_TABLET_PERSONAL "personal"
 #define COMMAND_TABLET_ADJUTANT "adjunct"
 #define COMMAND_TABLET_JUSTICE "justice"
 #define COMMAND_TABLET_REPRESENTATIVE "representative"
@@ -214,7 +215,6 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 					assignments -= record_ref
 		assignments[target_ref] = role
 	record_event(revoke ? "Доступ отозван" : "Роль назначена", role_names[role], actor.name, target.name)
-	refresh_tablets()
 	return TRUE
 
 /datum/command_tablet_service/proc/record_event(event, reason, actor, target, reference)
@@ -226,34 +226,87 @@ GLOBAL_DATUM_INIT(command_tablets, /datum/command_tablet_service, new)
 		"to" = target,
 		"reference" = reference,
 	))
+	refresh_tablets()
 
-/datum/command_tablet_service/proc/refresh_tablets()
+/// Notify potential viewers on any page with counters. The session rechecks visibility when building the update.
+/datum/command_tablet_service/proc/refresh_tablets(page, datum/command_tablet_order/order, datum/command_tablet_task/task)
 	for(var/serial in tablets)
 		var/datum/weakref/entry = tablets[serial]
 		var/obj/item/command_tablet/tablet = entry.resolve()
-		if(tablet)
-			SStgui.update_uis(tablet)
+		if(!length(tablet?.open_uis) || tablet.refresh_timer)
+			continue
+		var/datum/command_tablet_session/session = tablet.session
+		if(page && session.view_page != page)
+			continue
+		var/role = session.signed_role
+		if((order || task) && role != COMMAND_TABLET_CAPTAIN && role != COMMAND_TABLET_ADJUTANT)
+			var/datum/record/crew/member = session.record_ref?.resolve()
+			if(!member)
+				continue
+			if(task && !task.can_manage(member, role) && !task.is_assignee(member, role))
+				continue
+			// A review event can precede forwarding the order to its supplier within the same tick.
+			if(order && role != order.supplier_role && !can_manage_order_budget(role, order.department_id))
+				var/member_id = REF(member)
+				if(member_id != order.requester_ref && member_id != order.recipient_ref)
+					continue
+		tablet.queue_refresh()
 
-/datum/command_tablet_service/proc/notify_member(datum/record/crew/record, message, tablet_alert = FALSE)
+/// Mark every relevant app, but ring only one device and keep the message private to the recipient.
+/datum/command_tablet_service/proc/notify_member(datum/record/crew/record, message, tablet_alert = FALSE, program_name)
 	var/datum/mind/mind = record_mind(record)
 	var/mob/living/current = mind?.current
-	if(!current)
+	if(!current || current.stat == DEAD)
 		return
-	if(tablet_alert)
+	var/sender = "командного планшета"
+	var/obj/item/device
+	var/rang = FALSE
+	for(var/obj/item/modular_computer/pda/pda in current.contents)
+		if(!pda.get_ntnet_status() || pda.get_integrity() <= pda.integrity_failure * pda.max_integrity)
+			continue
+		if(!pda.check_power_override(PROGRAM_BASIC_CELL_USE) && pda.internal_cell?.charge < PROGRAM_BASIC_CELL_USE)
+			continue
+		// Role-only work is visible on the command tablet, not in the personal apps.
+		var/datum/computer_file/program/command_tasks/program
+		if(program_name)
+			program = pda.find_file_by_name(program_name)
+			if(!istype(program))
+				continue
+			sender = "«[program.filedesc]»"
+			program.alert_pending = program != pda.active_program
+		device ||= pda
+		if(!program_name && !tablet_alert)
+			break
+		if(rang || (program && (!program.alert_able || program.alert_silenced)))
+			continue
+		var/datum/computer_file/program/messenger/messenger = locate() in pda.stored_files
+		if(!messenger?.alert_able || messenger.alert_silenced || !pda.use_energy(PROGRAM_BASIC_CELL_USE, check_programs = FALSE))
+			continue
+		device = pda
+		rang = TRUE
+		pda.ring(messenger.ringtone, list(current))
+	if(!device || (tablet_alert && !rang))
 		var/role = get_role(record)
-		if(role && role != COMMAND_TABLET_ADJUTANT && current.stat != DEAD && find_functional_ntnet_relay())
-			for(var/obj/item/command_tablet/tablet as anything in current.get_all_contents_type(/obj/item/command_tablet))
-				if(tablet.frozen)
-					continue
+		var/obj/item/command_tablet/tablet = notification_tablet(role, current)
+		if(tablet)
+			device ||= tablet
+			if(tablet_alert && role != COMMAND_TABLET_ADJUTANT)
 				current.playsound_local(get_turf(tablet), 'sound/machines/beep/twobeep_high.ogg', 50, FALSE, pressure_affected = FALSE)
-				break
-	else
-		for(var/obj/item/modular_computer/pda/pda in current.contents)
-			var/datum/computer_file/program/command_tasks/program = pda.find_file_by_name("command_tasks")
-			if(program?.alert_able && pda.get_ntnet_status())
-				pda.alert_call(program, message)
-				return
-	to_chat(current, span_notice("Командный планшет: [message]"))
+	if(device)
+		show_notification(current, device, sender, message)
+
+/// Render one private chat message with the receiving device's icon, independently of its ringtone.
+/datum/command_tablet_service/proc/show_notification(mob/living/current, obj/item/device, sender, message)
+	to_chat(current, span_infoplain("[icon2html(device, current)] <b>Сообщение от [sender]</b> — [message]"))
+
+/// Command staff can receive notifications on a working tablet even when it is in a bag.
+/datum/command_tablet_service/proc/notification_tablet(role, mob/living/current)
+	if(!role || !find_functional_ntnet_relay())
+		return null
+	for(var/obj/item/command_tablet/tablet as anything in current.get_all_contents_type(/obj/item/command_tablet))
+		if(!tablet.frozen)
+			return tablet
+	return null
 
 /datum/command_tablet_service/proc/new_id()
 	next_id++
