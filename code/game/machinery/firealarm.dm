@@ -120,7 +120,7 @@
 /obj/machinery/firealarm/update_name(updates)
 	. = ..()
 	var/area/current_area = get_area(src)
-	name = "[declent_ru(NOMINATIVE)] [id_tag] [current_area.declent_ru(GENITIVE)]"
+	name = "[declent_ru_initial(src::name, NOMINATIVE, src::name)] [id_tag] [current_area.declent_ru(GENITIVE)]"
 
 /obj/machinery/firealarm/on_exit_area(datum/source, area/area_to_unregister)
 	//we cannot unregister from an area we never registered to in the first place
