@@ -73,7 +73,7 @@ async function exportLayers() {
   for (const id of [6, 23, 24, 25, 27, 28, 29, 30, 31, 32]) {
     layer('depth_' + id, 6, 2, (t) => depthEffects(t, mixture(id), top, 0, undefined, 99, 99));
   }
-  for (const id of [5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 22, 23, 26, 29, 33]) {
+  for (const id of [5, 8, 9, 10, 13, 15, 16, 22, 23, 26, 29]) {
     layer('edge_' + id, 1, 1, () => edge(0, mixture(id), top, 0));
   }
   for (const key of Object.keys(juiceArt)) {
@@ -85,9 +85,11 @@ async function exportLayers() {
     });
   }
   slices.clear();
+  layer('ice_single', 6, 2, (t) => {
+    floatingIce(t, mixture(5), top, 0, () => top);
+  });
   layer('ice', 6, 2, (t) => {
-    ice(C - 10, top + 2 + 2 * sin(t * 2), -0.52 + 0.22 * sin(t * 2));
-    ice(C + 9, top + 2 + 2 * sin(t * 2 + 1), 0.52 + 0.22 * sin(t * 2 + 1));
+    floatingIce(t, { 1: capacity - 5, 3: 5 }, top, 0, () => top);
   });
   for (const n of [5, 15, 30]) {
     layer('pile_' + n, 1, 1, (t) => {

@@ -31,7 +31,11 @@ export function DinerSodaScene(props: {
     onActiveRef.current = onActive;
   }, [onActive]);
   useLayoutEffect(() => {
-    const ctx = canvas.current?.getContext('2d', { alpha: false });
+    // Match the source tiles to avoid a GPU readback on the first pour.
+    const ctx = canvas.current?.getContext('2d', {
+      alpha: false,
+      willReadFrequently: true,
+    });
     if (!ctx) return;
     const renderer = createFountain(ctx, (art) => onActiveRef.current?.(art));
     fountain.current = renderer;
