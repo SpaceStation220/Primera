@@ -1,0 +1,29 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520">
+<defs>
+ <linearGradient id="bar" x2="0" y2="1"><stop stop-color="#7d9395"/><stop offset=".18" stop-color="#dbe5d2"/><stop offset=".35" stop-color="#809798"/><stop offset=".55" stop-color="#405968"/><stop offset=".9" stop-color="#192838"/><stop offset="1" stop-color="#09151c"/></linearGradient>
+ <linearGradient id="spring"><stop stop-color="#354650"/><stop offset=".21" stop-color="#dceadf"/><stop offset=".5" stop-color="#98aba2"/><stop offset=".83" stop-color="#56676d"/><stop offset="1" stop-color="#0e202e"/></linearGradient>
+ <g id="press">
+ <rect x="-21" y="172" width="42" height="23" rx="3" fill="#091321"/>
+ <path d="M-12 185V222Q-12 230 -5 230H9Q16 230 16 222V185Z" fill="#0b1021" opacity=".6" transform="translate(2 5)"/>
+ <rect x="-19" y="170" width="38" height="18" rx="3" fill="url(#bar)" stroke="#0d1924" stroke-width="2"/>
+ <g fill="none" stroke-linejoin="round">
+ <path id="loop" d="M-10 181V193L-14 218Q-15 225 -8 225H8Q15 225 14 218L10 193V181" stroke="#253443" stroke-width="8"/>
+ <use xlink:href="#loop" stroke="url(#spring)" stroke-width="5"/>
+ <path d="M-11 184V192L-15 217M9 184V192L13 217" stroke="#e0eade" stroke-width="1.5"/>
+ </g>
+ <rect x="-16" y="217" width="32" height="12" rx="5" fill="url(#bar)" stroke="#111f2a" stroke-width="1.5"/>
+ <rect x="-13" y="219" width="26" height="2" fill="#fff4dd" opacity=".52"/>
+ <path d="M-3 171V185M3 171V185" stroke="#283c44" stroke-width="2"/>
+ <path d="M-18 181H-12M12 181H18" stroke="#dbe7db" stroke-width="2"/>
+ </g>
+</defs>
+<rect x="35" y="157" width="650" height="45" rx="4" fill="#030d17" opacity=".62"/>
+<path d="M34 157H686V174H34Z" fill="url(#bar)"/>
+<rect x="35" y="171" width="650" height="9" rx="4" fill="url(#bar)" stroke="#142732" stroke-width="2"/>
+<use xlink:href="#press" transform="translate(90 0) scale(1.24 1)"/>
+<use xlink:href="#press" transform="translate(198 0) scale(1.24 1)"/>
+<use xlink:href="#press" transform="translate(306 0) scale(1.24 1)"/>
+<use xlink:href="#press" transform="translate(414 0) scale(1.24 1)"/>
+<use xlink:href="#press" transform="translate(522 0) scale(1.24 1)"/>
+<use xlink:href="#press" transform="translate(630 0) scale(1.24 1)"/>
+</svg>

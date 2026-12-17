@@ -220,6 +220,7 @@
 #include "deep_fryer_servings.dm"
 #include "designs.dm"
 #include "detomatix.dm"
+#include "diner.dm"
 #include "dismemberment.dm"
 #include "dna_console_appearance.dm"
 #include "dna_infusion.dm"
