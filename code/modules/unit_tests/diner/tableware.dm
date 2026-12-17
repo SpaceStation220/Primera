@@ -43,6 +43,11 @@
 		if(part.icon == glass.icon)
 			layers += part.icon_state
 	TEST_ASSERT(("fill_5" in layers) && ("gas_7_5" in layers) && ("edge_25_5" in layers), "Missing liquid, carbonation or lime.")
+	TEST_ASSERT_EQUAL(glass.declent_ru(INSTRUMENTAL), "стаканом с напитком", "The mix title lost its case.")
+	var/mix_text = glass.desc
+	TEST_ASSERT(findtext(mix_text, "пузырьки") && findtext(mix_text, "зелёная долька"), "The description missed the visible bubbles or garnish.")
+	glass.update_appearance(UPDATE_NAME | UPDATE_DESC)
+	TEST_ASSERT_EQUAL(glass.desc, mix_text, "A text refresh exposed the dominant reagent.")
 	var/list/dish = list()
 	var/icon/sample = diner_serving_icon(glass, dish)
 	var/list/animation = dish["animation"]
@@ -63,8 +68,11 @@
 			layers += part.icon_state
 	TEST_ASSERT(("fill_4" in layers) && ("edge_25_4" in layers) && !("edge_25_5" in layers), "The garnish stayed at the old level.")
 	TEST_ASSERT_EQUAL(icon2base64(sample), animation["image"], "A sip changed the previously scanned drink.")
+	glass.reagents.add_reagent(/datum/reagent/consumable/menthol, 5)
+	TEST_ASSERT(findtext(glass.desc, "дымка") && !findtext(glass.desc, "долька"), "A displaced garnish remained in the description.")
 	glass.reagents.clear_reagents()
 	TEST_ASSERT_EQUAL(glass.icon_state, "hf_empty", "The mix left its base after emptying.")
+	TEST_ASSERT_EQUAL(glass.desc, initial(glass.desc), "Empty glass retained its mix description.")
 	for(var/mutable_appearance/part as anything in glass.overlays)
 		TEST_ASSERT(part.icon != 'modular_bandastation/overmap/icons/diner_mixes.dmi', "Empty glass retained a mix layer.")
 	glass.reagents.add_reagent(/datum/reagent/consumable/limejuice, 5)

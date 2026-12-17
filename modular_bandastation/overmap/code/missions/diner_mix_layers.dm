@@ -18,7 +18,7 @@
  * * fill - occupied fraction of the container
  * * liquid_color - corrected dispenser pigment in RGB hex
  */
-/proc/diner_mix_layers(list/mix, fill, liquid_color)
+/obj/item/reagent_containers/cup/glass/drinkingglass/diner/proc/diner_mix_layers(list/mix, fill, liquid_color)
 	. = list()
 	if(fill <= 0)
 		return
@@ -31,7 +31,10 @@
 
 	// One animation per depth, so an elaborate order still fits in a nine-pixel glass.
 	var/static/list/ribbons = list("31", "32", "24", "29", "28", "30", "27", "25", "6")
-	var/static/list/heads = list("23", "10", "22", "16")
+	var/static/list/heads = list(
+		"23" = " под шапкой белой пены", "10" = " под бледно-зелёной пенкой",
+		"22" = " под рыжей пенкой", "16" = " под золотистой пенкой",
+	)
 	var/static/list/gas = list("2", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "33")
 	var/static/list/left = list("27", "30", "8", "15", "13", "14", "33", "17")
 	var/static/list/right = list("25", "6", "5", "9", "12", "11")
@@ -79,6 +82,87 @@
 		var/mist = min(255, round(60 + 180 * fill + 160 * mix["26"] / total))
 		. += mutable_appearance(DINER_MIX_ICON, "air_26", alpha = mist)
 	. += mutable_appearance(DINER_MIX_ICON, "front")
+
+	// Use only the winning layers, including when ice or a leaf displaced another garnish.
+	mix_caption ||= list("с напитком", null)
+	mix_caption[2] = diner_mix_description(liquid_color, level, depth_id, heads[head_id], gas_id, left_id, right_id, hot_id)
+
+/// Name the final pigment after the dispenser's colour correction.
+/obj/item/reagent_containers/cup/glass/drinkingglass/diner/proc/diner_mix_color_name(liquid_color)
+	var/list/hsl = rgb2num(liquid_color, COLORSPACE_HSL)
+	var/lightness = hsl[3]
+	if(lightness < 10)
+		return "Почти чёрный"
+	if(lightness > 92)
+		return "Молочно-белый"
+	if(hsl[2] < 12)
+		return "Серебристый"
+	switch(round(hsl[1]))
+		if(12 to 38)
+			if(lightness < 42)
+				return lightness < 30 ? "Тёмно-коричневый" : "Коричневый"
+			return lightness > 70 ? "Персиковый" : "Оранжевый"
+		if(39 to 66)
+			return lightness < 55 ? "Золотистый" : "Светло-жёлтый"
+		if(67 to 88)
+			return "Салатовый"
+		if(89 to 155)
+			return lightness < 35 ? "Тёмно-зелёный" : "Зелёный"
+		if(156 to 184)
+			return "Бирюзовый"
+		if(185 to 245)
+			return lightness > 55 ? "Голубой" : "Синий"
+		if(246 to 304)
+			return lightness > 66 ? "Сиреневый" : "Фиолетовый"
+		if(305 to 344)
+			return lightness > 60 ? "Розовый" : "Малиновый"
+	if(lightness < 36)
+		return "Бордовый"
+	return lightness > 68 ? "Розовый" : "Алый"
+
+/// Keep the glass description short enough to scan into a menu entry without truncation.
+/obj/item/reagent_containers/cup/glass/drinkingglass/diner/proc/diner_mix_description(liquid_color, level, depth_id, foam, gas_id, left_id, right_id, hot_id)
+	var/static/list/trails = list("31" = "радужные полосы", "32" = "алые полосы", "24" = "багровые струйки")
+	var/static/list/garnishes = list(
+		"lemon" = "жёлтая долька", "6" = "жёлтая долька", "27" = "оранжевая долька",
+		"9" = "зелёная долька", "13" = "зелёная долька", "25" = "зелёная долька",
+		"5" = "ломтик фрукта", "17" = "ломтик фрукта", "8" = "красная ягода", "15" = "красная ягода",
+		"14" = "завиток цедры", "33" = "завиток цедры", "30" = "красный плод",
+		"11" = "розовая звёздочка", "12" = "полосатая спираль",
+	)
+	var/tint = diner_mix_color_name(liquid_color)
+	if(level <= 2)
+		tint = "На донышке — [LOWER_TEXT(tint)]"
+	. = "[tint] напиток[left_id == "3" ? " со льдом" : ""][foam]."
+
+	var/trail = trails[depth_id]
+	if(level > 2 && trail)
+		. += gas_id ? " Сквозь [trail] бегут пузырьки." : " Ко дну тянутся [trail]."
+	else if(gas_id)
+		. += level > 2 ? " Со дна поднимаются пузырьки." : " На поверхности лопаются пузырьки."
+	else if(depth_id == "29")
+		. += " Внутри искрятся крупинки."
+	else if(depth_id in list("27", "28", "30"))
+		. += " Внутри плавают хлопья мякоти."
+	else if(depth_id == "1" && !foam)
+		. += " По поверхности скользит блик."
+
+	if(hot_id && right_id == "26")
+		return . + " Вверх вьётся пар, вниз стекает голубая дымка."
+	if(hot_id)
+		return . + " Над стаканом вьётся пар."
+	if(right_id == "26")
+		return . + " Через край струится голубая дымка."
+	var/left = garnishes[left_id]
+	var/right = garnishes[right_id]
+	if((left_id in list("lemon", "27", "13")) && (right_id in list("6", "9", "25")))
+		. += " У края качаются две дольки."
+	else if(left && left == right)
+		. += " У края качаются два ломтика фрукта."
+	else if(left && right)
+		. += " У края качаются [left] и [right]."
+	else if(left || right)
+		. += " У края качается [left || right]."
 
 #undef DINER_MIX_LEVELS
 #undef DINER_MIX_ICON

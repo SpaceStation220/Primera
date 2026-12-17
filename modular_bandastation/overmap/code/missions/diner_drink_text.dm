@@ -3,6 +3,8 @@
 /obj/item/reagent_containers/cup/glass/drinkingglass/diner
 	/// Avoid rebuilding six case forms on every sip of the same drink.
 	var/list/last_caption
+	/// Per glass, so text-only refreshes can reuse the description of its current layers.
+	var/list/mix_caption
 
 /// Shared immutable captions by final glass state: genitive suffix, description, optional reagent type.
 /proc/diner_glass_captions()
@@ -177,7 +179,6 @@
 	var/list/captions = diner_glass_captions()
 	var/list/caption = icon == initial(icon) ? captions[icon_state] : null
 	if(icon == 'modular_bandastation/overmap/icons/diner_mixes.dmi')
-		var/static/list/mix_caption = list("авторской смеси", "Фирменный стакан «Хряка» с напитком по собственному рецепту.")
 		caption = mix_caption
 	last_caption = apply_diner_caption(src, caption, last_caption, updates)
 
