@@ -205,7 +205,7 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "eM" = (
 /obj/machinery/door/airlock{
-	name = "Bathrooms"
+	name = "Туалеты"
 	},
 /turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -318,7 +318,7 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "jx" = (
 /obj/machinery/door/airlock{
-	name = "Bathroom 1"
+	name = "Туалет №1"
 	},
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -479,7 +479,7 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "ri" = (
 /obj/machinery/door/window/left/directional/south{
-	name = "Trash Dumpster"
+	name = "Мусорный контейнер"
 	},
 /obj/structure/plasticflaps,
 /turf/open/floor/plating,
@@ -529,7 +529,7 @@
 "ui" = (
 /obj/structure/sign/poster/contraband/moffuchis_pizza/directional/north{
 	name = "Ray's Pizza";
-	desc = "Ray's Famous Original Pizza: Family style pizza for 2 centuries."
+	desc = "Знаменитая оригинальная пицца Рэя. Пицца для всей семьи уже два века."
 	},
 /obj/structure/table,
 /obj/machinery/microwave,
@@ -580,8 +580,8 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "wC" = (
 /obj/structure/closet{
-	desc = "Why leave the chairs in a locker?";
-	name = "CHAIRS"
+	desc = "Зачем хранить стулья в шкафу?";
+	name = "СТУЛЬЯ"
 	},
 /obj/item/chair/plastic,
 /obj/item/chair/plastic,
@@ -884,7 +884,7 @@
 /area/ruin/space)
 "Im" = (
 /obj/machinery/door/airlock{
-	name = "Bathroom 2"
+	name = "Туалет №2"
 	},
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
