@@ -95,7 +95,6 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "ao" = (
 /obj/structure/table/reinforced,
-/obj/structure/tipjar,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "ap" = (
@@ -142,9 +141,8 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "av" = (
 /obj/effect/turf_decal/bot,
-/obj/structure/closet/secure_closet/freezer/empty/open{
-	name = "холодильник";
-	req_access = list("kitchen")
+/obj/machinery/chem_master/condimaster{
+	name = "CondiMaster Neo"
 	},
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -153,6 +151,37 @@
 	dir = 4
 	},
 /turf/open/floor/iron,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"aM" = (
+/obj/structure/table,
+/obj/item/storage/bag/tray/diner{
+	pixel_x = -2;
+	pixel_y = 2
+	},
+/obj/item/kitchen/rollingpin{
+	pixel_x = 1;
+	pixel_y = 7
+	},
+/obj/item/knife/kitchen{
+	pixel_x = -11;
+	pixel_y = 4
+	},
+/obj/item/book/manual/chef_recipes{
+	pixel_x = 9;
+	pixel_y = -3
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"bp" = (
+/obj/structure/table,
+/obj/item/reagent_containers/condiment/saltshaker{
+	pixel_x = -3
+	},
+/obj/item/reagent_containers/condiment/peppermill{
+	pixel_x = 3
+	},
+/turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "bA" = (
 /obj/machinery/power/rtg/advanced{
@@ -197,7 +226,7 @@
 /turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "dl" = (
-/obj/structure/tank_holder/extinguisher,
+/obj/machinery/oven/diner,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "dz" = (
@@ -288,14 +317,10 @@
 "ga" = (
 /obj/structure/table/reinforced,
 /obj/effect/decal/cleanable/dirt,
-/obj/item/reagent_containers/spray/cleaner{
-	pixel_x = -1;
-	pixel_y = 5
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner{
+	dir = 1
 	},
-/obj/item/rag{
-	pixel_x = 8;
-	pixel_y = 3
-	},
+/obj/structure/window/spawner/directional/south,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "gl" = (
@@ -363,6 +388,12 @@
 /obj/machinery/diner/supply,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
+"kP" = (
+/obj/structure/table/reinforced,
+/obj/effect/decal/cleanable/dirt,
+/obj/item/storage/box/cups/diner,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "lf" = (
 /obj/effect/turf_decal/trimline/dark_green/filled/line{
 	dir = 1
@@ -376,9 +407,7 @@
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "lF" = (
-/obj/machinery/chem_master/condimaster{
-	name = "CondiMaster Neo"
-	},
+/obj/machinery/deepfryer,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "lI" = (
@@ -422,7 +451,7 @@
 /turf/open/floor/iron/grimy,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "ny" = (
-/obj/machinery/oven,
+/obj/structure/table,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -535,32 +564,19 @@
 /turf/open/floor/iron/grimy,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "ue" = (
-/obj/structure/table,
-/obj/machinery/coffeemaker,
+/obj/machinery/vending/dinnerware,
 /obj/effect/turf_decal/trimline/dark_green/filled/line{
 	dir = 9
 	},
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
-"ug" = (
-/obj/structure/table/reinforced,
-/obj/item/reagent_containers/condiment/saltshaker{
-	pixel_x = -3
-	},
-/obj/item/reagent_containers/condiment/peppermill{
-	pixel_x = 3
-	},
-/obj/effect/decal/cleanable/dirt,
-/turf/open/floor/iron/kitchen/small,
-/area/ruin/space/has_grav/allamericandiner/operational)
 "ui" = (
 /obj/structure/sign/poster/contraband/moffuchis_pizza/directional/north{
 	name = "Ray's Pizza";
 	desc = "Ray's Famous Original Pizza: Family style pizza for 2 centuries."
 	},
-/obj/structure/table,
-/obj/machinery/microwave,
+/obj/machinery/griddle/diner,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "ux" = (
@@ -603,7 +619,7 @@
 /obj/structure/table/reinforced,
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/dirt,
-/obj/item/storage/box/cups/diner,
+/obj/structure/tipjar,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "wC" = (
@@ -623,6 +639,9 @@
 /obj/item/storage/crayons{
 	pixel_x = -2;
 	pixel_y = -5
+	},
+/obj/item/storage/fancy/donut_box{
+	pixel_y = 4
 	},
 /turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -664,7 +683,7 @@
 /turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "zw" = (
-/obj/machinery/vending/dinnerware,
+/obj/structure/tank_holder/extinguisher,
 /obj/machinery/light/dim/directional/north,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron/kitchen/small,
@@ -703,6 +722,11 @@
 	},
 /obj/structure/window/reinforced/tinted/spawner/directional/east,
 /turf/open/floor/iron/kitchen,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"At" = (
+/obj/structure/table,
+/obj/machinery/diner/packer,
+/turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Bg" = (
 /obj/machinery/light/dim/directional/west,
@@ -887,7 +911,8 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "HF" = (
 /obj/structure/noticeboard/directional/north,
-/obj/machinery/deepfryer,
+/obj/structure/table,
+/obj/machinery/processor,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -905,6 +930,11 @@
 /obj/structure/billboard/hog_overdrive,
 /turf/open/misc/asteroid/airless,
 /area/ruin/space)
+"Ig" = (
+/obj/effect/turf_decal/bot,
+/obj/machinery/deepfryer,
+/turf/open/floor/iron/freezer,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "Im" = (
 /obj/machinery/door/airlock{
 	name = "Bathroom 2"
@@ -924,7 +954,7 @@
 /turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Jw" = (
-/obj/machinery/griddle,
+/obj/machinery/griddle/diner,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "JC" = (
@@ -960,18 +990,6 @@
 /obj/structure/sign/poster/official/bless_this_spess/directional/north,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron/kitchen,
-/area/ruin/space/has_grav/allamericandiner/operational)
-"Kx" = (
-/obj/structure/table,
-/obj/item/book/manual/chef_recipes,
-/obj/item/lighter{
-	pixel_y = -3;
-	pixel_x = -9
-	},
-/obj/item/stack/sheet/mineral/coal{
-	amount = 10
-	},
-/turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "KT" = (
 /obj/item/reagent_containers/condiment/flour,
@@ -1050,14 +1068,6 @@
 /obj/item/trash/raisins,
 /turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
-"NC" = (
-/obj/structure/table,
-/obj/item/storage/bag/tray/diner,
-/obj/item/kitchen/rollingpin,
-/obj/item/knife/kitchen,
-/obj/effect/decal/cleanable/dirt,
-/turf/open/floor/iron/kitchen/small,
-/area/ruin/space/has_grav/allamericandiner/operational)
 "NH" = (
 /obj/machinery/grill,
 /turf/open/floor/iron/kitchen/small,
@@ -1074,7 +1084,16 @@
 /obj/effect/turf_decal/trimline/dark_green/filled/line,
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/table/wood,
-/obj/item/storage/dice,
+/obj/item/storage/dice{
+	pixel_x = 13;
+	pixel_y = 5
+	},
+/obj/item/lighter{
+	pixel_x = -12
+	},
+/obj/item/stack/sheet/mineral/coal{
+	amount = 10
+	},
 /turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Ph" = (
@@ -1095,21 +1114,6 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Qn" = (
 /obj/structure/table,
-/obj/item/reagent_containers/condiment/soysauce{
-	pixel_x = -7;
-	pixel_y = 9
-	},
-/obj/item/reagent_containers/condiment/enzyme{
-	pixel_y = 3;
-	pixel_x = -7
-	},
-/obj/item/reagent_containers/cup/beaker{
-	pixel_x = 5
-	},
-/obj/machinery/reagentgrinder{
-	pixel_x = 4;
-	pixel_y = 13
-	},
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Qu" = (
@@ -1118,13 +1122,11 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Sl" = (
 /obj/structure/table,
+/obj/machinery/coffeemaker,
 /obj/effect/turf_decal/trimline/dark_green/filled/line{
 	dir = 1
 	},
 /obj/effect/decal/cleanable/dirt,
-/obj/item/storage/fancy/donut_box{
-	pixel_y = 4
-	},
 /turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "ST" = (
@@ -1157,17 +1159,6 @@
 "TF" = (
 /obj/machinery/light/directional/west,
 /turf/open/floor/iron/grimy,
-/area/ruin/space/has_grav/allamericandiner/operational)
-"TN" = (
-/obj/structure/table,
-/obj/machinery/processor,
-/turf/open/floor/iron/kitchen/small,
-/area/ruin/space/has_grav/allamericandiner/operational)
-"Uc" = (
-/obj/structure/table,
-/obj/machinery/diner/packer,
-/obj/effect/decal/cleanable/dirt,
-/turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Ud" = (
 /obj/effect/turf_decal/siding/brown{
@@ -1214,6 +1205,21 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "UM" = (
 /obj/structure/table,
+/obj/item/reagent_containers/condiment/soysauce{
+	pixel_x = -7;
+	pixel_y = 9
+	},
+/obj/item/reagent_containers/condiment/enzyme{
+	pixel_y = 3;
+	pixel_x = -7
+	},
+/obj/item/reagent_containers/cup/beaker{
+	pixel_x = 5
+	},
+/obj/machinery/reagentgrinder{
+	pixel_x = 4;
+	pixel_y = 13
+	},
 /obj/effect/turf_decal/bot,
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -1232,10 +1238,14 @@
 "Vq" = (
 /obj/structure/table/reinforced,
 /obj/machinery/light/dim/directional/east,
-/obj/machinery/chem_dispenser/drinks/fullupgrade/diner{
-	dir = 1
+/obj/item/reagent_containers/spray/cleaner{
+	pixel_x = -1;
+	pixel_y = 5
 	},
-/obj/structure/window/spawner/directional/south,
+/obj/item/rag{
+	pixel_x = 8;
+	pixel_y = 3
+	},
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Vy" = (
@@ -1277,7 +1287,8 @@
 /turf/open/misc/asteroid/airless,
 /area/ruin/space)
 "Xj" = (
-/obj/machinery/deepfryer,
+/obj/structure/table,
+/obj/machinery/microwave,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -1321,16 +1332,6 @@
 "Yr" = (
 /obj/effect/spawner/structure/electrified_grille,
 /turf/open/floor/plating,
-/area/ruin/space/has_grav/allamericandiner/operational)
-"YK" = (
-/obj/structure/table/reinforced,
-/obj/item/reagent_containers/condiment/saltshaker{
-	pixel_x = -3
-	},
-/obj/item/reagent_containers/condiment/peppermill{
-	pixel_x = 3
-	},
-/turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "YW" = (
 /obj/effect/decal/cleanable/dirt,
@@ -1380,6 +1381,31 @@
 	req_access = list("kitchen")
 	},
 /turf/open/floor/iron/freezer,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"aq" = (
+/obj/structure/table/reinforced,
+/obj/item/diner_flyer,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"au" = (
+/obj/structure/table/reinforced,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"aw" = (
+/obj/structure/table,
+/obj/item/storage/box/cups/diner,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"ax" = (
+/obj/structure/closet/crate/bin,
+/obj/machinery/light/dim/directional/north,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"ay" = (
+/obj/structure/tank_holder/extinguisher,
+/turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 
 (1,1,1) = {"
@@ -1798,11 +1824,11 @@ EK
 pa
 Is
 DZ
-aa
+nM
 Du
 FB
 PW
-fL
+bp
 fL
 wW
 ab
@@ -1856,7 +1882,7 @@ dl
 jZ
 jZ
 jZ
-at
+ao
 FB
 PW
 Ap
@@ -1909,11 +1935,11 @@ oN
 oN
 oN
 EK
-Jw
+dl
 jZ
 ny
 jZ
-Xw
+aq
 FB
 rd
 Id
@@ -1968,10 +1994,10 @@ oN
 EK
 Jw
 Fr
-ny
+aM
 Fr
-YK
-FB
+aa
+rd
 rd
 rd
 Ud
@@ -2025,10 +2051,10 @@ EK
 EK
 ui
 Fr
-NC
+ny
 Fr
 as
-rG
+PW
 rd
 Qu
 DU
@@ -2080,12 +2106,12 @@ Ao
 KT
 GX
 EK
-TN
+kL
 jZ
-Uc
+ny
 jZ
 ao
-rG
+PW
 rd
 gB
 XE
@@ -2139,10 +2165,10 @@ Kp
 ce
 jZ
 ah
-kL
+At
 jZ
-nM
-rG
+ao
+PW
 ai
 gl
 hU
@@ -2194,9 +2220,9 @@ Al
 UM
 ZS
 EK
-zw
+ax
 jZ
-Qn
+aw
 Fr
 ga
 rG
@@ -2253,9 +2279,9 @@ WC
 EK
 HF
 Fr
-Kx
+jZ
 Fr
-Cr
+au
 rG
 PW
 Zk
@@ -2312,7 +2338,7 @@ Xj
 Fr
 NH
 Fr
-ug
+Cr
 rG
 rd
 gl
@@ -2372,7 +2398,7 @@ Fr
 vE
 Ka
 PW
-fL
+bp
 fL
 wW
 ab
@@ -2420,9 +2446,9 @@ EK
 fV
 uy
 KT
-av
+Ig
 EK
-ej
+ay
 jZ
 LR
 jZ

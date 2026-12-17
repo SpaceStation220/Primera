@@ -378,3 +378,9 @@
 	RegisterSignal(card, COMSIG_MOVABLE_MOVED, PROC_REF(on_operator_card_moved))
 	playsound(src, 'sound/machines/card_slide.ogg', 35, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
 	return TRUE
+
+/obj/machinery/griddle/diner
+	icon = 'modular_bandastation/overmap/icons/diner_kitchen.dmi'
+
+/obj/machinery/oven/diner
+	icon = 'modular_bandastation/overmap/icons/diner_kitchen.dmi'
