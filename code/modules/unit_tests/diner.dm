@@ -1,5 +1,6 @@
 #include "diner/register.dm"
 #include "diner/supply.dm"
+#include "diner/tableware.dm"
 
 /// Give a test employee the real job assignment and issued credentials.
 /datum/unit_test/proc/allocate_diner_staff(job_type)

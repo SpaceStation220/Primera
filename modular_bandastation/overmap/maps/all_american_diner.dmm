@@ -589,7 +589,7 @@
 /obj/structure/table/reinforced,
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/dirt,
-/obj/item/storage/box/cups,
+/obj/item/storage/box/cups/diner,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "wC" = (
@@ -1039,7 +1039,7 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "NC" = (
 /obj/structure/table,
-/obj/item/storage/bag/tray,
+/obj/item/storage/bag/tray/diner,
 /obj/item/kitchen/rollingpin,
 /obj/item/knife/kitchen,
 /obj/effect/decal/cleanable/dirt,

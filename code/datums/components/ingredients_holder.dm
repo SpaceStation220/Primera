@@ -10,6 +10,10 @@
  */
 /datum/component/ingredients_holder
 	can_transfer = TRUE
+	/// Feedback for rejected ingredients and reagents handled by a separate transfer.
+	var/pouring_message = "transferring..."
+	var/invalid_ingredient_message = "doesn't go on that!"
+	var/full_message = "too full!"
 	///Type path of replacement atom.
 	var/replacement
 	///Type of fill, can be [CUSTOM_INGREDIENT_ICON_NOCHANGE] for example.
@@ -123,13 +127,13 @@
 
 	if (!valid_ingredient(ingredient))
 		if (ingredient.is_drainable()) // For stuff like adding flour from a flour sack into a bowl, we handle the transfer of the reagent elsewhere, but we shouldn't regard it beyond some user feedback.
-			attacker.balloon_alert(attacker, "transferring...")
+			attacker.balloon_alert(attacker, pouring_message)
 			return
-		attacker.balloon_alert(attacker, "doesn't go on that!")
+		attacker.balloon_alert(attacker, invalid_ingredient_message)
 		return
 
 	if (LAZYLEN(ingredient_names) >= max_ingredients)
-		attacker.balloon_alert(attacker, "too full!")
+		attacker.balloon_alert(attacker, full_message)
 		return COMPONENT_NO_AFTERATTACK
 
 	if(!attacker.transferItemToLoc(ingredient, parent))
@@ -219,7 +223,7 @@
 			item_parent.update_weight_class(ingredient.w_class)
 	if(!custom_name)
 		set_custom_name(ingredient)
-	atom_parent.name = "[custom_adjective()] [custom_name] [initial(atom_parent.name)]"
+	update_serving_text(ingredient)
 	SEND_SIGNAL(atom_parent, COMSIG_ATOM_CUSTOMIZED, ingredient)
 	SEND_SIGNAL(ingredient, COMSIG_ITEM_USED_AS_INGREDIENT, atom_parent)
 
@@ -228,6 +232,11 @@
 
 	if(ingredient.loc != atom_parent)
 		ingredient.forceMove(atom_parent)
+
+/// Finalize the name before notifying listeners that a new ingredient has been added.
+/datum/component/ingredients_holder/proc/update_serving_text(obj/item/ingredient)
+	var/atom/atom_parent = parent
+	atom_parent.name = "[custom_adjective()] [custom_name] [initial(atom_parent.name)]"
 
 ///Rebuilds the custom materials the holder is composed of based on the materials of each ingredient
 /datum/component/ingredients_holder/proc/handle_materials(obj/item/ingredient, remove = FALSE)

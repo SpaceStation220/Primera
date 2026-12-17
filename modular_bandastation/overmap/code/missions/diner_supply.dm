@@ -122,6 +122,15 @@
 	add_ingredient(category, /datum/orderable_item/reagents/dashi_concentrate, 10)
 	add_ingredient(category, /datum/orderable_item/reagents/worcestershire, 10)
 
+	category = "Посуда"
+	add_product(category, /obj/item/plate/diner_standard, "Тарелка", 2, basic = TRUE)
+	add_product(category, /obj/item/plate/small/diner, "Тарелка для закусок", 1, basic = TRUE)
+	add_product(category, /obj/item/plate/large/diner, "Блюдо для шведского стола", 3, basic = TRUE)
+	add_product(category, /obj/item/reagent_containers/cup/bowl/diner, "Миска", 1, basic = TRUE)
+	add_product(category, /obj/item/reagent_containers/cup/glass/drinkingglass/diner, "Стакан", 1, basic = TRUE)
+	add_product(category, /obj/item/storage/bag/tray/diner, "Круглый поднос", 3, basic = TRUE)
+	add_product(category, /obj/item/storage/box/cups/diner, "Бумажные стаканчики (7 шт.)", 5, basic = TRUE)
+
 /// Match the kitchen console's names without depending on its initialization, stock or prices.
 /// Ingredients not sold by the kitchen are specified by their item type directly.
 /obj/machinery/diner/supply/proc/add_ingredient(category, source_type, cost, basic = FALSE, max_amount = 10, pack_size)
