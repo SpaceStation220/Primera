@@ -1,3 +1,4 @@
+#include "diner/flyer.dm"
 #include "diner/labels.dm"
 #include "diner/orders.dm"
 #include "diner/packaging.dm"

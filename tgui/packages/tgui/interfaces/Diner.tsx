@@ -11,11 +11,13 @@ import { Supply } from './DinerSupply';
 const sizes = {
   register: { width: 720, height: 552 },
   supply: { width: 850, height: 670 },
+  flyer: { width: 820, height: 604 },
   menu: { width: 820, height: 604 },
   packer: { width: 820, height: 610 },
 };
 
 const titles = {
+  flyer: 'Меню',
   menu: 'Меню',
   supply: 'Снабжение',
   packer: 'Упаковщик',
@@ -82,7 +84,7 @@ export function Diner() {
             </Box>
             <Box className="Diner__work">
               {data.kind === 'supply' && <Supply data={data} act={act} />}
-              {data.kind === 'menu' && (
+              {(data.kind === 'menu' || data.kind === 'flyer') && (
                 <Menu data={data} act={act} editing={editing} />
               )}
               {data.kind === 'packer' && <Packer data={data} act={act} />}

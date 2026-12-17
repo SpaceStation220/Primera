@@ -91,6 +91,7 @@
 	account.adjust_money(150)
 
 /datum/diner_business/Destroy()
+	stop_flyers()
 	pagers.Cut()
 	QDEL_NULL(account)
 	return ..()

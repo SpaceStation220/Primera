@@ -1,4 +1,6 @@
 #define DINER_DISPLAY_INTERVAL (5.6 SECONDS)
+#define DINER_PITCH_INTERVAL (10 * DINER_DISPLAY_INTERVAL)
+#define DINER_PITCH_RANGE 5
 #define DINER_DESCRIPTION_LIMIT 160
 
 /// An unfinished order belongs to one visitor at one terminal.
@@ -54,12 +56,12 @@
 /// The counter shares its catalogue and printer, but keeps orders separate.
 /obj/machinery/diner/menu
 	name = "Меню «Хряк Форсаж»"
-	desc = "Электронное меню у стойки. В меню можно внести блюдо по образцу, а в приёмник вернуть пищалку."
+	desc = "Электронное меню у стойки. В меню можно внести блюдо по образцу, а в приёмник вернуть пищалку или флаер."
 	icon = 'modular_bandastation/overmap/icons/diner_service.dmi'
 	icon_state = "menu"
 	view_kind = "menu"
 	has_printer = TRUE
-	/// Recovered plastic held in reserve until the next print.
+	/// Plastic recovered from pagers and flyers when the cartridge couldn't accept it.
 	var/reclaimed_plastic = 0
 	/// Published IDs selected on this device, with their prepared thumbnail and effect.
 	var/list/showcase = list()
@@ -67,10 +69,17 @@
 	var/obj/effect/abstract/diner_display/display
 	/// Dish currently advertised, even when nobody has TGUI open.
 	var/displayed_id
+	/// Announce dishes from this terminal's display to nearby guests.
+	var/barker = FALSE
+	/// Avoid repeating a dish when the rotation evenly divides ten slides.
+	var/last_pitch_id
+	COOLDOWN_DECLARE(next_pitch)
 	/// One timer for the next slide or a single dish's announcement.
 	var/showcase_timer
 	/// Weak visitor references do not retain departed characters.
 	var/list/baskets = list()
+	/// Keep bulk flyer printing separate from the customer's receipt.
+	COOLDOWN_DECLARE(next_flyer)
 	/// Limit paper spam even when two customers alternate at the same terminal.
 	COOLDOWN_DECLARE(next_print)
 	/// Suppress overlapping beeps without delaying the next sample.
@@ -80,11 +89,16 @@
 	. = ..()
 	RegisterSignal(src, COMSIG_ATOM_POST_DIR_CHANGE, PROC_REF(screen_turned))
 
+/obj/machinery/diner/menu/add_tts_component()
+	AddComponent(/datum/component/tts_component, /datum/tts_seed/silero/cyberpunk_sebastian)
+
 /obj/machinery/diner/menu/Destroy()
 	if(showcase_timer)
 		deltimer(showcase_timer)
 		showcase_timer = null
 	clear_display()
+	if(!QDELETED(business))
+		business.sync_flyers(src)
 	showcase.Cut()
 	QDEL_LIST_ASSOC_VAL(baskets)
 	return ..()
@@ -121,7 +135,7 @@
 /obj/machinery/diner/menu/examine(mob/user)
 	. = ..()
 	if(reclaimed_plastic)
-		. += span_notice("Пластик от возвращённых пищалок — [reclaimed_plastic].")
+		. += span_notice("Пластик от возвращённых пищалок и флаеров — [reclaimed_plastic].")
 	if(displayed_id && display)
 		var/list/dish = business.dishes[displayed_id]
 		. += span_boldnotice("[html_encode(dish["name"])] — [dish["price"]] кр.")
@@ -178,9 +192,17 @@
 			var/list/dish = business.dishes[displayed_id]
 			var/frame_count = length(dish["animation"]?["delays"]) || 1
 			showcase[displayed_id] = business.dish_screen(dish["sample_icon"], dish["effect"], frame_count)
+		if(barker && COOLDOWN_FINISHED(src, next_pitch))
+			if(!from_timer)
+				COOLDOWN_START(src, next_pitch, DINER_PITCH_INTERVAL)
+			else if(length(playlist) == 1 || last_pitch_id != displayed_id)
+				COOLDOWN_START(src, next_pitch, DINER_PITCH_INTERVAL)
+				announce_dish()
 		if(length(playlist) > 1)
 			var/next_id = playlist[playlist.Find(displayed_id) % length(playlist) + 1]
 			showcase_timer = addtimer(CALLBACK(src, PROC_REF(next_showcase_dish), next_id), DINER_DISPLAY_INTERVAL, TIMER_STOPPABLE)
+		else if(barker)
+			showcase_timer = addtimer(CALLBACK(src, PROC_REF(next_showcase_dish), displayed_id), COOLDOWN_TIMELEFT(src, next_pitch), TIMER_STOPPABLE)
 	var/list/slide = displayed_id ? showcase[displayed_id] : null
 	if(display && display.slide != slide)
 		clear_display()
@@ -189,11 +211,40 @@
 		display.play(slide, dir)
 		vis_contents += display
 	icon_state = display ? "menu_showcase" : "menu"
+	if(!QDELETED(business))
+		business.sync_flyers(src)
 
 /obj/machinery/diner/menu/proc/next_showcase_dish(next_id)
 	showcase_timer = null
 	displayed_id = next_id
 	refresh_showcase(from_timer = TRUE)
+
+/// Only the first short sentence fits between the name and price on the counter speaker.
+/datum/diner_business/proc/dish_pitch(list/dish)
+	var/title = dish["name"]
+	var/description = dish["description"]
+	var/full_text = "[title] [description]"
+	if(!reject_bad_text(full_text, ascii_only = FALSE) || is_ic_filtered(full_text) || findtext(full_text, "\n") || findtext(full_text, ascii2text(13)))
+		return
+	var/static/regex/punctuation = regex(@"[.!?]")
+	if(!punctuation.Find(copytext_char(title, -1)))
+		title += "!"
+	var/end = findtext_char(description, punctuation)
+	if(end && end <= 60)
+		title += " [copytext_char(description, 1, end + 1)]"
+	var/price = dish["price"]
+	return "[title] Всего [price] [declension_ru(price, "кредит", "кредита", "кредитов")]!"
+
+/// Silent intervals expire normally, so a returning listener never hears a backlog.
+/obj/machinery/diner/menu/proc/announce_dish()
+	for(var/mob/living/listener in get_hearers_in_view(DINER_PITCH_RANGE, src))
+		if(!GET_CLIENT(listener) || IS_UNCONSCIOUS_OR_CRIT(listener))
+			continue
+		var/message = business.dish_pitch(business.dishes[displayed_id])
+		if(message)
+			last_pitch_id = displayed_id
+			say(message, message_range = DINER_PITCH_RANGE)
+		return
 
 /// The same feed supplies pagers and portable menus, even if the cartridge was removed.
 /obj/machinery/diner/menu/proc/use_plastic()
@@ -211,11 +262,15 @@
 		return reclaimed_plastic ? reclaimed_plastic : -1
 	return plastic.remaining + reclaimed_plastic
 
-/// Return one unit of plastic only to the issuing branch.
+/// Both devices cost one unit of plastic. Only the issuing branch accepts them back.
 /obj/machinery/diner/menu/proc/return_device(mob/living/user, obj/item/device)
 	if(istype(device, /obj/item/diner_pager))
 		var/obj/item/diner_pager/pager = device
 		if(business.pagers["[pager.number]"] != pager)
+			return ITEM_INTERACT_BLOCKING
+	else if(istype(device, /obj/item/diner_flyer))
+		var/obj/item/diner_flyer/flyer = device
+		if(flyer.business != business)
 			return ITEM_INTERACT_BLOCKING
 	else
 		return ITEM_INTERACT_BLOCKING
@@ -250,6 +305,8 @@
 		"editor" = editor,
 		"catalog_revision" = editor ? business.editor_catalog_revision : business.public_catalog_revision,
 		"showcase" = featured,
+		"can_print_flyer" = editor && stock > 0 && COOLDOWN_FINISHED(src, next_flyer),
+		"barker" = barker,
 		"unlocked_effects" = editor ? (business.upgrades & business.dish_effects) : list(),
 		"limit" = business.menu_limits[business.menu_tier],
 		"ordering" = ("ordering" in business.upgrades),
@@ -373,7 +430,7 @@
 	var/refill = load_printer(user, tool)
 	if(refill)
 		return refill
-	var/returning_device = istype(tool, /obj/item/diner_pager)
+	var/returning_device = istype(tool, /obj/item/diner_pager) || istype(tool, /obj/item/diner_flyer)
 	if(!returning_device && !is_diner_menu_sample(tool))
 		return ..()
 	if(!in_reach(user) || tool != user.get_active_held_item() || tool.loc != user)
@@ -520,6 +577,22 @@
 /obj/machinery/diner/menu/handle_action(mob/living/user, action, list/params)
 	var/id = params["id"]
 	var/list/dish = istext(id) ? business.dishes[id] : null
+	if(action == "print_flyer")
+		if(!in_reach(user) || !staff_card(user, TRUE) || !COOLDOWN_FINISHED(src, next_flyer) || !use_plastic())
+			return FALSE
+		COOLDOWN_START(src, next_flyer, 1 SECONDS)
+		var/obj/item/diner_flyer/flyer = new(get_turf(src), business)
+		user.put_in_hands(flyer)
+		playsound(src, 'sound/machines/click.ogg', 25, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+		return TRUE
+	if(action == "barker")
+		var/enabled = params["enabled"]
+		if(!in_reach(user) || !staff_card(user, TRUE) || !isnum(enabled) || (enabled != TRUE && enabled != FALSE) || barker == enabled)
+			return FALSE
+		barker = enabled
+		refresh_showcase()
+		SStgui.update_uis(src)
+		return TRUE
 	if(action == "showcase")
 		return set_showcase(user, dish, params["version"], params["enabled"])
 	if(action == "move_dish")
@@ -570,4 +643,6 @@
 	return TRUE
 
 #undef DINER_DESCRIPTION_LIMIT
+#undef DINER_PITCH_RANGE
+#undef DINER_PITCH_INTERVAL
 #undef DINER_DISPLAY_INTERVAL

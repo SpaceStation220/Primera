@@ -726,8 +726,7 @@
 /area/ruin/space)
 "Cr" = (
 /obj/structure/table/reinforced,
-/obj/structure/transmitter/service{
-	display_name = "Хряк Форсаж";
+/obj/structure/transmitter/service/diner{
 	pixel_y = 6
 	},
 /obj/effect/decal/cleanable/dirt,
@@ -1291,6 +1290,11 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Xw" = (
 /obj/structure/table/reinforced,
+/obj/item/diner_flyer,
+/obj/item/diner_flyer,
+/obj/item/diner_flyer,
+/obj/item/diner_flyer,
+/obj/item/diner_flyer,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "XE" = (

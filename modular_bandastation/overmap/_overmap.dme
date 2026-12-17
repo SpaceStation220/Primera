@@ -99,6 +99,7 @@
 #include "code/missions/diner_salad_text.dm"
 #include "code/missions/diner_menu.dm"
 #include "code/missions/diner_screen.dm"
+#include "code/missions/diner_flyer.dm"
 #include "code/missions/diner_pager.dm"
 #include "code/missions/diner_receipt.dm"
 #include "code/missions/diner_packaging.dm"
