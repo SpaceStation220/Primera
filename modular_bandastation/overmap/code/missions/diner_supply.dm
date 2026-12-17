@@ -161,6 +161,8 @@
 	return list(
 		"order_datums" = assoc_to_values(products),
 		"order_categories" = categories,
+		"preview_dish" = icon2base64(icon(/obj/item/food/burger/plain::icon, /obj/item/food/burger/plain::icon_state)),
+		"upgrades" = assoc_to_values(business.offers()),
 	)
 
 /obj/machinery/diner/supply/ui_data(mob/user)
@@ -179,11 +181,18 @@
 	.["unlocked"] = basic_products + business.unlocked
 	.["can_unlock"] = !!staff_card(user, service = TRUE)
 	.["unlock_price"] = business.unlock_price()
+	.["upgrade_status"] = business.upgrade_status()
 
 /obj/machinery/diner/supply/handle_action(mob/living/user, action, list/params)
 	if(!staff_card(user, service = (action == "unlock")))
 		return FALSE
 	switch(action)
+		if("upgrade")
+			var/id = params["id"]
+			if(!istext(id) || !signed_in(user) || !business.purchase_upgrade(id, params["price"]))
+				return FALSE
+			play_permit_stamp()
+			return TRUE
 		if("unlock")
 			var/id = params["id"]
 			var/list/product = istext(id) ? products[id] : null

@@ -56,6 +56,29 @@
 	var/datum/bank_account/account
 	/// Paid product IDs unlocked for this round.
 	var/list/unlocked = list()
+	/// Current expansion tier, including the free tier.
+	var/menu_tier = 1
+	/// Simultaneous listings at each tier.
+	var/static/list/menu_limits = list(3, 5, 8, 12, 20)
+	/// Each menu expansion is purchased in order.
+	var/static/list/menu_prices = list(0, 40, 60, 80, 100)
+	/// A single dish effect or packaging series.
+	var/const/cosmetic_price = 10
+	/// Equipment, dish effects and packaging styles authorized for this branch.
+	var/list/upgrades = list()
+	/// Display effects available for individual authorization.
+	var/static/list/dish_effects = list(
+		"gloss" = "Глянец",
+		"neon" = "Неоновый кант",
+		"grill" = "С гриля",
+		"boost" = "Форсаж",
+	)
+	/// Saved menu entries by immutable ID, including unpublished dishes.
+	var/list/dishes = list()
+	/// Monotonic IDs prevent an old button from selecting a replacement dish.
+	var/last_dish = 0
+	/// Sequence shared by all printed receipts.
+	var/last_order = 0
 
 /datum/diner_business/New()
 	. = ..()
@@ -65,3 +88,7 @@
 /datum/diner_business/Destroy()
 	QDEL_NULL(account)
 	return ..()
+
+/// The standard appearance is always available.
+/datum/diner_business/proc/can_use_dish_effect(effect)
+	return isnull(effect) || (istext(effect) && (effect in dish_effects) && (effect in upgrades))

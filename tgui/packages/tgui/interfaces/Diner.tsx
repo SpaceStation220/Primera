@@ -1,6 +1,8 @@
-import { Box } from 'tgui-core/components';
+import { useEffect, useState } from 'react';
+import { Box, Button } from 'tgui-core/components';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { Menu } from './Diner/Menu';
 import type { DinerData } from './Diner/shared';
 import { Register } from './DinerRegister';
 import { Supply } from './DinerSupply';
@@ -8,14 +10,23 @@ import { Supply } from './DinerSupply';
 const sizes = {
   register: { width: 720, height: 552 },
   supply: { width: 850, height: 670 },
+  menu: { width: 820, height: 604 },
 };
 
 const titles = {
+  menu: 'Меню',
   supply: 'Снабжение',
 };
 
 export function Diner() {
   const { act, data } = useBackend<DinerData>();
+  const [editOpen, setEditOpen] = useState(false);
+  const canEdit = data.kind === 'menu' && !!data.editor;
+  const editing = canEdit && editOpen;
+
+  useEffect(() => {
+    if (!canEdit) setEditOpen(false);
+  }, [canEdit]);
 
   return (
     <Window {...sizes[data.kind]}>
@@ -29,10 +40,41 @@ export function Diner() {
                 <Box>Бургеры, стейки, BBQ</Box>
               </div>
               <Box className="Diner__planet" />
-              <Box className="Diner__title">{titles[data.kind]}</Box>
+              {canEdit ? (
+                <div
+                  className="Diner__modes"
+                  role="group"
+                  aria-label="Режим меню"
+                >
+                  <Button
+                    selected={!editing}
+                    aria-pressed={!editing}
+                    onClick={() => setEditOpen(false)}
+                  >
+                    Меню
+                  </Button>
+                  <Button
+                    className="Diner__chef"
+                    selected={editing}
+                    aria-pressed={editing}
+                    onClick={() => setEditOpen(true)}
+                  >
+                    <svg viewBox="0 0 32 28" aria-hidden="true">
+                      <path d="M6 17a7 7 0 0 1 1-14 8 8 0 0 1 13 0 7 7 0 1 1 6 13l-1 10H7Z" />
+                      <path d="M7 20h18M12 19l-1-7m8 7 1-7" />
+                    </svg>
+                    Кухня
+                  </Button>
+                </div>
+              ) : (
+                <Box className="Diner__title">{titles[data.kind]}</Box>
+              )}
             </Box>
             <Box className="Diner__work">
               {data.kind === 'supply' && <Supply data={data} act={act} />}
+              {data.kind === 'menu' && (
+                <Menu data={data} act={act} editing={editing} />
+              )}
             </Box>
           </Box>
         )}

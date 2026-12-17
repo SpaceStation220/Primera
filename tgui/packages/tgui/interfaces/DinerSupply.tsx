@@ -3,6 +3,7 @@ import { DmIcon, Icon, NumberInput } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 import { createSearch } from 'tgui-core/string';
 import { type Account, type Act, credits } from './Diner/shared';
+import { DinerDish, type DishEffect } from './DinerDish';
 
 type SupplyProduct = {
   ref: string;
@@ -12,6 +13,20 @@ type SupplyProduct = {
   icon_state: string;
   cost: number;
   max: number;
+};
+
+type Upgrade = {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  tier?: number;
+  requires?: string | null;
+};
+
+type UpgradeStatus = {
+  owned: BooleanLike;
+  available: BooleanLike;
 };
 
 export type SupplyData = Account & {
@@ -26,15 +41,19 @@ export type SupplyData = Account & {
   unlocked: string[];
   can_unlock: BooleanLike;
   unlock_price: number;
+  preview_dish: string;
+  upgrades: Upgrade[];
+  upgrade_status: Record<string, UpgradeStatus | undefined>;
 };
 
 type SupplyProps = { data: SupplyData; act: Act };
 type CartLine = { item: SupplyProduct; amount: number };
-type SupplyTab = 'catalog' | 'cart';
+type SupplyTab = 'catalog' | 'cart' | 'upgrades';
 
 const supplyTabs = [
   { id: 'catalog', label: 'Каталог', icon: 'carrot' },
   { id: 'cart', label: 'Корзина', icon: 'receipt' },
+  { id: 'upgrades', label: 'Допуски', icon: 'stamp' },
 ] as const;
 
 const produceIcons: Record<string, string> = {
@@ -45,6 +64,14 @@ const produceIcons: Record<string, string> = {
   'Бакалея и десерты': 'bread-slice',
   'Соусы и приправы': 'pepper-hot',
   Посуда: 'utensils',
+};
+const permitIcons: Record<string, string> = {
+  Меню: 'book-open',
+  'Заказы и вызов': 'concierge-bell',
+  'Сборка заказов': 'box-open',
+  'Раздатчик содовой': 'glass-water',
+  'Серии тары': 'swatchbook',
+  'Подача блюд': 'fire',
 };
 
 export function Supply({ data, act }: SupplyProps) {
@@ -117,6 +144,7 @@ export function Supply({ data, act }: SupplyProps) {
             openCatalog={() => setTab('catalog')}
           />
         )}
+        <Permits data={data} act={act} visible={tab === 'upgrades'} />
       </div>
     </div>
   );
@@ -534,5 +562,197 @@ function Checkout(
         </button>
       </div>
     </div>
+  );
+}
+
+function Permits(props: SupplyProps & { visible: boolean }) {
+  const { data, act, visible } = props;
+  const [leaves, setLeaves] = useState([{ id: 0, name: '' }]);
+  const groups = useMemo(() => {
+    const categories = new Map<string, Upgrade[]>();
+    for (const upgrade of data.upgrades) {
+      const current = categories.get(upgrade.category);
+      if (current) current.push(upgrade);
+      else categories.set(upgrade.category, [upgrade]);
+    }
+    return categories;
+  }, [data.upgrades]);
+
+  useLayoutEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const settle = () => {
+      if (!visible || reduced.matches) {
+        setLeaves((stack) => (stack.length > 1 ? [stack[0]] : stack));
+      }
+    };
+    settle();
+    reduced.addEventListener('change', settle);
+    return () => reduced.removeEventListener('change', settle);
+  }, [visible]);
+
+  if (!visible) return null;
+
+  const first = data.upgrades[0]?.category;
+  const active = groups.has(leaves[0].name) ? leaves[0].name : first;
+
+  function turn(name: string) {
+    if (name === active) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Keep outgoing leaves in place, including their scroll offsets, until they clear the spine.
+    setLeaves((stack) => {
+      const next = { id: stack[0].id + 1, name };
+      return reduced.matches ? [next] : [next, ...stack.slice(0, 3)];
+    });
+  }
+
+  return (
+    <div className="Diner__supplyPermits">
+      <nav className="Diner__supplyFolders" aria-label="Раздел допусков">
+        {[...groups.keys()].map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-current={active === name ? 'page' : undefined}
+            onClick={() => turn(name)}
+          >
+            <Icon name={permitIcons[name] ?? 'stamp'} />
+            {name}
+          </button>
+        ))}
+      </nav>
+      <div className="Diner__supplyLedger">
+        <div className="Diner__supplyBinding" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="Diner__supplyLeaves" inert={leaves.length > 1}>
+          {leaves.map(({ id, name }, index) => {
+            const section = groups.has(name) ? name : first;
+            const permits = section ? groups.get(section) : undefined;
+            return (
+              <div
+                key={id}
+                className="Diner__supplyLeaf"
+                inert={index > 0}
+                onAnimationEnd={(event) => {
+                  if (event.animationName !== 'diner-supply-page') return;
+                  setLeaves((stack) => stack.filter((leaf) => leaf.id !== id));
+                }}
+              >
+                <div className="Diner__supplyPaper">
+                  <header className="Diner__supplyLedgerHead">
+                    <span className="Diner__supplyBadge" aria-hidden="true" />
+                    <strong>Допуски филиала</strong>
+                    <div className="Diner__supplyLedgerAccess">
+                      <Icon name="id-card" />
+                      {data.signed_in
+                        ? data.manager_name
+                        : data.can_manage
+                          ? 'Для оформления войдите по ID'
+                          : 'Оформление доступно управляющему'}
+                    </div>
+                  </header>
+                  <div className="Diner__supplyPages">
+                    {!permits?.length && (
+                      <div className="Diner__supplyEmpty">Нет допусков</div>
+                    )}
+                    {permits?.map((upgrade, index) => (
+                      <PermitRow
+                        key={upgrade.id}
+                        data={data}
+                        act={act}
+                        upgrade={upgrade}
+                        step={
+                          upgrade.tier ??
+                          (section === 'Сборка заказов' ||
+                          section === 'Заказы и вызов' ||
+                          section === 'Раздатчик содовой'
+                            ? index + 1
+                            : undefined)
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+                {index > 0 && (
+                  <div className="Diner__supplyEyelets" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PermitRow(props: SupplyProps & { upgrade: Upgrade; step?: number }) {
+  const { data, act, upgrade, step } = props;
+  const status = data.upgrade_status[upgrade.id];
+  const owned = upgrade.price === 0 || !!status?.owned;
+  const wasOwned = useRef(owned);
+  const available = !!status?.available;
+  const showEffect = upgrade.category === 'Подача блюд' && data.preview_dish;
+
+  return (
+    <article
+      className="Diner__supplyPermit"
+      data-owned={owned}
+      data-available={available}
+      data-fresh={owned && !wasOwned.current}
+    >
+      {showEffect ? (
+        <div className="Diner__supplySample">
+          <DinerDish
+            image={data.preview_dish}
+            effect={
+              upgrade.id === 'showcase' ? null : (upgrade.id as DishEffect)
+            }
+          />
+        </div>
+      ) : (
+        <span className="Diner__supplyStep">
+          {step ? (
+            String(step).padStart(2, '0')
+          ) : (
+            <Icon name={permitIcons[upgrade.category] ?? 'stamp'} />
+          )}
+        </span>
+      )}
+      <div>
+        <strong>{upgrade.name}</strong>
+        {!owned && !available && upgrade.requires && (
+          <small>После допуска «{upgrade.requires}»</small>
+        )}
+      </div>
+      {owned ? (
+        <span className="Diner__supplySeal">
+          <Icon name="check" />
+          {upgrade.price ? 'Выдан' : 'Базовый'}
+        </span>
+      ) : available ? (
+        <button
+          type="button"
+          className="Diner__supplyPrimary"
+          disabled={!data.signed_in || upgrade.price > data.balance}
+          onClick={() =>
+            act('upgrade', { id: upgrade.id, price: upgrade.price })
+          }
+        >
+          <Icon name="stamp" />
+          Оформить за {credits(upgrade.price)}
+        </button>
+      ) : (
+        <span className="Diner__supplyPermitCost">
+          <Icon name="lock" />
+          {credits(upgrade.price)}
+        </span>
+      )}
+    </article>
   );
 }

@@ -1,4 +1,5 @@
 #include "diner/register.dm"
+#include "diner/showcase.dm"
 #include "diner/supply.dm"
 
 /// Give a test employee the real job assignment and issued credentials.

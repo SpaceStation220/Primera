@@ -282,7 +282,7 @@
 
 /obj/machinery/diner/ui_interact(mob/user, datum/tgui/ui)
 	. = ..()
-	open_overmap_console(user, ui, "Diner", name)
+	open_overmap_console(user, ui, "Diner", name, view_kind == "menu" ? /datum/tgui/diner_menu : /datum/tgui)
 
 /obj/machinery/diner/ui_close(mob/user)
 	. = ..()

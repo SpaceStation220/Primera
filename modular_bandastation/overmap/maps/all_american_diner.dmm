@@ -1,4 +1,9 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/obj/structure/table/reinforced,
+/obj/machinery/diner/menu,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "ab" = (
 /turf/open/space/basic,
 /area/space)
@@ -1779,7 +1784,7 @@ EK
 pa
 Is
 DZ
-Xw
+aa
 Du
 FB
 PW
