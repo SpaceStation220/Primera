@@ -102,6 +102,17 @@
 	if(display && !QDELETED(src))
 		refresh_soda_screen()
 
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/wrench_act(mob/living/user, obj/item/tool)
+	if(panel_open)
+		return default_change_direction_wrench(user, tool)
+	return ..()
+
+/// Opening the hatch also cancels a fastening action already in progress.
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/can_be_unfasten_wrench(mob/user, silent)
+	if(panel_open)
+		return FAILED_UNFASTEN
+	return ..()
+
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/set_anchored(anchorvalue)
 	. = ..()
 	if(display)
@@ -331,7 +342,11 @@
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/add_dispenser_instructions(mob/user, list/lines)
 	if(panel_open)
-		lines += span_notice("Сервисный люк раздатчика открыт!")
+		lines += span_notice("Сервисный люк открыт. Гаечный ключ поворачивает раздатчик на 90° по часовой стрелке.")
+	else if(anchored)
+		lines += span_notice("Чтобы повернуть раздатчик на месте, откройте сервисный люк отвёрткой и примените гаечный ключ.")
+	else
+		lines += span_notice("Alt + ЛКМ — повернуть влево. Alt + ПКМ — повернуть вправо. Гаечный ключ — закрепить раздатчик.")
 	if(in_range(user, src) || isobserver(user))
 		lines += span_notice("Показания дисплея\n\
 			Скорость зарядки — <b>[display_power(recharge_amount, convert = FALSE)]</b>.\n\
@@ -341,7 +356,7 @@
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/examine(mob/user)
 	. = ..()
 	if(display && is_operational && anchored && !panel_open)
-		. += span_notice("<a href='?src=[REF(display)];watch=1'>Посмотреть на гостевой экран</a>")
+		. += span_notice("<a href='byond://?src=[REF(display)];watch=1'>Посмотреть на гостевой экран</a>")
 
 /// The public display uses the machine as its physical host, never its action handler.
 /datum/diner_soda_display
