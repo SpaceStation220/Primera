@@ -58,9 +58,6 @@ export function createFountain(
   dye[15] = [30, 213, 225];
   dye[24] = [255, 14, 53];
   dye[22] = [114, 53, 28];
-  dye[31] = [201, 24, 80];
-  dye[32] = [139, 21, 49];
-  dye[30] = [187, 49, 32];
   let c = ctx;
   const box = (
     x: number,
@@ -356,10 +353,6 @@ export function createFountain(
     return mix;
   }
   function enqueue(items: [number, number][]) {
-    if (motion.matches) {
-      reset();
-      return;
-    }
     if (!shots.length && previous)
       clock += max(0, (performance.now() - previous) * 0.001);
     previous = performance.now();
@@ -373,7 +366,6 @@ export function createFountain(
       start = s.end;
     }
     next = start;
-    request();
   }
   function reset() {
     for (const [id, slice] of slices) {
@@ -385,13 +377,8 @@ export function createFountain(
     draining = null;
     settled = { ...contents };
     next = clock;
-    request();
   }
   function drain() {
-    if (motion.matches) {
-      reset();
-      return;
-    }
     const from = material(clock);
     previous = performance.now();
     // The actual drain is immediate. Its visual surface continues to its
@@ -401,15 +388,10 @@ export function createFountain(
     const pull = sqrt(clamp((sum(from) - sum(settled)) / capacity));
     draining = { from, t: clock, pull };
     next = clock;
-    request();
   }
   function request() {
     if (!raf && !motion.matches && !document.hidden)
       raf = requestAnimationFrame(tick);
-  }
-  function refresh() {
-    paint();
-    request();
   }
   function tick(ts: number) {
     raf = 0;
@@ -595,9 +577,19 @@ export function createFountain(
       i = floor(n);
     return tone(prism[i], prism[(i + 1) % prism.length], n - i);
   }
+  // Only cache finished mixes. material() still changes the mix between shots.
+  let measuredMix: Mix | undefined;
+  let measuredVolume = 0;
+  function volumeOf(mix: Mix) {
+    if (measuredMix !== mix) {
+      measuredMix = mix;
+      measuredVolume = sum(mix);
+    }
+    return measuredVolume;
+  }
   const intensity = (mix: Mix, id: number) =>
     clamp((mix[id] || 0) / 2) *
-    (0.6 + 0.4 * clamp(((mix[id] || 0) * 4) / max(1, sum(mix))));
+    (0.6 + 0.4 * clamp(((mix[id] || 0) * 4) / max(1, volumeOf(mix))));
   function puff(x: number, y: number, r: number, col: string) {
     r = round(r);
     for (let j = -r; j <= r; j++) {
@@ -697,7 +689,7 @@ export function createFountain(
   const liquid = (id: number) => id !== 3 && id !== 29;
   // Exclude cream when choosing the hue, then apply its volume to the lightness.
   function creamPalette(mix: Mix) {
-    const total = sum(mix);
+    const total = volumeOf(mix);
     const milkiness = mix[23] / total;
     const rich = clamp((3 * (total - mix[23] - (mix[3] || 0))) / total);
     const { base } = flavor({ ...mix, 23: 0 });
@@ -819,8 +811,10 @@ export function createFountain(
           const dy = v - eddy.y;
           const turn =
             eddy.spin * exp(-(dx * dx + dy * dy) / (radius * radius));
-          u += dx * (cos(turn) - 1) - dy * sin(turn);
-          v += dx * sin(turn) + dy * (cos(turn) - 1);
+          const co = cos(turn) - 1,
+            si = sin(turn);
+          u += dx * co - dy * si;
+          v += dx * si + dy * co;
         }
         const wave = sin(u * 0.22 + time * 5) + 0.62 * cos(v * 0.29 - time * 6);
         const edge = reach * (1 - 0.44 * (u / r) ** 2) + wave * 2 - v;
@@ -921,7 +915,6 @@ export function createFountain(
     k: number,
     hit: Shot | undefined,
     age: number,
-    tail: number,
   ) {
     // The paths stay behind the outer glass, bevels, floating ice and the foam.
     const h = 73 - surf;
@@ -1045,7 +1038,7 @@ export function createFountain(
     k: number,
   ) {
     const h = FLOOR - surf;
-    const total = sum(mix);
+    const total = volumeOf(mix);
     for (const id of [6, 25, 27, 28, 30, 29]) {
       if (!mix[id]) continue;
       const sugar = id === 29;
@@ -1119,7 +1112,7 @@ export function createFountain(
     const total = ids.reduce((n, id) => n + mix[id], 0);
     const depth = FLOOR - surf;
     if (!total || depth < 2) return;
-    const cream = clamp((4 * (mix[23] || 0)) / sum(mix));
+    const cream = clamp((4 * (mix[23] || 0)) / volumeOf(mix));
     const gas = ease(total / 3) * (1 - 0.46 * cream);
     // Use whole cycles per 1.2 s so the cabinet animation loops seamlessly.
     const cycle = t / 1.2;
@@ -1481,7 +1474,7 @@ export function createFountain(
     }
     c.globalAlpha = 1;
     if (has(29)) {
-      const sugar = ease((2 * mix[29]) / sum(mix) - 1),
+      const sugar = ease((2 * mix[29]) / volumeOf(mix) - 1),
         fresh = hit?.id === 29 ? k : 0;
       c.globalAlpha = max(sugar, fresh) * (1 - leaving(29, mix, t));
       if (sugar || fresh)
@@ -1489,8 +1482,9 @@ export function createFountain(
           const h = round(
             (1 - abs(i) / 15) * (sugar * 6 + fresh * 4) + rand(i) * 2,
           );
-          px(C + i, tip(i) - h, 1, h + 1, i % 3 ? '#dce4f1' : '#f3eedc');
-          px(C + i, tip(i) - h, 1, 2, spark);
+          const y = tip(i) - h;
+          px(C + i, y, 1, h + 1, i % 3 ? '#dce4f1' : '#f3eedc');
+          px(C + i, y, 1, 2, spark);
         }
       glint(C + 7, surf - 2 - sugar * 3, sin(3 * t) * 1.6 + 1);
       c.globalAlpha = 1;
@@ -1600,7 +1594,7 @@ export function createFountain(
     const volume = mix[3] || 0;
     const serving = houseIce(mix);
     const count = max(serving, min(12, Math.ceil(volume / 2.5)));
-    const afloat = serving ? 1 : ease((sum(mix) - volume) / 6);
+    const afloat = serving ? 1 : ease((volumeOf(mix) - volume) / 6);
     const source = volume ? 3 : serving === 2 ? 17 : 5;
     const opacity =
       (1 - leaving(source, mix, t)) *
@@ -1654,6 +1648,7 @@ export function createFountain(
       c.globalAlpha = 1;
     }
   }
+  const tops = new Float64Array(W);
   function drink(
     t: number,
     mix: Mix,
@@ -1669,6 +1664,7 @@ export function createFountain(
       hasIce = mix[3] || houseIce(mix);
     const w = width(surf) - 1;
     if (has) {
+      const total = volumeOf(mix);
       const depth = FLOOR - surf;
       const stripe = grad(C - 20, 0, 40, 0, [
         tint(base, shade, 0.6),
@@ -1693,6 +1689,7 @@ export function createFountain(
       c.beginPath();
       for (let x = -w; x < w; x++) {
         const top = round(tip(x));
+        tops[x + w] = top;
         c.rect(C + x, top, 1, FLOOR - top);
       }
       c.clip();
@@ -1703,8 +1700,8 @@ export function createFountain(
         px(C - r + 2, y, 1, 1, '#ffecac57');
         px(C + r - 3, y, 1, 1, '#fffed538');
       }
-      if (mix[23] && mix[23] * 2 > sum(mix)) {
-        c.globalAlpha = 0.86 * ease((2 * mix[23]) / sum(mix) - 1);
+      if (mix[23] && mix[23] * 2 > total) {
+        c.globalAlpha = 0.86 * ease((2 * mix[23]) / total - 1);
         px(
           C - w,
           surf,
@@ -1714,8 +1711,8 @@ export function createFountain(
         );
         c.globalAlpha = 1;
       }
-      if (mix[29] && mix[29] * 2 > sum(mix)) {
-        c.globalAlpha = ease((2 * mix[29]) / sum(mix) - 1);
+      if (mix[29] && mix[29] * 2 > total) {
+        c.globalAlpha = ease((2 * mix[29]) / total - 1);
         px(
           C - w,
           surf,
@@ -1751,13 +1748,13 @@ export function createFountain(
         px(C - 13, 72, 8, 1, '#fffba25e');
         px(C + 4, 72, 7, 1, '#ffd38259');
       }
-      depthEffects(t, mix, surf, k, hit, age, tail);
+      depthEffects(t, mix, surf, k, hit, age);
       if (hit && depth > 4) aerate(surf, age, tail, hit.id, gassy);
       c.restore();
       const surface = tint(base, white, gassy ? 0.6 : 0.34);
       const rim = tint(base, white, 0.84);
       for (let x = -w; x < w; x++) {
-        const top = round(tip(x));
+        const top = tops[x + w];
         const h = round(1 + 2 * sqrt(max(0, 1 - (x * x) / w / w)));
         px(C + x, top - h / 2, 1, h, surface);
         px(C + x, top - h / 2 - 1, 1, 1, rim);
@@ -1978,14 +1975,16 @@ export function createFountain(
     if (k > 0.01 || celebrate) {
       glow(C, 48, 48, 42, tint(col, white, 0.17), k * 0.65);
       glow(C, 49, 59, 39, '#ffd966', 0.63 * celebrate);
+      const light = celebrate ? '#ffe383' : tint(col, white, 0.38);
+      const core = celebrate ? '#fffbd9' : tint(col, white, 0.79);
       for (const d of [-1, 1]) {
+        const x = C + (d === 1 ? 43 : -47);
         for (let i = 0; i < 10; i++) {
           const a = celebrate || k * (0.48 + 0.52 * sin(i * 0.74 - t * 12));
-          const x = C + (d === 1 ? 43 : -47),
-            y = 14 + i * 4.75;
+          const y = 14 + i * 4.75;
           c.globalAlpha = clamp(a);
-          box(x, y, 4, 4, celebrate ? '#ffe383' : tint(col, white, 0.38));
-          box(x + 1, y, 2, 4, celebrate ? '#fffbd9' : tint(col, white, 0.79));
+          box(x, y, 4, 4, light);
+          box(x + 1, y, 2, 4, core);
           c.globalAlpha = 1;
         }
         if (celebrate) {
@@ -2017,8 +2016,9 @@ export function createFountain(
     for (const d of [-1, 1]) {
       const phase = t * 2.7 + d * 1.8;
       const u = d * (width(surf) - 5);
-      const top = tip(u) + 2;
-      const focus = 0.42 + 0.29 * sin(phase) + (0.11 * (tip(u) - surf)) / 5;
+      const wave = tip(u);
+      const top = wave + 2;
+      const focus = 0.42 + 0.29 * sin(phase) + (0.11 * (wave - surf)) / 5;
       for (let y = round(top); y < FLOOR - 1; y++) {
         const f = (y - top) / depth;
         const x = C + d * (width(y) - 5 + sin(f * 5 + phase));
@@ -2057,7 +2057,7 @@ export function createFountain(
     const t = motion.matches ? 0 : clock,
       mix = material(t),
       fl = flavor(mix),
-      total = sum(mix),
+      total = volumeOf(mix),
       surf = height(total),
       at = t - flight(surf);
     let hit: Shot | undefined;
@@ -2190,13 +2190,15 @@ export function createFountain(
       if (draining) settled = { ...contents };
       else reset();
     }
-    refresh();
+    paint();
+    request();
   }
   function resume() {
     cancelAnimationFrame(raf);
     raf = 0;
     previous = 0;
     reset();
+    request();
     if (!document.hidden) paint();
   }
   motion.addEventListener('change', resume);

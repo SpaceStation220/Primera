@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef } from 'react';
 import type { BooleanLike } from 'tgui-core/react';
 import { createFountain } from './DinerSodaFountain';
 
@@ -26,10 +26,7 @@ export function DinerSodaScene(props: {
   const { scene, onActive } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const fountain = useRef<ReturnType<typeof createFountain> | null>(null);
-  const onActiveRef = useRef(onActive);
-  useLayoutEffect(() => {
-    onActiveRef.current = onActive;
-  }, [onActive]);
+  const notifyActive = useEffectEvent((art?: number) => onActive?.(art));
   useLayoutEffect(() => {
     // Match the source tiles to avoid a GPU readback on the first pour.
     const ctx = canvas.current?.getContext('2d', {
@@ -37,7 +34,7 @@ export function DinerSodaScene(props: {
       willReadFrequently: true,
     });
     if (!ctx) return;
-    const renderer = createFountain(ctx, (art) => onActiveRef.current?.(art));
+    const renderer = createFountain(ctx, notifyActive);
     fountain.current = renderer;
     return () => {
       renderer.dispose();
