@@ -20,6 +20,15 @@
 			"prerequisite" = previous_id,
 		)
 		previous_id = id
+	catalog += list(
+		"soda_book" = list("name" = "Книга рецептов", "category" = "Раздатчик содовой", "price" = soda_book_price),
+		"soda_pour" = list(
+			"name" = "Розлив из рецепта",
+			"category" = "Раздатчик содовой",
+			"price" = soda_pour_price,
+			"prerequisite" = "soda_book",
+		),
+	)
 	catalog["showcase"] = list("name" = "Витрина", "category" = "Подача блюд", "price" = 0)
 	for(var/id in dish_effects)
 		catalog[id] = list(
@@ -73,4 +82,6 @@
 		menu_tier = offer["tier"]
 	else
 		upgrades += id
+		if(id == "soda_book" || id == "soda_pour")
+			SEND_SIGNAL(src, COMSIG_DINER_SODA_UPGRADE)
 	return TRUE
