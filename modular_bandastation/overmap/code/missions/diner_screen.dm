@@ -46,6 +46,17 @@
 		"boost" = list(26, 20, 1, -1),
 		"gloss" = list(36, 22, 0, -1),
 		"grill" = list(30, 19, 0, -2),
+		"pepper" = list(28, 19, 0, -2),
+		"airlock" = list(28, 18, 0, 0),
+		"condiment" = list(22, 19, 0, -1),
+		"jukebox" = list(22, 18, 0, -2),
+		"fizz" = list(22, 18, 0, -2),
+		"transporter" = list(30, 18, 0, 0),
+		"lid" = list(24, 19, 0, 0),
+		"cheese" = list(26, 14, -1, -3),
+		"orbit" = list(22, 17, 0, 0),
+		"crown" = list(20, 16, 0, -1),
+		"contact" = list(26, 14, 0, -4),
 	)
 	var/list/frame = istext(effect) ? framing[effect] : null
 	var/max_width = frame ? frame[1] : (isnull(effect) ? 26 : 32)
@@ -53,6 +64,12 @@
 	var/offset_x = frame ? frame[3] : 0
 	var/offset_y = frame ? frame[4] : 0
 	var/scale = min(max_width / food.Width(), max_height / food.Height(), 2)
+	if(effect == "condiment")
+		// The bottle starts nine source pixels beyond the dish. Keep its nozzle in view.
+		scale = min(scale, 23.6 / (food.Width() / 2 + 9.5))
+		offset_x = round(min(-1.8, 16.7 - (food.Width() / 2 + 9) * scale) + 0.5)
+	else if(effect == "lid")
+		scale = min(scale, 38 / (food.Width() + 14), 23.4 / (food.Height() + 6))
 	width = max(1, round(food.Width() * scale + 0.5))
 	height = max(1, round(food.Height() * scale + 0.5))
 	if(width != food.Width() || height != food.Height())
@@ -199,6 +216,104 @@
 		animate(pixel_z = -1, time = 1.4 SECONDS, easing = SINE_EASING)
 		animate(pixel_z = 0, time = 0.7 SECONDS, easing = SINE_EASING)
 
+/// Press the dish and rebound in time with the shared cover.
+/obj/effect/abstract/diner_display/proc/seal(obj/effect/abstract/diner_element/meal)
+	var/obj/effect/abstract/diner_element/dome = part("lid", 0, 24)
+	var/width_scale = clamp((slide["width"] + 10) / 28, 0.55, 1.15)
+	var/height_scale = clamp(slide["height"] / 16, 0.55, 1.15)
+	dome.transform = matrix(width_scale, 0, 0, 0, height_scale, 0)
+	animate(dome, pixel_z = 0, time = 0.61 SECONDS, loop = -1, easing = CUBIC_EASING | EASE_OUT)
+	animate(time = 1.12 SECONDS)
+	animate(pixel_z = 24, time = 0.46 SECONDS, easing = QUAD_EASING | EASE_IN)
+	animate(time = 0.61 SECONDS)
+	animate(meal, transform = matrix(), time = 0.3 SECONDS, loop = -1)
+	animate(transform = matrix(1.1, 0, 0, 0, 0.76, -2), time = 0.38 SECONDS)
+	animate(time = 1.02 SECONDS)
+	animate(transform = matrix(0.92, 0, 0, 0, 1.11, 2), time = 0.38 SECONDS)
+	animate(transform = matrix(), time = 0.44 SECONDS)
+	animate(time = 0.28 SECONDS)
+	var/obj/effect/abstract/diner_element/shine = part("pane", -25)
+	shine.alpha = 0
+	animate(shine, alpha = 0, time = 0.56 SECONDS, loop = -1)
+	animate(alpha = 185, pixel_w = 0, time = 0.43 SECONDS)
+	animate(alpha = 0, pixel_w = 25, time = 0.43 SECONDS)
+	animate(pixel_w = -25, time = 1.38 SECONDS)
+
+/// Move the jagged leading edge of the mask with the scanner, then drop the assembled dish.
+/obj/effect/abstract/diner_display/proc/transport(obj/effect/abstract/diner_element/meal)
+	var/static/icon/scan_mask = icon(DINER_SCREEN_ART, "scan_mask")
+	meal.filters = filter(type = "alpha", icon = scan_mask)
+	var/obj/effect/abstract/diner_element/beam = part("scan", 0, 10)
+	beam.transform = matrix(clamp((slide["width"] + 6) / 36, 0.45, 1), 0, 0, 0, 1, 0)
+	beam.alpha = 0
+	animate(beam, alpha = 255, time = 0.1 SECONDS, loop = -1)
+	animate(pixel_z = -11, time = 0.35 SECONDS)
+	animate(pixel_z = 10, time = 1 SECONDS)
+	animate(alpha = 0, time = 0.15 SECONDS)
+	animate(time = 1.2 SECONDS)
+	animate(meal, pixel_z = 0, time = 1.45 SECONDS, loop = -1)
+	animate(pixel_z = -3, time = 0.18 SECONDS, easing = QUAD_EASING | EASE_IN)
+	animate(pixel_z = 0, time = 0.23 SECONDS, easing = SINE_EASING)
+	animate(time = 0.94 SECONDS)
+	// A filter shares its owner's animation queue. Keep both tracks running.
+	animate(meal.filters[1], y = 0, time = 0.1 SECONDS, loop = -1, flags = ANIMATION_PARALLEL)
+	animate(y = -22, time = 0.35 SECONDS)
+	animate(y = 0, time = 1 SECONDS)
+	animate(time = 1.35 SECONDS)
+
+/// Keep the foot of the pull on the counter as the real serving lifts away from it.
+/obj/effect/abstract/diner_display/proc/cheese()
+	var/width_scale = clamp(slide["width"] / 24, 0.4, 1.1)
+	var/obj/effect/abstract/diner_element/strings = part("cheese", 0, -5)
+	strings.transform = matrix(width_scale, 0, 0, 0, 0.5, 0)
+	var/obj/effect/abstract/diner_element/meal = part(null, -1, -3)
+	animate(strings, pixel_z = -5, time = 0.2 SECONDS, loop = -1)
+	animate(pixel_z = 0, transform = matrix(width_scale, 0, 0, 0, 1, 0), time = 0.9 SECONDS, easing = SINE_EASING)
+	animate(time = 0.35 SECONDS)
+	animate(pixel_z = -5, transform = matrix(width_scale, 0, 0, 0, 0.5, 0), time = 0.9 SECONDS, easing = SINE_EASING)
+	animate(time = 0.45 SECONDS)
+	animate(meal, pixel_z = -3, time = 0.2 SECONDS, loop = -1)
+	animate(pixel_z = 4, pixel_w = 2, time = 0.9 SECONDS, easing = SINE_EASING)
+	animate(time = 0.35 SECONDS)
+	animate(pixel_z = -3, pixel_w = -1, time = 0.9 SECONDS, easing = SINE_EASING)
+	animate(time = 0.45 SECONDS)
+
+/// The crown seats on the top of the sample, including low, wide servings.
+/obj/effect/abstract/diner_display/proc/crown()
+	var/obj/effect/abstract/diner_element/wings = part("wings")
+	wings.transform = matrix(clamp(slide["width"] / 16, 0.6, 1), 0, 0, 0, 1, 0)
+	var/obj/effect/abstract/diner_element/meal = part(null, 0, -1)
+	var/obj/effect/abstract/diner_element/jewel = part("crown", 0, 9)
+	animate(jewel, pixel_z = 9, time = 0.15 SECONDS, loop = -1)
+	animate(pixel_z = round(slide["height"] / 2) - 8, time = 0.55 SECONDS, easing = QUAD_EASING | EASE_IN)
+	animate(time = 1.45 SECONDS)
+	animate(pixel_z = 9, time = 0.5 SECONDS, easing = QUAD_EASING | EASE_OUT)
+	animate(time = 0.15 SECONDS)
+	animate(meal, pixel_z = -4, time = 0.7 SECONDS, loop = -1, easing = SINE_EASING)
+	animate(time = 1.45 SECONDS)
+	animate(pixel_z = -1, time = 0.5 SECONDS, easing = SINE_EASING)
+	animate(time = 0.15 SECONDS)
+
+/// Ship, beam and lift all run on the same local animation clock.
+/obj/effect/abstract/diner_display/proc/contact()
+	var/obj/effect/abstract/diner_element/beam = part("cone")
+	beam.alpha = 0
+	animate(beam, alpha = 0, time = 0.55 SECONDS, loop = -1)
+	animate(alpha = 255, time = 0.18 SECONDS)
+	animate(time = 1.15 SECONDS)
+	animate(alpha = 0, time = 0.3 SECONDS)
+	animate(time = 0.62 SECONDS)
+	var/obj/effect/abstract/diner_element/ship = part("saucer", -30)
+	animate(ship, pixel_w = 0, time = 0.67 SECONDS, loop = -1, easing = SINE_EASING)
+	animate(time = 1.49 SECONDS)
+	animate(pixel_w = 30, time = 0.64 SECONDS, easing = SINE_EASING)
+	var/obj/effect/abstract/diner_element/meal = part(null, 0, -4)
+	animate(meal, pixel_z = -4, time = 0.59 SECONDS, loop = -1)
+	animate(pixel_z = -1, time = 0.64 SECONDS, easing = SINE_EASING)
+	animate(time = 0.32 SECONDS)
+	animate(pixel_z = -4, time = 0.59 SECONDS, easing = QUAD_EASING | EASE_IN)
+	animate(time = 0.66 SECONDS)
+
 /**
  * The 40 by 24 surface is centred over a 32 by 32 machine. Clip and project the group once.
  * Shared sprite cycles and native transforms continue client-side even without an open TGUI.
@@ -208,7 +323,7 @@
 	var/effect = slide["effect"]
 	// Stationary frames already fit the aperture. Clip only motion that crosses the edge.
 	switch(effect)
-		if("neon", "boost", "grill")
+		if("neon", "boost", "grill", "pepper", "lid", "contact", "crown", "transporter")
 			var/static/icon/glass = icon(DINER_SCREEN_ART, "glass")
 			filters = filter(type = "alpha", icon = glass)
 	// In SIDE_MAP, offset the glass with pixel_w and pixel_z so it stays in front of the housing.
@@ -228,6 +343,23 @@
 			return neon()
 		if("boost")
 			return boost()
+		if("cheese")
+			return cheese()
+		if("contact")
+			return contact()
+		if("crown")
+			return crown()
+		if("orbit")
+			part("orbit_far")
+		if("jukebox")
+			part("music")
+		if("transporter")
+			var/obj/effect/abstract/diner_element/relay = part("relay")
+			relay.alpha = 0
+			animate(relay, alpha = 255, time = 0.2 SECONDS, loop = -1)
+			animate(time = 1.3 SECONDS)
+			animate(alpha = 0, time = 0.8 SECONDS)
+			animate(time = 0.5 SECONDS)
 	var/x = slide["x"]
 	var/y = slide["y"]
 	var/obj/effect/abstract/diner_element/meal = part(null, x, y)
@@ -251,6 +383,38 @@
 				0.09, 0.01, -0.05,
 			)
 			part("grill", x, y)
+		if("condiment")
+			part("ketchup", x, y, TRUE)
+			part(slide["width"] < 13 ? "spout" : "bottle")
+		if("pepper")
+			var/obj/effect/abstract/diner_element/impact = part("pepper", x, y + 7 - round(slide["height"] / 2))
+			impact.transform = matrix(clamp(slide["width"] / 18, 0.52, 1.1), 0, 0, 0, 1, 0)
+		if("jukebox")
+			// Three beats per 1.4 seconds. The notes and bars stay behind the uncoloured food.
+			animate(meal, pixel_z = 2, time = 0.15 SECONDS, loop = -1, easing = QUAD_EASING | EASE_OUT)
+			animate(pixel_z = -2, time = 0.2 SECONDS, easing = QUAD_EASING | EASE_IN)
+			animate(time = 0.12 SECONDS)
+			animate(pixel_z = 1, time = 0.15 SECONDS, easing = QUAD_EASING | EASE_OUT)
+			animate(pixel_z = -2, time = 0.2 SECONDS, easing = QUAD_EASING | EASE_IN)
+			animate(time = 0.11 SECONDS)
+			animate(pixel_z = 1, time = 0.15 SECONDS, easing = QUAD_EASING | EASE_OUT)
+			animate(pixel_z = -2, time = 0.2 SECONDS, easing = QUAD_EASING | EASE_IN)
+			animate(time = 0.12 SECONDS)
+		if("transporter")
+			transport(meal)
+		if("airlock")
+			part("ice", x, y, TRUE)
+			var/obj/effect/abstract/diner_element/frost = part("frost")
+			frost.transform = matrix(clamp((slide["width"] + 6) / 32, 0.5, 1), 0, 0, 0, clamp((slide["height"] + 4) / 21, 0.6, 1), 0)
+		if("fizz")
+			part("fizz")
+		if("orbit")
+			part("orbit_near")
+			animate(meal, pixel_z = 1, time = 0.7 SECONDS, loop = -1, easing = SINE_EASING)
+			animate(pixel_z = -1, time = 1.4 SECONDS, easing = SINE_EASING)
+			animate(pixel_z = 0, time = 0.7 SECONDS, easing = SINE_EASING)
+		if("lid")
+			seal(meal)
 
 #undef DINER_SCREEN_WIDTH
 #undef DINER_SCREEN_HEIGHT

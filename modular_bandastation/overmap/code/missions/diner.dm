@@ -72,9 +72,27 @@
 		"neon" = "Неоновый кант",
 		"grill" = "С гриля",
 		"boost" = "Форсаж",
+		"condiment" = "Турбосоус",
+		"pepper" = "Метеорный перец",
+		"jukebox" = "Джукбокс",
+		"transporter" = "Буфет-телепорт",
+		"airlock" = "Ледяной шлюз",
+		"lid" = "Вакуумный колпак",
+		"cheese" = "Сырная тяга",
+		"fizz" = "Шипучий лёд",
+		"orbit" = "Сахарная орбита",
+		"crown" = "Король закусочной",
+		"contact" = "Первый контакт",
 	)
 	/// The same print run is available on both paper bags and serving trays.
 	var/static/list/packaging_styles = list(
+		"wrap_berry" = list("name" = "Хряк на связи", "suffix" = "_berry"),
+		"wrap_mint" = list("name" = "Такси «Комета»", "suffix" = "_mint"),
+		"wrap_blue" = list("name" = "Обед на орбите", "suffix" = "_blue"),
+		"wrap_cargo" = list("name" = "Груз 220", "suffix" = "_cargo"),
+		"wrap_ship" = list("name" = "Верфи Зувийена", "suffix" = "_ship"),
+		"wrap_honk" = list("name" = "ХОНК!", "suffix" = "_honk"),
+		"wrap_lava" = list("name" = "Лаваленд", "suffix" = "_lava"),
 	)
 	/// Saved menu entries by immutable ID, including unpublished dishes.
 	var/list/dishes = list()
