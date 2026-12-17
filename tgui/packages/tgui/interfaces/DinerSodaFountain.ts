@@ -61,7 +61,6 @@ export function createFountain(
   dye[31] = [201, 24, 80];
   dye[32] = [139, 21, 49];
   dye[30] = [187, 49, 32];
-  const fizzy = new Set([2, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 33]);
   let c = ctx;
   const box = (
     x: number,
@@ -121,6 +120,7 @@ export function createFountain(
     ry: number,
     col: string,
     intensity = 1,
+    core = 0,
   ) => {
     if (intensity <= 0.01) return;
     c.save();
@@ -128,8 +128,13 @@ export function createFountain(
     c.translate(x, y);
     c.scale(rx, ry);
     const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, col);
-    g.addColorStop(1, 'transparent');
+    g.addColorStop(core, col);
+    const fade = !core
+      ? 'transparent'
+      : col.startsWith('#')
+        ? `${col}00`
+        : col.replace('rgb(', 'rgba(').replace(')', ',0)');
+    g.addColorStop(1, fade);
     box(-1, -1, 2, 2, g);
     c.restore();
   };
@@ -157,7 +162,7 @@ export function createFountain(
   machine.width = W * scale;
   machine.height = H * scale;
   function build() {
-    c = machine.getContext('2d')!;
+    c = machine.getContext('2d', { willReadFrequently: true })!;
     c.scale(scale, scale);
     box(
       0,
@@ -314,16 +319,27 @@ export function createFountain(
     raf = 0,
     clock = 0,
     previous = 0,
-    draining: { from: Mix; t: number } | null = null,
+    draining: { from: Mix; t: number; pull: number } | null = null,
     next = 0,
     idle = 0;
   const height = (n: number) => FLOOR - 44 * clamp(n / capacity);
+  const drainDuration = 0.34;
+  const drained = (t: number) =>
+    draining ? clamp((t - draining.t) / drainDuration) : 0;
+  const drainLevel = (progress: number) => ease(progress ** 1.18);
+  // A refill can arrive before the previous garnish finishes fading.
+  function leaving(id: number, mix: Mix, t: number) {
+    if (!draining?.from[id] || settled[id]) return 0;
+    const p = drained(t);
+    const arrived = mix[id] - draining.from[id] * (1 - drainLevel(p));
+    return ease(p) * (1 - ease(arrived / 1.3));
+  }
   const flight = (y: number) =>
     (sqrt(144 ** 2 + 2 * 1640 * max(0, y - NOZZLE)) - 144) / 1640;
   function material(t: number) {
     const mix = { ...settled };
     if (draining) {
-      const f = ease((t - draining.t) / 0.34);
+      const f = drainLevel(drained(t));
       for (const id of Object.keys({ ...settled, ...draining.from }).map(
         Number,
       ))
@@ -360,7 +376,11 @@ export function createFountain(
     request();
   }
   function reset() {
-    for (const id of slices.keys()) if (!contents[id]) slices.delete(id);
+    for (const [id, slice] of slices) {
+      if (!contents[id]) slices.delete(id);
+      // Reduced motion renders at t = 0, even for slices added later.
+      else if (motion.matches) slice.born = -1;
+    }
     shots = [];
     draining = null;
     settled = { ...contents };
@@ -378,7 +398,8 @@ export function createFountain(
     // target even if a fresh pour starts before that motion has completed.
     settled = { ...contents };
     shots = [];
-    draining = { from, t: clock };
+    const pull = sqrt(clamp((sum(from) - sum(settled)) / capacity));
+    draining = { from, t: clock, pull };
     next = clock;
     request();
   }
@@ -397,7 +418,7 @@ export function createFountain(
     previous = ts;
     clock += dt * speed;
     const poured = shots.length && clock - next > 1.3;
-    const emptied = draining && clock - draining.t > 0.34;
+    const emptied = drained(clock) === 1;
     if (poured) {
       settled = { ...contents };
       shots = [];
@@ -419,7 +440,7 @@ export function createFountain(
       light = 0;
     for (const [key, vol] of Object.entries(mix)) {
       const id = Number(key);
-      if (+id === 3 || !vol) continue;
+      if (id === 3 || !vol) continue;
       const mass =
         vol *
         (id === 24
@@ -436,7 +457,7 @@ export function createFountain(
       sat = lerp(sat, peak - min(...dye[id]), mass / (n + mass));
       light = lerp(light, peak, mass / (n + mass));
       n += mass;
-      if (fizzy.has(+id)) soda += vol;
+      if (fizz[id]) soda += vol;
     }
     // Preserve the value and chroma of the dispenser dyes as the flavours blend.
     const peak = max(...base),
@@ -584,89 +605,314 @@ export function createFountain(
       px(x - h, y + j, 2 * h + 1, 1, col);
     }
   }
+  function mist(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    ink: string,
+    a: number,
+  ) {
+    if (a < 0.012) return;
+    x = round(x);
+    y = round(y);
+    w = round(w);
+    h = max(1, round(h));
+    c.globalAlpha = a * 0.23;
+    px(x - w - 1, y - h + 1, 2 * w + 3, 2 * h - 1, ink);
+    px(x - w * 0.65, y - h, 1 + w * 1.3, h * 2 + 1, ink);
+    c.globalAlpha = a * 0.41;
+    px(x - w * 0.8, y - h * 0.6, 1 + w * 1.6, 1 + h * 1.2, ink);
+    c.globalAlpha = a * 0.54;
+    px(x - w * 0.5, y - h * 0.55, w + 1, h, '#fffff4');
+  }
   function above(t: number, mix: Mix, surf: number) {
     const tea = intensity(mix, 4),
       coffee = intensity(mix, 22),
       cold = intensity(mix, 26);
-    const hot = max(coffee, tea);
-    if (hot) {
-      // A narrow amber wisp for tea. Coffee adds a second curl and a broken central thread.
-      const heat = hot * (1 - 0.2 * cold - 0.27 * clamp((mix[3] || 0) / 12));
-      const brim = clamp((46 - surf) / 16);
-      const steam = (
-        anchor: number,
-        phase: number,
-        dir: number,
-        size: number,
-        ink: string,
-      ) => {
-        const length = min(41, surf - 9) * size;
-        for (let i = 0; i < length; i++) {
-          const v = i / length,
-            rise = t * 3.1 - i * 0.27 + phase;
-          const x =
-            anchor +
-            dir *
-              (v * 6 +
-                brim * (6 + 5 * v) +
-                (1 + v * 2) * sin(rise) +
-                1.2 * sin(0.48 * rise - 0.3));
-          const alpha =
-            clamp(0.71 + 0.36 * cos(i * 0.39 - t * 4.4 + phase)) *
-            (1 - v ** (1.7 + brim));
-          const w = round(1 + alpha * 2.6 * size + v * 1.3);
-          if (alpha < 0.04) continue;
-          const y = surf - 2 - i;
-          c.globalAlpha = heat * alpha * 0.28;
-          px(x - w / 2 - 1, y, w + 2, 1, ink);
-          c.globalAlpha = heat * alpha * 0.79;
-          px(x - w / 2, y, w, 1, ink);
-          if (alpha > 0.74) px(x - w / 2, y, 1, 1, spark);
+    const ice = clamp((mix[3] || 0) / 12);
+    const heat = max(coffee, tea) * (1 - 0.29 * ice - 0.25 * cold);
+    // Match the eight-frame air layer on the machine.
+    const cycle = t / 1.6;
+    const turn = 2 * PI * cycle;
+    if (heat) {
+      const amber = tint([255, 202, 124], [255, 232, 209], coffee);
+      const full = ease((46 - surf) / 16);
+      const lift = min(surf - 7, 42);
+      for (let lane = 0; lane < 3; lane++) {
+        const d = lane === 0 ? -1 : 1;
+        const main = lane === 0 ? 1 : lane === 1 ? 0.45 + coffee * 0.5 : 0.47;
+        const length = lift * (1 - 0.12 * lane);
+        const base = lane === 2 ? 0 : d * (6 + full * 5);
+        for (let i = 0; i < 16; i++) {
+          const v = i / 16;
+          const curl = v * 8.6 - turn + lane * 2.45;
+          const roll = sin(curl) + 0.44 * sin(curl * 2 + lane);
+          const x = C + base + d * (v * (1 + 3 * full) + (1 + v * 5.4) * roll);
+          const y = surf - 2 - length * v + 2.6 * v * cos(curl);
+          const width = 1.8 + 4.1 * v + 0.72 * cos(curl);
+          const fade =
+            (1 - ease((v - 0.32) / 0.68)) * (0.66 + 0.27 * cos(curl + 0.3));
+          mist(x, y, width, length / 15 + v, amber, heat * main * fade * 0.68);
         }
-      };
-      if (coffee) {
-        steam(C - 8, 0.4, -1, 1, '#ffecdb');
-        steam(C + 8, 3.8, 1, 0.91, '#ffe5cf');
-        if (!tea && brim < 0.65) steam(C, 1.7, -1, 0.58, '#ffd3af');
       }
-      if (tea) steam(C, 1.2, 1, 0.94, '#ffe7a2');
       c.globalAlpha = 1;
     }
     if (!cold) return;
-    // Chilled vapour collects over the surface and curls down the sides of the well.
-    for (const d of [-1, 1]) {
-      const edge = min(45, surf - 3);
-      const top = min(surf - 2, max(25, edge - 6));
-      const vapour = cold * (0.65 + 0.35 * clamp((mix[26] || 0) / 5));
-      glow(C + 20 * d, top, 20, 14, '#5de8ff', 0.31 * vapour);
-      for (let i = 0; i < 10; i++) {
-        const f = (t * 0.57 + i * 0.1 + (d < 0 ? 0.3 : 0)) % 1;
-        const x = C + d * (6 + 30 * f),
-          y =
-            surf -
-            2 +
-            (top - surf) * ease(f * 2.4) +
-            14 * f ** 2 +
-            1.6 * sin(i + t * 2);
-        const w = 2 + 5 * f;
-        c.globalAlpha = vapour * 0.35 * sin(PI * f);
-        puff(x, y, w, '#7df6ff');
-        c.globalAlpha = vapour * 0.56 * sin(PI * f);
-        px(x - w, y - 1, w * 2 + 1, 2, '#b3fffd');
-        px(x - w + 1, y - 2, w * 1.3, 1, spark);
-      }
-      for (let i = 0; i < 4; i++) {
-        const f = (t * 0.6 + i * 0.25 + d * 0.12 + 1) % 1;
-        const x = C + d * (23 + 10 * rand(i + d * 8) + sin(f * 6 + 5 * i)),
-          y = top - 4 + f * 22;
-        c.globalAlpha = vapour * min(1, sin(PI * f) * 1.5);
-        glint(x, y, i % 3 ? 1 : 2, '#a4ffff');
-        if (i % 3 === 0)
-          for (const u of [-1, 1])
-            for (const v of [-1, 1]) px(x + u * 2, y + v * 2, 1, 1, '#ccfffd');
-      }
-      c.globalAlpha = 1;
+    const frost = cold * (0.78 + 0.22 * ice);
+    const high = ease((44 - surf) / 12);
+    const reach = width(surf) - 7;
+    for (let i = 0; i < 15; i++) {
+      const f = i / 14;
+      const crest = sin(9 * f - turn) + 0.5 * cos(15 * f + turn);
+      const x = C + (2 * f - 1) * reach;
+      const y = surf - 4.5 + crest;
+      mist(
+        x,
+        y,
+        4,
+        2.7 + 0.65 * crest,
+        '#61eaff',
+        frost * (0.21 + 0.06 * crest),
+      );
     }
+    if (high) {
+      for (const d of [-1, 1]) {
+        const phase = turn + d * 1.4;
+        const swell = 0.55 + 0.39 * cos(phase);
+        const length = (d < 0 ? 13 : 10) + 5 * swell;
+        for (let i = 0; i < 13; i++) {
+          const f = i / 12;
+          const curl = f * 6 - phase;
+          const x = C + d * (9 + f * length + 2.5 * f * sin(curl));
+          const y =
+            lerp(surf - 4, RIM - 2, ease(f * 2)) - 4 * f + 2.7 * f * cos(curl);
+          const fade = (1 - ease((f - 0.45) / 0.55)) * swell;
+          mist(x, y, 3 + 2 * f, 2 + f, '#59dfff', frost * high * fade * 0.43);
+        }
+      }
+    }
+    c.globalAlpha = 1;
+  }
+  const liquid = (id: number) => id !== 3 && id !== 29;
+  // Exclude cream when choosing the hue, then apply its volume to the lightness.
+  function creamPalette(mix: Mix) {
+    const total = sum(mix);
+    const milkiness = mix[23] / total;
+    const rich = clamp((3 * (total - mix[23] - (mix[3] || 0))) / total);
+    const { base } = flavor({ ...mix, 23: 0 });
+    const peak = max(...base);
+    const span = max(115, peak - min(...base));
+    const color = ease((peak - max(...dye[22])) / 58);
+    const syrup = base.map((v) => 255 * (1 - (peak - v) / span));
+    const deep = tone(syrup, shade, 0.47);
+    const light = [255, 255, 249];
+    function stop(warm: number[], level: number, vanilla = warm, alpha = 1) {
+      const target =
+        level < 0 ? tone(syrup, deep, -level) : tone(syrup, light, level);
+      const ink = tone(vanilla, tone(warm, target, color), rich);
+      return `rgba(${ink.map(round).join(',')},${alpha})`;
+    }
+    return { mix, milkiness, rich, stop };
+  }
+  let cream: ReturnType<typeof creamPalette> | undefined;
+  function creamFor(mix: Mix) {
+    if (cream?.mix !== mix) cream = creamPalette(mix);
+    return cream;
+  }
+  function dose(id: number, at: number) {
+    // Keep the phase of a previous pour until its eddies settle.
+    let start = 0,
+      end = -1,
+      amount = 0,
+      paused = 0,
+      fade = 0;
+    for (const shot of shots) {
+      if (shot.start > at) break;
+      if (shot.id !== id) continue;
+      const gap = shot.start - end;
+      if (gap >= 0.97) {
+        start = shot.start;
+        amount = shot.n;
+        paused = fade = 0;
+      } else {
+        const join = ease((at - shot.start) / 0.16);
+        amount += shot.n * join;
+        paused += gap;
+        fade = gap * (1 - join);
+      }
+      end = shot.end;
+    }
+    const age = at - start;
+    const tail = max(0, at - end);
+    const settle = amount ? ease((tail + fade) / 0.97) : 1;
+    return { age, amount, settle, time: age - (tail + paused) * 0.52 };
+  }
+  function creamBody(mix: Mix, surf: number, at: number) {
+    const { milkiness, rich, stop } = creamFor(mix);
+    const h = FLOOR - surf;
+    const { age, amount, settle, time } = dose(23, at);
+    const blend = clamp(sqrt(milkiness) * 1.38);
+    const gold = tone([245, 151, 66], white, milkiness ** 1.65);
+    const brown = tone([152, 53, 18], [255, 206, 137], milkiness ** 1.4);
+    c.globalAlpha = blend * (0.34 + 0.55 * rich) * (0.57 + 0.43 * settle);
+    px(
+      C - 21,
+      surf,
+      42,
+      h,
+      grad(0, surf, 0, h, [
+        stop([255, 222, 176], 0.76),
+        stop(gold, 0.26 + 0.52 * sqrt(milkiness)),
+        stop(brown, 0.75 * milkiness),
+        stop(
+          tone([195, 79, 22], [255, 239, 188], milkiness),
+          0.24 + 0.65 * milkiness,
+        ),
+      ]),
+    );
+    c.globalAlpha = blend * 0.42;
+    px(
+      C - 21,
+      surf,
+      42,
+      h,
+      grad(C - 18, 0, 36, 0, [
+        stop([100, 48, 20], -0.95),
+        stop([255, 226, 152], 0.86),
+        '#fff0ad00',
+        stop([128, 52, 24], -0.8, undefined, 74 / 255),
+        stop([255, 188, 101], 0.64, undefined, 98 / 255),
+        stop([117, 49, 24], -0.9),
+      ]),
+    );
+    c.globalAlpha = 1;
+    if (settle >= 1 || h < 3) return;
+    const portion = sqrt(clamp(amount / 20));
+    // Trace pixels back through both eddies to sample the cream.
+    const roll = ease(age / 0.46);
+    const reach = min(h * (0.27 + 0.79 * portion), age * 77);
+    const colors = [
+      stop([98, 32, 14], -1, [249, 190, 127]),
+      stop([159, 64, 27], -0.62, [255, 211, 148]),
+      stop([206, 101, 36], -0.21, [255, 227, 163]),
+      stop([239, 139, 54], 0.12, [255, 235, 175]),
+      stop([255, 178, 83], 0.4, [255, 241, 194]),
+      stop([255, 212, 131], 0.64, [255, 247, 209]),
+      stop([255, 237, 185], 0.84, [255, 250, 221]),
+      stop([255, 249, 222], 0.98, [255, 254, 243]),
+    ];
+    const power = ease(age / 0.1) * (1 - settle);
+    const radius = 8 + portion * 4.4;
+    const eddies = [-1, 1].map((d) => ({
+      x: d * (8 + 2 * sin(4 * time + d)),
+      y: reach * (0.53 + d * 0.225),
+      spin: d * roll * (4.05 + 0.9 * cos(time * 5 + d)),
+    }));
+    for (let j = 1; j < h; j++) {
+      const r = width(surf + j) - 1;
+      for (let x = -r; x < r; x++) {
+        let u = x,
+          v = j;
+        for (const eddy of eddies) {
+          const dx = u - eddy.x;
+          const dy = v - eddy.y;
+          const turn =
+            eddy.spin * exp(-(dx * dx + dy * dy) / (radius * radius));
+          u += dx * (cos(turn) - 1) - dy * sin(turn);
+          v += dx * sin(turn) + dy * (cos(turn) - 1);
+        }
+        const wave = sin(u * 0.22 + time * 5) + 0.62 * cos(v * 0.29 - time * 6);
+        const edge = reach * (1 - 0.44 * (u / r) ** 2) + wave * 2 - v;
+        const alpha = power * ease((edge + 4) / 6);
+        if (alpha < 0.02) continue;
+        const cream =
+          sin(v * 0.29 + wave * 1.2 - time * 7) +
+          0.73 * cos(u * 0.28 + v * 0.21 + time * 3);
+        const value = clamp(
+          0.48 + cream * 0.35 + 0.24 * portion - (0.26 * j) / h,
+        );
+        c.globalAlpha = alpha * (0.54 + 0.4 * portion);
+        px(C + x, surf + j, 1, 1, colors[round(value * 7)]);
+      }
+    }
+    c.globalAlpha = 1;
+  }
+  function bloom(id: number, surf: number, age: number, tail: number) {
+    if (!liquid(id) || id === 23 || tail > 0.61) return;
+    const power = ease(age / 0.09) * ease(1 - tail / 0.61);
+    const fresh = tint(dye[id], white, 0.07);
+    const depth = FLOOR - surf;
+    const front = min(depth, age * (viscous(id) ? 66 : 104));
+    const spread = ease((front / depth - 0.64) / 0.36);
+    glow(C, surf + 1, 26, 10, fresh, power * ease(1 - tail / 0.28), 0.38);
+    for (let i = 0; i < 3; i++) {
+      const drift = sin(age * 9 + id + i * 1.6);
+      const x = C + (i - 1) * (2.5 + spread * 4) + drift * 3;
+      const y = surf + front * (0.53 + 0.18 * drift) + tail * 16;
+      glow(
+        x,
+        y,
+        9 + tail * 7,
+        6 + front * 0.26,
+        fresh,
+        power * (0.8 - 0.18 * spread),
+        0.19,
+      );
+    }
+    glow(
+      C + sin(age * 7 + id) * 4,
+      surf + front,
+      9 + 8 * spread,
+      5 + 4 * spread,
+      fresh,
+      power * 0.52,
+      0.18,
+    );
+    glow(
+      C,
+      surf + front * 0.24,
+      6,
+      6 + front * 0.4,
+      tint(dye[id], white, 0.38),
+      power * ease(1 - tail / 0.25),
+      0.15,
+    );
+  }
+  function aerate(
+    surf: number,
+    age: number,
+    tail: number,
+    id: number,
+    gassy: boolean,
+  ) {
+    if (tail > 0.71 || id === 29) return;
+    const count = viscous(id) ? 6 : gassy ? 26 : 14;
+    const depth = FLOOR - surf;
+    for (let i = 0; i < count; i++) {
+      const time = age - 0.38 * rand(i + 9);
+      if (time < 0) continue;
+      const f = (time % 0.71) / 0.71;
+      if (f * 0.71 < tail) continue;
+      const d = i % 2 ? 1 : -1;
+      const x =
+        C +
+        d * (1 + rand(i + 22) * 4 + ease(f * 1.6) * (7 + 4 * rand(i + 7))) +
+        sin(7 * f + i) * 1.3;
+      const y =
+        surf +
+        1 +
+        min(depth - 2, 11 + 18 * rand(i)) *
+          (1 - (1 - f) ** 4) *
+          sin((1 - f) * PI * 0.73);
+      c.globalAlpha = 0.85 * ease(f * 7) * ease((1 - f) * 6);
+      if (i % 5 === 0) {
+        px(x - 1, y, 3, 2, '#efffff59');
+        px(x, y - 1, 1, 1, spark);
+        px(x - 1, y, 1, 1, milk);
+      } else px(x, y, 1, 1, spark);
+    }
+    c.globalAlpha = 1;
   }
   function depthEffects(
     t: number,
@@ -687,139 +933,162 @@ export function createFountain(
       c.rect(C - r, y, 2 * r, 1);
     }
     c.clip();
-    const mind = intensity(mix, 31),
-      tiri = intensity(mix, 32),
-      cream = intensity(mix, 23);
-    if (mind) {
-      const active = hit?.id === 31 ? k : 0;
-      for (let i = -1; i < 5; i++) {
-        const v = (((i + 1) * 0.27 + t * 0.16) % 1.35) - 0.13;
-        const phase = t * 1.45 + i * 1.8;
-        for (let j = -20; j < 20; j++) {
-          const wave =
-            sin(j * 0.21 + phase) * 2.6 + cos(j * 0.12 - phase * 1.3) * 2.3;
-          const y = surf + v * h + wave;
-          const color = rainbow(0.39 * t + j * 0.011 + i * 0.32);
-          c.globalAlpha = mind * (0.72 + 0.18 * active);
-          px(
-            C + j,
-            y,
-            1,
-            4 + 2 * sin(phase + j * 0.22),
-            tint(color, shade, 0.08),
-          );
-          c.globalAlpha = mind * 0.8;
-          px(C + j, y, 1, 1, tint(color, white, 0.43));
-          if (sin(j * 0.3 + phase * 2.8) > 0.93) px(C + j, y, 1, 1, spark);
-        }
+    const at = hit ? hit.start + age : -1;
+    if (mix[23]) creamBody(mix, surf, at);
+    if (hit && surf < 69) {
+      for (const shot of shots) {
+        if (shot.start > at) break;
+        bloom(shot.id, surf, at - shot.start, max(0, at - shot.end));
       }
       c.globalAlpha = 1;
     }
-    if (tiri) {
-      for (let i = 0; i < 2; i++) {
-        const f = (t * 0.37 + 0.5 * i) % 1;
-        c.globalAlpha = tiri * 0.84;
-        for (let x = -20; x < 20; x++) {
-          const y =
-            surf +
-            f * h +
-            2 * cos(x * 0.33 + t * 3) +
-            1.5 * sin(x * 0.14 - t * 2);
-          px(C + x, y - 3, 1, 4, '#7a143b');
-          px(C + x, y, 1, 2, '#f83551');
-          px(C + x, y + 1, 1, 1, '#ff9964');
-        }
-      }
-      c.globalAlpha = 1;
-    }
-    if (mix[24]) {
-      // Denser pomegranate syrup sinks in ropes under the fresh pour.
-      const r = intensity(mix, 24),
-        fresh = hit?.id === 24 ? k : 0;
-      for (let i = 0; i < 4; i++) {
-        const f = (t * 0.29 + i * 0.27) % 1;
-        const x = C + [-11, 4, 11, -4][i] + 2 * sin(t * 2 + i);
-        const y = surf + f * h;
-        c.globalAlpha = r * min(1, sin(PI * f) * 1.6) * (0.58 + 0.42 * fresh);
-        px(x, y - 9, 1, 9, '#ff3657');
-        puff(x, y, 2, '#990f39');
-        px(x - 1, y - 2, 2, 2, '#ff6c66');
-      }
-      c.globalAlpha = r * 0.52;
-      px(C - 18, 69, 37, 5, '#8e1436');
-      c.globalAlpha = 1;
-    }
-    if (cream) {
-      // Three plumes descend with the pour, then fold back around the coffee.
-      const fresh = hit?.id === 23 ? clamp((age + 0.06) * 2.4) : 1;
-      const boost = hit?.id === 23 ? exp(-tail * 2) : 0;
-      const creamBase = mix[22] ? '#e7aa65' : '#f1cb9f';
-      for (let i = 0; i < 3; i++) {
-        const d = i === 0 ? -1 : 1,
-          phase = i * 2.13 + t * (1.15 + i * 0.16);
-        const drop = h * fresh * (0.64 + 0.18 * sin(phase) + 0.17 * boost);
-        const center = i === 2 ? 0 : d * 9;
-        for (let j = 0; j <= drop; j++) {
-          const f = j / max(1, drop),
-            w = 1 + 3 * (1 - f) + 2 * sin(phase + f * 6.28) ** 2;
-          const x = C + center * (0.5 + 0.54 * f) + sin(f * 4.8 - phase) * 3;
-          c.globalAlpha = cream * (0.7 - 0.39 * f + 0.24 * boost);
-          px(x - w, surf + j, 2 * w, 1, milk);
-          px(x - w, surf + j, 1, 1, creamBase);
-        }
-        const bx = C + center + sin(4.8 - phase) * 3;
-        for (const dir of [-1, 1]) {
-          const size = 2.8 + 1.6 * sin(phase * 0.89 + dir * 1.35);
-          const origin = surf + drop - 3 + dir * 2.3 * sin(phase);
-          c.globalAlpha = cream * (0.27 + 0.25 * boost);
-          puff(bx + dir * 1.5, origin - 1, 4, creamBase);
-          for (let j = 0; j < 14; j++) {
-            const a = j * 0.34 + 0.32 * cos(phase),
-              r = size * (1 - j * 0.049);
-            const x = bx + dir * (size - r * cos(a)),
-              y = origin + r * sin(a);
-            c.globalAlpha = cream * (0.32 - j * 0.014 + 0.18 * boost);
-            puff(x, y, j < 8 ? 3 : 2, creamBase);
-            c.globalAlpha = cream * (0.64 - j * 0.024 + 0.12 * boost);
-            px(x, y, 2, 1, milk);
-          }
-        }
-      }
-      c.globalAlpha = 1;
-    }
-    for (const id of [6, 25, 27, 28, 30, 29]) {
+    const phase = (2 * PI * t) / 1.2;
+    for (const id of [31, 32]) {
       if (!mix[id]) continue;
-      const sugar = id === 29,
-        orange = id === 27,
-        tomato = id === 30;
-      const ink = sugar
-        ? spark
-        : orange
-          ? '#ffdd71'
-          : tomato
-            ? '#a4332c'
-            : id === 25
-              ? '#d9f879'
-              : '#fff4a8';
-      const n = round(
-        (sugar ? 22 : orange ? 16 : 9) * clamp(h / 19) * intensity(mix, id),
-      );
-      c.globalAlpha = 0.87;
-      for (let i = 0; i < n; i++) {
-        const f =
-          (rand(i + id * 15) + t * (sugar ? 0.44 : tomato ? 0.055 : 0.115)) % 1;
-        const x = C - 15 + 30 * rand(i + id) + sin(f * 6 + i) * 1.75,
-          y = surf + h * f;
-        px(x, y, orange || tomato ? 2 : 1, orange && i % 3 === 0 ? 2 : 1, ink);
-        if (sugar && i % 5 === 0) glint(x, y, max(0, sin(t * 4 + i)) * 1.6);
-        if (orange || tomato)
-          px(x, y + 1, 1, 1, tomato ? '#ffc061' : '#f17109');
+      const prism = id === 31;
+      const strength = intensity(mix, id) * (mix[31] && mix[32] ? 0.74 : 1);
+      const { amount, age, settle } = dose(id, at);
+      const fresh = 1 - settle;
+      const reach = amount && !settled[id] ? age * 84 : h + 8;
+      const layers = prism ? 3 : 2;
+      for (let i = 0; i < layers; i++) {
+        const d = i % 2 ? -1 : 1;
+        const axis = (i + 0.5) / layers;
+        const bend = phase + 2.4 * i;
+        for (let x = -19; x < 19; x++) {
+          const u = (d * x) / 19;
+          const crest = cos(3.9 * u - bend);
+          const pulse = ((1 + crest) * 0.5) ** 4;
+          const curl =
+            sin(3 * u + bend) +
+            (prism ? 0.47 * cos(5.2 * u - bend) : 1.2 * pulse - 0.34);
+          const y =
+            h *
+            (axis + (0.11 + fresh * 0.05) * curl + u * (prism ? 0.096 : 0.07));
+          const energy = strength * ease((reach + 4 - y) / 8);
+          if (energy < 0.02) continue;
+          const sheen = prism
+            ? rainbow(0.23 + u * 0.51 + 0.39 * i + 0.26 * cos(bend + u))
+            : tone([212, 7, 60], [255, 87, 30], pulse);
+          const ink = tint(sheen, white, 0);
+          const light = tint(sheen, white, 0.38 + 0.52 * pulse);
+          const span = round(2 + h * 0.13 * (1.1 + 0.62 * cos(4 * u + bend)));
+          const top = surf + y;
+          c.globalAlpha = energy * 0.31;
+          px(C + x, top - span, 1, span + 4, ink);
+          c.globalAlpha = energy * 0.79;
+          px(C + x, top - 0.55 * span, 1, 0.55 * span + 1, ink);
+          px(C + x, top, 1, 1 + pulse, light);
+          if (pulse > 0.87) px(C + x, top - 2, 1, 1, spark);
+        }
       }
       c.globalAlpha = 1;
     }
+    if (mix[24]) syrup(mix, surf, at, phase);
+    particles(mix, surf, at, phase, k);
     c.restore();
   }
-
+  function syrup(mix: Mix, surf: number, at: number, phase: number) {
+    const { age, amount, settle, time } = dose(24, at);
+    const depth = FLOOR - surf;
+    const strength = intensity(mix, 24);
+    const travel = amount ? (age * 68) / depth : 2;
+    const pool =
+      strength *
+      max(clamp((settled[24] || 0) / mix[24]), ease((travel - 0.6) / 0.56));
+    const height = min(12, depth * 0.36) * (0.65 + 0.35 * clamp(mix[24] / 12));
+    for (let x = -17; x < 17; x++) {
+      const crest = 0.9 * sin(x * 0.24 - phase) + 0.5 * cos(x * 0.46 + phase);
+      const h = max(1, round(height + crest));
+      c.globalAlpha = pool * 0.42;
+      px(C + x, FLOOR - h, 1, h, '#a8073a');
+      px(C + x, FLOOR - h * 0.62, 1, h, '#790632');
+      px(C + x, FLOOR - h - 1, 1, 2, '#fa1046');
+      c.globalAlpha = pool * max(0, crest - 0.5);
+      px(C + x, FLOOR - h, 1, 1, '#ff8082');
+    }
+    const power = strength * (1 - settle) * (0.6 + 0.4 * clamp(amount / 15));
+    if (power < 0.02) return;
+    const front = min(1.45, travel);
+    const ruby = [
+      '#800a35',
+      '#9a0936',
+      '#b8073a',
+      '#d60740',
+      '#eb0b44',
+      '#f71449',
+      '#ff2b52',
+      '#ff4862',
+      '#ff7180',
+    ];
+    for (let j = 0; j < depth; j++) {
+      const v = j / depth;
+      const bend = sin(6 * v - time * 6) + 0.55 * cos(10 * v - time * 4);
+      const radius = 6 + 6 * front + 6 * ease(v) - 2 * bend;
+      for (let x = -17; x < 17; x++) {
+        const u = (x - 4 * bend * v) / radius;
+        const roll =
+          sin(6 * u + 2 * bend + time * 2) + 0.5 * cos(10 * u - 5 * v);
+        const edge = front - v - 0.38 * u * u + 0.14 * roll;
+        const alpha = power * ease((edge + 0.06) * 6) * ease((1 - abs(u)) * 3);
+        if (alpha < 0.02) continue;
+        c.globalAlpha = alpha * 0.86;
+        px(C + x, surf + j, 1, 1, ruby[round(((roll + 1.5) * 8) / 3)]);
+      }
+    }
+  }
+  function particles(
+    mix: Mix,
+    surf: number,
+    at: number,
+    phase: number,
+    k: number,
+  ) {
+    const h = FLOOR - surf;
+    const total = sum(mix);
+    for (const id of [6, 25, 27, 28, 30, 29]) {
+      if (!mix[id]) continue;
+      const sugar = id === 29;
+      const { age, settle } = dose(id, at);
+      const dry = sugar ? ease((mix[id] / total - 0.5) * 2) : 0;
+      const strength =
+        intensity(mix, id) * (sugar ? 1 - settle * (1 - dry) : 1);
+      if (strength < 0.02) continue;
+      const spread =
+        settled[id] || settle === 1 ? 1 : ease(age / (sugar ? 0.55 : 0.77));
+      const n = round(
+        (sugar ? 42 : 10 + (12 * mix[id]) / total) * clamp(h / 19),
+      );
+      const ink = sugar ? spark : tint(dye[id], white, 0.4);
+      const shadow = sugar ? '#aaddff' : tint(dye[id], shade, 0.4);
+      for (let i = 0; i < n; i++) {
+        const seed = i + id * 31;
+        const side = i % 2 ? 1 : -1;
+        const turn = phase + 2 * PI * rand(seed + 47);
+        const u = rand(seed);
+        const f = sugar && age > 0 ? lerp((age / 0.84 + u) % 1, u, dry) : u;
+        const rise = spread * (0.07 + 0.86 * f);
+        const swing = sin(turn + 3 * rise) * (1.4 + k * 3);
+        const x =
+          C +
+          side * (1 + 13 * rand(seed + 100) * (sugar ? ease(f * 2) : spread)) +
+          swing;
+        const y = surf + h * rise + (sugar ? 0 : (2 + 3 * k) * cos(turn));
+        c.globalAlpha =
+          strength * (sugar ? sin(PI * f) : 0.74 + 0.25 * sin(turn));
+        if (sugar) {
+          px(x, y, 1, 1, ink);
+          if (i % 5 === 0) glint(x, y, 1.6 * max(0, cos(turn)), shadow);
+        } else {
+          const length = i % 3 ? 1 : 2;
+          const tilt = round(sin(turn));
+          px(x, y + 1, length, 1, shadow);
+          px(x + tilt, y, length, 1, ink);
+          if (i % 4 === 1) px(x + tilt, y - 1, 1, 1, milk);
+        }
+      }
+    }
+  }
   // Gas lanes use the spacing and colours of the original drink sprites.
   // lanes, speed, highlights, lateral wobble, bubble count
   const fizz: Record<number, [number[], number, string[], number, number]> = {
@@ -837,6 +1106,7 @@ export function createFountain(
     17: [[-8, 8], 0.25, ['#ffb257', '#ffdbac'], 1.4, 12],
     33: [[-13, -5, 5, 13], 0.39, ['#d4f4ff', '#f4ffff'], 0.75, 28],
   };
+  const fizzIds = Object.keys(fizz).map(Number);
   function bubbles(
     t: number,
     mix: Mix,
@@ -845,42 +1115,93 @@ export function createFountain(
     k: number,
     hit: Shot | undefined,
   ) {
-    const ids = Object.keys(fizz)
-      .map(Number)
-      .filter((id) => mix[id] > 0.03);
+    const ids = fizzIds.filter((id) => mix[id] > 0.03);
     const total = ids.reduce((n, id) => n + mix[id], 0);
+    const depth = FLOOR - surf;
+    if (!total || depth < 2) return;
+    const cream = clamp((4 * (mix[23] || 0)) / sum(mix));
+    const gas = ease(total / 3) * (1 - 0.46 * cream);
+    // Use whole cycles per 1.2 s so the cabinet animation loops seamlessly.
+    const cycle = t / 1.2;
     for (const id of ids) {
-      const [lanes, speed, inks, drift, n] = fizz[id],
-        ratio = mix[id] / total;
-      const count = round(n * ratio + (hit?.id === id ? k * 7 : 0));
-      if (!count) continue;
-      c.globalAlpha = clamp(0.65 + ratio * 0.35);
-      for (let i = 0; i < count; i++) {
-        const lane = i % lanes.length,
-          f =
-            (t * speed * (0.89 + 0.19 * rand(lane + id)) +
-              rand(id + lane * 11) +
-              i / count) %
-            1;
-        const x = lanes[lane] + sin(t * 3 + i + f * 6) * drift;
-        const y = 72 - f * max(0, 71 - surf);
-        if (y < tip(x) + 3) continue;
-        const col = inks[(i + lane * 2) % 2];
-        if (i % 5 === 1 && y < 71) {
-          px(C + x, y - 1, 1, 1, col);
-          px(C + x - 1, y, 1, 1, col);
-          px(C + x + 1, y, 1, 1, col);
-          px(C + x, y + 1, 1, 1, '#ffffff70');
-        } else px(C + x, y, id === 33 && y < surf + 6 ? 2 : 1, 1, col);
+      const [lanes, speed, inks, drift, n] = fizz[id];
+      const count = (n * mix[id]) / total;
+      const active = min(lanes.length, round(count / 3));
+      if (!active) continue;
+      const trains = round(1 / (1.2 * speed));
+      const beads = min(8, max(2, round(count / (active * trains))));
+      const light = inks[1];
+      for (let lane = 0; lane < active; lane++) {
+        const seed = id + lane * 17;
+        const f = (cycle + rand(id) + lane * 0.618) % 1;
+        const anchor = lanes[lane];
+        const bias = sin(PI * 2 * f + seed);
+        const gap = min(4.6, depth / trains / (beads + 1));
+        for (let j = 0; j <= trains; j++) {
+          const rise = (j + f) / trains;
+          for (let i = 0; i < beads; i++) {
+            const offset = gap * i * (0.65 + 0.28 * rand(seed + i));
+            const v = rise - offset / depth;
+            if (v <= 0 || v >= 1) continue;
+            const x =
+              anchor +
+              drift * (0.85 * sin(seed + 9 * v) + 0.6 * bias) +
+              rand(seed + i) -
+              0.5;
+            const top = tip(x);
+            const y = lerp(FLOOR - 1, top, v ** 1.14);
+            if (y < top + 1 || y >= FLOOR - 1 || abs(x) > width(y) - 3)
+              continue;
+            const alpha =
+              gas * ease(v * 12) * (0.85 + 0.15 * cos(seed + i + 2 * PI * v));
+            c.globalAlpha = alpha;
+            const col = inks[i % 2];
+            if (i === 0 && v > 0.26 && y < FLOOR - 2) {
+              px(C + x, y - 1, 1, 1, spark);
+              px(C + x - 1, y, 1, 1, light);
+              px(C + x + 1, y, 1, 1, col);
+              c.globalAlpha = alpha * 0.55;
+              px(C + x, y + 1, 1, 1, light);
+            } else {
+              px(C + x, y, i === 1 && v > 0.74 ? 2 : 1, 1, col);
+            }
+          }
+        }
+        if (cream >= 1 || f > 0.71 || (mix[3] && abs(abs(anchor) - 9) < 4))
+          continue;
+        const x = anchor + drift * (0.85 * sin(seed + 9) + 0.6 * bias);
+        const y = round(tip(x));
+        if (y > 71 || abs(x) > width(y) - 3) continue;
+        const energy = hit?.id === id ? k : 0;
+        const size = 2.45 + 1.1 * rand(seed + 3) + energy * 0.55;
+        c.globalAlpha = gas * (1 - cream);
+        if (f < 0.46) {
+          const r = round(size * ease((f + 0.04) / 0.34));
+          if (!r) continue;
+          const cap = y - r - 2;
+          c.globalAlpha *= 0.56;
+          puff(C + x, y - 2, r, inks[0]);
+          c.globalAlpha = gas * (1 - cream);
+          px(C + x - r, cap + 1, 1, r, light);
+          px(C + x + r, cap + 1, 1, r, light);
+          px(C + x - r + 1, cap, 2 * r - 1, 1, light);
+          if (r >= 2) {
+            px(C + x - r + 2, cap - 1, 2 * r - 3, 1, spark);
+            px(C + x - r + 1, cap + 1, 1, 1, spark);
+          }
+        } else {
+          const a = (f - 0.46) / 0.25;
+          c.globalAlpha *= 1 - ease(a);
+          for (let d = -1; d <= 1; d++) {
+            const dx = x + d * (size * 0.65 + 2.7 * a);
+            const dy = y - 2 - size - (d === 0 ? 6 : 3) * sin(PI * a);
+            if (abs(dx) < width(dy) - 1)
+              px(C + dx, dy, 1, a < 0.4 ? 2 : 1, spark);
+          }
+        }
       }
-      c.globalAlpha = 1;
     }
-    if (k > 0.05)
-      for (let i = 0; i < 13 * k; i++) {
-        const x = (rand(i + 100) - 0.5) * 22 + 1.5 * sin(t * 3 + i),
-          y = surf + 3 + ((t * 0.91 + rand(i + 60)) % 1) * 14;
-        if (y < 72) px(C + x, y, 1, 1, '#fffadaaf');
-      }
+    c.globalAlpha = 1;
   }
   function leaves(x: number, y: number, ink: string) {
     for (const d of [-1, 1]) {
@@ -991,7 +1312,7 @@ export function createFountain(
     sprite.tile = tile;
     tile.width = 11;
     tile.height = 8;
-    const p = tile.getContext('2d')!;
+    const p = tile.getContext('2d', { willReadFrequently: true })!;
     sprite.rows.forEach((row, j) => {
       [...row].forEach((ch, i) => {
         if (ink[ch]) {
@@ -1001,10 +1322,30 @@ export function createFountain(
       });
     });
   }
+  function buoyancy(
+    t: number,
+    x: number,
+    tip: (x: number) => number,
+    k: number,
+    seed: number,
+  ) {
+    const phase = (t * 2 * PI) / 1.2 + seed * 2.4;
+    const left = tip(x - 3);
+    const right = tip(x + 3);
+    const slope = (right - left) / 6;
+    return {
+      drift: sin(phase) * 0.87 + slope * 1.4 + k * sin(phase * 2) * 1.3,
+      y: (left + 2 * tip(x) + right) / 4 + cos(phase) * 0.89,
+      tilt:
+        slope * 0.39 +
+        0.14 * sin(phase + 0.9) +
+        k * sin(phase * 2 + 0.3) * 0.24,
+    };
+  }
   // First two slices ride either bank of the splash. Subsequent ones settle
   // further in, never displacing one already afloat. Repeated doses share a slice.
   const slices = new Map<number, { lane: number; born: number }>();
-  function pulp(t: number, mix: Mix, surf: number, k: number) {
+  function arrangeSlices(t: number, mix: Mix) {
     for (const id of slices.keys()) if (!(mix[id] > 0)) slices.delete(id);
     for (const key of Object.keys(juiceArt)) {
       const id = +key;
@@ -1018,27 +1359,35 @@ export function createFountain(
       if (lane !== undefined)
         slices.set(id, { lane, born: incoming ? t : t - 1 });
     }
+  }
+  function pulp(
+    t: number,
+    mix: Mix,
+    surf: number,
+    k: number,
+    tip = (_: number) => surf,
+  ) {
     for (const [id, { lane, born }] of slices) {
       const f = clamp((t - born) / 0.58),
         d = lane === 0 ? juiceArt[id].side : Math.sign(lane);
       const travel = 1 - (1 - f) ** 2.4;
-      const exit =
-        draining && !contents[id] ? ease((t - draining.t) / 0.34) : 0;
+      const exit = leaving(id, mix, t);
       const start = ease(f / 0.43);
-      const edge = 12.6 + 2.9 * clamp((70 - surf) / 40);
+      const edge = width(surf) - 6;
+      const float = buoyancy(t, edge * lane, tip, k, id);
+      const crowded = clamp((mix[3] || 0) / 5);
       const x =
         C +
         lerp(d * 1.6, edge * lane, travel) +
         d * 1.18 * sin(PI * f) +
-        0.55 * sin(t * 2.7 + id) * travel;
+        (float.drift + lane * crowded) * travel;
       const inner = abs(lane) === 0.5;
       const offset = lerp(
         inner ? -2.5 : lane === 0 ? -0.3 : 0.5,
         inner ? 1.6 : 3.5,
         ease((41 - surf) / 11),
       );
-      const bob =
-        0.62 * sin(t * 3.1 + id) + k * 0.82 * sin(t * 12 + lane * 2.1);
+      const bob = float.y - surf - crowded * 2.5;
       const arc = 3.7 * sin(min(1, f * 1.55) * PI);
       const y = min(
         71,
@@ -1052,10 +1401,7 @@ export function createFountain(
         (abs(lane) === 1 ? 9.5 : 8.5) *
         (0.37 + 0.63 * start) *
         (1 - exit * 0.62);
-      const tilt =
-        d * ((1 - travel) * 0.95 - 0.17) +
-        0.13 * sin(t * 2.8 + id) +
-        k * 0.12 * sin(t * 11 + lane);
+      const tilt = d * ((1 - travel) * 0.95 - 0.17) + float.tilt;
       c.save();
       c.globalAlpha = ease(f / 0.27) * (1 - exit);
       c.translate(round(x * 2) / 2, round(y * 2) / 2);
@@ -1071,20 +1417,42 @@ export function createFountain(
     }
   }
 
-  function edge(t: number, mix: Mix, surf: number, k: number, hit?: Shot) {
+  const houseIce = (mix: Mix) => (mix[17] > 0.08 ? 2 : mix[5] > 0.08 ? 1 : 0);
+  const accents = [26, 8, 15, 9, 13, 5];
+  function edge(
+    t: number,
+    mix: Mix,
+    surf: number,
+    k: number,
+    hit?: Shot,
+    tip: (x: number) => number = () => surf,
+  ) {
     const has = (id: number) => mix[id] > 0.08,
       hot = has(22),
-      ice = has(3);
+      ice = has(3) || houseIce(mix);
     const w = width(surf) - 2;
-    if (hot || has(23) || has(10) || has(16)) {
-      const m = has(23) || has(10) ? 2 : 1;
-      const head = has(23)
-        ? '#fff8d8'
-        : has(10)
-          ? '#ccffed'
-          : hot
-            ? '#e7ac6b'
-            : '#ffe99a';
+    if (draining && !sum(settled) && !hit) c.globalAlpha = 1 - ease(drained(t));
+    if (has(23)) {
+      const { milkiness, stop } = creamFor(mix);
+      const size = clamp(sqrt(milkiness) * 1.6);
+      const shadow = stop([184, 84, 32], -0.56);
+      const middle = stop([255, 180, 77], 0.33);
+      const highlight = stop([255, 227, 144], 0.76);
+      for (let x = -w; x < w; x++) {
+        if (ice && abs(abs(x) - 9) < 4) continue;
+        const ripple = sin(x * 0.48 + t * 2) + 0.48 * cos(x * 0.94 - t * 2.7);
+        const y = round(tip(x) - 1 - ripple * 1.1);
+        const h = round(2 + size * (3.4 + sin(x * 0.24 - t) * 1.3));
+        px(C + x, y, 1, h + 1, shadow);
+        px(C + x, y - 1, 1, h + 1, middle);
+        px(C + x, y - 1, 1, h - 1, highlight);
+        px(C + x, y - 1, 1, max(1, h - 2), milk);
+        if (ripple > 0) px(C + x, y - 1, 1, 1, '#fff');
+        if (rand(x + 91) > 0.73) px(C + x, y + h - 1, 1, 1, milk);
+      }
+    } else if (hot || has(10) || has(16)) {
+      const m = has(10) ? 2 : 1;
+      const head = has(10) ? '#ccffed' : hot ? '#e7ac6b' : '#ffe99a';
       for (let x = -w; x < w; x++) {
         const y =
           surf +
@@ -1111,51 +1479,56 @@ export function createFountain(
       px(x - 3, y + 1, 2, 1, '#e1fff6');
       if (has(1)) glint(x + 3, y, 2 * sin(PI * z), '#d7ffff');
     }
+    c.globalAlpha = 1;
     if (has(29)) {
-      const sugar = mix[29] / sum(mix),
+      const sugar = ease((2 * mix[29]) / sum(mix) - 1),
         fresh = hit?.id === 29 ? k : 0;
-      if (sugar > 0.5 || fresh > 0.2)
+      c.globalAlpha = max(sugar, fresh) * (1 - leaving(29, mix, t));
+      if (sugar || fresh)
         for (let i = -14; i <= 14; i++) {
           const h = round(
             (1 - abs(i) / 15) * (sugar * 6 + fresh * 4) + rand(i) * 2,
           );
-          px(C + i, surf - h, 1, h + 1, i % 3 ? '#dce4f1' : '#f3eedc');
-          px(C + i, surf - h, 1, 2, spark);
+          px(C + i, tip(i) - h, 1, h + 1, i % 3 ? '#dce4f1' : '#f3eedc');
+          px(C + i, tip(i) - h, 1, 2, spark);
         }
       glint(C + 7, surf - 2 - sugar * 3, sin(3 * t) * 1.6 + 1);
+      c.globalAlpha = 1;
     }
     // Non-juice toppings float separately. A splash cannot replace an established topping.
-    const accents = [26, 8, 15, 9, 13, 5, 17, 14, 33, 12, 11, 16];
     const priority = (id: number) => (id === 26 ? 50 : 0) + mix[id];
     const picked = accents
       .filter(has)
       .sort((a, b) => priority(b) - priority(a))
       .slice(0, 2);
+    const left = [...slices.values()].some((s) => s.lane === -1);
+    const right = [...slices.values()].some((s) => s.lane === 1);
     let first = 0;
     for (const id of picked) {
-      const d = first ? -first : [8, 13, 14, 33].includes(id) ? -1 : 1;
+      const d = first
+        ? -first
+        : left !== right
+          ? left
+            ? 1
+            : -1
+          : id === 8 || id === 13
+            ? -1
+            : 1;
       first ||= d;
-      let x = C + d * (width(surf) - 6),
-        y = min(
-          70,
-          surf - 1 + sin(t * 2 + id) * 0.8 + 1.5 * k * sin(t * 9 + id),
-        );
-      c.globalAlpha = clamp(mix[id] / 1.3);
+      const shared = d < 0 ? left : right;
+      const lane = d * (width(surf) - (shared ? 13 : 7));
+      const float = buoyancy(t, lane, tip, k, id);
+      const x = C + lane + float.drift,
+        y = min(70, float.y - 1 - (ice || shared ? 2 : 0));
+      c.globalAlpha = clamp(mix[id] / 1.3) * (1 - leaving(id, mix, t));
       if (id === 26) leaves(x - 2, y + 2, '#46dc9a');
-      if (
-        id === 6 ||
-        id === 9 ||
-        id === 13 ||
-        id === 25 ||
-        id === 27 ||
-        id === 5
-      ) {
+      if (id === 9 || id === 13 || id === 5) {
         wheel(x, y, id);
         if (id === 9 && picked.length === 1) {
           for (let i = 0; i < 9; i++)
             px(
               C - 17 + i,
-              y - 2 + sin(i * 0.67) * 2,
+              tip(i - 17) - 3 + sin(i * 0.67 + float.tilt) * 2,
               2,
               2,
               i % 2 ? '#ffdf50' : '#fff6ab',
@@ -1165,7 +1538,7 @@ export function createFountain(
       if (id === 8 || id === 15) {
         for (let i = 0; i <= 7; i++)
           px(
-            x - d * (i - 2),
+            x - d * (i - 2) + float.tilt * i,
             y - i * 0.64 - 4 - sin(i * 0.5) * 2,
             2,
             1,
@@ -1175,61 +1548,112 @@ export function createFountain(
         puff(x, y - 3, 3, '#ff3142');
         px(x - 1, y - 5, 2, 1, '#fff3be');
       }
-      if (id === 14 || id === 33) {
-        for (let i = 0; i < 15; i++) {
-          const v = i * 0.57,
-            a = x + cos(v) * 4,
-            b = y - 8 + i * 0.58 + sin(v) * 1.4;
-          px(a, b, 2, 2, id === 33 ? '#f9d741' : '#cc701a');
-          px(a, b, 2, 1, '#fff4aa');
-        }
-      }
-      if (id === 17 || id === 5) {
-        const j = id === 5 ? C - 8 : x;
-        for (let i = 0; i < (id === 5 ? 1 : 2); i++) {
-          const b = i ? C - 11 : j;
-          px(b - 4, y - 2, 8, 6, '#ba6e3b');
-          px(b - 3, y - 3, 7, 5, '#efb869');
-          px(b - 3, y - 3, 6, 2, '#fff6d8');
-          px(b - 3, y, 2, 2, '#ffde9c');
-        }
-      }
-      if (id === 12) {
-        for (let i = 0; i < 15; i++) {
-          const a = x - 3 * cos(i * 0.33 + t * 0.55),
-            b = y - i * 0.64;
-          px(a, b, 3, 2, '#681638');
-          px(a, b, 1, 1, '#ff91ae');
-        }
-      }
-      if (id === 11 || id === 16) {
-        x = C - 4;
-        y = surf + 4;
-        if (y > 49) y = surf - 7;
-        const decal =
-          id === 11
-            ? [
-                '   ##   ',
-                '   ##   ',
-                '########',
-                '########',
-                '   ##   ',
-                '   ##   ',
-              ]
-            : [' #  ### ', '##    # ', ' #  ### ', ' #    # ', '### ### '];
-        decal.forEach((row, j) => {
-          [...row].forEach((ch, i) => {
-            if (ch === '#') {
-              px(x + i, y + j, 2, 2, id === 11 ? '#513874' : '#99512c');
-              px(x + i, y + j, 1, 1, id === 11 ? '#f6d5ff' : '#fff396');
-            }
-          });
-        });
-      }
       c.globalAlpha = 1;
     }
   }
 
+  const viscous = (id: number) => id === 23 || id === 24 || id === 30;
+  function waterline(
+    surf: number,
+    hit: Shot | undefined,
+    age: number,
+    tail: number,
+  ) {
+    if (!hit || tail > 0.95) return () => surf;
+    const slow = viscous(hit.id);
+    const speed = slow ? 82 : 118;
+    const widthAtRest = width(surf) - 1;
+    const strength = hit.id === 29 ? 0.31 : slow ? 0.63 : 1;
+    const drive = ease(age / 0.048) * exp(-tail * 13);
+    const packet = (dist: number, time: number) => {
+      const offset = (dist - speed * time) / 4.3;
+      return exp(-offset * offset) * exp(-time * 3.1);
+    };
+    return (x: number) => {
+      const r = abs(x);
+      const far = 2 * widthAtRest - r;
+      const start =
+        ease(age / 0.043) * (packet(r, age) + 0.85 * packet(far, age));
+      const release =
+        ease(tail / 0.045) * (packet(r, tail) + packet(far, tail));
+      const phase = age * speed * 0.23 - r * 0.34 + x * 0.08;
+      const pressure =
+        drive * (5.2 * exp((-r * r) / 18) - 1.2 + 1.6 * sin(phase));
+      const slosh =
+        ((sin(age * 16 + hit.id) * x) / widthAtRest) *
+        ease(age / 0.14) *
+        exp(-tail * 4.6);
+      return min(
+        73,
+        surf + strength * (pressure - 7 * start - 4.1 * release + 3.1 * slosh),
+      );
+    };
+  }
+  const iceLanes = [-10, 9, 0, 11, -11, 0];
+  function floatingIce(
+    t: number,
+    mix: Mix,
+    surf: number,
+    k: number,
+    tip: (x: number) => number,
+  ) {
+    const volume = mix[3] || 0;
+    const serving = houseIce(mix);
+    const count = max(serving, min(12, Math.ceil(volume / 2.5)));
+    const afloat = serving ? 1 : ease((sum(mix) - volume) / 6);
+    const source = volume ? 3 : serving === 2 ? 17 : 5;
+    const opacity =
+      (1 - leaving(source, mix, t)) *
+      (volume ? 1 : 0.9 * clamp(mix[source] / 1.3));
+    const at = t - flight(surf);
+    for (let j = count - 1; j >= 0; j--) {
+      const row = floor(j / 3);
+      const lane = iceLanes[j % iceLanes.length];
+      const side = Math.sign(lane);
+      let crowd = 0;
+      for (const slice of slices.values()) {
+        if (slice.lane === side) crowd = ease((t - slice.born) / 0.4);
+      }
+      const float = buoyancy(t, lane, tip, k, j);
+      // Only newly dispensed cubes dive below the surface.
+      let prior = settled[3] || 0;
+      let kick = 0;
+      for (const shot of shots) {
+        if (shot.id !== 3 || shot.start > at) continue;
+        const first = Math.ceil(prior / 2.5);
+        prior += shot.n;
+        if (j < first || j >= Math.ceil(prior / 2.5)) continue;
+        const age =
+          at -
+          shot.start -
+          (shot.duration * (j - first)) / min(9, Math.ceil(shot.n / 2.5));
+        if (age >= 0) kick = sin(17 * age) * exp(-age * 5);
+      }
+      const drift =
+        (float.drift - side * (crowd * 1.7 + kick * 2)) * (row ? 0.54 : 1);
+      const rest = 69 - (j % 3 === 2 ? 5 : 0) - row * 9;
+      const depth = row
+        ? row * 7.7 + 2.4 * cos(j * 2.1) + 1.4 * sin((t * PI) / 0.6 + j)
+        : 0;
+      const y = lerp(rest, float.y + 2 + depth + crowd + kick * 8, afloat);
+      if (row && y >= 71) continue;
+      const scatter = row ? 2 * sin(j * 2.6) - lane * 0.18 * row : 0;
+      const x = C + lane + (drift + scatter) * afloat;
+      const angle = (j % 2 ? 1 : -1) * 0.52 + float.tilt * afloat + kick * 0.9;
+      c.globalAlpha = (1 - afloat * (1 - 0.59 ** row)) * opacity;
+      ice(
+        x,
+        min(69, y),
+        angle + scatter * 0.13 * afloat,
+        1 - row * 0.055 * afloat,
+      );
+      if (!row && afloat && y < 68) {
+        px(x - 3, y + 3, 5, 1, '#5ccdea85');
+        px(x - 2, y + 2, 3, 1, '#deffffc0');
+      }
+      c.globalAlpha = 1;
+    }
+  }
   function drink(
     t: number,
     mix: Mix,
@@ -1239,149 +1663,224 @@ export function createFountain(
     hit: Shot | undefined,
     age: number,
     tail: number,
+    tip = waterline(surf, hit, age, tail),
   ) {
     const { base, gassy, has } = fl,
-      iceVol = mix[3] || 0;
-    const w = width(surf) - 1,
-      tip = (x: number) =>
-        surf +
-        min(3, 74 - surf) *
-          k *
-          (0.6 * cos(0.27 * x + 1.6 * sin(t * 16)) +
-            0.5 * sin(x * 0.13 - t * 13) +
-            0.6 * max(0, 1 - abs(x) / 6));
-    const pigment = hit ? dye[hit.id] : base;
+      hasIce = mix[3] || houseIce(mix);
+    const w = width(surf) - 1;
     if (has) {
       const depth = FLOOR - surf;
-      const stripe = grad(C - 21, 0, 42, 0, [
-        tint(base, shade, 0.48),
-        tint(base, white, 0.16),
-        tint(base, shade, 0.08),
-        tint(base, shade, 0.26),
-        tint(base, shade, 0.04),
-        tint(base, shade, 0.44),
+      const stripe = grad(C - 20, 0, 40, 0, [
+        tint(base, shade, 0.6),
+        tint(base, white, 0.27),
+        tint(base, shade, 0.03),
+        tint(base, shade, 0.21),
+        tint(base, shade, 0.35),
+        tint(base, shade, 0.24),
+        tint(base, shade, 0.07),
+        tint(base, white, 0.12),
+        tint(base, shade, 0.53),
       ]);
-      for (let y = round(surf) + 1; y < FLOOR; y++) {
+      const backlight = grad(0, surf, 0, depth, [
+        '#ffdb9061',
+        '#ffddaa00',
+        '#1c041f55',
+        '#17082875',
+        '#14072596',
+        '#ffc14238',
+      ]);
+      c.save();
+      c.beginPath();
+      for (let x = -w; x < w; x++) {
+        const top = round(tip(x));
+        c.rect(C + x, top, 1, FLOOR - top);
+      }
+      c.clip();
+      for (let y = round(surf) - 10; y < FLOOR; y++) {
         const r = width(y) - 1;
         px(C - r, y, 2 * r, 1, stripe);
-        px(
-          C - r,
-          y,
-          2 * r,
-          1,
-          `rgba(24,7,44,${0.03 + 0.5 * clamp((y - surf) / depth)})`,
-        );
-        px(C - r + 2, y, 1, 1, '#fff6b841');
-        px(C + r - 3, y, 1, 1, '#ffe7a72b');
+        px(C - r, y, 2 * r, 1, backlight);
+        px(C - r + 2, y, 1, 1, '#ffecac57');
+        px(C + r - 3, y, 1, 1, '#fffed538');
       }
-      for (let x = -w; x < w; x++) {
-        const top = round(tip(x)),
-          h = round(1 + 2 * sqrt(max(0, 1 - (x * x) / w / w)));
-        const spread = 6 + 3 * sin(x * 0.27 - t * 6);
-        if (top < surf + 2) px(C + x, top, 1, surf + 2 - top, stripe);
-        if (k > 0 && hit?.id !== 3) {
-          const reach = min(
-            73 - top,
-            max(
-              0,
-              k *
-                (spread +
-                  (14 + 3 * sin(x * 0.74 - t * 10)) * exp((-x * x) / 52)),
-            ),
+      if (mix[23] && mix[23] * 2 > sum(mix)) {
+        c.globalAlpha = 0.86 * ease((2 * mix[23]) / sum(mix) - 1);
+        px(
+          C - w,
+          surf,
+          2 * w,
+          depth,
+          grad(0, surf, 0, depth, ['#fffef3', '#fff4cd', '#ffd989', '#fff3bf']),
+        );
+        c.globalAlpha = 1;
+      }
+      if (mix[29] && mix[29] * 2 > sum(mix)) {
+        c.globalAlpha = ease((2 * mix[29]) / sum(mix) - 1);
+        px(
+          C - w,
+          surf,
+          2 * w,
+          depth,
+          grad(C - w, 0, 2 * w, 0, [
+            '#b6c5e1',
+            '#fffcee',
+            '#f4f1d8',
+            '#e3e5ee',
+            '#b0bfd8',
+          ]),
+        );
+        for (let i = 0; i < depth * 2; i++) {
+          px(
+            C + (rand(i + 3) - 0.5) * 32,
+            73 - i * 0.5,
+            1,
+            1,
+            i % 3 ? '#afbdd97a' : spark,
           );
-          px(C + x, top, 1, reach, tint(base, pigment, 0.84 * k));
-          if (abs(x) < 6)
-            px(
-              C + x,
-              top,
-              1,
-              min(max(0, reach), 13 - abs(x) * 1.7),
-              tint(pigment, white, 0.28),
-            );
         }
-        px(C + x, top - h / 2, 1, h, tint(base, white, 0.5));
-        px(C + x, top - h / 2 - 1, 1, 1, tint(base, white, 0.79));
+        c.globalAlpha = 1;
+      }
+      if (depth > 4) {
+        const light = tint(base, white, 0.34);
+        c.globalAlpha = 0.14;
+        px(C - 16, 71, 22, 2, light);
+        c.globalAlpha = 0.22;
+        px(C - 12, 71, 14, 2, light);
+        px(C - 8, 71, 6, 2, light);
+        c.globalAlpha = 1;
+        px(C - 13, 72, 8, 1, '#fffba25e');
+        px(C + 4, 72, 7, 1, '#ffd38259');
       }
       depthEffects(t, mix, surf, k, hit, age, tail);
-      bubbles(t, mix, surf, tip, k, hit);
-    }
-    if (iceVol > 0) {
-      const count = min(12, Math.ceil(iceVol / 2.5));
-      for (let j = count - 1; j >= 0; j--) {
-        const x = [-10, 9, 0, 11, -11, 0][j % 6],
-          y = has
-            ? min(
-                69,
-                surf +
-                  2 +
-                  floor(j / 3) * 8 +
-                  2 * sin(t * 2 + j) +
-                  k * sin(t * 13 + j) * 3,
-              )
-            : 69 - (j % 3 === 2 ? 5 : 0) - floor(j / 3) * 9;
-        if (j >= 3 && y >= 69) continue;
-        ice(
-          C + x + k * 2 * sin(j + t * 8),
-          y,
-          (j % 2 ? 1 : -1) * 0.52 +
-            0.22 * sin(t * 2 + j) +
-            k * 0.38 * sin(t * 9 + j),
-        );
+      if (hit && depth > 4) aerate(surf, age, tail, hit.id, gassy);
+      c.restore();
+      const surface = tint(base, white, gassy ? 0.6 : 0.34);
+      const rim = tint(base, white, 0.84);
+      for (let x = -w; x < w; x++) {
+        const top = round(tip(x));
+        const h = round(1 + 2 * sqrt(max(0, 1 - (x * x) / w / w)));
+        px(C + x, top - h / 2, 1, h, surface);
+        px(C + x, top - h / 2 - 1, 1, 1, rim);
       }
+      if (gassy) bubbles(t, mix, surf, tip, k, hit);
     }
+    if (hasIce) floatingIce(t, mix, surf, k, tip);
     if (has) {
       const foam = tint(base, white, gassy ? 0.87 : 0.65);
-      for (let i = 0; i < 33; i++) {
-        const x = -w + rand(i + 732) * (2 * w - 1),
-          y = tip(x) + 1 + sin(i + 2 * t);
-        const r = round((gassy ? 1 : 0.2) + rand(i) * k * 1.7);
-        if (y > 72 || !r || (iceVol && abs(abs(x) - 9) < 4)) continue;
+      const amber = tint(base, [255, 210, 134], 0.55);
+      for (let i = 0; i < 30; i++) {
+        const x = 1 - w + rand(i + 732) * (2 * w - 3);
+        const y = tip(x) + 1 + sin(i + 2 * t);
+        const froth = gassy ? 0.55 + 0.58 * sin((t * PI) / 0.6 + i * 7) : 0.1;
+        const r = round(froth + rand(i) * k * 1.25);
+        if (y > 72 || !r || (hasIce && abs(abs(x) - 9) < 4)) continue;
+        px(C + x, y, 2, r + 1, amber);
         px(C + x, y - r, 2, r + 1, foam);
         if (i % 3 === 0) px(C + x, y - r - 1, 1, 1, '#fffdeb');
+      }
+      if (hit && gassy && hit.id !== 23 && tail < 0.7) {
+        for (let i = 0; i < 16; i++) {
+          const elapsed = age - rand(i + 92) * 0.39;
+          if (elapsed < 0) continue;
+          const dt = elapsed % 0.7;
+          if (dt < tail) continue;
+          const f = dt / 0.7;
+          const x = (i % 2 ? 1 : -1) * (2 + (w - 6) * (1 - (1 - f) ** 2.4));
+          if (hasIce && abs(abs(x) - 9) < 4) continue;
+          const y = tip(x) - sin(PI * f) * (1 + rand(i) * 2.6);
+          const r = round((1.4 + rand(i + 44) * 2.3) * sin(PI * f));
+          if (!r || y > 71) continue;
+          puff(C + x, y, r, amber);
+          puff(C + x, y - 1, r - 1, foam);
+          px(C + x - 1, y - r, r, 1, spark);
+        }
       }
     }
   }
 
+  // Adjacent pours share one stream. Only a free end pinches off.
   function jet(t: number, surf: number) {
     if (!shots.length) return;
-    for (let y = NOZZLE; y < surf + 2; y++) {
+    let index = shots.length - 1;
+    for (let y = NOZZLE; y < surf + 1; y++) {
       const at = t - flight(y);
-      const flow = shots.find((q) => q.start <= at && at < q.end);
-      if (!flow || flow.id === 3) continue;
+      while (index >= 0 && at < shots[index].start) index--;
+      if (index < 0) break;
+      const flow = shots[index];
+      if (at >= flow.end || flow.id === 3) continue;
       const v = (at - flow.start) * 20,
         color = flow.id === 31 ? rainbow(v * 0.15) : dye[flow.id];
-      const x = C + round(0.6 * sin(v * 0.8) + 0.5 * sin(y * 0.13 + t * 7));
-      const w =
-        (y < 20 ? 4 : y > 40 ? 2 : 3) +
-        (flow.id === 23 || flow.id === 30 ? 1 : flow.id === 24 ? -1 : 0);
       if (flow.id === 29) {
-        for (let i = 0; i < 4; i++)
-          px(C + sin(v + i * 13) * 4, y, 1, 1, '#fffae9');
+        const grain = floor((at - flow.start) * 65);
+        if (floor((t - flight(y + 1) - flow.start) * 65) === grain) continue;
+        const fan = 2 + (y - NOZZLE) * 0.1;
+        for (let i = 0; i < 3; i++) {
+          const seed = (grain % 39) * 3 + i;
+          const x = C + fan * (rand(seed) * 2 - 1);
+          px(x, y, 1, 1, i === 1 ? '#c2ebff' : spark);
+          if (seed % 8 === 0) glint(x, y, 1, '#fff3bb');
+        }
         continue;
       }
-      px(x - w, y, w * 2, 1, tint(color, shade, 0.31));
-      px(x - w, y, 2 * w - 1, 1, tint(color, white, 0.05));
-      px(x - w, y, 1, 1, tint(color, white, 0.52));
-      px(
-        x - w + 1,
-        y,
+      const prev = shots[index - 1],
+        following = shots[index + 1];
+      const head =
+        prev?.end === flow.start && liquid(prev.id) ? 1 : at - flow.start;
+      const end =
+        following?.start === flow.end && liquid(following.id)
+          ? 1
+          : flow.end - at;
+      const thick =
+        flow.id === 23 || flow.id === 30 ? 1 : flow.id === 24 ? -0.8 : 0;
+      const fall = clamp((y - NOZZLE) / 42);
+      const x = C + round(fall * (sin(v * 1.4) + 0.6 * cos(v * 2.5)));
+      if (end > 0.015 && end < 0.027) continue;
+      const bead = sin(PI * clamp(head / 0.03));
+      const thread = 4 - 1.45 * sqrt(fall) + thick + 0.38 * sin(v * 2.6);
+      const w = max(
         1,
-        1,
-        tint(color, white, sin(v * 2) > 0.15 ? 0.93 : 0.4),
+        round(
+          lerp(1, thread, ease(head / 0.052) * ease((end - 0.027) / 0.034)) +
+            2.3 * bead +
+            1.3 * sin(PI * clamp(end / 0.015)),
+        ),
       );
-      if (cos(v * 3.1) > 0.55) px(x + w - 2, y, 1, 1, tint(color, white, 0.51));
-      if (sin(v * 2.7) > 0.88) px(x + w + 1, y, 1, 1, tint(color, white, 0.74));
-    }
-    for (const s of shots)
-      if (s.id === 3) {
-        const count = min(9, Math.ceil(s.n / 2.5));
-        for (let i = 0; i < count; i++) {
-          const a = t - s.start - (s.duration * i) / count;
-          const y = NOZZLE + 144 * a + 820 * a * a;
-          if (a >= 0 && y < surf)
-            ice(C + sin(i * 4 + 1) * 7 * a * 5, y, a * 11 + i * 2, 0.88);
+      if (flow.id === 23) {
+        const fold = sin(v * 1.32);
+        const center = x + round(fold * fall * 2);
+        const r = max(1, w + round(fold * 0.9));
+        px(center - r, y, 2 * r, 1, '#dd7629');
+        px(center - r, y, 2 * r - 1, 1, '#ffbd50');
+        if (r > 1) {
+          px(center - r + 1, y, 2 * r - 3, 1, '#ffe59c');
+          px(center - r + 1, y, r + round((r - 2) * fold), 1, milk);
+          if (cos(v * 2.1) > 0) px(center - r + 1, y, 1, 1, '#fff');
         }
+        continue;
       }
+      px(x - w, y, 2 * w, 1, tint(color, shade, 0.42));
+      px(x - w, y, 2 * w - 1, 1, tint(color, white, 0.12 + 0.1 * cos(v * 2.8)));
+      px(x - w, y, 1, 1, tint(color, white, 0.55));
+      if (w > 1 && (sin(v * 2.3) > -0.15 || bead > 0.6))
+        px(x - w + 1, y, 1, 1, spark);
+      if (w >= 3 && cos(v * 3.1) > 0.25)
+        px(x + w - 2, y, 1, 1, tint(color, white, 0.49));
+    }
+    let iceVol = settled[3] || 0;
+    for (const s of shots) {
+      if (s.id !== 3) continue;
+      const first = Math.ceil(iceVol / 2.5);
+      iceVol += s.n;
+      const count = min(9, Math.ceil(s.n / 2.5));
+      for (let i = 0; i < count; i++) {
+        const a = t - s.start - (s.duration * i) / count;
+        const y = NOZZLE + 144 * a + 820 * a * a;
+        if (a < 0 || y >= surf) continue;
+        const f = (y - NOZZLE) / (surf - NOZZLE);
+        const lane = iceLanes[(first + i) % iceLanes.length];
+        ice(C + lane * ease(f), min(y, 69), a * 11 + i * 2, 0.88 + 0.12 * f);
+      }
+    }
   }
   function splash(
     surf: number,
@@ -1390,48 +1889,85 @@ export function createFountain(
     tail: number,
     k: number,
     base: number[],
+    tip = waterline(surf, hit, age, tail),
   ) {
     if (!hit || k < 0.01) return;
-    const p = hit.id === 3 ? base : dye[hit.id],
-      light = tint(p, white, 0.69),
-      bright = tint(p, white, 0.95),
-      solid = tint(p, white, 0.19);
-    for (const d of [-1, 1]) {
-      const h = k * (11 + 3 * sin(24 * age + d)),
-        extent = 10 + 2 * sin(17 * age - d);
-      for (let i = 0; i < extent; i++) {
-        const f = i / extent,
-          x = C + i * d,
-          y = surf - k * 3 - h * (1 - (1 - f) ** 0.54) * (0.6 + f * 0.4);
-        px(x, y, 1, max(2, (surf - y + 1) * (1 - f) ** 0.56), solid);
-        px(x, y, 1, 1, bright);
-        px(x, y + 1, 1, 1, light);
-        if (i === floor(extent) - 1) {
-          px(x - 1, y - 2, 3, 3, light);
-          px(x - 1, y - 2, 2, 1, bright);
+    if (hit.id === 23) {
+      for (const d of [-1, 1]) {
+        const phase = (age * 2.8 + (d > 0 ? 0.22 : 0)) % 1;
+        const rise = sin(PI * phase) * k;
+        const center = 4 + 11 * phase;
+        for (let x = 0; x < 17; x++) {
+          const mound = exp(-0.075 * (x - center) ** 2);
+          const h = round(k * (3 - x / 6) + rise * 9 * mound);
+          if (h <= 0) continue;
+          const y = round(tip(d * x)) - h;
+          const col = C + (d < 0 ? -x - 1 : x);
+          px(col, y, 1, h + 2, '#ffad41');
+          px(col, y, 1, h, '#ffde82');
+          px(col, y, 1, max(1, h - 2), milk);
+          if (mound > 0.45) px(col, y, 1, 1, '#fff');
         }
       }
-      for (let i = 0; i < 10; i++) {
-        const seed = i + d * 24;
-        let born = 0.047 * i + (d === -1 ? 0.018 : 0),
-          dt = age - born;
-        if (dt < 0) continue;
-        dt %= 0.47;
-        if (dt < tail) continue;
-        const spread = 18 + rand(seed) * 65;
-        const launch = 72 + rand(3 * seed) * 60;
-        const r = rand(seed + 4) < 0.4 ? 1 : 2;
-        const x = 5 + spread * dt,
-          y = surf - 2 - launch * dt + 252 * dt ** 2;
-        if (y > surf || (x > width(y) - 3 && y > RIM)) continue;
-        px(C + d * x, y, r, r + 1, solid);
-        px(C + d * x, y, 1, r, bright);
-      }
+      return;
     }
-    for (let i = 0; i < 12; i++) {
-      const x = 11 * sin(i * 8 + age * 7),
-        y = surf - abs(cos(i + age * 10)) * k * 5;
-      px(C + x, y, 2, 2, i % 3 ? bright : light);
+    const p = liquid(hit.id) ? dye[hit.id] : base,
+      light = tint(p, white, 0.57),
+      bright = tint(p, white, 0.93),
+      solid = tint(p, white, 0.12),
+      dark = tint(p, shade, 0.24);
+    const thick = viscous(hit.id);
+    const kick = hit.id === 29 ? 0.29 : thick ? 0.62 : 1;
+    for (const d of [-1, 1]) {
+      const period = thick ? 0.39 : 0.29;
+      const delay = d < 0 ? 0 : 0.034;
+      const pulse = age - delay;
+      if (pulse < 0) continue;
+      const cycle = floor(pulse / period);
+      const dt = pulse % period;
+      const seed = hit.id + d * 7 + cycle * 11;
+      const power = cycle === 0 ? 1 : 0.37 + 0.38 * rand(seed);
+      const spread = 6 + rand(seed + 1) * 6;
+      const u = clamp(dt / (0.24 + 0.04 * rand(seed)));
+      const height =
+        (15 + 5 * rand(seed + 2)) *
+        power *
+        kick *
+        sin(PI * u) ** 1.3 *
+        exp(-tail * 15);
+      const foot = 3 + 8 * u;
+      const anchor = tip(d * foot);
+      for (let j = 0; j < height; j++) {
+        const f = j / height;
+        const x = C + d * (foot + spread * f * f * (0.2 + u));
+        const y = anchor - j;
+        const w = max(1, round((4.5 - 3.5 * f) * (1 - u) + 0.7));
+        px(x - w, y, 2 * w, 1, dark);
+        px(x - w, y, 2 * w - 1, 1, solid);
+        px(x - d * (w - 1), y, 1, 1, f > 0.5 ? bright : light);
+        if (j >= height - 1 && height > 3) {
+          puff(x, y, w, solid);
+          px(x - 1, y - 1, 2, 1, bright);
+        }
+      }
+      for (let i = 0; i < 6; i++) {
+        const born = 0.075 * i;
+        const flightTime = (pulse - born) % 0.45;
+        if (pulse < born || flightTime < tail) continue;
+        const key =
+          hit.id * 17 + d * 23 + i + floor((pulse - born) / 0.45) * 31;
+        const launch = (77 + rand(key) * 50) * kick;
+        const x = 4 + (20 + rand(key + 1) * 42) * flightTime;
+        const y = surf - 2 - launch * flightTime + 275 * flightTime ** 2;
+        if (y > tip(x * d) || (x > width(y) - 3 && y > RIM)) continue;
+        const a = C + d * x;
+        if (i % 3 === 0) {
+          px(a - 1, y, 3, 2, dark);
+          px(a - 1, y - 1, 2, 2, solid);
+        }
+        px(a, y - 1, 1, 2, light);
+        px(a, y - 1, 1, 1, bright);
+      }
     }
   }
   function lights(t: number, k: number, ready: number, col: number[]) {
@@ -1466,17 +2002,51 @@ export function createFountain(
           }
           c.globalAlpha = 1;
         }
-        for (let i = 0; i < 3; i++) {
-          const x = C + d * (27 + rand(6 * d + i) * 10),
-            y = 25 + i * 18 + 5 * sin(i + d);
-          const f = (t * 2.3 + rand(d * 5 + i)) % 1;
-          glint(
-            x,
-            y + 3 - f * 7,
-            max(0, sin(PI * f) - 0.62) * 6 * k + (2 + (i % 2)) * celebrate,
-          );
-        }
       }
+    }
+  }
+  function reflections(
+    t: number,
+    surf: number,
+    tip: (x: number) => number,
+    k: number,
+    pull: number,
+  ) {
+    const depth = FLOOR - surf;
+    if (depth < 3) return;
+    for (const d of [-1, 1]) {
+      const phase = t * 2.7 + d * 1.8;
+      const u = d * (width(surf) - 5);
+      const top = tip(u) + 2;
+      const focus = 0.42 + 0.29 * sin(phase) + (0.11 * (tip(u) - surf)) / 5;
+      for (let y = round(top); y < FLOOR - 1; y++) {
+        const f = (y - top) / depth;
+        const x = C + d * (width(y) - 5 + sin(f * 5 + phase));
+        const beam = exp(-75 * (f - focus) ** 2);
+        c.globalAlpha = beam * (0.32 + 0.37 * k);
+        px(x, y, 1, 1, '#fffacc');
+        if (beam > 0.82) px(x - d, y, 1, 1, '#d3ffff');
+      }
+      c.globalAlpha = 1;
+      if (top < 68)
+        glint(
+          C + u,
+          top + depth * focus,
+          max(0, cos(phase) - 0.85) * (8 + 5 * k),
+          '#e4ffff',
+        );
+      if (!pull) continue;
+      const spin = 15 * drained(t) + (d * PI) / 2;
+      for (let i = 0; i < 24; i++) {
+        const f = i / 24;
+        const angle = spin - f * 5;
+        const x = 15 * (1 - f) * cos(angle);
+        const y = lerp(tip(x) + 1, FLOOR - 1, f * (0.67 + 0.17 * sin(angle)));
+        c.globalAlpha = pull * sin(f * PI) * (0.41 + 0.24 * cos(angle));
+        px(C + x, y, 2, 1, '#fff6db');
+        if (i % 5 === 0) px(C + x, y + 1, 1, 1, '#dcffff');
+      }
+      c.globalAlpha = 1;
     }
   }
   function paint() {
@@ -1490,8 +2060,15 @@ export function createFountain(
       total = sum(mix),
       surf = height(total),
       at = t - flight(surf);
-    const hit = shots.filter((s) => at >= s.start).at(-1),
-      flow = shots.find((s) => t >= s.start && t < s.end);
+    let hit: Shot | undefined;
+    for (const shot of shots) {
+      if (shot.start > at) break;
+      hit =
+        shot.id === 23 && hit?.id === 23 && hit.end === shot.start
+          ? { ...shot, start: hit.start }
+          : shot;
+    }
+    const flow = shots.find((s) => t >= s.start && t < s.end);
     const age = hit ? at - hit.start : 99,
       tail = hit ? max(0, at - hit.end) : 99;
     const k = ease(age / 0.055) * exp(-tail * 5),
@@ -1508,11 +2085,42 @@ export function createFountain(
       glow(C, 76, 30, 4, tint(fl.base, white, 0.16), 0.23 + k * 0.37);
       glassEdge();
       if (fl.has) above(t, mix, surf);
-      drink(t, mix, fl, surf, k, hit, age, tail);
-      if (fl.has) edge(t, mix, surf, k, hit);
-      jet(t, surf);
-      if (fl.has) splash(surf, hit, age, tail, k, fl.base);
-      pulp(t, mix, surf, k);
+      // Clip spray to the glass only below the rim.
+      const wave = waterline(surf, hit, age, tail);
+      const p = drained(t);
+      const pull =
+        (draining?.pull || 0) * sin(PI * p) * ease((FLOOR - surf) / 6);
+      const center = 3.2 * sin(11 * p);
+      const tip = pull
+        ? (x: number) =>
+            min(
+              73,
+              wave(x) +
+                pull *
+                  (10 * exp(-((x - center) ** 2) / 29) -
+                    2.4 +
+                    2.5 * sin(x * 0.21 + 13 * p)),
+            )
+        : wave;
+      const stir = max(k, pull);
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, W, RIM);
+      for (let y = RIM; y < FLOOR; y += 10) {
+        const r = width(y) - 1;
+        c.rect(C - r, y, 2 * r, min(10, FLOOR - y));
+      }
+      c.clip();
+      arrangeSlices(t, mix);
+      drink(t, mix, fl, surf, stir, hit, age, tail, tip);
+      if (fl.has) {
+        reflections(t, surf, tip, stir, pull);
+        edge(t, mix, surf, stir, hit, tip);
+      }
+      jet(t, fl.has && hit?.id !== 3 ? tip(0) : surf);
+      if (fl.has) splash(surf, hit, age, tail, k, fl.base, tip);
+      pulp(t, mix, surf, stir, tip);
+      c.restore();
       finishGlass(t);
     }
     const down = shots.length
