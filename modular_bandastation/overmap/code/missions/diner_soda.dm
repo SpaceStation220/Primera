@@ -14,6 +14,9 @@
 	var/datum/diner_business/business
 	/// Separate read-only TGUI source. No dispenser actions or private recipes are exposed.
 	var/datum/diner_soda_display/display
+	/// Each feed holds the actual items loaded into this machine, apart from the one under the tap.
+	var/list/cup_stacks = list("paper" = list(), "glass" = list())
+	var/static/list/cup_limits = list("paper" = 7, "glass" = 8)
 	/// Only confirmed physical pours enqueue a dose, including partially completed recipes.
 	var/list/pending_doses = list()
 	/// Serial distinguishes identical successive pours from periodic TGUI refreshes.
@@ -69,6 +72,7 @@
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/Initialize(mapload)
 	. = ..()
+	RegisterSignal(src, COMSIG_STORAGE_DUMP_CONTENT, PROC_REF(on_storage_dump))
 	display = new(src)
 	refresh_soda_screen()
 	var/area/ruin/space/has_grav/allamericandiner/operational/site = get_area(src)
@@ -87,6 +91,8 @@
 	update_static_data_for_all_viewers()
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/Destroy()
+	for(var/kind in cup_stacks)
+		dump_inventory_contents(cup_stacks[kind])
 	clear_soda_screen()
 	QDEL_NULL(display)
 	bind_business(null)
@@ -113,18 +119,147 @@
 		update_appearance(UPDATE_OVERLAYS)
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/replace_beaker(mob/living/user, obj/item/reagent_containers/new_beaker)
+	// A second cup must never eject the drink in progress, even when its feed is full.
+	if(beaker && new_beaker && cups_unlocked() && cup_kind(new_beaker))
+		if(new_beaker != user.get_active_held_item() || !can_use_feeds(user))
+			return FALSE
+		var/kind = store_kind(new_beaker)
+		if(!kind)
+			balloon_alert(user, new_beaker.reagents?.total_volume ? "стакан не пуст" : "нет места для стакана")
+			return FALSE
+		if(!user.transferItemToLoc(new_beaker, src) || QDELETED(new_beaker) || new_beaker.loc != src)
+			return FALSE
+		cup_stacks[kind] += new_beaker
+		stock_loaded(user)
+		return TRUE
 	. = ..()
 	if(. && beaker && beaker == new_beaker)
-		RegisterSignal(beaker.reagents, COMSIG_REAGENTS_HOLDER_UPDATED, PROC_REF(on_contents_changed))
-		show_event("reset")
+		start_serving()
+
+/// Manual insertion and the stack feed use the same dose tracker and guest display.
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/start_serving()
+	// A paper cup only has a 10u setting, even after the last glass used a different dose.
+	if(length(beaker.possible_transfer_amounts) && !(amount in beaker.possible_transfer_amounts))
+		amount = beaker.possible_transfer_amounts[1]
+	RegisterSignal(beaker.reagents, COMSIG_REAGENTS_HOLDER_UPDATED, PROC_REF(on_contents_changed))
+	show_event("reset")
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/Exited(atom/movable/gone, direction)
 	var/removed = gone == beaker
+	if(!removed && isitem(gone))
+		var/kind = cup_kind(gone)
+		if(kind)
+			cup_stacks[kind] -= gone
 	if(removed && beaker.reagents)
 		UnregisterSignal(beaker.reagents, COMSIG_REAGENTS_HOLDER_UPDATED)
 	. = ..()
 	if(removed && !QDELETED(src))
 		show_event("reset")
+
+/// Keep paper and glass separate so the next pour always has the capacity shown to the operator.
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/cup_kind(obj/item/cup)
+	if(istype(cup, /obj/item/reagent_containers/cup/glass/sillycup/diner))
+		return "paper"
+	if(istype(cup, /obj/item/reagent_containers/cup/glass/drinkingglass/diner))
+		return "glass"
+
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/cups_unlocked()
+	return !QDELETED(business) && ("soda_cups" in business.upgrades)
+
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/can_use_feeds(mob/living/user)
+	return is_operational && !panel_open && can_interact(user) && user.can_perform_action(src, FORBID_TELEKINESIS_REACH)
+
+/// Only empty, loose diner cups may enter their respective feed.
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/store_kind(obj/item/cup)
+	if(QDELETED(cup))
+		return
+	var/kind = cup_kind(cup)
+	if(!kind || length(cup_stacks[kind]) >= cup_limits[kind])
+		return
+	if(!cup.reagents || cup.reagents.total_volume || length(cup.contents) || cup.anchored || (cup.flags_1 & HOLOGRAM_1) || HAS_TRAIT(cup, TRAIT_NODROP) || HAS_TRAIT(cup, TRAIT_NO_STORAGE_INSERT))
+		return
+	return kind
+
+/// Dragging storage onto the dispenser and clicking it with a carrier share the same selective transfer.
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/on_storage_dump(datum/source, datum/storage/storage, mob/user)
+	SIGNAL_HANDLER
+	if(isliving(user))
+		load_cups(user, storage)
+	return STORAGE_DUMP_HANDLED
+
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(!tool.atom_storage || tool.is_chem_container())
+		return ..()
+	if(tool != user.get_active_held_item() || !load_cups(user, tool.atom_storage))
+		return ITEM_INTERACT_BLOCKING
+	return ITEM_INTERACT_SUCCESS
+
+/// Do not empty unrelated items, nested containers, drinks or overflow onto the floor.
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/load_cups(mob/living/user, datum/storage/storage)
+	if(!can_use_feeds(user) || storage.locked || storage.real_location != storage.parent)
+		return FALSE
+	if(!cups_unlocked())
+		balloon_alert(user, "гнёзда опломбированы")
+		return FALSE
+	var/atom/carrier = storage.parent
+	if(!carrier.IsReachableBy(user) || (ismob(carrier.loc) && carrier.loc != user))
+		return FALSE
+	var/loaded = FALSE
+	for(var/obj/item/cup in carrier.contents.Copy())
+		if(QDELETED(carrier) || QDELETED(storage) || storage.locked || storage.real_location != carrier)
+			break
+		var/kind = store_kind(cup)
+		if(!kind || cup.loc != carrier)
+			continue
+		storage.attempt_remove(cup, src, silent = TRUE)
+		if(QDELETED(cup) || cup.loc != src)
+			continue
+		if(istype(carrier, /obj/item/plate))
+			cup.pixel_x = cup.base_pixel_x
+			cup.pixel_y = cup.base_pixel_y
+		cup_stacks[kind] += cup
+		loaded = TRUE
+	if(!loaded)
+		balloon_alert(user, "нечего загрузить или нет места")
+		return FALSE
+	stock_loaded(user)
+	return TRUE
+
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/stock_loaded(mob/living/user)
+	balloon_alert(user, "запас пополнен")
+	playsound(src, 'sound/machines/click.ogg', 25, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	SStgui.update_uis(src)
+
+/// Moving inside the machine keeps the same cup. Only handing it out triggers Exited().
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/move_cup(mob/living/user, action, kind)
+	if(!istext(kind) || !(kind in cup_stacks) || !cups_unlocked() || !can_use_feeds(user))
+		return FALSE
+	var/list/stack = cup_stacks[kind]
+	if(action == "store_cup")
+		if(store_kind(beaker) != kind || beaker.loc != src)
+			return FALSE
+		UnregisterSignal(beaker.reagents, COMSIG_REAGENTS_HOLDER_UPDATED)
+		stack += beaker
+		beaker = null
+		show_event("reset")
+	else
+		if(!length(stack))
+			return FALSE
+		var/obj/item/reagent_containers/cup = stack[length(stack)]
+		if(QDELETED(cup) || cup.loc != src)
+			return FALSE
+		if(action == "take_cup")
+			if(!user.put_in_active_hand(cup) && !user.put_in_inactive_hand(cup))
+				balloon_alert(user, "нужна свободная рука")
+				return FALSE
+		else
+			if(beaker || !cup.can_insert_container(user, src))
+				return FALSE
+			stack.Cut(length(stack))
+			beaker = cup
+			start_serving()
+	playsound(src, 'sound/machines/click.ogg', 25, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	return TRUE
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/on_contents_changed()
 	SIGNAL_HANDLER
@@ -239,6 +374,8 @@
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/ui_data(mob/user)
 	. = ..()
+	.["cup_counts"] = list("paper" = length(cup_stacks["paper"]), "glass" = length(cup_stacks["glass"]))
+	.["store_kind"] = cups_unlocked() ? store_kind(beaker) : null
 	.["scene"] = scene_data()
 	for(var/list/tap as anything in .["chemicals"])
 		var/path = GLOB.name2reagent[tap["id"]]
@@ -247,6 +384,7 @@
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/ui_static_data(mob/user)
 	. = list(
+		"cups_unlocked" = cups_unlocked(),
 		"book_unlocked" = !!(business && ("soda_book" in business.upgrades)),
 		"pour_unlocked" = !!(business && ("soda_pour" in business.upgrades)),
 	)
@@ -294,6 +432,8 @@
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/handle_ui_act(action, params, datum/tgui/ui, datum/ui_state/state)
 	switch(action)
+		if("place_cup", "store_cup", "take_cup")
+			return move_cup(ui.user, action, params["kind"])
 		if("delete_recipe")
 			return delete_saved_recipe(ui.user, params["recipe"])
 		if("diner_dispense")
@@ -340,6 +480,16 @@
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/examine(mob/user)
 	. = ..()
+	if(cups_unlocked())
+		var/paper_count = length(cup_stacks["paper"])
+		var/glass_count = length(cup_stacks["glass"])
+		var/paper_label = declension_ru(paper_count, "бумажный стаканчик", "бумажных стаканчика", "бумажных стаканчиков")
+		var/glass_label = declension_ru(glass_count, "стеклянный стакан", "стеклянных стакана", "стеклянных стаканов")
+		. += span_notice("В верхнем гнезде [paper_count] [paper_label] из [cup_limits["paper"]], в нижнем — [glass_count] [glass_label] из [cup_limits["glass"]].")
+		. += span_notice("Приложите к раздатчику коробку или поднос с пустыми стаканами. Если кран занят, стаканы можно загружать по одному.")
+		. += span_notice("ЛКМ по гнезду — поставить стакан под кран или вернуть пустой в гнездо. ПКМ — взять стакан в руку.")
+	else
+		. += span_notice("Гнёзда для стаканов опломбированы. Допуск «Подача стаканов» продаётся в «Дозаправке».")
 	if(display && is_operational && anchored && !panel_open)
 		. += span_notice("<a href='?src=[REF(display)];watch=1'>Посмотреть на гостевой экран</a>")
 

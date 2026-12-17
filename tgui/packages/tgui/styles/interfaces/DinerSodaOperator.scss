@@ -19,7 +19,7 @@
     min-height: 100%;
   }
   .machine:has(aside:not([hidden])) {
-    min-width: 896px;
+    min-width: 1013px;
   }
   .machine > aside {
     flex-shrink: 0;
@@ -66,7 +66,7 @@
     display: grid;
     grid-template-rows: 70px 41px 186px 40px 1fr 47px;
     gap: 6px;
-    width: 565px;
+    width: 682px;
     flex-shrink: 0;
   }
   article .dose {
@@ -76,7 +76,7 @@
   footer,
   .dock {
     display: grid;
-    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-columns: 108px 232px minmax(0, 1fr);
     gap: 9px;
     min-height: 0;
   }
@@ -206,6 +206,81 @@
   }
   .lcd:has(.dense) {
     padding-block: 3px;
+  }
+  .cupRack {
+    position: relative;
+    display: grid;
+    justify-content: center;
+    align-content: space-evenly;
+    border-radius: 8px;
+    background: linear-gradient(
+      90deg,
+      #2c4752,
+      #55818a 3%,
+      #365968 6%,
+      #2d4d59 50%,
+      #274652 94%,
+      #102631 99%
+    );
+    box-shadow:
+      0 0 0 1px #0e1c25,
+      inset 0 2px #8fb8b2,
+      inset 0 -3px #0f2430,
+      0 1px 0 1px #749798;
+
+    .labelSeal {
+      width: 96px;
+      padding: 3px 0;
+      justify-content: center;
+    }
+
+    .labelSeal::before,
+    .labelSeal::after {
+      width: 20px;
+    }
+  }
+
+  .cupSlot {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: url('tgui/assets/diner-soda-cups.svg') left center no-repeat;
+    image-rendering: pixelated;
+
+    &[data-kind='glass'] {
+      background-position: center;
+    }
+
+    &[data-empty='true'] {
+      background-position: right center;
+    }
+
+    &:enabled {
+      cursor: grab;
+    }
+
+    &:active:enabled {
+      transform: none;
+      cursor: grabbing;
+    }
+  }
+
+  .vents {
+    height: 5px;
+    width: 76px;
+    justify-self: center;
+    margin-top: 8px;
+    border-radius: 3px;
+    color: #0b1c25;
+    background: currentColor;
+    box-shadow:
+      0 1px #557681,
+      0 9px,
+      0 10px #557681,
+      0 18px,
+      0 19px #557681,
+      0 27px,
+      0 28px #557681;
   }
   .mixPages {
     display: flex;
@@ -524,7 +599,7 @@
     position: relative;
     overflow: hidden;
     border-radius: 16px 16px 0 0;
-    padding: 0 17px;
+    padding: 0 43px;
     gap: 9px;
     border-bottom: 4px solid #da674d;
     background:

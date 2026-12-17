@@ -667,7 +667,8 @@ function Permits(props: SupplyProps & { visible: boolean }) {
                           upgrade.tier ??
                           (section === 'Сборка заказов' ||
                           section === 'Заказы и вызов' ||
-                          section === 'Раздатчик содовой'
+                          (section === 'Раздатчик содовой' &&
+                            upgrade.id !== 'soda_cups')
                             ? index + 1
                             : undefined)
                         }

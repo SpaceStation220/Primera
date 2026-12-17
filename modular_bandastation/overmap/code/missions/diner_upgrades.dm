@@ -28,6 +28,7 @@
 			"price" = soda_pour_price,
 			"prerequisite" = "soda_book",
 		),
+		"soda_cups" = list("name" = "Подача стаканов", "category" = "Раздатчик содовой", "price" = soda_cups_price),
 	)
 	catalog["showcase"] = list("name" = "Витрина", "category" = "Подача блюд", "price" = 0)
 	for(var/id in dish_effects)
@@ -82,6 +83,6 @@
 		menu_tier = offer["tier"]
 	else
 		upgrades += id
-		if(id == "soda_book" || id == "soda_pour")
+		if(id == "soda_book" || id == "soda_pour" || id == "soda_cups")
 			SEND_SIGNAL(src, COMSIG_DINER_SODA_UPGRADE)
 	return TRUE

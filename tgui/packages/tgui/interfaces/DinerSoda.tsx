@@ -11,6 +11,7 @@ import { Window } from '../layouts';
 import type { Beaker } from './common/BeakerDisplay';
 import { SodaGlyph, SodaIcon } from './DinerSodaArt';
 import { DinerSodaBook } from './DinerSodaBook';
+import { DinerSodaCups } from './DinerSodaCups';
 import { sodaColors } from './DinerSodaFountain';
 import { DinerSodaScene, type SodaScene } from './DinerSodaScene';
 
@@ -167,7 +168,7 @@ function MixDisplay({ active }: { active?: number }) {
           ? 'ЗАПИСЬ РЕЦЕПТА'
           : beaker
             ? 'В СТАКАНЕ'
-            : 'НЕТ СТАКАНА'}
+            : 'КРАН СВОБОДЕН'}
         {(!!beaker || !!recordingRecipe) && (
           <span>
             {fmt(total)}
@@ -192,14 +193,11 @@ function MixDisplay({ active }: { active?: number }) {
           columns && 'columns',
           rows > columnLimit && 'dense',
         ])}
-        style={{ gridTemplateRows: `repeat(${rows || 1}, minmax(0, 18px))` }}
+        style={{
+          gridTemplateRows: `repeat(${rows || 1}, minmax(0, 18px))`,
+        }}
       >
-        {!count &&
-          (recordingRecipe
-            ? 'Выберите ингредиенты'
-            : !beaker
-              ? 'Вставьте стакан из руки'
-              : 'Пусто')}
+        {!!recordingRecipe && !count && 'Выберите ингредиенты'}
         {visible.map(({ id, volume, art, color }, index) => {
           const amount = fmt(volume);
           return (
@@ -304,7 +302,7 @@ export function DinerSoda() {
     [bookOpen],
   );
   return (
-    <Window width={bookOpen ? 896 : 565} height={700}>
+    <Window width={bookOpen ? 1013 : 682} height={700}>
       <Window.Content fitted scrollable className="DinerSodaOperator">
         <div className="machine">
           <article>
@@ -389,6 +387,7 @@ export function DinerSoda() {
               ))}
             </div>
             <footer>
+              <DinerSodaCups />
               <section className="bay panel">
                 <Charge low={low} />
                 <div className="well">
@@ -406,6 +405,7 @@ export function DinerSoda() {
               </section>
             </footer>
             <div className="dock">
+              <div className="vents" aria-hidden="true" />
               <div className="act panel">
                 {recordingRecipe ? (
                   <>
@@ -442,7 +442,7 @@ export function DinerSoda() {
                       onClick={() => act(beaker ? 'eject' : 'insert')}
                     >
                       <SodaGlyph index={5} />
-                      {beaker ? 'Забрать' : 'Вставить'}
+                      {beaker ? 'Забрать' : 'Из руки'}
                     </button>
                   </>
                 )}
