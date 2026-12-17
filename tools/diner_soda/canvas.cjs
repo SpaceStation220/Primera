@@ -71,7 +71,7 @@ async function exportLayers() {
     layer('air_' + id, 8, 2, (t) => above(t, mixture(id), top));
   }
   for (const id of [6, 23, 24, 25, 27, 28, 29, 30, 31, 32]) {
-    layer('depth_' + id, 6, 2, (t) => depthEffects(t, mixture(id), top, 0, undefined, 99, 99));
+    layer('depth_' + id, 6, 2, (t) => depthEffects(t, mixture(id), top, 0, undefined, 99));
   }
   for (const id of [5, 8, 9, 10, 13, 15, 16, 22, 23, 26, 29]) {
     layer('edge_' + id, 1, 1, () => edge(0, mixture(id), top, 0));
