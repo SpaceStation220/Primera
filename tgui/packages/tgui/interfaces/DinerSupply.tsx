@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DmIcon, Icon, NumberInput } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 import { createSearch } from 'tgui-core/string';
+import type { PackerData } from './Diner/packing';
 import { type Account, type Act, credits } from './Diner/shared';
 import { DinerDish, type DishEffect } from './DinerDish';
 
@@ -41,6 +42,7 @@ export type SupplyData = Account & {
   unlocked: string[];
   can_unlock: BooleanLike;
   unlock_price: number;
+  styles: PackerData['styles'];
   preview_dish: string;
   upgrades: Upgrade[];
   upgrade_status: Record<string, UpgradeStatus | undefined>;
@@ -654,6 +656,14 @@ function Permits(props: SupplyProps & { visible: boolean }) {
                     </div>
                   </header>
                   <div className="Diner__supplyPages">
+                    {section === 'Серии тары' &&
+                      data.styles?.some((style) => style.mask) && (
+                        <div className="Diner__supplyMaskTip">
+                          <Icon name="scissors" />
+                          Из пустого пакета без чека можно вырезать маску острым
+                          предметом.
+                        </div>
+                      )}
                     {!permits?.length && (
                       <div className="Diner__supplyEmpty">Нет допусков</div>
                     )}
@@ -697,6 +707,7 @@ function PermitRow(props: SupplyProps & { upgrade: Upgrade; step?: number }) {
   const owned = upgrade.price === 0 || !!status?.owned;
   const wasOwned = useRef(owned);
   const available = !!status?.available;
+  const packaging = data.styles?.find((style) => style.id === upgrade.id);
   const showEffect = upgrade.category === 'Подача блюд' && data.preview_dish;
 
   return (
@@ -706,7 +717,25 @@ function PermitRow(props: SupplyProps & { upgrade: Upgrade; step?: number }) {
       data-available={available}
       data-fresh={owned && !wasOwned.current}
     >
-      {showEffect ? (
+      {packaging ? (
+        <div className="Diner__supplySample">
+          {[packaging.bag, packaging.tray].map((image) => (
+            <img
+              key={image}
+              src={`data:image/png;base64,${image}`}
+              alt=""
+              draggable={false}
+            />
+          ))}
+          {packaging.mask && (
+            <img
+              src={`data:image/png;base64,${packaging.mask}`}
+              alt="Маска"
+              draggable={false}
+            />
+          )}
+        </div>
+      ) : showEffect ? (
         <div className="Diner__supplySample">
           <DinerDish
             image={data.preview_dish}

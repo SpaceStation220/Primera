@@ -3,6 +3,7 @@ import type { BackendState } from '../../events/types';
 import type { DishAnimation, DishEffect } from '../DinerDish';
 import type { RegisterData } from '../DinerRegister';
 import type { SupplyData } from '../DinerSupply';
+import type { PackerData } from './packing';
 
 export type Account = {
   balance: number;
@@ -47,7 +48,7 @@ export type MenuData = {
   pager_offer: number | null;
 };
 
-export type DinerData = RegisterData | SupplyData | MenuData;
+export type DinerData = RegisterData | SupplyData | MenuData | PackerData;
 export type Act = BackendState<DinerData>['act'];
 
 const numberFormat = new Intl.NumberFormat('ru-RU');

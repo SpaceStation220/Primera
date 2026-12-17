@@ -170,6 +170,7 @@
 	return list(
 		"order_datums" = assoc_to_values(products),
 		"order_categories" = categories,
+		"styles" = business.print_samples(),
 		"preview_dish" = icon2base64(icon(/obj/item/food/burger/plain::icon, /obj/item/food/burger/plain::icon_state)),
 		"upgrades" = assoc_to_values(business.offers()),
 	)

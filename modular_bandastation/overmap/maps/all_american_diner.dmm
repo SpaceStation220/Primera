@@ -131,6 +131,15 @@
 	},
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
+"at" = (
+/obj/structure/table/reinforced,
+/obj/item/storage/box/papersack/diner,
+/obj/item/storage/box/papersack/diner,
+/obj/item/storage/box/papersack/diner,
+/obj/item/storage/box/papersack/diner,
+/obj/item/storage/box/papersack/diner,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "av" = (
 /obj/effect/turf_decal/bot,
 /obj/structure/closet/secure_closet/freezer/empty/open{
@@ -1157,6 +1166,7 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Uc" = (
 /obj/structure/table,
+/obj/machinery/diner/packer,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -1842,7 +1852,7 @@ dl
 jZ
 jZ
 jZ
-Xw
+at
 FB
 PW
 Ap

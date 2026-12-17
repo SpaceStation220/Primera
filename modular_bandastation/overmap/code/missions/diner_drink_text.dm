@@ -178,13 +178,17 @@
 	var/list/caption = icon == initial(icon) ? captions[icon_state] : null
 	last_caption = apply_diner_caption(src, caption, last_caption, updates)
 
-/// Only the vessel is declined. Preserve names given by players.
+/// A serving can be relabelled by the chef or renamed by a player. Only the vessel is declined.
 /proc/apply_diner_caption(obj/item/reagent_containers/cup/vessel, list/caption, list/previous, updates)
 	if(HAS_TRAIT(vessel, TRAIT_WAS_RENAMED))
 		return previous
 	if(caption && (updates & UPDATE_DESC))
 		vessel.desc = caption[2] || initial(vessel.desc)
 	if(!(updates & UPDATE_NAME))
+		return previous
+	var/datum/component/diner_dish_label/label = vessel.GetComponent(/datum/component/diner_dish_label)
+	if(label)
+		vessel.name = label.title
 		return previous
 	var/base_name = initial(vessel.name)
 	if(caption != previous)

@@ -73,6 +73,9 @@
 		"grill" = "С гриля",
 		"boost" = "Форсаж",
 	)
+	/// The same print run is available on both paper bags and serving trays.
+	var/static/list/packaging_styles = list(
+	)
 	/// Saved menu entries by immutable ID, including unpublished dishes.
 	var/list/dishes = list()
 	/// Monotonic IDs prevent an old button from selecting a replacement dish.

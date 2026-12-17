@@ -101,6 +101,8 @@
 #include "code/missions/diner_screen.dm"
 #include "code/missions/diner_pager.dm"
 #include "code/missions/diner_receipt.dm"
+#include "code/missions/diner_packaging.dm"
+#include "code/missions/diner_service.dm"
 #include "code/missions/diner_clothing.dm"
 #include "code/missions/diner_envirosuits.dm"
 #include "code/missions/away_mission_admin.dm"

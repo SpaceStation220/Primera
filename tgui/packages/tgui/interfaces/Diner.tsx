@@ -4,6 +4,7 @@ import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import { Menu } from './Diner/Menu';
 import type { DinerData } from './Diner/shared';
+import { Packer } from './DinerPacker';
 import { Register } from './DinerRegister';
 import { Supply } from './DinerSupply';
 
@@ -11,11 +12,13 @@ const sizes = {
   register: { width: 720, height: 552 },
   supply: { width: 850, height: 670 },
   menu: { width: 820, height: 604 },
+  packer: { width: 820, height: 610 },
 };
 
 const titles = {
   menu: 'Меню',
   supply: 'Снабжение',
+  packer: 'Упаковщик',
 };
 
 export function Diner() {
@@ -82,6 +85,7 @@ export function Diner() {
               {data.kind === 'menu' && (
                 <Menu data={data} act={act} editing={editing} />
               )}
+              {data.kind === 'packer' && <Packer data={data} act={act} />}
             </Box>
           </Box>
         )}

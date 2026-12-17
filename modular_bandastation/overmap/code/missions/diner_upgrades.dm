@@ -28,7 +28,21 @@
 			"price" = 80,
 			"prerequisite" = "ordering",
 		),
+		"packer" = list("name" = "Работа с чеками", "category" = "Сборка заказов", "price" = 60),
+		"packing_select" = list(
+			"name" = "Раздельная сборка",
+			"category" = "Сборка заказов",
+			"price" = 80,
+			"prerequisite" = "packer",
+		),
+		"classic" = list("name" = "Классика", "category" = "Серии тары", "price" = 0),
 	)
+	for(var/id in packaging_styles)
+		catalog[id] = list(
+			"name" = packaging_styles[id]["name"],
+			"category" = "Серии тары",
+			"price" = cosmetic_price,
+		)
 	catalog["showcase"] = list("name" = "Витрина", "category" = "Подача блюд", "price" = 0)
 	for(var/id in dish_effects)
 		catalog[id] = list(

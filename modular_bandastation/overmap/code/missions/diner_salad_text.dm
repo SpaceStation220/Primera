@@ -72,7 +72,7 @@
 		dish.RemoveElement(/datum/element/food_trash, dish.trash_type)
 		dish.trash_type = /obj/item/reagent_containers/cup/bowl/diner
 		dish.make_leave_trash()
-	if(HAS_TRAIT(dish, TRAIT_WAS_RENAMED))
+	if(dish.GetComponent(/datum/component/diner_dish_label) || HAS_TRAIT(dish, TRAIT_WAS_RENAMED))
 		return
 	dish.ru_names_rename(ru_names_toml(/obj/item/reagent_containers/cup/bowl::name, suffix = " [serving]", override_base = initial(dish.name)))
 	dish.name = dish.declent_ru(NOMINATIVE)
