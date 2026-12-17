@@ -64,6 +64,9 @@
 	var/static/list/menu_prices = list(0, 40, 60, 80, 100)
 	/// A single dish effect or packaging series.
 	var/const/cosmetic_price = 10
+	/// The soda book and its tap controls are separate site licenses.
+	var/const/soda_book_price = 40
+	var/const/soda_pour_price = 60
 	/// Equipment, dish effects and packaging styles authorized for this branch.
 	var/list/upgrades = list()
 	/// Display effects available for individual authorization.

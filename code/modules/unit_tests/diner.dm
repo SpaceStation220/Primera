@@ -4,6 +4,7 @@
 #include "diner/packaging.dm"
 #include "diner/register.dm"
 #include "diner/showcase.dm"
+#include "diner/soda.dm"
 #include "diner/supply.dm"
 #include "diner/tableware.dm"
 

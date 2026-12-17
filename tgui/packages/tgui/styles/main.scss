@@ -27,6 +27,8 @@
 @include meta.load-css('./interfaces/CommandTabletRecords.scss');
 @include meta.load-css('./interfaces/CrewManifest.scss');
 @include meta.load-css('./interfaces/Diner.scss');
+@include meta.load-css('./interfaces/DinerSoda.scss');
+@include meta.load-css('./interfaces/DinerSodaOperator.scss');
 @include meta.load-css('./interfaces/DnaConsole.scss');
 @include meta.load-css('./interfaces/DroidRelay.scss');
 @include meta.load-css('./interfaces/Emojipedia.scss');
