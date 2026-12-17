@@ -31,6 +31,13 @@
 		returned_count++
 	TEST_ASSERT_EQUAL(returned_count, 1, "The recipe did not return exactly one bowl.")
 
+/// Only inspect the serving layers, skipping the item's lighting overlays.
+/datum/unit_test/diner_mix/proc/mix_states(obj/item/reagent_containers/cup/glass/drinkingglass/diner/glass)
+	. = list()
+	for(var/mutable_appearance/part as anything in glass.overlays)
+		if(part.icon == glass.icon)
+			. += part.icon_state
+
 /// A custom soda follows the actual holder, while a scanned serving keeps its original animation.
 /datum/unit_test/diner_mix/Run()
 	var/mob/living/carbon/human/consistent/guest = allocate(/mob/living/carbon/human/consistent)
@@ -38,10 +45,7 @@
 	TEST_ASSERT(guest.put_in_active_hand(glass), "Could not hold the glass.")
 	glass.reagents.add_reagent(/datum/reagent/consumable/space_cola, 10)
 	glass.reagents.add_reagent(/datum/reagent/consumable/limejuice, 10)
-	var/list/layers = list()
-	for(var/mutable_appearance/part as anything in glass.overlays)
-		if(part.icon == glass.icon)
-			layers += part.icon_state
+	var/list/layers = mix_states(glass)
 	TEST_ASSERT(("fill_5" in layers) && ("gas_7_5" in layers) && ("edge_25_5" in layers), "Missing liquid, carbonation or lime.")
 	TEST_ASSERT_EQUAL(glass.declent_ru(INSTRUMENTAL), "стаканом с напитком", "The mix title lost its case.")
 	var/mix_text = glass.desc
@@ -62,14 +66,16 @@
 	TEST_ASSERT(moving, "The sample repeats a single frame.")
 	glass.try_drink(guest, guest)
 	TEST_ASSERT_EQUAL(glass.reagents.total_volume, 15, "A sip did not lower the level.")
-	layers.Cut()
-	for(var/mutable_appearance/part as anything in glass.overlays)
-		if(part.icon == glass.icon)
-			layers += part.icon_state
+	layers = mix_states(glass)
 	TEST_ASSERT(("fill_4" in layers) && ("edge_25_4" in layers) && !("edge_25_5" in layers), "The garnish stayed at the old level.")
 	TEST_ASSERT_EQUAL(icon2base64(sample), animation["image"], "A sip changed the previously scanned drink.")
 	glass.reagents.add_reagent(/datum/reagent/consumable/menthol, 5)
 	TEST_ASSERT(findtext(glass.desc, "дымка") && !findtext(glass.desc, "долька"), "A displaced garnish remained in the description.")
+	layers = mix_states(glass)
+	TEST_ASSERT(("edge_26_5" in layers) && !("air_26" in layers), "Cold mist did not follow the mint down into the glass.")
+	glass.reagents.add_reagent(/datum/reagent/consumable/space_cola, 30)
+	layers = mix_states(glass)
+	TEST_ASSERT(("air_26" in layers) && ("edge_26_13" in layers), "Refilling the glass lost the mint or its rim mist.")
 	glass.reagents.clear_reagents()
 	TEST_ASSERT_EQUAL(glass.icon_state, "hf_empty", "The mix left its base after emptying.")
 	TEST_ASSERT_EQUAL(glass.desc, initial(glass.desc), "Empty glass retained its mix description.")
@@ -79,3 +85,19 @@
 	glass.reagents.add_reagent(/datum/reagent/consumable/lemonjuice, 5)
 	glass.reagents.add_reagent(/datum/reagent/consumable/orangejuice, 5)
 	TEST_ASSERT_EQUAL(glass.icon_state, "hf_triple_citrus", "The completed recipe lost its own art.")
+
+	glass.reagents.clear_reagents()
+	glass.reagents.add_reagent(/datum/reagent/consumable/coffee, 30, no_react = TRUE)
+	glass.reagents.add_reagent(/datum/reagent/consumable/cream, 5, no_react = TRUE)
+	layers = mix_states(glass)
+	TEST_ASSERT(("head_23_9" in layers) && !("head_22_9" in layers) && ("air_22" in layers), "Coffee hid the cream or lost its steam.")
+	TEST_ASSERT(findtext(glass.desc, "сливочн"), "The drink description missed the cream.")
+
+	glass.reagents.clear_reagents()
+	glass.reagents.add_reagent(/datum/reagent/consumable/sugar, 10)
+	glass.reagents.add_reagent(/datum/reagent/water, 5)
+	layers = mix_states(glass)
+	TEST_ASSERT("depth_29_4" in layers, "A mostly dry serving lost its grains.")
+	glass.reagents.add_reagent(/datum/reagent/water, 5)
+	layers = mix_states(glass)
+	TEST_ASSERT(("depth_1_5" in layers) && !("depth_29_5" in layers), "Dissolved sugar hid the water reflection.")

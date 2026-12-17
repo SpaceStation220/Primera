@@ -1,6 +1,6 @@
 """Build the diner glass layers. Run py -3 -B -m tools.diner_drinks.mixes --install."""
 import argparse
-from math import pi, sin
+from math import cos, pi, sin
 from pathlib import Path
 
 from PIL import Image
@@ -59,117 +59,160 @@ def glass(front):
     return im
 
 
-def liquid(top, shade):
+def radius(y):
+    return 3 if 11 <= y < 16 else 2
+
+
+def liquid(top, shade, t=0):
     im = blank()
+    h = 22 - top
     for y in range(top, 22):
-        w = 3 if 11 <= y < 16 else 2
+        w = radius(y)
+        depth = (y - top) / h
         for x in range(15 - w, 16 + w):
             if not shade:
                 dot(im, x, y, "ffffff")
-                continue
-            # The additive part of the tinted gradient is a translucent second layer.
-            depth = .06 + .48 * (y - top) / (22 - top)
-            if y == top:
-                dot(im, x, y, "fff6cb", .44)
-            elif y == top + 1 and 14 <= x <= 16:
-                dot(im, x, y, "ffeebe", .23)
+            elif y == top:
+                dot(im, x, y, "fff6da", .22 if h < 3 else .38)
             elif x == 15 - w:
-                dot(im, x, y, "b39989", .26 + .5 * depth)
-            elif x >= 14 + w:
-                side = .15 if x == 14 + w else .33
-                dot(im, x, y, "201332", depth + side * (1 - depth))
+                dot(im, x, y, "fff8ec", .36 - .14 * depth)
+            elif x == 15 + w:
+                dot(im, x, y, "210e39", .35 + .35 * depth)
+            elif y == 21:
+                dot(im, x, y, "ffc27c", .24 if x < 16 else .12)
+            elif x == 14 + w:
+                dot(im, x, y, "260f35", .19 + .34 * depth)
+            elif y == top + 1 and x < 16:
+                dot(im, x, y, "fffcda", .18)
             else:
-                dot(im, x, y, "18072c", depth)
+                dot(im, x, y, "240d36", .04 + .36 * depth)
+    if shade:
+        phase = 2 * pi * t / TICKS
+        x = 15 + round(1.7 * sin(phase))
+        dot(im, x, top, "fffde7", .48 + .32 * cos(phase))
+        if h > 2:
+            y = top + 1 + round((h - 3) * (.5 - .45 * cos(phase)))
+            dot(im, 15 - radius(y), y, "efffff", .57 + .25 * sin(phase))
     return im
 
 
 def gas(key, top, t):
     im = blank()
     lanes, rises, light, warm = FIZZ[key]
-    for i, x in enumerate(lanes):
-        phase = (1, 7, 4, 10)[i] + (0 if key == 7 else key)
-        j = (t * rises / 2 + phase) % 12
-        y = 21 - int(j * (22 - top) / 12)
-        if key in (9, 10, 13, 15) and 4 < j < 8:
-            x += 1 if x < 15 else -1
-        dot(im, x, y, light if i % 2 == 0 else warm, .45 + .42 * sin(pi * j / 12))
-        if y > top and 7 <= j < 8:
-            dot(im, x, y - 1, light, .3)
+    h = 22 - top
+    for i, lane in enumerate(lanes):
+        phase = ((t * rises + (2, 15, 8, 21)[i] + key) % TICKS) / TICKS
+        color = light if i % 2 == 0 else warm
+        if phase < .78:
+            v = phase / .78
+            y = 21 - round(v ** 1.18 * (h - 1))
+            x = lane
+            if h > 5 and .28 < v < .65:
+                x += 1 if lane < 15 else -1
+            dot(im, x, y, color, .36 + .58 * sin(pi * v))
+            if h > 4 and y < 20 and i % 2 == 0:
+                dot(im, lane, y + 2, warm, .53 * sin(pi * v))
+        elif phase < .93:
+            dot(im, lane, top, light, .96)
+            if h > 2:
+                dot(im, lane, top - 1, warm, .84)
+        else:
+            dot(im, lane + (1 if lane < 15 else -1), top - 1, light, .6)
     return im
 
 
 def air(key, t):
     im = blank()
+    phase = 2 * pi * t / TICKS
     if key == 26:
-        # Cold vapour tumbles over both edges, warm steam travels upwards.
-        for sign in (-1, 1):
-            for i in range(3):
-                u = (t + i * 8 + (4 if sign == 1 else 0)) % 24 / 24
-                x = 15 + sign * round(3.2 + 3.1 * u)
-                y = 8 + round(6 * u * u - 2.8 * sin(pi * u))
-                dot(im, x, y, "65d6e5", .85 * sin(pi * u))
-                dot(im, x, y - 1, "c4fffe", .83 * sin(pi * u))
-                if u > .45:
-                    dot(im, x - sign, y, "6bcad8", .67 * sin(pi * u))
-                if .32 < u < .71:
-                    dot(im, x, y + 2, "adfff8", .77 * sin(pi * u))
+        for side in (-1, 1):
+            swell = .57 + .37 * sin(phase + side * 1.28)
+            for i in range(4):
+                x = 15 + side * (3 + i)
+                y = 7 - round(swell * 1.8 + .6 * sin(phase - i * .8))
+                a = swell * (1, .95, .65, .25)[i]
+                dot(im, x, y, "84f5ff", a)
+                dot(im, x, y + 1, "47ccef", a * .58)
+                if i == 1:
+                    dot(im, x, y - 1, "dcffff", a * .6)
     else:
-        for i in range(2 if key == 22 else 1):
-            for j in range(6):
-                u = (t + j * 2 + i * 13) % 24 / 24
-                x = 14 + i * 3 + round(sin(u * 7 + t * pi / 12 + i))
-                y = 8 - round(u * (7 if key == 22 else 5))
-                dot(im, x, y, "ffe9cf" if key == 22 else "ffdda5", (.72 - j * .08) * sin(pi * u))
+        coffee = key == 22
+        for i in range(2 if coffee else 1):
+            height = 7 if coffee else 5
+            for j in range(height):
+                v = j / height
+                curl = phase - 6 * v + 2.7 * i
+                x = (14 + 3 * i if coffee else 15) + round(sin(curl) * (.6 + 1.2 * v))
+                a = (1 - v ** 1.7) * (.61 + .22 * cos(curl))
+                dot(im, x + (1 if i else -1), 7 - j, "ffe3ad", a * .4)
+                dot(im, x, 7 - j, "fff0dc" if coffee else "ffdd94", a)
     return im
 
 
 def depth(key, top, t):
     im = blank()
     h = 22 - top
+    phase = 2 * pi * t / TICKS
 
     def inside(x, y, color, opacity):
-        if top <= y < 22 and abs(x - 15) <= (3 if 11 <= y < 16 else 2):
+        if top <= y < 22 and abs(x - 15) <= radius(y):
             dot(im, x, y, color, opacity)
 
     if key in (31, 32):
-        spectrum = ("98fbff", "bd8afa", "ff80be", "ffbb8b", "fff396", "81efca")
-        for i in range(2):
-            u = (t + 12 * i) % 24 / 24
+        spectrum = ("6df6ff", "619aff", "b379ff", "ff63ab", "ffce7e", "81efca")
+        layers = 2 if h >= 7 else 1
+        for i in range(layers):
+            bend = phase + 2.4 * i
             for x in range(12, 19):
-                y = top + round(u * (h - 1) + sin(x + t * pi / 12))
-                c = spectrum[(t // 4 + x // 2 + 3 * i) % 6] if key == 31 else "f83551"
-                inside(x, y, c, .86)
-                inside(x, y + 1, "ffccf8" if key == 31 else "ff9964", .65)
+                u = (x - 15) / 3 * (-1 if i else 1)
+                crest = cos(3.9 * u - bend)
+                pulse = ((1 + crest) / 2) ** 3
+                curl = sin(3 * u + bend) + (.47 * crest if key == 31 else 1.2 * pulse - .34)
+                axis = (i + .5) / layers + .13 * curl + .1 * u
+                y = top + round((h - 1) * axis)
+                if key == 31:
+                    index = round((.5 * u + .39 * i + .26 * cos(bend + u)) * len(spectrum))
+                    ink, tip = spectrum[index % len(spectrum)], "fff2fd"
+                else:
+                    ink, tip = ("ff441d" if pulse > .45 else "db1646"), "ffbc67"
+                inside(x, y, ink, .6 + .38 * pulse)
+                inside(x, y + 1, tip, .2 + .76 * pulse)
+                if pulse > .7 and h > 4:
+                    inside(x, y - 1, ink, .5)
     elif key == 24:
-        for i, x in enumerate((13, 17)):
-            u = (t + 12 * i) % 24 / 24
-            y = top + round(u * h)
-            for j in range(4):
-                inside(x, y - j, "ff2046", sin(pi * u) * (.95 - .22 * j))
-            inside(x, y + 1, "820d46", .8 * sin(pi * u))
         for x in range(13, 18):
-            dot(im, x, 21, "980d38", .72)
-        if h <= 2:
-            dot(im, 13 + t // 5, 21, "ff6866", .8)
+            crest = sin(x * 1.28 - phase) + .42 * cos(phase + x * 2)
+            y = 21 - round(min(3, h * .21) * (.63 + .36 * crest))
+            for j in range(y, 22):
+                inside(x, j, "980634" if j > y else "ed1049", .74)
+            inside(x, y - 1, "fe255d", .34)
+            if crest > .4:
+                inside(x, y, "ff7884", .35 + .35 * crest)
     elif key == 1:
-        dot(im, 13 + t // 5, top, "efffff", .85)
-        if h > 1:
-            dot(im, 12 + max(1, t // 5), top + 1, "dbfcff", .55)
+        x = 15 + round(2 * sin(phase))
+        inside(x, top, "efffff", .85)
+        inside(x - 1, top + 1, "dbfcff", .55)
+    elif key == 29:
+        for j in range(h):
+            x = 13 + (3 * j + j // 3) % 5
+            inside(x, 21 - j, "fffdf1", .63 + .35 * cos(phase + j))
+            inside(x + 1, 21 - j, "89a5cd", .35)
+        dot(im, 15 + round(sin(phase)), top - 1, "fff8e4", .74 + .24 * cos(phase))
     else:
-        color = {6: "fff4a8", 25: "d9f879", 27: "ffdd71", 28: "fffbb1", 29: "fffef6", 30: "a4332c"}[key]
-        for x, offset in ((13, 0), (15, 8), (17, 16)):
-            u = (t * (2 if key == 29 else 1) + offset) % 24 / 24
-            y = top + round(u * (h - 1))
-            inside(x, y, color, .92 * sin(pi * u))
-            if key in (27, 28, 30):
-                inside(x + 1, y, "ffc061" if key == 30 else "ff9c18", .85 * sin(pi * u))
-        if key == 28 and h > 3:
-            tile(im, 14, top - 3, ".aa/aha/agh", a="edb52e", h="ffe467", g="ae6819")
-        elif key == 28:
-            tile(im, 14, top - 1, ".a./ahg", a="edb52e", h="ffe467", g="ae6819")
-            dot(im, 14 + t // 8, top, "fff6b8", .8)
-        if key == 29:
-            dot(im, 16, top - 1, "fffcea", .55 + .4 * sin(t * pi / 12))
+        color, shadow = {
+            6: ("fff4a8", "deb419"), 25: ("d9f879", "749619"),
+            27: ("ffe26d", "ed6b0c"), 28: ("fffbb1", "ff9c18"), 30: ("ffb75a", "a4332c"),
+        }[key]
+        count = min(3, h)
+        for i in range(count):
+            turn = phase + i * 2 * pi / count
+            x = 15 + round(1.9 * sin(turn))
+            y = top + round((h - 1) * (.5 + .4 * cos(turn + key)))
+            inside(x, y, color, .71 + .24 * sin(turn))
+            if h > 3:
+                inside(x + (1 if cos(turn) > 0 else -1), y, shadow, .77)
+        if key == 28 and h > 5:
+            tile(im, 14, top + 1, ".ha/agh", a="edb52e", h="fff399", g="b1680b")
     return im
 
 
@@ -180,80 +223,91 @@ def tile(im, x, y, rows, **colors):
                 dot(im, x + i, y + j, colors[k])
 
 
+FOAM = {10: "bcffe1", 16: "ffe664", 22: "ec9949", 23: "fff3d4"}
+
+
 def head(key, top, t):
     im = blank()
-    if key == 23:
-        for i in range(2):
-            angle = pi * (t / 12 + i)
-            for j in range(min(6, 22 - top)):
-                x = 15 + (-1 if i else 1) + round(1.05 * sin(angle - j * 1.04))
-                a = max(0, min(1, 4.4 + sin(angle) - j))
-                if x > 13:
-                    dot(im, x - 1, top + j, "ffcbbe", a * .29)
-                dot(im, x, top + j, "ffebce", a * (.88 - .1 * j))
-        tile(im, 12, top - 1, ".cc.hc./chhcchc", c="ffdabf", h="fffce1")
-        dot(im, 13 + t // 5, top - 1, "ffffeb", .81)
-    else:
-        c = {10: "ccffed", 22: "e7ac6b", 16: "ffe99a"}[key]
-        for x in range(13, 18):
-            dot(im, x, top, c, .86)
-            if sin(t * pi / 12 + x * 2) > .35:
-                dot(im, x, top - 1, "fff9ed", .85)
-        if key == 16 and top <= 12:
-            tile(im, 13, top + 1, "l.ll./l.l.l/l.ll.", l="fff5bf")
+    phase = 2 * pi * t / TICKS
+    cream = key == 23
+    ink = FOAM[key]
+    if top >= 20:
+        dot(im, 15, top - 1, ink, .72 + .26 * sin(phase))
+        dot(im, 16, top - 1, "ffffea", .56 + .4 * cos(phase))
+        return im
+    w = radius(top)
+    for x in range(15 - w, 16 + w):
+        swell = sin(phase + x * 1.5)
+        dot(im, x, top, ink, .84 + .14 * swell)
+        if swell > (-.45 if cream else .35):
+            dot(im, x, top - 1, "fffdef", .95)
+        if cream and top < 19 and abs(x - 15) <= radius(top + 1):
+            dot(im, x, top + 1, "fff8e2", .26 + .23 * cos(phase + x))
     return im
+
+
+# Side, silhouette, pigment, shadow, glint.
+CHERRY = (-1, "..b./.b../hpp./pb..", "f74851", "ae1936", "ffedb9")
+LEMON = (1, ".bbb./bhppb/.hpb./.bb..", "ffe341", "c4992b", "fffdaf")
+ICE = (".hh./hpph/bpbb/.bb.", "b0d7ff", "767bbb", "f7ffff")
+GARNISH = {
+    3: (-1, *ICE),
+    5: LEMON,
+    6: LEMON,
+    8: CHERRY,
+    9: (1, ".bbb./bhppb/.hpb./.bb..", "ddfb67", "82aa36", "fcffca"),
+    13: (-1, ".bbb./bpphb/.bph./..bb.", "98db53", "398a34", "edffa9"),
+    15: CHERRY,
+    17: (1, *ICE),
+    25: (1, ".bbb./bhppb/.hpb./.bb..", "b6eb48", "538437", "fbffa9"),
+    26: (1, "...b/p.hp/bpb./.b..", "52e695", "19806d", "a7ffcf"),
+    27: (-1, ".bbb./bhppb/.bph./..bb.", "ff9e22", "c04c10", "fff194"),
+    30: (-1, ".gg.g/.ppp./phpbb/.bpb.", "f74936", "ad2d32", "ffcc71"),
+}
 
 
 def edge(key, top, t):
     im = blank()
-    if key == "lemon":
-        return edge(6, top, t).transpose(Image.Transpose.FLIP_LEFT_RIGHT).crop((1, 0, 33, 32))
-    bob = int(5 <= (t + key) % 24 < 13)
-    # Once the surface drops below the shoulders, the garnish travels inside the glass.
-    inset = 2 if top >= 16 else 0
-    left, right = 10 + inset, 16 - inset
-    y = top - 3 - bob
-    if key == 3:
-        tile(im, 12 + inset // 2, min(18, top - 1 - int(5 <= t <= 13)), ".hh./hllb/blb./.b..",
-             h="f2fcff", l="c4d9fd", b="8c98c5")
-        if top >= 19:
-            dot(im, 13 + t // 8, 19, "fffffa", .9)
-    elif key in (6, 9, 13, 25, 27):
-        peel, fruit, light = {
-            6: ("c4992b", "ffe341", "fffdaf"), 9: ("82aa36", "ddfb67", "fcffca"),
-            13: ("398a34", "98db53", "edffa9"), 25: ("538437", "b6eb48", "fbffa9"),
-            27: ("cf601e", "ffab33", "ffeb8a"),
-        }[key]
-        if key == 27:
-            tile(im, left, top - 2 - int(4 <= t < 11), ".ggg./ghllg/.ghl./..gg.", g=peel, l=fruit, h=light)
-        else:
-            if key == 25:
-                y = top - 3 - int(15 <= t < 21)
-            if key == 6:
-                y = top - 3 - int(14 <= t < 21)
-            tile(im, left if key == 13 else right, y, ".ggg./glhlg/.hlg./.gg..", g=peel, l=fruit, h=light)
-    elif key == 30:
-        tile(im, left, y, ".gg.g/.rrr./rhard/.drd.", g="59863e", r="f74936", d="ad2d32", h="ffb487", a="ffd85e")
-    elif key in (8, 15):
-        tile(im, 12 + inset // 2, top - 4, "..s./.s../hrr./rd..", h="ffcb99", r="f74851", s="933849", d="aa2141")
-    elif key == 26:
-        tile(im, right, top - 4, "...d/l.ld/dld./.d..", l="52e695", d="19806d")
-    elif key == 11:
-        tile(im, 14, top + 1 if top <= 12 else min(top - 3, 18), "shs/hhh/shs/.s.",
-             h="ffedf8" if 3 <= t <= 6 else "f3bcff", s="a34584")
-    elif key in (14, 33):
-        tile(im, left + 1, y - 1, ".gg/gh./.g./.hg/gg.", g="f4d447" if key == 33 else "cf771d", h="fff5a2")
-    elif key == 12:
-        tile(im, right, y - 1, ".hd/hd./.hd/..d/.dd", d="812348", h="ff99c1")
-    elif key in (5, 17):
-        tile(im, left + 1 if key == 17 else right, y + 1, ".hh./hmmg/.mg.", h="fffbdb", m="ffd483", g="b37640")
-    # At the heel of the glass there is no room for an entire wheel of fruit.
-    # Keep a bright peel and the bobbing glint inside the walls, even on the last sip.
+    reverse = key == "lemon"
+    side, rows, ink, dark, light = GARNISH[6 if reverse else key]
+    if reverse:
+        rows = "/".join(row[::-1] for row in rows.split("/"))
+        side = -1
+    phase = 2 * pi * t / TICKS + side * 1.4
+    rise = sin(phase)
     if top >= 16:
-        for y in range(16, 23):
-            for x in range(10, 22):
-                if abs(x - 15) > 2 or y >= 22:
-                    im.putpixel((x, y), (0, 0, 0, 0))
+        x = 15 + side * 2
+        # At y=17 the crest covers the full width of the liquid.
+        y = max(19, top - 1) if top >= 19 else min(15, top - 1 - int(rise > .2))
+        if key == 26:
+            fog_y = 19 if top >= 19 else y - 1
+            dot(im, 15, fog_y, "bcfffe", .65 - .15 * rise)
+            dot(im, 17 if top >= 19 else 16, fog_y - 1, "7df8ff", .67 + .24 * rise)
+        dot(im, x, y, ink)
+        dot(im, x - side, y, light, .65 + .33 * rise)
+        if top < 19:
+            dot(im, x, y - 1, dark)
+        return im
+
+    shape = rows.split("/")
+    w = len(shape[0])
+    x = 15 - w if side < 0 else 16
+    y = top - len(shape) + 1 - int(rise > .28)
+    cube = key in (3, 17)
+    if cube:
+        y += 1
+        x += int(side < 0)
+        if cos(phase) < -.25:
+            rows = ".hh./hppb/bbph/.bb."
+        if side > 0:
+            rows = "/".join(row[::-1] for row in rows.split("/"))
+    if key == 26 and top >= 11:
+        dot(im, 14, top - 2, "76eaff", .72 + .14 * rise)
+        dot(im, 15, top - 2 - int(rise > .2), "c9fffe", .7 - .1 * rise)
+    tile(im, x, y, rows, p=ink, b=dark, h=light, g="59863e")
+    if cube or (w == 5 and key != 30):
+        glint = x + 1 + round((w - 3) * (.5 + .5 * cos(phase)))
+        dot(im, glint, y, light if cube else ink)
     return im
 
 
@@ -278,12 +332,12 @@ def build(path):
     for level in range(1, LEVELS + 1):
         top = 22 - level
         add(f"fill_{level}", [liquid(top, False)])
-        add(f"shade_{level}", [liquid(top, True)])
+        add(f"shade_{level}", (liquid(top, True, t) for t in range(TICKS)))
         for draw, keys in (
             (gas, FIZZ),
             (depth, (1, 6, 24, 25, 27, 28, 29, 30, 31, 32)),
-            (head, (10, 16, 22, 23)),
-            (edge, (3, 5, 6, 8, 9, 11, 12, 13, 14, 15, 17, 25, 26, 27, 30, 33, "lemon")),
+            (head, FOAM),
+            (edge, (*GARNISH, "lemon")),
         ):
             for key in keys:
                 add(f"{draw.__name__}_{key}_{level}", (draw(key, top, t) for t in range(TICKS)))

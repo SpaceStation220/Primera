@@ -119,7 +119,7 @@
 		return
 	var/list/amounts = list()
 	var/list/mixture = diner_soda_mixture(reagents, amounts)
-	. += diner_mix_layers(amounts, reagents.total_volume / volume, diner_soda_color(mixture))
+	. += diner_mix_layers(amounts, reagents.total_volume / volume, mixture)
 
 /// Three cans pour two reagents. Check only those exact blends, in either pour order.
 /obj/item/reagent_containers/cup/glass/drinkingglass/diner/proc/diner_canned_state()
