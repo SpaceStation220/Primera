@@ -72,8 +72,7 @@ def verify_sources(dispenser, screen, fountain, exporter):
             raise ValueError(f"{name}: duplicate or unknown effect art in {result}")
         return sorted(result)
 
-    fizzy = entries(r"fizzy=newSet\(\[([^]]*)\]\)", fountain, "fizzy")
-    same("gas and fizzy", effect_ids("gas"), sorted(map(int, fizzy)))
+    find(r"if\(fizz\[id\]\)soda\+=vol", fountain, "gas contribution")
     for dm, ts, after_colon in (("gas", "fizz", r"\["), ("cuts", "juiceArt", r"\{")):
         body = find(rf"const{ts}:[^=]+=\{{(.*?)\}};", fountain, ts)[1]
         ids = re.findall(rf"(?<!\w)(\d+):{after_colon}", body)
@@ -108,13 +107,15 @@ def verify_sources(dispenser, screen, fountain, exporter):
     ts_fallbacks = re.findall(r"\?rgb\([^()]+\):\[(\d+),(\d+),(\d+)\]", fountain)
     same("fallback pigment", [tuple(channels)] * 2, [tuple(map(int, rgb)) for rgb in ts_fallbacks])
 
-    drain = numbers(rf"screen_duration={NUMBER}SECONDS", dispenser, "DM drain")
-    for location, pattern, count in (
-        ("liquid and slices", rf"ease\(\(t-draining\.t\)/{NUMBER}\)", 2),
-        ("animation end", rf"clock-draining\.t>{NUMBER}", 1),
-    ):
-        times = tuple(map(float, re.findall(pattern, fountain)))
-        same(f"drain duration ({location})", drain * count, times)
+    same("drain duration",
+         numbers(rf"screen_duration={NUMBER}SECONDS", dispenser, "DM drain"),
+         numbers(rf"constdrainDuration={NUMBER};", fountain, "TS drain"))
+    # Liquid, floating slices and the animation clock share one progress value.
+    find(r"clamp\(\(t-draining\.t\)/drainDuration\)", fountain, "drain progress")
+    find(r"drainLevel\(drained\(t\)\)", fountain, "liquid drain")
+    find(r"constp=drained\(t\);constarrived=.*?drainLevel\(p\)", fountain, "garnish drain")
+    find(r"constexit=leaving\(id,mix,t\)", fountain, "slice drain")
+    find(r"drained\(clock\)===1", fountain, "drain end")
     same("single dose duration",
          numbers(rf'screen_duration=\({NUMBER}\+first\["volume"\]\*{NUMBER}\)SECONDS', dispenser, "DM dose"),
          numbers(rf"pieces===1\?{NUMBER}\+n\*{NUMBER}:", fountain, "TS dose"))
