@@ -283,7 +283,7 @@ def display(assets):
     palette = dm.read_text(encoding="utf-8").split("var/static/list/pigments = list(", 1)[1].split(")", 1)[0]
     for i, ink in enumerate(re.findall(r"#[a-f0-9]{6}|null", palette), start=1):
         if ink != "null":
-            assert bytes.fromhex(ink[1:]) == bytes(assets["palette"][i]), f"Update soda_color() for art {i}"
+            assert bytes.fromhex(ink[1:]) == bytes(assets["palette"][i]), f"Update diner_soda_color() for art {i}"
     dmi = Dmi(232, 174)
     mask = dmi.state("mask")
     mask.frame(Image.new("RGBA", (232, 174), "white"))

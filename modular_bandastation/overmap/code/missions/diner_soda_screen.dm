@@ -20,7 +20,7 @@
 
 /// Match flavor() in DinerSodaFountain.ts, including its non-linear chroma correction.
 /// The canvas exporter checks this palette against the actual loaded dyes.
-/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/soda_color(list/mixture)
+/proc/diner_soda_color(list/mixture)
 	var/static/list/pigments = list(
 		"#96e6ff", "#56e7ef", "#c1c6ff", "#aa5c23", "#e99033", "#ffe53b", "#c03f0c",
 		"#e11b41", "#ade642", "#61d99d", "#ad70fb", "#ff3849", "#5ade58", "#f9ab50",
@@ -177,7 +177,7 @@
 		animate(piece, color = source.screen_stream_color, time = (0.16 + min(0.19, head["volume"] * 0.012)) SECONDS, flags = ANIMATION_PARALLEL)
 		for(var/index in 2 to length(source.event_doses))
 			var/list/dose = source.event_doses[index]
-			animate(color = source.soda_color(list(dose)), time = (0.16 + min(0.19, dose["volume"] * 0.012)) SECONDS)
+			animate(color = diner_soda_color(list(dose)), time = (0.16 + min(0.19, dose["volume"] * 0.012)) SECONDS)
 
 /// Build only the effects present in this cup. The TGUI canvas owns every graphic.
 /obj/effect/abstract/diner_display/soda/proc/compose(obj/machinery/chem_dispenser/drinks/fullupgrade/diner/source, previous_fill, previous_color)

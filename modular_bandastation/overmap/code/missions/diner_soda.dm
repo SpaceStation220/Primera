@@ -34,7 +34,9 @@
 	var/screen_timer
 	/// Projected surface shared with the menu terminal.
 	var/obj/effect/abstract/diner_display/soda/world_screen
-	/// Stable effect identifiers shared with the TGUI canvas. Never index the sorted tap list.
+
+/// Use the same effect identifiers for the counter, the UI and loose glasses, regardless of tap order.
+/proc/diner_tap_art(reagent_type)
 	var/static/list/tap_art = list(
 		/datum/reagent/water = 1,
 		/datum/reagent/consumable/sodawater = 2,
@@ -66,6 +68,7 @@
 		/datum/reagent/toxin/staminatoxin = 32,
 		/datum/reagent/consumable/tonic = 33,
 	)
+	return tap_art[reagent_type] || 0
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/Initialize(mapload)
 	. = ..()
@@ -135,27 +138,42 @@
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/dispense_into(datum/reagents/holder, reagent, volume)
 	. = ..()
 	if(. > 0 && beaker?.reagents == holder)
-		pending_doses += list(ingredient_data(GLOB.chemical_reagents_list[reagent], .))
+		pending_doses += list(diner_soda_ingredient(GLOB.chemical_reagents_list[reagent], .))
 
-/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/ingredient_data(datum/reagent/ingredient, volume)
+/// Return the actual reagent and, for Triple Citrus, its visual constituents.
+/proc/diner_soda_ingredient(datum/reagent/ingredient, volume)
 	. = list(
 		"id" = ingredient.name,
 		"volume" = round(volume, CHEMICAL_VOLUME_ROUNDING),
 		"color" = ingredient.color,
-		"art" = tap_art[ingredient.type] || 0,
+		"art" = diner_tap_art(ingredient.type),
 	)
 	// This instant reaction replaces three juices with one product. Keep their slices at the surface.
 	if(ingredient.type == /datum/reagent/consumable/triple_citrus)
 		var/datum/chemical_reaction/reaction = GLOB.chemical_reactions_list[/datum/chemical_reaction/drink/triple_citrus]
 		var/list/flavors = list()
 		for(var/juice, units in reaction.required_reagents)
-			flavors += list(ingredient_data(GLOB.chemical_reagents_list[juice], volume * units / reaction.results[ingredient.type]))
+			flavors += list(diner_soda_ingredient(GLOB.chemical_reagents_list[juice], volume * units / reaction.results[ingredient.type]))
 		.["flavors"] = flavors
+
+/// Keep untapped reagents in the colour calculation without giving them a tap's garnish.
+/proc/diner_soda_mixture(datum/reagents/holder, list/amounts)
+	. = list()
+	for(var/datum/reagent/ingredient as anything in holder.reagent_list)
+		var/list/item = diner_soda_ingredient(ingredient, ingredient.volume)
+		if(item["flavors"])
+			. += item["flavors"]
+		else
+			. += list(item)
+	for(var/list/item as anything in .)
+		var/art = item["art"]
+		if(art)
+			amounts["[art]"] += item["volume"]
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/scene_data()
 	var/list/mixture = list()
 	for(var/datum/reagent/ingredient as anything in beaker?.reagents.reagent_list)
-		mixture += list(ingredient_data(ingredient, ingredient.volume))
+		mixture += list(diner_soda_ingredient(ingredient, ingredient.volume))
 	return list(
 		"glass" = !isnull(beaker),
 		"capacity" = beaker?.volume || 0,
@@ -177,7 +195,7 @@
 		screen_duration = 0.34 SECONDS
 		if(length(event_doses))
 			var/list/first = event_doses[1]
-			screen_stream_color = soda_color(list(first))
+			screen_stream_color = diner_soda_color(list(first))
 			screen_stream_art = first["art"]
 			// Match the single tap and multi-dose timings of createFountain.enqueue().
 			screen_duration = (0.37 + first["volume"] * 0.018) SECONDS
@@ -202,17 +220,7 @@
 	screen_fill = 0
 	if(beaker)
 		screen_fill = beaker.reagents.total_volume / max(1, beaker.volume)
-		var/list/mixture = list()
-		var/list/scene = scene_data()
-		for(var/list/item as anything in scene["contents"])
-			if(item["flavors"])
-				mixture += item["flavors"]
-			else
-				mixture += list(item)
-		for(var/list/item as anything in mixture)
-			var/art = item["art"]
-			if(art)
-				screen_ingredients["[art]"] += item["volume"]
+		var/list/mixture = diner_soda_mixture(beaker.reagents, screen_ingredients)
 		// Product order can differ from pour order after a reaction. Keep existing slice slots.
 		if(kind != "reset" && length(previous))
 			for(var/key in previous.Copy())
@@ -222,7 +230,7 @@
 					previous -= key
 			previous |= screen_ingredients
 			screen_ingredients = previous
-		screen_color = soda_color(mixture)
+		screen_color = diner_soda_color(mixture)
 	screen_action = screen_timer ? kind : (screen_fill >= 1 ? "full" : "idle")
 	show_completion = completed_pour && screen_action == "full"
 	update_appearance(UPDATE_OVERLAYS)
@@ -243,7 +251,7 @@
 	for(var/list/tap as anything in .["chemicals"])
 		var/path = GLOB.name2reagent[tap["id"]]
 		tap["typepath"] = path
-		tap["art"] = tap_art[path] || 0
+		tap["art"] = diner_tap_art(path)
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/ui_static_data(mob/user)
 	. = list(

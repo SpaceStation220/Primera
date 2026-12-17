@@ -230,10 +230,16 @@
 	var/icon/flat = getFlatIcon(serving)
 	return icon(flat, "", SOUTH, 1)
 
-/// Only a single layer has one unambiguous DMI timeline. Delays are in deciseconds.
+/// The mix atlas shares one timeline across its layers. Unrelated overlays can have different delays.
 /proc/diner_drink_delays(mutable_appearance/glass)
-	if(length(glass.overlays) || length(glass.underlays))
+	if(length(glass.underlays))
 		return
+	if(length(glass.overlays))
+		if(glass.icon != 'modular_bandastation/overmap/icons/diner_mixes.dmi')
+			return
+		for(var/mutable_appearance/part as anything in glass.overlays)
+			if(part.icon != glass.icon)
+				return
 	var/list/metadata = icon_metadata(glass.icon)
 	if(metadata?["width"] != 32 || metadata["height"] != 32)
 		return

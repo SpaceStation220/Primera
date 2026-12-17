@@ -176,6 +176,9 @@
 		return
 	var/list/captions = diner_glass_captions()
 	var/list/caption = icon == initial(icon) ? captions[icon_state] : null
+	if(icon == 'modular_bandastation/overmap/icons/diner_mixes.dmi')
+		var/static/list/mix_caption = list("авторской смеси", "Фирменный стакан «Хряка» с напитком по собственному рецепту.")
+		caption = mix_caption
 	last_caption = apply_diner_caption(src, caption, last_caption, updates)
 
 /// Only the vessel is declined. Preserve names given by players.

@@ -30,3 +30,44 @@
 		TEST_ASSERT(istype(empty, /obj/item/reagent_containers/cup/bowl/diner), "The original bowl spawned alongside the diner bowl.")
 		returned_count++
 	TEST_ASSERT_EQUAL(returned_count, 1, "The recipe did not return exactly one bowl.")
+
+/// A custom soda follows the actual holder, while a scanned serving keeps its original animation.
+/datum/unit_test/diner_mix/Run()
+	var/mob/living/carbon/human/consistent/guest = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/reagent_containers/cup/glass/drinkingglass/diner/glass = allocate(/obj/item/reagent_containers/cup/glass/drinkingglass/diner)
+	TEST_ASSERT(guest.put_in_active_hand(glass), "Could not hold the glass.")
+	glass.reagents.add_reagent(/datum/reagent/consumable/space_cola, 10)
+	glass.reagents.add_reagent(/datum/reagent/consumable/limejuice, 10)
+	var/list/layers = list()
+	for(var/mutable_appearance/part as anything in glass.overlays)
+		if(part.icon == glass.icon)
+			layers += part.icon_state
+	TEST_ASSERT(("fill_5" in layers) && ("gas_7_5" in layers) && ("edge_25_5" in layers), "Missing liquid, carbonation or lime.")
+	var/list/dish = list()
+	var/icon/sample = diner_serving_icon(glass, dish)
+	var/list/animation = dish["animation"]
+	TEST_ASSERT_EQUAL(length(animation?["delays"]), 24, "The menu lost the layered drink's timeline.")
+	TEST_ASSERT_EQUAL(animation["image"], icon2base64(sample), "The menu and showcase received different frames.")
+	var/moving = FALSE
+	var/first = icon2base64(icon(sample, "", SOUTH, 1))
+	for(var/index in 2 to 24)
+		if(first != icon2base64(icon(sample, "", SOUTH, index)))
+			moving = TRUE
+			break
+	TEST_ASSERT(moving, "The sample repeats a single frame.")
+	glass.try_drink(guest, guest)
+	TEST_ASSERT_EQUAL(glass.reagents.total_volume, 15, "A sip did not lower the level.")
+	layers.Cut()
+	for(var/mutable_appearance/part as anything in glass.overlays)
+		if(part.icon == glass.icon)
+			layers += part.icon_state
+	TEST_ASSERT(("fill_4" in layers) && ("edge_25_4" in layers) && !("edge_25_5" in layers), "The garnish stayed at the old level.")
+	TEST_ASSERT_EQUAL(icon2base64(sample), animation["image"], "A sip changed the previously scanned drink.")
+	glass.reagents.clear_reagents()
+	TEST_ASSERT_EQUAL(glass.icon_state, "hf_empty", "The mix left its base after emptying.")
+	for(var/mutable_appearance/part as anything in glass.overlays)
+		TEST_ASSERT(part.icon != 'modular_bandastation/overmap/icons/diner_mixes.dmi', "Empty glass retained a mix layer.")
+	glass.reagents.add_reagent(/datum/reagent/consumable/limejuice, 5)
+	glass.reagents.add_reagent(/datum/reagent/consumable/lemonjuice, 5)
+	glass.reagents.add_reagent(/datum/reagent/consumable/orangejuice, 5)
+	TEST_ASSERT_EQUAL(glass.icon_state, "hf_triple_citrus", "The completed recipe lost its own art.")

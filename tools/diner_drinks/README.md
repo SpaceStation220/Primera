@@ -6,3 +6,4 @@
 - **Миски.** Для адаптации штатного блюда добавь состояние в `tools/diner_bowls/states.json` и выполни `python -m tools.diner_bowls.render --install`.
 - **Книга.** Сохрани порядок первых 33 иконок для кранов. Если атлас заполнен, увеличь `rows` в `DinerSodaArt.tsx`. Обнови иконки командой `python -m tools.diner_soda.render --drinks`.
 - **Розлив.** Эффекты задаёт `DinerSodaFountain.ts`, экспорт слоёв — `canvas.cjs`. Запусти `python -m tools.diner_soda.render --install` с зависимостями TGUI и Playwright.
+- **Смеси.** Слои добавок для разных уровней жидкости задаются в `mixes.py`. Пересборка — `python -m tools.diner_drinks.mixes --install`.

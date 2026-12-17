@@ -94,6 +94,7 @@
 #include "code/missions/diner_register.dm"
 #include "code/missions/diner_supply.dm"
 #include "code/missions/diner_tableware.dm"
+#include "code/missions/diner_mix_layers.dm"
 #include "code/missions/diner_drink_text.dm"
 #include "code/missions/diner_bowl_text.dm"
 #include "code/missions/diner_salad_text.dm"

@@ -83,25 +83,46 @@
 /// Apply the regular style and food preferences first. Only the diner catalog has local captions.
 /obj/item/reagent_containers/cup/glass/drinkingglass/diner/on_cup_change(datum/glass_style/style)
 	. = ..()
-	var/state = diner_drink_state(style.required_drink_type)
-	if(state)
-		icon = initial(icon)
-		icon_state = state
+	apply_diner_drink(style.required_drink_type)
 
 /// The component also resets for juices and syrups without a standard glass style.
 /obj/item/reagent_containers/cup/glass/drinkingglass/diner/on_cup_reset()
-	if(!reagents.total_volume)
-		return ..()
-	var/datum/reagent/main_reagent = reagents.get_master_reagent()
-	var/state = diner_drink_state(main_reagent?.type)
-	if(!state)
-		return ..()
-	drink_type = NONE
-	fill_icon_thresholds = null
-	icon_state = state
+	. = ..()
+	icon = initial(icon)
+	icon_state = initial(icon_state)
+	if(reagents.total_volume)
+		var/datum/reagent/main_reagent = reagents.get_master_reagent()
+		apply_diner_drink(main_reagent?.type)
+
+/// Reactions already replaced their ingredients. Only the remaining mixture needs layers.
+/obj/item/reagent_containers/cup/glass/drinkingglass/diner/proc/apply_diner_drink(main_type)
+	var/state
+	if(length(reagents.reagent_list) > 1)
+		state = diner_canned_state()
+		if(!state)
+			for(var/datum/reagent/ingredient as anything in reagents.reagent_list)
+				if(diner_tap_art(ingredient.type) || ingredient.type == /datum/reagent/consumable/triple_citrus)
+					fill_icon_thresholds = null
+					icon = 'modular_bandastation/overmap/icons/diner_mixes.dmi'
+					icon_state = "base"
+					return
+	var/list/states = diner_glass_states()
+	state ||= states[main_type]
+	if(state)
+		fill_icon_thresholds = null
+		icon = initial(icon)
+		icon_state = state
+
+/obj/item/reagent_containers/cup/glass/drinkingglass/diner/update_overlays()
+	. = ..()
+	if(icon != 'modular_bandastation/overmap/icons/diner_mixes.dmi')
+		return
+	var/list/amounts = list()
+	var/list/mixture = diner_soda_mixture(reagents, amounts)
+	. += diner_mix_layers(amounts, reagents.total_volume / volume, diner_soda_color(mixture))
 
 /// Three cans pour two reagents. Check only those exact blends, in either pour order.
-/obj/item/reagent_containers/cup/glass/drinkingglass/diner/proc/diner_drink_state(main_type)
+/obj/item/reagent_containers/cup/glass/drinkingglass/diner/proc/diner_canned_state()
 	var/list/contents_list = reagents.reagent_list
 	if(length(contents_list) == 2)
 		var/datum/reagent/first = contents_list[1]
@@ -116,5 +137,3 @@
 				return "hf_lipo"
 		else if(first.type == /datum/reagent/nitrogen && second.type == /datum/reagent/oxygen && abs(first.volume - 4 * second.volume) <= 4 * CHEMICAL_QUANTISATION_LEVEL)
 			return "hf_air"
-	var/list/states = diner_glass_states()
-	return states[main_type]
