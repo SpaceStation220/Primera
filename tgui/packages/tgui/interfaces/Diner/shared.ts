@@ -25,18 +25,29 @@ export type Dish = {
   active: BooleanLike;
 };
 
+export type FlyerData = {
+  kind: 'flyer';
+  dishes: Dish[];
+  phone_name: string | null;
+  phone_number: string | null;
+  phone_available: BooleanLike;
+};
+
 export type MenuData = {
   catalog_revision: number;
+  can_print_flyer: BooleanLike;
   kind: 'menu';
   editor: BooleanLike;
   showcase: string[];
+  barker: BooleanLike;
   limit: number;
   effects: { id: DishEffect; name: string; price: number }[];
   unlocked_effects: DishEffect[];
   dishes: Dish[];
+  plastic: number;
 };
 
-export type DinerData = RegisterData | SupplyData | MenuData;
+export type DinerData = RegisterData | SupplyData | MenuData | FlyerData;
 export type Act = BackendState<DinerData>['act'];
 
 const numberFormat = new Intl.NumberFormat('ru-RU');

@@ -1,0 +1,162 @@
+.Diner {
+  &__flyerPrint.Button {
+    container: flyer-key / inline-size;
+    flex: none;
+    padding: 0 0.54rem;
+    color: var(--kitchen-pale);
+    background: var(--kitchen-key);
+    border: 0.1rem solid #799e9f;
+    box-shadow: 0 0.15rem #081b23;
+    font-size: 1.06rem;
+    line-height: 2.45rem;
+    .Button__content {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.46rem;
+      align-items: center;
+      span { font-size: 0.97rem; color: var(--diner-amber); }
+      @container flyer-key (max-width: 16rem) {
+        grid-template-columns: 1fr auto;
+        > :first-child { display: none; }
+      }
+    }
+    &.Button--disabled {
+      background: var(--diner-shadow);
+      opacity: 1;
+      color: var(--diner-light);
+    }
+  }
+
+  &__flyer {
+    position: relative;
+    min-width: 0;
+    container: poster / size;
+    padding: 0.56rem;
+    border-radius: 1.22rem;
+    border: 0.15rem solid #0c202a;
+    background: linear-gradient(#fff5cf, #dfaa72 3%, #fff0cb 5% 90%, #d89d72 98%, #815543);
+    box-shadow: inset 0 0 0 0.16rem #fff5d8, 0 0.18rem #0a1923;
+    text-align: center;
+    font-family: var(--diner-type);
+  }
+
+  &__flyerPoster {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    height: 100%;
+    overflow: hidden;
+    border: 0.19rem solid #132831;
+    border-radius: 0.8rem;
+    background: var(--diner-paper);
+    color: var(--diner-ink);
+    box-shadow: 0 0 0 0.1rem #c07961;
+  }
+
+  &__flyerScene {
+    height: 100%;
+    container-type: size;
+    display: grid;
+    place-items: center;
+    position: relative;
+    background:
+      var(--diner-stars) center / 100% auto repeat-y,
+      radial-gradient(ellipse at 50% 70%, #389e9a, #174459 52%, #112734 86%);
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 78% 0 0;
+      background: repeating-conic-gradient(#4b777a 0 25%, #1b3842 0 50%) center top / 2.45rem 2.45rem;
+      border-top: 0.21rem solid #98bdb3;
+    }
+  }
+
+  &__flyerPhone {
+    position: relative;
+    // Keep the feet on the counter as the poster grows taller.
+    align-self: end;
+    margin-bottom: max(0px, 20cqh - 10cqw);
+    width: min(100cqw, 125cqh);
+    aspect-ratio: 80 / 64;
+    svg { display: block; width: 100%; }
+  }
+
+  &__flyerRays { opacity: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &__flyer[data-online="true"] {
+      .Diner__flyerHandset {
+        animation: diner-ring 7s steps(2) infinite;
+      }
+      .Diner__flyerRays {
+        animation: diner-flash 7s ease-out infinite;
+      }
+    }
+  }
+  @keyframes diner-ring {
+    0%, 62%, 67%, 72%, 100% { transform: translate(0, 0); }
+    64% { transform: translate(-1.25%, -3.125%); }
+    69% { transform: translate(1.25%, -3.125%); }
+  }
+  @keyframes diner-flash {
+    0%, 61%, 67%, 74%, 100% { opacity: 0; }
+    64%, 69% { opacity: 1; }
+  }
+
+  &__flyerSlogan {
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.75rem;
+    background: var(--diner-red);
+    color: var(--diner-enamel);
+    text-transform: uppercase;
+    font: italic 900 min(10cqw, 6.4cqh)/1 var(--diner-type);
+    letter-spacing: 0.05em;
+    text-shadow: 0 0.14rem #762531;
+    &::before, &::after {
+      content: '';
+      flex: 1;
+      height: 0.54rem;
+      border-block: 0.15rem solid #ffd798;
+    }
+  }
+
+  &__flyerNumber {
+    padding: 0.2em 0 0.17em;
+    font: 900 min(28cqw, 17cqh)/1 var(--diner-type);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    text-shadow: 0 0.05em #e8ab77;
+  }
+
+  &__flyerName {
+    margin-inline: 5%;
+    padding: 6% 0 7%;
+    border-top: 0.19rem dashed var(--diner-line);
+    font: italic 900 min(10.4cqw, 7cqh)/1.1 var(--diner-type);
+    color: var(--diner-red);
+    overflow-wrap: anywhere;
+  }
+
+  @container poster (max-height: 26rem) {
+    &__flyerName { padding-block: 0.6rem; }
+    &__flyerSlogan { padding-block: 0.38rem; }
+  }
+  @container diner (max-width: 40rem) {
+    &__flyer {
+      order: -1;
+      flex: none;
+      height: 9.5rem;
+    }
+    &__flyerPoster {
+      grid-template-columns: minmax(0, 1fr) 53%;
+      grid-template-rows: auto 1fr auto;
+    }
+    &__flyerScene { grid-row: 1 / -1; }
+    &__flyerSlogan { font-size: min(1.12rem, 3.8cqw); padding: 0.34rem; gap: 0.33rem; }
+    &__flyerNumber { font-size: 2.45rem; padding: 0; }
+    &__flyerName { font-size: min(1.22rem, 5cqw); padding-block: 0.36rem; }
+  }
+}

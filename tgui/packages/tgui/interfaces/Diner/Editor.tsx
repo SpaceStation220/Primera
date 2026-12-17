@@ -76,6 +76,24 @@ export function MenuEditor(props: {
             {activeCount} из {data.limit}
           </span>
         </div>
+        <Button
+          className="Diner__barker"
+          aria-pressed={!!data.barker}
+          onClick={() => act('barker', { enabled: !data.barker })}
+        >
+          <Icon name={data.barker ? 'volume-high' : 'volume-xmark'} />
+          Зазывала
+          <span className="Diner__showcaseSwitch" aria-hidden="true" />
+        </Button>
+        <Button
+          className="Diner__flyerPrint"
+          disabled={!data.can_print_flyer}
+          onClick={() => act('print_flyer')}
+        >
+          <Icon name="print" />
+          Печать флаера
+          <span>{data.plastic > 0 ? '1 заготовка' : 'Нет пластика'}</span>
+        </Button>
         <div className="Diner__entries" ref={list}>
           {entries.map((dish) => (
             <div className="Diner__entryRow" key={dish.id}>

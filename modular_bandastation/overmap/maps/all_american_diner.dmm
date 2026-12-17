@@ -131,6 +131,10 @@
 	},
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
+"at" = (
+/obj/structure/table/reinforced,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "av" = (
 /obj/effect/turf_decal/bot,
 /obj/structure/closet/secure_closet/freezer/empty/open{
@@ -717,8 +721,7 @@
 /area/ruin/space)
 "Cr" = (
 /obj/structure/table/reinforced,
-/obj/structure/transmitter/service{
-	display_name = "Хряк Форсаж";
+/obj/structure/transmitter/service/diner{
 	pixel_y = 6
 	},
 /obj/effect/decal/cleanable/dirt,
@@ -1281,6 +1284,11 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Xw" = (
 /obj/structure/table/reinforced,
+/obj/item/diner_flyer,
+/obj/item/diner_flyer,
+/obj/item/diner_flyer,
+/obj/item/diner_flyer,
+/obj/item/diner_flyer,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "XE" = (
@@ -1842,7 +1850,7 @@ dl
 jZ
 jZ
 jZ
-Xw
+at
 FB
 PW
 Ap

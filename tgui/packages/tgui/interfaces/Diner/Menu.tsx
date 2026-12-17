@@ -3,10 +3,11 @@ import { Box, Button, Icon } from 'tgui-core/components';
 import { DinerDish } from '../DinerDish';
 import { dishCategories } from './catalog';
 import { MenuEditor } from './Editor';
-import { type Act, credits, type MenuData } from './shared';
+import { FlyerAd } from './Flyer';
+import { type Act, credits, type FlyerData, type MenuData } from './shared';
 
 export function Menu(props: {
-  data: MenuData;
+  data: MenuData | FlyerData;
   act: Act;
   editing: boolean;
 }) {
@@ -104,6 +105,7 @@ export function Menu(props: {
           <OpeningSign />
         )}
       </Box>
+      {data.kind === 'flyer' && <FlyerAd data={data} />}
     </Box>
   );
 }
