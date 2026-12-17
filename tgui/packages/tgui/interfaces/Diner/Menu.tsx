@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Box, Button, Icon } from 'tgui-core/components';
 import { DinerDish } from '../DinerDish';
-import { dishCategories } from './catalog';
+import { dishCategories, maxDishAmount } from './catalog';
 import { MenuEditor } from './Editor';
+import { Order, Pagers } from './Order';
 import { type Act, credits, type MenuData } from './shared';
 
 export function Menu(props: {
@@ -11,6 +12,7 @@ export function Menu(props: {
   editing: boolean;
 }) {
   const { data, act, editing } = props;
+  const [withPager, setWithPager] = useState(true);
   const [category, setCategory] = useState<string | null>(null);
   const dishes = useMemo(
     () => data.dishes.filter((dish) => dish.active),
@@ -33,8 +35,18 @@ export function Menu(props: {
     }
   }, [activeCategory, category]);
 
+  const cart = data.kind === 'menu' ? data.cart : undefined;
+  const amounts = useMemo(
+    () => new Map(cart?.map(({ id, amount }) => [id, amount])),
+    [cart],
+  );
   if (editing && data.kind === 'menu') {
     return <MenuEditor data={data} activeCount={dishes.length} act={act} />;
+  }
+  function changeQuantity(id: string, delta: -1 | 1) {
+    if (data.kind === 'menu') {
+      act('quantity', { id, delta, revision: data.menu_revision });
+    }
   }
 
   return (
@@ -63,6 +75,9 @@ export function Menu(props: {
         {visibleDishes.length ? (
           <Box className="Diner__dishGrid">
             {visibleDishes.map((dish) => {
+              const amount = amounts.get(dish.id) ?? 0;
+              const canOrder =
+                data.kind === 'menu' && data.ordering && amount < maxDishAmount;
               return (
                 <Box
                   className={`Diner__dishCard${dish.description ? '' : ' Diner__dishCard--short'}`}
@@ -70,9 +85,9 @@ export function Menu(props: {
                 >
                   <div
                     className="Diner__dishArt"
-                    role={dish.tower ? 'img' : undefined}
-                    tabIndex={dish.tower ? 0 : undefined}
-                    aria-label={dish.tower ? dish.name : undefined}
+                    role={dish.tower && !canOrder ? 'img' : undefined}
+                    tabIndex={dish.tower && !canOrder ? 0 : undefined}
+                    aria-label={dish.tower && !canOrder ? dish.name : undefined}
                   >
                     {dish.image ? (
                       <DinerDish
@@ -94,6 +109,18 @@ export function Menu(props: {
                     )}
                     <Box className="Diner__dishFooter">
                       <Box className="Diner__price">{credits(dish.price)}</Box>
+                      {data.kind === 'menu' && (
+                        <Button
+                          className={`Diner__primary${data.ordering ? '' : ' Diner__addLocked'}`}
+                          aria-label={`Добавить — ${dish.name}`}
+                          aria-disabled={!canOrder}
+                          icon={data.ordering ? 'plus' : 'lock'}
+                          disabled={!canOrder}
+                          onClick={() => changeQuantity(dish.id, 1)}
+                        >
+                          Добавить
+                        </Button>
+                      )}
                     </Box>
                   </Box>
                 </Box>
@@ -103,6 +130,21 @@ export function Menu(props: {
         ) : (
           <OpeningSign />
         )}
+      </Box>
+      <Box className="Diner__aside">
+        <Order
+          withPager={withPager}
+          data={data}
+          dishes={dishes}
+          amounts={amounts}
+          changeQuantity={changeQuantity}
+          act={act}
+        />
+        <Pagers
+          data={data}
+          withPager={withPager}
+          setWithPager={setWithPager}
+        />
       </Box>
     </Box>
   );

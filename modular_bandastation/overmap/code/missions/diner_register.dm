@@ -85,7 +85,11 @@
 	return ..()
 
 /obj/machinery/diner/register/ui_data(mob/user)
+	var/can_call = !!staff_card(user, TRUE)
 	return list(
+		"can_call" = can_call,
+		"pager_enabled" = ("pagers" in business.upgrades),
+		"pagers" = can_call ? business.pager_status() : list(),
 		"kind" = view_kind,
 		"balance" = business.account.account_balance,
 		"drawer_open" = drawer_open,
@@ -183,6 +187,14 @@
 		return params["open"] == !drawer_open && toggle_drawer(user)
 	if(!in_reach(user))
 		return FALSE
+	if(action == "call")
+		var/number = params["number"]
+		if(!staff_card(user, TRUE) || !("pagers" in business.upgrades) || !IS_FINITE(number) || number < 1 || number != round(number))
+			return FALSE
+		var/obj/item/diner_pager/pager = business.pagers["[number]"]
+		if(!pager || (!isnull(params["order"]) && params["order"] != number) || !pager.notify_guest())
+			return FALSE
+		return TRUE
 	var/amount = params["amount"]
 	if(action != "bill" || !drawer_open || !IS_FINITE(amount) || amount < 1 || amount > max_bill)
 		return FALSE

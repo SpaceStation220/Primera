@@ -27,13 +27,24 @@ export type Dish = {
 
 export type MenuData = {
   catalog_revision: number;
+  menu_revision: number;
   kind: 'menu';
+  id_name: string | null;
+  pager_image: string;
+  card_image: string;
   editor: BooleanLike;
   showcase: string[];
   limit: number;
   effects: { id: DishEffect; name: string; price: number }[];
   unlocked_effects: DishEffect[];
+  ordering: BooleanLike;
+  revision: number;
   dishes: Dish[];
+  cart: { id: string; amount: number }[];
+  paper: number;
+  plastic: number;
+  pager_enabled: BooleanLike;
+  pager_offer: number | null;
 };
 
 export type DinerData = RegisterData | SupplyData | MenuData;

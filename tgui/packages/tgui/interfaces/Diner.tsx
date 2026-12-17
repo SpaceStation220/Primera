@@ -29,7 +29,14 @@ export function Diner() {
   }, [canEdit]);
 
   return (
-    <Window {...sizes[data.kind]}>
+    <Window
+      {...sizes[data.kind]}
+      height={
+        data.kind === 'register' && data.can_call
+          ? 668
+          : sizes[data.kind].height
+      }
+    >
       <Window.Content fitted className={`Diner Diner--${data.kind}`}>
         {data.kind === 'register' ? (
           <Register data={data} act={act} />

@@ -79,6 +79,8 @@
 	var/last_dish = 0
 	/// Sequence shared by all printed receipts.
 	var/last_order = 0
+	/// Live receivers indexed by their printed number. Removed on COMSIG_QDELETING.
+	var/list/pagers = list()
 
 /datum/diner_business/New()
 	. = ..()
@@ -86,6 +88,7 @@
 	account.adjust_money(150)
 
 /datum/diner_business/Destroy()
+	pagers.Cut()
 	QDEL_NULL(account)
 	return ..()
 

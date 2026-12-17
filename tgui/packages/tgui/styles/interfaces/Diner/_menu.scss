@@ -6,7 +6,6 @@
     grid-template-columns: minmax(0, 1fr) 20.833rem;
     grid-template-rows: minmax(0, 1fr);
     gap: 0.917rem;
-    .Diner--menu & { grid-template-columns: minmax(0, 1fr); }
   }
   &__catalog, &__aside {
     display: flex;

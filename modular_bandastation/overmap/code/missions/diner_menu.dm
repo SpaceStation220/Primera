@@ -1,6 +1,20 @@
 #define DINER_DISPLAY_INTERVAL (5.6 SECONDS)
 #define DINER_DESCRIPTION_LIMIT 160
 
+/// An unfinished order belongs to one visitor at one terminal.
+/datum/diner_basket
+	/// Menu IDs and quantities, never credentials or guest names.
+	var/list/items = list()
+	/// Local changes do not invalidate another customer's click.
+	var/changes = 0
+	/// Discard an abandoned order two minutes after closing the window.
+	var/expiry
+
+/datum/diner_basket/Destroy()
+	if(expiry)
+		deltimer(expiry)
+	return ..()
+
 /datum/diner_business
 	/// Only changes to published dishes affect public windows.
 	var/public_catalog_revision = 0
@@ -40,12 +54,12 @@
 /// The counter shares its catalogue and printer, but keeps orders separate.
 /obj/machinery/diner/menu
 	name = "Меню «Хряк Форсаж»"
-	desc = "Электронное меню у стойки. В меню можно внести блюдо по образцу."
+	desc = "Электронное меню у стойки. В меню можно внести блюдо по образцу, а в приёмник вернуть пищалку."
 	icon = 'modular_bandastation/overmap/icons/diner_service.dmi'
 	icon_state = "menu"
 	view_kind = "menu"
 	has_printer = TRUE
-	/// Material recovered from returned pagers when the cartridge couldn't accept it.
+	/// Recovered plastic held in reserve until the next print.
 	var/reclaimed_plastic = 0
 	/// Published IDs selected on this device, with their prepared thumbnail and effect.
 	var/list/showcase = list()
@@ -55,6 +69,10 @@
 	var/displayed_id
 	/// One timer for the next slide or a single dish's announcement.
 	var/showcase_timer
+	/// Weak visitor references do not retain departed characters.
+	var/list/baskets = list()
+	/// Limit paper spam even when two customers alternate at the same terminal.
+	COOLDOWN_DECLARE(next_print)
 	/// Suppress overlapping beeps without delaying the next sample.
 	COOLDOWN_DECLARE(next_scan_sound)
 
@@ -68,12 +86,42 @@
 		showcase_timer = null
 	clear_display()
 	showcase.Cut()
+	QDEL_LIST_ASSOC_VAL(baskets)
 	return ..()
+
+/obj/machinery/diner/menu/proc/basket_for(mob/user) as /datum/diner_basket
+	var/datum/weakref/key = WEAKREF(user)
+	if(!baskets[key])
+		baskets[key] = new /datum/diner_basket
+	return baskets[key]
+
+/obj/machinery/diner/menu/ui_interact(mob/user, datum/tgui/ui)
+	. = ..()
+	var/datum/diner_basket/basket = baskets[user.weak_reference]
+	if(basket?.expiry && SStgui.get_open_ui(user, src))
+		deltimer(basket.expiry)
+		basket.expiry = null
+
+/obj/machinery/diner/menu/ui_close(mob/user)
+	. = ..()
+	var/datum/weakref/key = user.weak_reference
+	var/datum/diner_basket/basket = baskets[key]
+	if(!basket || basket.expiry)
+		return
+	if(!length(basket.items))
+		discard_basket(key)
+		return
+	basket.expiry = addtimer(CALLBACK(src, PROC_REF(discard_basket), key), 2 MINUTES, TIMER_STOPPABLE)
+
+/obj/machinery/diner/menu/proc/discard_basket(datum/weakref/key)
+	var/datum/diner_basket/basket = baskets[key]
+	baskets -= key
+	qdel(basket)
 
 /obj/machinery/diner/menu/examine(mob/user)
 	. = ..()
 	if(reclaimed_plastic)
-		. += span_notice("Возвращённый пластик — [reclaimed_plastic].")
+		. += span_notice("Пластик от возвращённых пищалок — [reclaimed_plastic].")
 	if(displayed_id && display)
 		var/list/dish = business.dishes[displayed_id]
 		. += span_boldnotice("[html_encode(dish["name"])] — [dish["price"]] кр.")
@@ -163,21 +211,55 @@
 		return reclaimed_plastic ? reclaimed_plastic : -1
 	return plastic.remaining + reclaimed_plastic
 
+/// Return one unit of plastic only to the issuing branch.
+/obj/machinery/diner/menu/proc/return_device(mob/living/user, obj/item/device)
+	if(istype(device, /obj/item/diner_pager))
+		var/obj/item/diner_pager/pager = device
+		if(business.pagers["[pager.number]"] != pager)
+			return ITEM_INTERACT_BLOCKING
+	else
+		return ITEM_INTERACT_BLOCKING
+	if((device.flags_1 & HOLOGRAM_1) || !user.transferItemToLoc(device, src))
+		return ITEM_INTERACT_BLOCKING
+	qdel(device)
+	if(plastic && plastic.remaining < plastic.capacity)
+		plastic.remaining++
+	else
+		reclaimed_plastic++
+	playsound(src, 'sound/machines/click.ogg', 25, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
+	SStgui.update_uis(src)
+	return ITEM_INTERACT_SUCCESS
+
 /obj/machinery/diner/menu/ui_data(mob/user)
+	var/datum/diner_basket/basket = baskets[user.weak_reference]
+	var/list/quantities = list()
+	for(var/id in basket?.items)
+		quantities += list(list("id" = id, "amount" = basket.items[id]))
 	var/editor = !!staff_card(user, TRUE)
 	var/list/featured = list()
 	if(editor)
 		for(var/id in showcase)
 			featured += id
 	var/stock = plastic_stock()
+	var/pager_enabled = ("ordering" in business.upgrades) && ("pagers" in business.upgrades)
+	var/mob/living/guest = user
+	var/obj/item/card/id/guest_card = isliving(guest) ? guest.get_idcard(TRUE) : null
 	return list(
+		"id_name" = guest_card?.registered_name,
 		"kind" = view_kind,
 		"editor" = editor,
 		"catalog_revision" = editor ? business.editor_catalog_revision : business.public_catalog_revision,
 		"showcase" = featured,
 		"unlocked_effects" = editor ? (business.upgrades & business.dish_effects) : list(),
 		"limit" = business.menu_limits[business.menu_tier],
+		"ordering" = ("ordering" in business.upgrades),
+		"revision" = revision + (basket?.changes || 0),
+		"menu_revision" = revision,
+		"cart" = quantities,
+		"paper" = paper ? paper.remaining : -1,
 		"plastic" = stock,
+		"pager_enabled" = pager_enabled,
+		"pager_offer" = pager_enabled && stock > 0 ? business.last_order + 1 : null,
 	)
 
 /obj/machinery/diner/menu/ui_static_data(mob/user)
@@ -187,6 +269,7 @@
 		for(var/id in business.dish_effects)
 			effects += list(list("id" = id, "name" = business.dish_effects[id], "price" = business.cosmetic_price))
 	var/static/list/icons = list(
+		"pager_image" = icon2base64(icon('modular_bandastation/overmap/icons/diner_service.dmi', "pager")),
 		"card_image" = icon2base64(icon('icons/obj/card.dmi', "card_grey")),
 	)
 	return list(
@@ -290,10 +373,13 @@
 	var/refill = load_printer(user, tool)
 	if(refill)
 		return refill
-	if(!is_diner_menu_sample(tool))
+	var/returning_device = istype(tool, /obj/item/diner_pager)
+	if(!returning_device && !is_diner_menu_sample(tool))
 		return ..()
 	if(!in_reach(user) || tool != user.get_active_held_item() || tool.loc != user)
 		return ITEM_INTERACT_BLOCKING
+	if(returning_device)
+		return return_device(user, tool)
 	if(!staff_card(user, TRUE) || (tool.flags_1 & HOLOGRAM_1))
 		return ITEM_INTERACT_BLOCKING
 	if(length(business.dishes) >= 40)
@@ -402,6 +488,11 @@
 
 /// A renamed or repriced dish needs to be selected again before checkout.
 /obj/machinery/diner/menu/proc/menu_changed(id, public_change = TRUE)
+	if(public_change)
+		for(var/key in baskets)
+			var/datum/diner_basket/basket = baskets[key]
+			basket.items -= id
+		revision++
 	publish_menu(public_change)
 
 /// Same-section swaps change display order while preserving cart contents and the editor draft.
@@ -444,7 +535,39 @@
 			refresh_showcase()
 		menu_changed(id, dish["active"])
 		return TRUE
-	return FALSE
+	if(!("ordering" in business.upgrades))
+		return FALSE
+	var/datum/diner_basket/basket = basket_for(user)
+	// Relative clicks can share a catalogue revision. Only checkout and reset replace the whole basket.
+	var/adjusting = action == "quantity" || action == "remove"
+	if(params["revision"] != (adjusting ? revision : revision + basket.changes))
+		return FALSE
+	var/list/cart = basket.items
+	switch(action)
+		if("quantity")
+			var/delta = params["delta"]
+			if(!dish || !dish["active"] || !isnum(delta) || (delta != 1 && delta != -1))
+				return FALSE
+			var/amount = cart[id] + delta
+			if(amount < 1 || amount > 20)
+				return FALSE
+			cart[id] = amount
+		if("remove")
+			if(!dish || !cart[id])
+				return FALSE
+			cart -= id
+		if("reset")
+			cart.Cut()
+		if("print")
+			var/takeaway = params["takeaway"]
+			if((takeaway != TRUE && takeaway != FALSE) || !length(cart) || !COOLDOWN_FINISHED(src, next_print))
+				return FALSE
+			if(!print_order(user, cart, takeaway, params["pager"], params["guest"]))
+				return FALSE
+		else
+			return FALSE
+	basket.changes++
+	return TRUE
 
 #undef DINER_DESCRIPTION_LIMIT
 #undef DINER_DISPLAY_INTERVAL

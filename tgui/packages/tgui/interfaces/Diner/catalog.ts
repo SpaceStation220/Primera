@@ -1,5 +1,7 @@
 import type { Dish } from './shared';
 
+export const maxDishAmount = 20;
+
 export function dishCategories(dishes: Dish[]) {
   const names = dishes.flatMap((dish) =>
     dish.category ? [dish.category] : [],
@@ -29,4 +31,13 @@ export function matchesDish(draft: ReturnType<typeof dishDraft>, dish: Dish) {
     draft.effect === (dish.effect || null) &&
     draft.active === !!dish.active
   );
+}
+
+export function orderSummary(dishes: Dish[], amounts: Map<string, number>) {
+  const lines = dishes.filter((dish) => (amounts.get(dish.id) ?? 0) > 0);
+  const total = lines.reduce(
+    (price, dish) => price + dish.price * (amounts.get(dish.id) ?? 0),
+    0,
+  );
+  return { lines, total };
 }

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="latch">
+      <stop stop-color="#335159"/><stop offset=".18" stop-color="#fffddd"/>
+      <stop offset=".42" stop-color="#819fa0"/><stop offset=".71" stop-color="#f8ffe9"/>
+      <stop offset="1" stop-color="#405665"/>
+    </linearGradient>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#fff5a9"/><stop offset=".16" stop-color="#ffe081"/>
+      <stop offset=".63" stop-color="#ec9d43"/><stop offset=".83" stop-color="#d47a31"/>
+      <stop offset="1" stop-color="#ffbf5b"/>
+    </linearGradient>
+  </defs>
+  <path d="M6 12V8a6 6 0 0 1 12 0v4" stroke="#101c27" stroke-width="6" fill="none"/>
+  <path d="M6 12V8a6 6 0 0 1 12 0v4" stroke="url(#latch)" stroke-width="3" fill="none"/>
+  <rect x="2" y="9" width="20" height="14" rx="3" fill="url(#brass)" stroke="#142330" stroke-width="2"/>
+  <path d="M5 11h14" stroke="#fff1b1"/>
+  <path d="M10 19l.7-3a2.3 2.3 0 1 1 2.6 0l.7 3z" fill="#362320"/>
+</svg>

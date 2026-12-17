@@ -20,6 +20,15 @@
 			"prerequisite" = previous_id,
 		)
 		previous_id = id
+	catalog += list(
+		"ordering" = list("name" = "Корзина и печать чеков", "category" = "Заказы и вызов", "price" = 60),
+		"pagers" = list(
+			"name" = "Печать пищалок",
+			"category" = "Заказы и вызов",
+			"price" = 80,
+			"prerequisite" = "ordering",
+		),
+	)
 	catalog["showcase"] = list("name" = "Витрина", "category" = "Подача блюд", "price" = 0)
 	for(var/id in dish_effects)
 		catalog[id] = list(

@@ -135,7 +135,8 @@
       }
     }
 
-    .DinerTill__key.Button {
+    .DinerTill__key.Button,
+    .DinerTill__pager.Button {
       display: grid;
       align-content: center;
       justify-items: center;
@@ -234,6 +235,7 @@
     }
 
     .DinerTill__key.Button:focus-visible,
+    .DinerTill__pager.Button:focus-visible,
     .DinerTill__note.Button:focus-visible {
       outline: var(--border-thickness-small) solid var(--till-cream);
       outline-offset: var(--border-thickness-tiny);
@@ -452,6 +454,428 @@
       83%, 91% { transform: translateX(3.33cqw); opacity: 0; }
     }
 
+    .DinerTill__announcer {
+      position: relative;
+      margin: -0.8cqw 1.65cqw 0;
+      min-height: 15.28cqw;
+      padding: 0 2.25cqw 1.2cqw;
+      border: 0.4cqw solid #071c26;
+      border-radius: 1.2cqw 1.2cqw 2cqw 2cqw;
+      background:
+        linear-gradient(90deg, #71412c63, transparent 2% 98%, #71412c63),
+        linear-gradient(#aba28e, #fff5d5 6%, #eacfa4 80%, #bd936d 95%, #775546);
+      box-shadow: inset 0 0.3cqw #fff9dd, inset 0 -0.45cqw #553b31, 0 0.5cqw #061721;
+
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        top: 8cqw;
+        left: 0.46cqw;
+        width: 1.32cqw;
+        height: 1.32cqw;
+        border-radius: 50%;
+        background: linear-gradient(134deg, transparent 39%, #182426 40% 53%, transparent 54%), linear-gradient(#bac7b8, #465b61);
+        box-shadow: 0 1px #fff3cc, 0 0 0 1px #45362c;
+      }
+
+      &::after { left: auto; right: 0.46cqw; transform: rotate(65deg); }
+    }
+
+    .DinerTill__announcerLabel {
+      display: flex;
+      align-items: center;
+      gap: 1.2cqw;
+      height: 3.65cqw;
+      color: #69372b;
+      font: bold 1.61cqw/1 Verdana, sans-serif;
+      letter-spacing: 0.11em;
+      text-shadow: 0 1px #fffce5;
+      text-transform: uppercase;
+
+      &::before, &::after {
+        content: '';
+        flex: 1;
+        height: 1.13cqw;
+        background: linear-gradient(#b23835 58%, transparent 58% 76%, #b23835 76%);
+      }
+
+      &::before { flex: 0 0 4cqw; }
+    }
+
+    .DinerTill__line {
+      order: 1;
+      display: flex;
+      align-items: center;
+      gap: 0.7cqw;
+      font-size: 1.3cqw;
+
+      span {
+        position: relative;
+        overflow: hidden;
+        width: 11cqw;
+        height: 1.65cqw;
+        border-radius: 0.42cqw;
+        border: 0.3cqw solid #192a28;
+        background: repeating-linear-gradient(90deg, #445750 0 0.44cqw, #122524 0.44cqw 0.7cqw);
+        box-shadow: 0 1px #fffce5, 0 -1px #845f4c;
+
+        &::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          transform: scaleX(0);
+          transform-origin: left;
+          background: repeating-linear-gradient(90deg, transparent 0 0.44cqw, #122524 0.44cqw 0.7cqw),
+            linear-gradient(90deg, #85ffc4 60%, #ffcd5e 60% 83%, #ff704c 83%);
+        }
+      }
+    }
+
+    .DinerTill__pagers {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      padding: 0.46cqw;
+      gap: 0.7cqw;
+      border-radius: 1cqw;
+      background: #05131a;
+      box-shadow: 0 -0.3cqw #7c5845, 0 0.26cqw #ffebc1, inset 0 0 0 1px #223a40;
+    }
+
+    .DinerTill__pager.Button {
+      display: block;
+      align-content: start;
+      min-width: 0;
+      height: 8.68cqw;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+
+      .Button__content { display: block; width: 100%; }
+
+      &:not(.Button--disabled):hover .DinerTill__cap { filter: brightness(1.09); }
+      &:not(.Button--disabled):active .DinerTill__cap { transform: translateY(0.65cqw); }
+
+      &.Button--disabled {
+        --button-background-disabled: transparent;
+        opacity: 1;
+      }
+
+      &.is-calling {
+        .DinerTill__cap {
+          transform: translateY(0.45cqw);
+          background: linear-gradient(#e9fff7, #8ee4c5);
+          box-shadow: inset 0 1px #fff, 0 0.39cqw #31766c;
+        }
+
+        .DinerTill__lens {
+          background: radial-gradient(#fff, #ffca64 48%, #b4531d);
+          box-shadow: 0 0 1cqw #ffb242;
+        }
+      }
+
+      &.Button--disabled:not(.is-calling) {
+        .DinerTill__cap {
+          transform: translateY(0.45cqw);
+          color: #9cb1a9;
+          text-shadow: 0 -1px #0e222a;
+          background: linear-gradient(#527279, #2e5059 21%, #193541 88%, #294750);
+          box-shadow: inset 0 1px #75918c, inset 1px 0 #668580, inset -1px 0 #425f63, 0 0.38cqw #0d212b;
+        }
+
+        .DinerTill__lens {
+          background: linear-gradient(#122429, #334947);
+          box-shadow: 0 1px #759591, 0 -1px #142b30;
+        }
+      }
+    }
+
+    .DinerTill__cap {
+      position: relative;
+      display: grid;
+      align-content: end;
+      height: 7.7cqw;
+      padding: 0 0.9cqw 0.72cqw;
+      border-radius: 0.85cqw;
+      color: #263d40;
+      text-shadow: 0 1px #fff9dc;
+      background: linear-gradient(90deg, #fff7da77, transparent 7% 93%, #76503247),
+        linear-gradient(#fffbdf, #f8e6bf 21%, #eacb9b 85%, #f5deb2);
+      box-shadow: inset 0 0.32cqw #fffde6, inset 0 -0.28cqw #c2986a, 0 0.58cqw #946849, 0 0.88cqw #543f33;
+    }
+
+    .DinerTill__lens {
+      position: absolute;
+      top: 1.3cqw;
+      right: 1.2cqw;
+      width: 1.85cqw;
+      height: 1.85cqw;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 0.3cqw solid #233337;
+      background: radial-gradient(#f2fff3 10%, #74ffc2 50%, #138861);
+      box-shadow: 0 1px #fff7dc, 0 -1px #b29a75, 0 0 1cqw #43ffa7;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(120deg, transparent 25%, #f9fff9a8 40%, transparent 55%);
+      }
+    }
+
+    .DinerTill__pagerNumber {
+      text-align: left;
+      margin-left: 0.7cqw;
+      font: bold 3.42cqw/1.16 Consolas, monospace;
+      letter-spacing: -0.04em;
+    }
+
+    .DinerTill__pagerGuest {
+      min-width: 0;
+      height: 2.36cqw;
+      padding-inline: 0.4cqw;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      border-radius: 0.4cqw;
+      background: repeating-linear-gradient(#0002 0 1px, transparent 1px 3px), #162c2c;
+      box-shadow: inset 0 0.26cqw 0.3cqw #061317, 0 1px #fff9cf77;
+      font: bold 1.75cqw/2.36cqw var(--diner-type);
+      text-align: center;
+      color: var(--till-cream);
+      text-shadow: 0 0 0.75cqw #ffb13c88;
+    }
+
+    .DinerTill__cap.is-sending { animation: DinerTillCall 920ms ease-out; }
+    .DinerTill__line .is-sending::before { animation: DinerTillTransmit 920ms steps(15); }
+
+    @keyframes DinerTillTransmit {
+      0%, 100% { transform: scaleX(0); }
+      16%, 51% { transform: scaleX(1); }
+      35% { transform: scaleX(0.32); }
+    }
+
+    @keyframes DinerTillCall {
+      12%, 48% { background: linear-gradient(#fffbe1, #ffcc77); box-shadow: inset 0 0 2cqw #77ffc5, 0 0 1.5cqw #61ffbd; }
+      30%, 100% { box-shadow: inset 0 0 1cqw #fff9db, 0 0.6cqw #896942; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .DinerTill__line .is-sending::before { animation: none; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .DinerTill__cap.is-sending::after {
+        content: '';
+        position: absolute;
+        top: 0.4cqw;
+        right: 0.3cqw;
+        width: 3.65cqw;
+        height: 3.65cqw;
+        border-radius: 50%;
+        background: repeating-radial-gradient(circle closest-side, transparent 0 32%, #165449 34% 45%, transparent 47% 60%);
+        mask-image: conic-gradient(transparent 55%, black 57% 92%, transparent 94%);
+        animation: DinerTillRadio 460ms ease-out 2 both;
+      }
+
+      @keyframes DinerTillRadio {
+        0% { opacity: 0; transform: scale(0.65); }
+        27% { opacity: 1; transform: scale(1.6); }
+        100% { opacity: 0; transform: scale(2.2); }
+      }
+      .DinerTill__cap { transition: transform 75ms ease-out; }
+      .Button--disabled:not(.is-calling) .DinerTill__lens::before { animation: DinerTillGlint 7s infinite; }
+      @for $i from 1 through 6 {
+        .DinerTill__pager:nth-child(#{$i}) .DinerTill__lens::before { animation-delay: $i * 160ms; }
+      }
+      @keyframes DinerTillGlint {
+        0%, 75%, 100% { transform: translateX(-20%); opacity: 0.45; }
+        81% { transform: translateX(45%); opacity: 0.95; }
+      }
+    }
+
+
+
+    .DinerTill__selector {
+      display: flex;
+      order: 1;
+      gap: 0.4cqw;
+      align-items: center;
+      color: #ffdd9c;
+      background: #0e2228;
+      border-radius: 0.58cqw;
+      padding: 0.22cqw 0.35cqw;
+      box-shadow: 0 -1px #7f5946, 0 1px #fffce5;
+      font: bold 1.8cqw/1 Consolas, monospace;
+      text-shadow: none;
+      letter-spacing: 0;
+    }
+
+    .DinerTill__find {
+      display: flex;
+      align-items: center;
+      height: 2.47cqw;
+      padding-left: 0.56cqw;
+      gap: 0.48cqw;
+      color: var(--till-mint);
+      background: #1d3836;
+      box-shadow: inset 0 1px 3px #08161d;
+      border-radius: 0.3cqw;
+
+      &:focus-within { outline: 1px solid var(--till-mint); }
+
+      input {
+        width: 15cqw;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: #efffd3;
+        font: inherit;
+        color-scheme: dark;
+        &::placeholder { color: #b6cdc4; }
+      }
+    }
+
+    .DinerTill__counter {
+      min-width: 7cqw;
+      text-align: center;
+    }
+
+    .DinerTill__step.Button {
+      --button-background-disabled: #263d43;
+      margin: 0;
+      padding: 0;
+      height: 2.4cqw;
+      width: 4.65cqw;
+      border-radius: 0.35cqw;
+      background: linear-gradient(#557478, #203e49);
+      box-shadow: inset 0 1px #a4b9ad, inset 0 -1px #102127;
+      color: #fff1ca;
+      font: bold 1.4cqw/2.4cqw Verdana, sans-serif;
+      text-align: center;
+      &:hover:not(.Button--disabled) { filter: brightness(1.3); }
+      &:active:not(.Button--disabled) { transform: translateY(1px); }
+      &:focus-visible { outline: 1px solid var(--till-mint); }
+    }
+
+    .DinerTill__pager.Button.is-found .DinerTill__cap {
+      outline: 0.37cqw solid #ff8749;
+      outline-offset: -0.24cqw;
+    }
+
+    .DinerTill__pagerNumber.is-long {
+      font-size: 2.4cqw;
+      line-height: 3.96cqw;
+    }
+
+    .DinerTill__pagers.is-sealed {
+      position: relative;
+
+      .DinerTill__pager.Button {
+        pointer-events: none;
+        filter: brightness(0.82) saturate(0.65);
+      }
+
+      .DinerTill__lens::before {
+        animation: none;
+      }
+    }
+
+    .DinerTill__cover {
+      position: absolute;
+      inset: -0.15cqw;
+      display: grid;
+      place-items: center;
+      border-radius: 0.94cqw;
+      border: 0.22cqw solid #82a2a3;
+      background:
+        linear-gradient(116deg, transparent 10%, #defef82b 10% 14%, transparent 14% 15%, #defef817 15% 23%, transparent 23% 69%, #defef81f 69% 80%, transparent 80% 82%, #defef828 82% 84%, transparent 84%),
+        linear-gradient(#d5fcf840, #6ea3ac1a 47%, #061e2b44 48%, #15344472);
+      box-shadow: inset 0 0.32cqw #d0e7e2aa, inset 0 -0.45cqw #031924ba, inset 0 0 0 0.5cqw #25374288;
+    }
+
+    .DinerTill__seal {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 1cqw;
+      padding: 0.68cqw 2.9cqw;
+      border: 0.25cqw solid #fff3cc;
+      border-radius: 0.4cqw;
+      background: linear-gradient(105deg, #edd3a9, #fff2d5 40%, #f9dfb4);
+      box-shadow: 0 0.3cqw 0.7cqw #081519, inset 0 0 0 1px #b58b65;
+      font: bold 1.52cqw/1.35 Verdana, sans-serif;
+      color: #47382b;
+      transform: rotate(-1.5deg);
+
+      strong {
+        display: block;
+        color: #993229;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: 1.58cqw;
+      }
+
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 1.7cqw;
+        background: repeating-linear-gradient(-50deg, #ac3432 0 0.72cqw, transparent 0.74cqw 1.32cqw);
+      }
+      &::after { left: auto; right: 0; }
+    }
+
+    .DinerTill__padlock {
+      position: relative;
+      width: 4.65cqw;
+      height: 4.65cqw;
+      border-radius: 50%;
+      background: linear-gradient(#c95039, #8b2725);
+      box-shadow: inset 0 0 0 0.23cqw #a3312c, inset 0 0 0 0.35cqw #f58b65, 0 0.2cqw 0.25cqw #6f382c88;
+
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      &::before {
+        top: 0.8cqw;
+        width: 1.78cqw;
+        height: 1.8cqw;
+        border: 0.35cqw solid #ffe6af;
+        border-radius: 1cqw 1cqw 0 0;
+      }
+
+      &::after {
+        top: 2cqw;
+        width: 2.45cqw;
+        height: 1.68cqw;
+        border-radius: 0.25cqw;
+        background: radial-gradient(circle, #822925 0.25cqw, #ffe6af 0.3cqw);
+      }
+    }
+
+    .DinerTill__blank {
+      min-height: 7.55cqw;
+      display: grid;
+      place-items: center;
+      border: var(--border-thickness-tiny) solid var(--till-rim);
+      border-radius: 0.65cqw;
+      background: repeating-linear-gradient(
+        var(--till-dark) 0 0.42cqw,
+        var(--diner-shadow) 0.42cqw 0.74cqw
+      );
+      box-shadow: inset 0 0.45cqw 0.65cqw var(--till-dark);
+      color: var(--diner-light);
+      font: bold 1.55cqw/1.2 Verdana, sans-serif;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
       .DinerTill__balance::before {
         animation: DinerTillBreathe 8s ease-in-out infinite alternate;
@@ -474,7 +898,8 @@
       .DinerTill__note.Button:hover .DinerTill__sheet--top,
       .DinerTill__note.Button:focus-visible .DinerTill__sheet--top,
       .DinerTill__note.Button:active .DinerTill__sheet--top,
-      .DinerTill__key.Button:active {
+      .DinerTill__key.Button:active,
+      .DinerTill__pager.Button:active {
         transform: none;
       }
     }
