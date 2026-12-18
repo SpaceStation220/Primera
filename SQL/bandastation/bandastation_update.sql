@@ -267,4 +267,4 @@ CREATE TABLE IF NOT EXISTS `perf_events` (
 	KEY `idx_recorded_at` (`recorded_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 6);
+INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 5);

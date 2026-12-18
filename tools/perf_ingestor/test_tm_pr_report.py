@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -362,6 +363,20 @@ class TMPRReportTests(unittest.TestCase):
 		with self.assertRaises(ValueError):
 			tm_pr_report.publish_github_comment("org/repo", 778, body, "tok", opener=opener)
 		self.assertEqual(opener.writes, [])
+
+	def test_malformed_graphql_response_raises_runtime_error_and_atomic_json(self) -> None:
+		from unittest import mock
+
+		with tempfile.TemporaryDirectory() as tmp:
+			out_file = Path(tmp) / "nested" / "reports.json"
+			tm_pr_report.write_json_atomic(out_file, [{"pr_number": 42, "ok": True}])
+			self.assertEqual(json.loads(out_file.read_text(encoding="utf-8")), [{"pr_number": 42, "ok": True}])
+			self.assertEqual([p.name for p in out_file.parent.iterdir()], ["reports.json"])
+
+		body = f"{tm_pr_report.make_marker(777)}\nReport"
+		with mock.patch.object(tm_pr_report, "_github_request", return_value={"data": {"repository": None}}):
+			with self.assertRaises(RuntimeError):
+				tm_pr_report.publish_github_comment("org/repo", 777, body, "tok")
 
 
 if __name__ == "__main__":

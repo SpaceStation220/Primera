@@ -137,7 +137,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	return FALSE
 
 /datum/perf_analytics_ui/proc/load_initial_data()
-	if(QDELETED(src) || !SSdbcore.IsConnected())
+	if(QDELETED(src) || loading || !SSdbcore.IsConnected())
 		return
 	loading = TRUE
 	error_message = null
@@ -310,6 +310,20 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 
 	return list("clauses" = clauses, "args" = query_args)
 
+/datum/perf_analytics_ui/proc/build_filter_cache_key(prefix, list/params, default_clean = FALSE, extra = "")
+	var/raw_from = text2num(params["round_from"])
+	var/round_from = (raw_from && raw_from > 0) ? round(raw_from) : ""
+	var/raw_to = text2num(params["round_to"])
+	var/round_to = (raw_to && raw_to > 0) ? round(raw_to) : ""
+	var/date_from = sanitize_date(params["date_from"]) || ""
+	var/date_to = sanitize_date(params["date_to"]) || ""
+	var/raw_map = params["map_name"]
+	var/map_name = (istext(raw_map) && length(raw_map) && raw_map != "all") ? copytext_char(raw_map, 1, 65) : "all"
+	var/clean_only = isnull(params["clean_only"]) ? default_clean : !!text2num("[params["clean_only"]]")
+	var/raw_bucket = params["player_bucket"]
+	var/bucket = (raw_bucket in list("0-40", "40-80", "80-120", "120+")) ? raw_bucket : "all"
+	return "[prefix]:[round_from]:[round_to]:[date_from]:[date_to]:[map_name]:[clean_only ? 1 : 0]:[bucket]:[extra]"
+
 /datum/perf_analytics_ui/proc/fetch_catalog(force = FALSE)
 	if(!force)
 		var/list/cached = SSperf_analytics.get_cached_result("catalog")
@@ -358,7 +372,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 
 /datum/perf_analytics_ui/proc/fetch_trends(list/params)
 	var/limit = clamp(round(text2num(params["limit"]) || 60), 1, PERF_UI_TRENDS_MAX_LIMIT)
-	var/cache_key = "trends:[json_encode(params)]"
+	var/cache_key = build_filter_cache_key("trends", params, FALSE, "[limit]")
 	var/list/cached = SSperf_analytics.get_cached_result(cache_key)
 	if(cached)
 		trends = cached
@@ -771,7 +785,9 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		kind = "procs"
 	culprits_kind = kind
 
-	var/cache_key = "culprits:[kind]:[json_encode(params)]"
+	var/round_limit = params["round_limit"]
+	var/norm_round_limit = (round_limit in list(10, 30, 60)) ? round_limit : 0
+	var/cache_key = build_filter_cache_key("culprits", params, FALSE, "[kind]:[norm_round_limit]")
 	var/list/cached = SSperf_analytics.get_cached_result(cache_key)
 	if(cached)
 		culprits = cached
@@ -784,12 +800,11 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 
 	var/t_summary = format_table_name("perf_round_summary")
 	if(!query_args["round_from"] && !query_args["round_to"] && !query_args["date_from"] && !query_args["date_to"])
-		var/round_limit = params["round_limit"]
-		if(round_limit in list(10, 30, 60))
+		if(norm_round_limit)
 			// Limit matching rounds before aggregation. The outer LIMIT only caps the ranked results.
 			var/preset_where = length(clauses) ? "WHERE [clauses.Join(" AND ")]" : ""
 			t_summary = "(SELECT r.round_id, r.map_name FROM [t_summary] r [preset_where] ORDER BY r.round_id DESC LIMIT :round_limit)"
-			query_args["round_limit"] = round_limit
+			query_args["round_limit"] = norm_round_limit
 			clauses.Cut()
 		else
 			clauses += "r.started_at >= CURRENT_DATE - INTERVAL 7 DAY"
@@ -924,7 +939,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 
 /datum/perf_analytics_ui/proc/fetch_commits(list/params)
 	var/limit = clamp(round(text2num(params["limit"]) || PERF_UI_COMMITS_LIMIT), 1, PERF_UI_COMMITS_LIMIT)
-	var/cache_key = "commits:[json_encode(params)]"
+	var/cache_key = build_filter_cache_key("commits", params, TRUE, "[limit]")
 	var/list/cached = SSperf_analytics.get_cached_result(cache_key)
 	if(cached)
 		commits_summary = cached
@@ -1061,7 +1076,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		error_message = "Select both Commit A and Commit B."
 		return
 
-	var/cache_key = "cmp:[commit_a]:[commit_b]:[json_encode(params)]"
+	var/cache_key = build_filter_cache_key("cmp", params, TRUE, "[commit_a]:[commit_b]")
 	var/list/cached = SSperf_analytics.get_cached_result(cache_key)
 	if(cached)
 		commit_compare = cached
@@ -1145,7 +1160,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	SSperf_analytics.set_cached_result(cache_key, commit_compare)
 
 /datum/perf_analytics_ui/proc/fetch_testmerges(list/params)
-	var/cache_key = "testmerges:[json_encode(params)]"
+	var/cache_key = build_filter_cache_key("testmerges", params, FALSE)
 	var/list/cached = SSperf_analytics.get_cached_result(cache_key)
 	if(cached)
 		testmerges_ab = cached
@@ -1154,6 +1169,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	var/list/filter_info = build_round_where(params, "r.", default_clean = FALSE)
 	var/list/clauses = filter_info["clauses"]
 	var/list/query_args = filter_info["args"]
+	var/list/commit_args = query_args.Copy()
 	query_args["limit"] = PERF_UI_TESTMERGES_LIMIT
 	var/where_sql = length(clauses) ? "WHERE [clauses.Join(" AND ")]" : ""
 
@@ -1164,8 +1180,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		SELECT tm.pr_number, MAX(tm.pr_title), COUNT(DISTINCT tm.round_id) AS pr_rounds,
 			AVG(r.avg_players), AVG(r.avg_tidi), AVG(r.avg_mc_ms), AVG(r.avg_sendmaps_ms),
 			AVG(r.init_total_ms) + 0e0, AVG(r.hard_deletes_total) + 0e0,
-			MAX(tm.round_id) AS last_round_id,
-			GROUP_CONCAT(DISTINCT r.master_commit)
+			MAX(tm.round_id) AS last_round_id
 		FROM [t_tm] tm
 		INNER JOIN [t_summary] r ON r.round_id = tm.round_id
 		[where_sql]
@@ -1176,22 +1191,43 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	if(isnull(pr_rows))
 		return
 
+	var/list/pr_commits = list()
 	var/list/needed_commits = list()
 	var/list/seen_commits = list()
-	for(var/list/row in pr_rows)
-		var/commits_csv = row[11]
-		if(!istext(commits_csv) || !length(commits_csv))
-			continue
-		for(var/sha in splittext(commits_csv, ","))
-			var/clean_sha = sanitize_commit(sha)
-			if(!clean_sha || seen_commits[clean_sha])
+	if(length(pr_rows))
+		var/list/pr_placeholders = list()
+		var/pr_idx = 0
+		for(var/list/row in pr_rows)
+			var/pr_num = text2num(row[1]) || 0
+			if(!pr_num || pr_commits["[pr_num]"])
 				continue
-			seen_commits[clean_sha] = TRUE
-			needed_commits += clean_sha
-			if(length(needed_commits) >= PERF_UI_TESTMERGE_COMMIT_LIMIT)
-				break
-		if(length(needed_commits) >= PERF_UI_TESTMERGE_COMMIT_LIMIT)
-			break
+			pr_commits["[pr_num]"] = list()
+			pr_idx++
+			var/pr_key = "pr[pr_idx]"
+			pr_placeholders += ":[pr_key]"
+			commit_args[pr_key] = pr_num
+		if(length(pr_placeholders))
+			var/extra_where = length(clauses) ? "AND [clauses.Join(" AND ")]" : ""
+			var/list/commit_rows = run_query_rows({"
+				SELECT DISTINCT tm.pr_number, r.master_commit
+				FROM [t_tm] tm
+				INNER JOIN [t_summary] r ON r.round_id = tm.round_id
+				WHERE tm.pr_number IN ([pr_placeholders.Join(", ")])
+					AND r.master_commit IS NOT NULL AND r.master_commit != ''
+					[extra_where]
+			"}, commit_args)
+			if(isnull(commit_rows))
+				return
+			for(var/list/crow in commit_rows)
+				var/pr_key = "[text2num(crow[1]) || 0]"
+				var/clean_sha = sanitize_commit(crow[2])
+				if(!clean_sha || isnull(pr_commits[pr_key]))
+					continue
+				var/list/sha_list = pr_commits[pr_key]
+				sha_list |= clean_sha
+				if(!seen_commits[clean_sha] && length(needed_commits) < PERF_UI_TESTMERGE_COMMIT_LIMIT)
+					seen_commits[clean_sha] = TRUE
+					needed_commits += clean_sha
 
 	var/list/baseline_by_commit = list()
 	if(length(needed_commits))
@@ -1233,7 +1269,8 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 
 	var/list/result = list()
 	for(var/list/row in pr_rows)
-		var/commits_csv = row[11]
+		var/pr_num = text2num(row[1]) || 0
+		var/list/row_commits = pr_commits["[pr_num]"]
 		var/base_rounds = 0
 		var/sum_base_players = 0
 		var/sum_base_tidi = 0
@@ -1241,8 +1278,8 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		var/sum_base_sendmaps = 0
 		var/sum_base_init = 0
 		var/sum_base_hd = 0
-		if(istext(commits_csv) && length(commits_csv))
-			for(var/sha in splittext(commits_csv, ","))
+		if(length(row_commits))
+			for(var/sha in row_commits)
 				var/list/base = baseline_by_commit[sha]
 				if(!base || !base["rounds"])
 					continue

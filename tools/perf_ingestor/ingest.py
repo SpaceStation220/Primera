@@ -7,6 +7,7 @@ import argparse
 from dataclasses import dataclass
 import json
 import logging
+import math
 import os
 from pathlib import Path
 import re
@@ -72,7 +73,7 @@ def _to_float(value: Any) -> float:
 		num = float(value)
 	except (TypeError, ValueError):
 		return 0.0
-	return num if num == num else 0.0
+	return num if math.isfinite(num) else 0.0
 
 
 def _to_int(value: Any) -> int:
@@ -258,7 +259,8 @@ def _load_round_meta(round_dir: Path) -> dict[str, Any] | None:
 	except (OSError, json.JSONDecodeError) as exc:
 		LOGGER.warning("Failed to read %s: %s", meta_path, exc)
 		return None
-	if not isinstance(meta, dict) or not isinstance(meta.get("round_id"), int):
+	round_id = meta.get("round_id") if isinstance(meta, dict) else None
+	if type(round_id) is not int or round_id <= 0:
 		LOGGER.warning("Invalid round_meta.json in %s", meta_path)
 		return None
 	return meta
@@ -829,7 +831,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
 	parser.add_argument("--host", default="127.0.0.1")
 	parser.add_argument("--port", type=int, default=3306)
 	parser.add_argument("--user", required=True)
-	parser.add_argument("--password", default=os.environ.get("PERF_DB_PASSWORD", ""))
+	parser.add_argument(
+		"--password",
+		default=os.environ.get("PERF_DB_PASSWORD", ""),
+		help="Database password (prefer PERF_DB_PASSWORD env var to avoid exposing secrets in process listings).",
+	)
 	parser.add_argument("--database", required=True)
 	parser.add_argument("--table-prefix", default="")
 	mode = parser.add_mutually_exclusive_group()

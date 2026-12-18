@@ -10,6 +10,7 @@ import logging
 import os
 from pathlib import Path
 import sys
+import tempfile
 from typing import Any, Protocol
 import urllib.request
 
@@ -130,10 +131,7 @@ class MySQLTMReportAdapter:
 		limit: int,
 	) -> list[dict[str, Any]]:
 		sql = (
-			f"SELECT tm.pr_number, MAX(tm.pr_title), "
-			f"GROUP_CONCAT(DISTINCT tm.round_id ORDER BY tm.round_id), "
-			f"GROUP_CONCAT(DISTINCT r.master_commit), "
-			f"MAX(tm.round_id) AS last_round_id "
+			"SELECT tm.pr_number, MAX(tm.pr_title), MAX(tm.round_id) AS last_round_id "
 			f"FROM {self._table('perf_round_testmerges')} tm "
 			f"INNER JOIN {self._table('perf_round_summary')} r ON r.round_id = tm.round_id "
 			"WHERE r.started_at >= (NOW() - INTERVAL %s DAY) "
@@ -145,17 +143,45 @@ class MySQLTMReportAdapter:
 		cur = self._conn.cursor()
 		try:
 			cur.execute(sql, (lookback_days, min_rounds, limit))
-			results: list[dict[str, Any]] = []
-			for pr_num, title, rids_csv, commits_csv, _last_rid in cur.fetchall():
-				round_ids = [int(x) for x in str(rids_csv or "").split(",") if x.strip()]
-				commits = [x.strip() for x in str(commits_csv or "").split(",") if x.strip()]
-				results.append({
-					"pr_number": int(pr_num),
+			ordered_prs: dict[int, dict[str, Any]] = {}
+			seen_rounds: dict[int, set[int]] = {}
+			seen_commits: dict[int, set[str]] = {}
+			for pr_num, title, _last_rid in cur.fetchall():
+				pr_int = int(pr_num)
+				ordered_prs[pr_int] = {
+					"pr_number": pr_int,
 					"pr_title": str(title or ""),
-					"round_ids": round_ids,
-					"master_commits": commits,
-				})
-			return results
+					"round_ids": [],
+					"master_commits": [],
+				}
+				seen_rounds[pr_int] = set()
+				seen_commits[pr_int] = set()
+			if not ordered_prs:
+				return []
+			placeholders = ", ".join(["%s"] * len(ordered_prs))
+			detail_sql = (
+				"SELECT DISTINCT tm.pr_number, tm.round_id, r.master_commit "
+				f"FROM {self._table('perf_round_testmerges')} tm "
+				f"INNER JOIN {self._table('perf_round_summary')} r ON r.round_id = tm.round_id "
+				f"WHERE tm.pr_number IN ({placeholders}) "
+				"AND r.started_at >= (NOW() - INTERVAL %s DAY) "
+				"ORDER BY tm.round_id ASC"
+			)
+			cur.execute(detail_sql, [*ordered_prs.keys(), lookback_days])
+			for pr_num, round_id, commit in cur.fetchall():
+				pr_int = int(pr_num)
+				entry = ordered_prs.get(pr_int)
+				if entry is None:
+					continue
+				rid = int(round_id)
+				if rid not in seen_rounds[pr_int]:
+					seen_rounds[pr_int].add(rid)
+					entry["round_ids"].append(rid)
+				commit_str = str(commit or "").strip()
+				if commit_str and commit_str not in seen_commits[pr_int]:
+					seen_commits[pr_int].add(commit_str)
+					entry["master_commits"].append(commit_str)
+			return list(ordered_prs.values())
 		finally:
 			cur.close()
 
@@ -470,12 +496,18 @@ def publish_github_comment(
 				"variables": {"owner": owner, "name": name, "number": pr_number, "cursor": cursor},
 			},
 		)
-		if response.get("errors"):
+		if not isinstance(response, dict) or response.get("errors"):
 			raise RuntimeError("Could not verify GitHub PR and comment ownership")
-		target = response["data"]["repository"]["issueOrPullRequest"]
-		if not target or target["__typename"] != "PullRequest" or target["number"] != pr_number:
+		data = response.get("data")
+		repo_data = data.get("repository") if isinstance(data, dict) else None
+		if not isinstance(repo_data, dict):
+			raise RuntimeError("Malformed GitHub GraphQL repository response")
+		target = repo_data.get("issueOrPullRequest")
+		if not isinstance(target, dict) or target.get("__typename") != "PullRequest" or target.get("number") != pr_number:
 			return "skipped (not a pull request)"
-		comments = target["comments"]
+		comments = target.get("comments")
+		if not isinstance(comments, dict) or not isinstance(comments.get("nodes"), list):
+			raise RuntimeError("Malformed GitHub GraphQL comments response")
 		for comment in comments["nodes"]:
 			if not comment or comment["viewerDidAuthor"] is not True:
 				continue
@@ -488,13 +520,33 @@ def publish_github_comment(
 			patch_url = f"{base}/repos/{repo}/issues/comments/{comment_id}"
 			_github_request("PATCH", patch_url, token, payload={"body": body}, opener=opener)
 			return "updated"
-		if not comments["pageInfo"]["hasNextPage"]:
+		page_info = comments.get("pageInfo")
+		if not isinstance(page_info, dict) or not page_info.get("hasNextPage"):
 			break
-		cursor = comments["pageInfo"]["endCursor"]
+		cursor = page_info.get("endCursor")
 
 	post_url = f"{base}/repos/{repo}/issues/{pr_number}/comments"
 	_github_request("POST", post_url, token, payload={"body": body}, opener=opener)
 	return "created"
+
+
+def write_json_atomic(out_path: Path, payload: Any) -> None:
+	out_path.parent.mkdir(parents=True, exist_ok=True)
+	target_mode = 0o644
+	if os.name != "nt" and out_path.exists():
+		target_mode = out_path.stat().st_mode & 0o777
+	content = json.dumps(payload, ensure_ascii=False, indent="\t") + "\n"
+	tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=out_path.parent, delete=False)
+	try:
+		with tmp:
+			tmp.write(content)
+			tmp.flush()
+			os.fsync(tmp.fileno())
+		if os.name != "nt":
+			os.chmod(tmp.name, target_mode)
+		os.replace(tmp.name, out_path)
+	finally:
+		Path(tmp.name).unlink(missing_ok=True)
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -502,7 +554,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
 	parser.add_argument("--host", default="127.0.0.1")
 	parser.add_argument("--port", type=int, default=3306)
 	parser.add_argument("--user", required=True)
-	parser.add_argument("--password", default=os.environ.get("PERF_DB_PASSWORD", ""))
+	parser.add_argument(
+		"--password",
+		default=os.environ.get("PERF_DB_PASSWORD", ""),
+		help="Database password (prefer PERF_DB_PASSWORD env var to avoid exposing secrets in process listings).",
+	)
 	parser.add_argument("--database", required=True)
 	parser.add_argument("--table-prefix", default="")
 	parser.add_argument("--min-rounds", type=int, default=3)
@@ -511,7 +567,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
 	parser.add_argument("--output-json", help="Write rendered reports JSON to file for GitHub Actions.")
 	parser.add_argument("--publish-github", action="store_true", help="Publish comments directly to GitHub.")
 	parser.add_argument("--repo", help="GitHub repository in owner/name format.")
-	parser.add_argument("--github-token", default=os.environ.get("GITHUB_TOKEN", ""))
+	parser.add_argument(
+		"--github-token",
+		default=os.environ.get("GITHUB_TOKEN", ""),
+		help="GitHub token (prefer GITHUB_TOKEN env var to avoid exposing secrets in process listings).",
+	)
 	parser.add_argument("--dry-run", action="store_true")
 	parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
 	return parser
@@ -558,8 +618,7 @@ def main(argv: list[str] | None = None) -> int:
 
 	if args.output_json:
 		out_path = Path(args.output_json)
-		out_path.parent.mkdir(parents=True, exist_ok=True)
-		out_path.write_text(json.dumps(rendered, ensure_ascii=False, indent="\t") + "\n", encoding="utf-8")
+		write_json_atomic(out_path, rendered)
 		LOGGER.info("Wrote %d PR report(s) to %s", len(rendered), out_path)
 
 	if args.dry_run:

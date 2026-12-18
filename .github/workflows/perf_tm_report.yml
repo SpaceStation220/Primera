@@ -12,6 +12,7 @@ jobs:
   perf_tm_report:
     name: Performance TM Report
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Check for PERF_TM_REPORTS_URL
         id: secrets_set
@@ -29,13 +30,29 @@ jobs:
           PERF_TM_REPORTS_URL: ${{ secrets.PERF_TM_REPORTS_URL }}
         with:
           script: |
+            const FETCH_TIMEOUT_MS = 15000;
+            const MAX_RESPONSE_BYTES = 1024 * 1024;
+            const MAX_REPORTS = 50;
+            const MAX_BODY_CHARS = 65536;
+
             let reports;
             try {
               const url = new URL(process.env.PERF_TM_REPORTS_URL);
               if (url.protocol !== 'https:') throw new Error();
-              const resp = await fetch(url, { redirect: 'error' });
+              const resp = await fetch(url, {
+                redirect: 'error',
+                signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+              });
               if (!resp.ok) throw new Error();
-              reports = await resp.json();
+              const contentLength = Number(resp.headers.get('content-length') || 0);
+              if (Number.isFinite(contentLength) && contentLength > MAX_RESPONSE_BYTES) {
+                throw new Error();
+              }
+              const rawText = await resp.text();
+              if (Buffer.byteLength(rawText, 'utf8') > MAX_RESPONSE_BYTES) {
+                throw new Error();
+              }
+              reports = JSON.parse(rawText);
             } catch {
               // Fetch and JSON errors can contain the private URL or response text.
               throw new Error('Failed to load performance reports. Check the HTTPS endpoint and JSON.');
@@ -43,20 +60,38 @@ jobs:
             if (!Array.isArray(reports)) {
               throw new Error('Expected JSON array of PR reports.');
             }
-            for (const report of reports) {
+            if (reports.length > MAX_REPORTS) {
+              core.warning(`Report feed truncated from ${reports.length} to ${MAX_REPORTS} entries.`);
+            }
+            const boundedReports = reports.slice(0, MAX_REPORTS);
+            const seenPrs = new Set();
+            for (const report of boundedReports) {
               const prNumber = report?.pr_number;
-              if (!Number.isSafeInteger(prNumber) || prNumber <= 0) continue;
-              const marker = `<!-- perf-analytics-tm-report:PR#${prNumber} -->`;
-              const { body } = report;
-              if (report.marker !== marker || typeof body !== 'string' || body.split(/\r?\n/, 1)[0] !== marker) {
+              if (!Number.isSafeInteger(prNumber) || prNumber <= 0 || seenPrs.has(prNumber)) {
                 continue;
               }
+              seenPrs.add(prNumber);
+              const marker = `<!-- perf-analytics-tm-report:PR#${prNumber} -->`;
+              const { body } = report;
+              if (
+                report.marker !== marker ||
+                typeof body !== 'string' ||
+                body.length > MAX_BODY_CHARS ||
+                body.split(/\r?\n/, 1)[0] !== marker
+              ) {
+                continue;
+              }
+              let pull;
               try {
-                await github.rest.pulls.get({ ...context.repo, pull_number: prNumber });
+                ({ data: pull } = await github.rest.pulls.get({
+                  ...context.repo,
+                  pull_number: prNumber,
+                }));
               } catch (error) {
                 if (error.status === 404) continue;
                 throw error;
               }
+              if (pull?.state !== 'open') continue;
               const comments = await github.paginate(github.rest.issues.listComments, {
                 ...context.repo,
                 issue_number: prNumber,

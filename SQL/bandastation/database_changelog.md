@@ -2,41 +2,14 @@ Any time you make a change to the schema files, remember to increment the databa
 
 Make sure to also update `DB_MAJOR_VERSION_220` and `DB_MINOR_VERSION_220` in `modular_bandastation/_defines220/code/defines/subsystems.dm`.
 
-The latest database version is 1.6. Apply missing versions in ascending order, including the revision insert exactly once per version.
+The latest database version is 1.5. Apply missing versions in ascending order, including the revision insert exactly once per version.
 Use your deployment's `FEEDBACK_TABLEPREFIX` on all table names, including references and `schema_revision_220`.
 The full `bandastation_update.sql` recreates existing tables and is only for a new database.
 
 ---
 
-Version 1.6, 15 December 2026
-
-Stop collection and ingestion during the migration. Check for orphaned rows from earlier cleanup runs first.
-If either count is nonzero, reconcile those rows from a backup or archive them and resolve the missing references before continuing.
-Keep foreign key checks enabled.
-
-```sql
-SELECT COUNT(*) AS orphan_subsystems FROM `perf_snapshot_subsystems` d
-LEFT JOIN `perf_snapshot` s ON s.id = d.snapshot_id WHERE s.id IS NULL;
-SELECT COUNT(*) AS orphan_procs FROM `perf_snapshot_procs` d
-LEFT JOIN `perf_snapshot` s ON s.id = d.snapshot_id WHERE s.id IS NULL;
-```
-
-Deleting an expired snapshot now removes its details atomically. Stop on any error and record the revision only after all three changes succeed.
-
-```sql
-ALTER TABLE `perf_snapshot_subsystems`
-	ADD FOREIGN KEY (`snapshot_id`) REFERENCES `perf_snapshot` (`id`) ON DELETE CASCADE;
-ALTER TABLE `perf_snapshot_procs`
-	ADD FOREIGN KEY (`snapshot_id`) REFERENCES `perf_snapshot` (`id`) ON DELETE CASCADE;
-ALTER TABLE `perf_events` ADD KEY `idx_recorded_at` (`recorded_at`);
-
-INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 6);
-```
-
----
-
 Version 1.5, 15 December 2026
-Created performance analytics tables (`perf_*`). Apply the table prefix used by your deployment to all table names.
+Created performance analytics tables (`perf_*`) with cascading snapshot foreign keys and event retention index. Apply the table prefix used by your deployment to all table names, including `REFERENCES` and `schema_revision_220`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS `perf_symbol_dict` (
@@ -142,7 +115,8 @@ CREATE TABLE IF NOT EXISTS `perf_snapshot_subsystems` (
 	`slept_delta` INT UNSIGNED NOT NULL DEFAULT 0,
 	`fires_delta` INT UNSIGNED NOT NULL DEFAULT 0,
 	PRIMARY KEY (`snapshot_id`, `symbol_id`),
-	KEY `idx_symbol_snapshot` (`symbol_id`, `snapshot_id`)
+	KEY `idx_symbol_snapshot` (`symbol_id`, `snapshot_id`),
+	FOREIGN KEY (`snapshot_id`) REFERENCES `perf_snapshot` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `perf_snapshot_procs` (
@@ -154,7 +128,8 @@ CREATE TABLE IF NOT EXISTS `perf_snapshot_procs` (
 	`over_ms` FLOAT NOT NULL DEFAULT 0,
 	`calls` INT UNSIGNED NOT NULL DEFAULT 0,
 	PRIMARY KEY (`snapshot_id`, `symbol_id`),
-	KEY `idx_symbol_self` (`symbol_id`, `self_ms`)
+	KEY `idx_symbol_self` (`symbol_id`, `self_ms`),
+	FOREIGN KEY (`snapshot_id`) REFERENCES `perf_snapshot` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `perf_round_subsystems` (
@@ -207,7 +182,8 @@ CREATE TABLE IF NOT EXISTS `perf_events` (
 	`label` VARCHAR(128) NOT NULL,
 	`details` VARCHAR(255) NULL,
 	PRIMARY KEY (`id`),
-	KEY `idx_round_events` (`round_id`, `recorded_at`)
+	KEY `idx_round_events` (`round_id`, `recorded_at`),
+	KEY `idx_recorded_at` (`recorded_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `schema_revision_220` (`major`, `minor`) VALUES (1, 5);
