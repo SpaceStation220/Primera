@@ -38,8 +38,8 @@ export type RoundTrendPoint = {
 	spike_count: number;
 	avg_players: number;
 	peak_players: number;
-	avg_tidi: number;
-	max_tidi: number;
+	avg_td: number;
+	max_td: number;
 	avg_maptick: number;
 	max_maptick: number;
 	avg_cpu: number;
@@ -69,8 +69,8 @@ export type RoundSummary = {
 	spike_count: number;
 	avg_players: number;
 	peak_players: number;
-	avg_tidi: number;
-	max_tidi: number;
+	avg_td: number;
+	max_td: number;
 	avg_maptick: number;
 	max_maptick: number;
 	avg_cpu: number;
@@ -99,8 +99,8 @@ export type SnapshotPoint = {
 	players: number;
 	living_mobs: number;
 	dead_mobs: number;
-	tidi: number;
-	tidi_avg: number;
+	td: number;
+	td_avg: number;
 	tickdrift: number;
 	maptick: number;
 	world_cpu: number;
@@ -193,7 +193,7 @@ export type SnapshotDetail = {
 	trigger_type: number;
 	drift_delta_ds: number;
 	players: number;
-	tidi: number;
+	td: number;
 	maptick: number;
 	world_cpu: number;
 	mc_total_ms: number;
@@ -246,7 +246,7 @@ export type CulpritSpikeItem = {
 	recorded_at: string;
 	round_time_ds: number;
 	drift_delta_ds: number;
-	tidi: number;
+	td: number;
 	mc_total_ms: number;
 	sendmaps_ms: number;
 	air_ms: number;
@@ -267,7 +267,7 @@ export type CommitSummaryRow = {
 	last_seen: string;
 	rounds: number;
 	avg_players: number;
-	avg_tidi: number;
+	avg_td: number;
 	avg_mc_ms: number;
 	avg_sendmaps_ms: number;
 	avg_air_ms: number;
@@ -275,7 +275,7 @@ export type CommitSummaryRow = {
 	avg_init_ms: number;
 	avg_spikes: number;
 	avg_harddels: number;
-	delta_tidi_pct: number;
+	delta_td_pct: number;
 	delta_mc_pct: number;
 	delta_sendmaps_pct: number;
 	delta_init_pct: number;
@@ -285,7 +285,7 @@ export type CommitSummaryBrief = {
 	commit: string;
 	rounds: number;
 	avg_players: number;
-	avg_tidi: number;
+	avg_td: number;
 	avg_mc_ms: number;
 	avg_sendmaps_ms: number;
 	avg_air_ms: number;
@@ -320,8 +320,8 @@ export type TestmergeABRow = {
 	base_rounds: number;
 	pr_avg_players: number;
 	base_avg_players: number | null;
-	pr_avg_tidi: number;
-	delta_tidi: number | null;
+	pr_avg_td: number;
+	delta_td: number | null;
 	pr_avg_mc_ms: number;
 	delta_mc_ms: number | null;
 	pr_avg_sendmaps_ms: number;

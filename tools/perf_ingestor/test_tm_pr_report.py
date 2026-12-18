@@ -36,7 +36,7 @@ class SQLiteTMReportAdapter:
 				init_total_ms INTEGER NOT NULL DEFAULT 0,
 				spike_count INTEGER NOT NULL DEFAULT 0,
 				avg_players REAL NOT NULL DEFAULT 0,
-				avg_tidi REAL NOT NULL DEFAULT 0,
+				avg_td REAL NOT NULL DEFAULT 0,
 				avg_mc_ms REAL NOT NULL DEFAULT 0,
 				avg_sendmaps_ms REAL NOT NULL DEFAULT 0,
 				avg_air_ms REAL NOT NULL DEFAULT 0,
@@ -88,7 +88,7 @@ class SQLiteTMReportAdapter:
 		round_id: int,
 		master_commit: str,
 		has_tm: int,
-		avg_tidi: float,
+		avg_td: float,
 		avg_mc_ms: float,
 		init_total_ms: int,
 		days_ago: int = 1,
@@ -98,11 +98,11 @@ class SQLiteTMReportAdapter:
 			"""
 			INSERT INTO perf_round_summary (
 				round_id, started_at, master_commit, has_testmerges,
-				init_total_ms, spike_count, avg_players, avg_tidi,
+				init_total_ms, spike_count, avg_players, avg_td,
 				avg_mc_ms, avg_sendmaps_ms, avg_air_ms, avg_unaccounted_ms, hard_deletes_total
 			) VALUES (?, ?, ?, ?, ?, 1, 70.0, ?, ?, 12.0, 4.0, 2.0, 100)
 			""",
-			(round_id, ts, master_commit, has_tm, init_total_ms, avg_tidi, avg_mc_ms),
+			(round_id, ts, master_commit, has_tm, init_total_ms, avg_td, avg_mc_ms),
 		)
 
 	def fetch_recent_tm_prs(self, min_rounds: int, lookback_days: int, limit: int) -> list[dict]:
@@ -139,7 +139,7 @@ class SQLiteTMReportAdapter:
 		placeholders = ", ".join(["?"] * len(round_ids))
 		row = self.conn.execute(
 			f"""
-			SELECT COUNT(*), AVG(avg_players), AVG(avg_tidi), AVG(avg_mc_ms),
+			SELECT COUNT(*), AVG(avg_players), AVG(avg_td), AVG(avg_mc_ms),
 				AVG(avg_sendmaps_ms), AVG(avg_air_ms), AVG(avg_unaccounted_ms),
 				AVG(init_total_ms), AVG(spike_count), AVG(hard_deletes_total)
 			FROM perf_round_summary
@@ -152,7 +152,7 @@ class SQLiteTMReportAdapter:
 		return tm_pr_report.RoundMetrics(
 			rounds=int(row[0]),
 			avg_players=float(row[1] or 0.0),
-			avg_tidi=float(row[2] or 0.0),
+			avg_td=float(row[2] or 0.0),
 			avg_mc_ms=float(row[3] or 0.0),
 			avg_sendmaps_ms=float(row[4] or 0.0),
 			avg_air_ms=float(row[5] or 0.0),
@@ -265,8 +265,8 @@ class TMPRReportTests(unittest.TestCase):
 		hd_id = db.add_symbol(3, "/obj/effect/smoke")
 
 		# Clean baseline on commit aaa111 (2 rounds)
-		db.add_round(101, "aaa1111", 0, avg_tidi=5.0, avg_mc_ms=20.0, init_total_ms=10000)
-		db.add_round(102, "aaa1111", 0, avg_tidi=5.0, avg_mc_ms=20.0, init_total_ms=10000)
+		db.add_round(101, "aaa1111", 0, avg_td=5.0, avg_mc_ms=20.0, init_total_ms=10000)
+		db.add_round(102, "aaa1111", 0, avg_td=5.0, avg_mc_ms=20.0, init_total_ms=10000)
 		for rid in (101, 102):
 			db.conn.execute("INSERT INTO perf_round_subsystems VALUES (?, ?, 4.0)", (rid, ss_id))
 			db.conn.execute("INSERT INTO perf_round_procs VALUES (?, 1, ?, 100.0)", (rid, proc_id))
@@ -274,7 +274,7 @@ class TMPRReportTests(unittest.TestCase):
 
 		# PR #501 with 3 rounds (meets min_rounds=3) on aaa111 -> clear regression
 		for rid in (201, 202, 203):
-			db.add_round(rid, "aaa1111", 1, avg_tidi=12.0, avg_mc_ms=32.0, init_total_ms=11000)
+			db.add_round(rid, "aaa1111", 1, avg_td=12.0, avg_mc_ms=32.0, init_total_ms=11000)
 			db.conn.execute("INSERT INTO perf_round_testmerges VALUES (?, 501, 'Heavy atmos rework')", (rid,))
 			db.conn.execute("INSERT INTO perf_round_subsystems VALUES (?, ?, 11.5)", (rid, ss_id))
 			db.conn.execute("INSERT INTO perf_round_procs VALUES (?, 1, ?, 450.0)", (rid, proc_id))
@@ -282,7 +282,7 @@ class TMPRReportTests(unittest.TestCase):
 
 		# PR #502 with only 2 rounds -> skipped when min_rounds=3
 		for rid in (301, 302):
-			db.add_round(rid, "bbb2222", 1, avg_tidi=4.0, avg_mc_ms=18.0, init_total_ms=9500)
+			db.add_round(rid, "bbb2222", 1, avg_td=4.0, avg_mc_ms=18.0, init_total_ms=9500)
 			db.conn.execute("INSERT INTO perf_round_testmerges VALUES (?, 502, 'Small tweak')", (rid,))
 		db.conn.commit()
 
@@ -305,7 +305,7 @@ class TMPRReportTests(unittest.TestCase):
 	def test_render_without_clean_baseline_handles_gracefully(self) -> None:
 		db = SQLiteTMReportAdapter()
 		for rid in (401, 402, 403):
-			db.add_round(rid, "ccc3333", 1, avg_tidi=6.0, avg_mc_ms=21.0, init_total_ms=10200)
+			db.add_round(rid, "ccc3333", 1, avg_td=6.0, avg_mc_ms=21.0, init_total_ms=10200)
 			db.conn.execute("INSERT INTO perf_round_testmerges VALUES (?, 601, 'No baseline PR')", (rid,))
 		db.conn.commit()
 

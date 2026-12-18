@@ -391,7 +391,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	var/list/rows = run_query_rows({"
 		SELECT round_id, DATE_FORMAT(started_at, '%Y-%m-%d %H:%i'), duration_sec, map_name,
 			master_commit, has_testmerges, testmerge_count, init_total_ms, snapshot_count, spike_count,
-			avg_players, peak_players, avg_tidi, max_tidi, avg_maptick, max_maptick, avg_cpu,
+			avg_players, peak_players, avg_td, max_td, avg_maptick, max_maptick, avg_cpu,
 			avg_sendmaps_ms, avg_air_ms, avg_mc_ms, avg_unaccounted_ms, hard_deletes_total, runtimes_total
 		FROM [t_summary]
 		[where_sql]
@@ -417,8 +417,8 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			"spike_count" = text2num(row[10]) || 0,
 			"avg_players" = round(text2num(row[11]) || 0, 0.1),
 			"peak_players" = text2num(row[12]) || 0,
-			"avg_tidi" = round(text2num(row[13]) || 0, 0.01),
-			"max_tidi" = round(text2num(row[14]) || 0, 0.01),
+			"avg_td" = round(text2num(row[13]) || 0, 0.01),
+			"max_td" = round(text2num(row[14]) || 0, 0.01),
 			"avg_maptick" = round(text2num(row[15]) || 0, 0.01),
 			"max_maptick" = round(text2num(row[16]) || 0, 0.01),
 			"avg_cpu" = round(text2num(row[17]) || 0, 0.01),
@@ -447,7 +447,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		SELECT round_id, DATE_FORMAT(started_at, '%Y-%m-%d %H:%i:%s'), DATE_FORMAT(ended_at, '%Y-%m-%d %H:%i:%s'),
 			duration_sec, map_name, end_state, mode_result, master_commit, head_commit,
 			has_testmerges, testmerge_count, byond_version, init_total_ms, snapshot_count, spike_count,
-			avg_players, peak_players, avg_tidi, max_tidi, avg_maptick, max_maptick, avg_cpu,
+			avg_players, peak_players, avg_td, max_td, avg_maptick, max_maptick, avg_cpu,
 			avg_sendmaps_ms, avg_air_ms, avg_mc_ms, avg_unaccounted_ms,
 			hard_deletes_total, runtimes_total, runtimes_skipped_total
 		FROM [t_summary]
@@ -482,8 +482,8 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		"spike_count" = text2num(sr[15]) || 0,
 		"avg_players" = round(text2num(sr[16]) || 0, 0.1),
 		"peak_players" = text2num(sr[17]) || 0,
-		"avg_tidi" = round(text2num(sr[18]) || 0, 0.01),
-		"max_tidi" = round(text2num(sr[19]) || 0, 0.01),
+		"avg_td" = round(text2num(sr[18]) || 0, 0.01),
+		"max_td" = round(text2num(sr[19]) || 0, 0.01),
 		"avg_maptick" = round(text2num(sr[20]) || 0, 0.01),
 		"max_maptick" = round(text2num(sr[21]) || 0, 0.01),
 		"avg_cpu" = round(text2num(sr[22]) || 0, 0.01),
@@ -513,7 +513,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 
 	var/list/snap_rows = run_query_rows({"
 		SELECT id, DATE_FORMAT(recorded_at, '%H:%i:%s'), round_time_ds, trigger_type, drift_delta_ds,
-			players, living_mobs, dead_mobs, tidi, tidi_avg, tickdrift, maptick, world_cpu,
+			players, living_mobs, dead_mobs, td, td_avg, tickdrift, maptick, world_cpu,
 			mc_total_ms, sendmaps_ms, air_ms, unaccounted_ms, timers_count, db_queries_delta,
 			db_active, db_standby, hard_deletes_delta, gc_total_delta, runtimes_delta,
 			runtimes_skipped_delta, machines_processing, air_active_turfs, air_excited_groups,
@@ -536,8 +536,8 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			"players" = text2num(row[6]) || 0,
 			"living_mobs" = text2num(row[7]) || 0,
 			"dead_mobs" = text2num(row[8]) || 0,
-			"tidi" = round(text2num(row[9]) || 0, 0.01),
-			"tidi_avg" = round(text2num(row[10]) || 0, 0.01),
+			"td" = round(text2num(row[9]) || 0, 0.01),
+			"td_avg" = round(text2num(row[10]) || 0, 0.01),
 			"tickdrift" = round(text2num(row[11]) || 0, 0.1),
 			"maptick" = round(text2num(row[12]) || 0, 0.01),
 			"world_cpu" = round(text2num(row[13]) || 0, 0.01),
@@ -692,7 +692,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 
 	var/list/hdr_rows = run_query_rows({"
 		SELECT id, round_id, DATE_FORMAT(recorded_at, '%Y-%m-%d %H:%i:%s'), round_time_ds,
-			trigger_type, drift_delta_ds, players, tidi, maptick, world_cpu,
+			trigger_type, drift_delta_ds, players, td, maptick, world_cpu,
 			mc_total_ms, sendmaps_ms, air_ms, unaccounted_ms, hard_deletes_delta,
 			runtimes_delta, procs_ingested
 		FROM [t_snap]
@@ -744,7 +744,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		"trigger_type" = text2num(hr[5]) || 1,
 		"drift_delta_ds" = round(text2num(hr[6]) || 0, 0.1),
 		"players" = text2num(hr[7]) || 0,
-		"tidi" = round(text2num(hr[8]) || 0, 0.01),
+		"td" = round(text2num(hr[8]) || 0, 0.01),
 		"maptick" = round(text2num(hr[9]) || 0, 0.01),
 		"world_cpu" = round(text2num(hr[10]) || 0, 0.01),
 		"mc_total_ms" = round(text2num(hr[11]) || 0, 0.01),
@@ -906,12 +906,12 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			var/extra_where = length(clauses) ? "AND [clauses.Join(" AND ")]" : ""
 			var/list/rows = run_query_rows({"
 				SELECT s.id, s.round_id, DATE_FORMAT(s.recorded_at, '%Y-%m-%d %H:%i:%s'),
-					s.round_time_ds, s.drift_delta_ds, s.tidi, s.mc_total_ms,
+					s.round_time_ds, s.drift_delta_ds, s.td, s.mc_total_ms,
 					s.sendmaps_ms, s.air_ms, s.unaccounted_ms, s.players, r.map_name
 				FROM [t_snap] s
 				INNER JOIN [t_summary] r ON r.round_id = s.round_id
 				WHERE s.trigger_type = 2 [extra_where]
-				ORDER BY s.drift_delta_ds DESC, s.tidi DESC
+				ORDER BY s.drift_delta_ds DESC, s.td DESC
 				LIMIT :limit
 			"}, query_args)
 			if(isnull(rows))
@@ -923,7 +923,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 					"recorded_at" = row[3],
 					"round_time_ds" = text2num(row[4]) || 0,
 					"drift_delta_ds" = round(text2num(row[5]) || 0, 0.1),
-					"tidi" = round(text2num(row[6]) || 0, 0.01),
+					"td" = round(text2num(row[6]) || 0, 0.01),
 					"mc_total_ms" = round(text2num(row[7]) || 0, 0.01),
 					"sendmaps_ms" = round(text2num(row[8]) || 0, 0.01),
 					"air_ms" = round(text2num(row[9]) || 0, 0.01),
@@ -958,7 +958,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	var/list/rows = run_query_rows({"
 		SELECT master_commit, DATE_FORMAT(MIN(started_at), '%Y-%m-%d %H:%i'),
 			DATE_FORMAT(MAX(started_at), '%Y-%m-%d %H:%i'), COUNT(*) AS rounds,
-			AVG(avg_players), AVG(avg_tidi), AVG(avg_mc_ms), AVG(avg_sendmaps_ms),
+			AVG(avg_players), AVG(avg_td), AVG(avg_mc_ms), AVG(avg_sendmaps_ms),
 			AVG(avg_air_ms), AVG(avg_unaccounted_ms), AVG(init_total_ms) + 0e0,
 			AVG(spike_count) + 0e0, AVG(hard_deletes_total) + 0e0
 		FROM [t_summary]
@@ -974,7 +974,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	var/list/prev_item = null
 	for(var/i in length(rows) to 1 step -1)
 		var/list/row = rows[i]
-		var/avg_tidi = round(text2num(row[6]) || 0, 0.01)
+		var/avg_td = round(text2num(row[6]) || 0, 0.01)
 		var/avg_mc = round(text2num(row[7]) || 0, 0.01)
 		var/avg_sendmaps = round(text2num(row[8]) || 0, 0.01)
 		var/avg_init = round(text2num(row[11]) || 0, 0.1)
@@ -984,7 +984,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			"last_seen" = row[3],
 			"rounds" = text2num(row[4]) || 0,
 			"avg_players" = round(text2num(row[5]) || 0, 0.1),
-			"avg_tidi" = avg_tidi,
+			"avg_td" = avg_td,
 			"avg_mc_ms" = avg_mc,
 			"avg_sendmaps_ms" = avg_sendmaps,
 			"avg_air_ms" = round(text2num(row[9]) || 0, 0.01),
@@ -992,7 +992,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			"avg_init_ms" = avg_init,
 			"avg_spikes" = round(text2num(row[12]) || 0, 0.01),
 			"avg_harddels" = round(text2num(row[13]) || 0, 0.1),
-			"delta_tidi_pct" = prev_item ? calc_pct_delta(prev_item["avg_tidi"], avg_tidi) : 0,
+			"delta_td_pct" = prev_item ? calc_pct_delta(prev_item["avg_td"], avg_td) : 0,
 			"delta_mc_pct" = prev_item ? calc_pct_delta(prev_item["avg_mc_ms"], avg_mc) : 0,
 			"delta_sendmaps_pct" = prev_item ? calc_pct_delta(prev_item["avg_sendmaps_ms"], avg_sendmaps) : 0,
 			"delta_init_pct" = prev_item ? calc_pct_delta(prev_item["avg_init_ms"], avg_init) : 0,
@@ -1012,7 +1012,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	var/t_summary = format_table_name("perf_round_summary")
 
 	var/list/rows = run_query_rows({"
-		SELECT COUNT(*), AVG(avg_players), AVG(avg_tidi), AVG(avg_mc_ms),
+		SELECT COUNT(*), AVG(avg_players), AVG(avg_td), AVG(avg_mc_ms),
 			AVG(avg_sendmaps_ms), AVG(avg_air_ms), AVG(avg_unaccounted_ms),
 			AVG(init_total_ms) + 0e0, AVG(spike_count) + 0e0, AVG(hard_deletes_total) + 0e0
 		FROM [t_summary]
@@ -1025,7 +1025,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		"commit" = commit_sha,
 		"rounds" = text2num(row[1]) || 0,
 		"avg_players" = round(text2num(row[2]) || 0, 0.1),
-		"avg_tidi" = round(text2num(row[3]) || 0, 0.01),
+		"avg_td" = round(text2num(row[3]) || 0, 0.01),
 		"avg_mc_ms" = round(text2num(row[4]) || 0, 0.01),
 		"avg_sendmaps_ms" = round(text2num(row[5]) || 0, 0.01),
 		"avg_air_ms" = round(text2num(row[6]) || 0, 0.01),
@@ -1181,7 +1181,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 
 	var/list/pr_rows = run_query_rows({"
 		SELECT tm.pr_number, MAX(tm.pr_title), COUNT(DISTINCT tm.round_id) AS pr_rounds,
-			AVG(r.avg_players), AVG(r.avg_tidi), AVG(r.avg_mc_ms), AVG(r.avg_sendmaps_ms),
+			AVG(r.avg_players), AVG(r.avg_td), AVG(r.avg_mc_ms), AVG(r.avg_sendmaps_ms),
 			AVG(r.init_total_ms) + 0e0, AVG(r.hard_deletes_total) + 0e0,
 			MAX(tm.round_id) AS last_round_id
 		FROM [t_tm] tm
@@ -1250,7 +1250,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			base_args[c_key] = clean_sha
 
 		var/list/base_rows = run_query_rows({"
-			SELECT master_commit, COUNT(*) AS rounds, AVG(avg_players), AVG(avg_tidi),
+			SELECT master_commit, COUNT(*) AS rounds, AVG(avg_players), AVG(avg_td),
 				AVG(avg_mc_ms), AVG(avg_sendmaps_ms), AVG(init_total_ms) + 0e0, AVG(hard_deletes_total) + 0e0
 			FROM [t_summary]
 			WHERE master_commit IN ([commit_placeholders.Join(", ")]) [base_where]
@@ -1263,7 +1263,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			baseline_by_commit[row[1]] = list(
 				"rounds" = text2num(row[2]) || 0,
 				"avg_players" = text2num(row[3]) || 0,
-				"avg_tidi" = text2num(row[4]) || 0,
+				"avg_td" = text2num(row[4]) || 0,
 				"avg_mc_ms" = text2num(row[5]) || 0,
 				"avg_sendmaps_ms" = text2num(row[6]) || 0,
 				"avg_init_ms" = text2num(row[7]) || 0,
@@ -1276,7 +1276,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		var/list/row_commits = pr_commits["[pr_num]"]
 		var/base_rounds = 0
 		var/sum_base_players = 0
-		var/sum_base_tidi = 0
+		var/sum_base_td = 0
 		var/sum_base_mc = 0
 		var/sum_base_sendmaps = 0
 		var/sum_base_init = 0
@@ -1289,20 +1289,20 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 				var/w = base["rounds"]
 				base_rounds += w
 				sum_base_players += base["avg_players"] * w
-				sum_base_tidi += base["avg_tidi"] * w
+				sum_base_td += base["avg_td"] * w
 				sum_base_mc += base["avg_mc_ms"] * w
 				sum_base_sendmaps += base["avg_sendmaps_ms"] * w
 				sum_base_init += base["avg_init_ms"] * w
 				sum_base_hd += base["avg_harddels"] * w
 
-		var/pr_tidi = round(text2num(row[5]) || 0, 0.01)
+		var/pr_td = round(text2num(row[5]) || 0, 0.01)
 		var/pr_mc = round(text2num(row[6]) || 0, 0.01)
 		var/pr_sendmaps = round(text2num(row[7]) || 0, 0.01)
 		var/pr_init = round(text2num(row[8]) || 0, 0.1)
 		var/pr_hd = round(text2num(row[9]) || 0, 0.1)
 
 		var/base_players = base_rounds > 0 ? round(sum_base_players / base_rounds, 0.1) : null
-		var/base_tidi = base_rounds > 0 ? (sum_base_tidi / base_rounds) : null
+		var/base_td = base_rounds > 0 ? (sum_base_td / base_rounds) : null
 		var/base_mc = base_rounds > 0 ? (sum_base_mc / base_rounds) : null
 		var/base_sendmaps = base_rounds > 0 ? (sum_base_sendmaps / base_rounds) : null
 		var/base_init = base_rounds > 0 ? (sum_base_init / base_rounds) : null
@@ -1315,8 +1315,8 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			"base_rounds" = base_rounds,
 			"pr_avg_players" = round(text2num(row[4]) || 0, 0.1),
 			"base_avg_players" = base_players,
-			"pr_avg_tidi" = pr_tidi,
-			"delta_tidi" = isnull(base_tidi) ? null : round(pr_tidi - base_tidi, 0.01),
+			"pr_avg_td" = pr_td,
+			"delta_td" = isnull(base_td) ? null : round(pr_td - base_td, 0.01),
 			"pr_avg_mc_ms" = pr_mc,
 			"delta_mc_ms" = isnull(base_mc) ? null : round(pr_mc - base_mc, 0.01),
 			"pr_avg_sendmaps_ms" = pr_sendmaps,

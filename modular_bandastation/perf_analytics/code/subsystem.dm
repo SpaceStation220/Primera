@@ -43,8 +43,8 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/spike_count = 0
 	var/sum_players = 0
 	var/peak_players = 0
-	var/sum_tidi = 0
-	var/max_tidi = 0
+	var/sum_td = 0
+	var/max_td = 0
 	var/sum_maptick = 0
 	var/max_maptick = 0
 	var/sum_cpu = 0
@@ -202,10 +202,10 @@ SUBSYSTEM_DEF(perf_analytics)
 /datum/controller/subsystem/perf_analytics/proc/run_periodic_snapshot()
 	try
 		var/profile_file = null
-		var/tidi_pause = CONFIG_GET(number/perf_analytics_profile_pause_tidi)
+		var/td_pause = CONFIG_GET(number/perf_analytics_profile_pause_td)
 		var/profile_interval = CONFIG_GET(number/perf_analytics_profile_interval)
 		var/profile_due = (world.time - last_profile_dump_time) >= profile_interval
-		if(profile_due && manages_profile_dumps() && (!tidi_pause || SStime_track.time_dilation_avg < tidi_pause))
+		if(profile_due && manages_profile_dumps() && (!td_pause || SStime_track.time_dilation_avg < td_pause))
 			profile_file = SSprofiler.DumpFile(allow_yield = TRUE, trigger = "periodic")
 			if(profile_file)
 				last_profile_dump_time = world.time
@@ -352,8 +352,8 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/players = length(GLOB.clients)
 	var/living_mobs = length(GLOB.alive_mob_list)
 	var/dead_mobs = length(GLOB.dead_mob_list)
-	var/tidi = SStime_track ? SStime_track.time_dilation_current : 0
-	var/tidi_avg = SStime_track ? SStime_track.time_dilation_avg : 0
+	var/td = SStime_track ? SStime_track.time_dilation_current : 0
+	var/td_avg = SStime_track ? SStime_track.time_dilation_avg : 0
 	var/tickdrift = Master.tickdrift
 	var/maptick = MAPTICK_LAST_INTERNAL_TICK_USAGE
 	var/world_cpu = world.cpu
@@ -441,9 +441,9 @@ SUBSYSTEM_DEF(perf_analytics)
 		sum_players += players
 		if(players > peak_players)
 			peak_players = players
-		sum_tidi += tidi
-		if(tidi > max_tidi)
-			max_tidi = tidi
+		sum_td += td
+		if(td > max_td)
+			max_td = td
 		sum_maptick += maptick
 		if(maptick > max_maptick)
 			max_maptick = maptick
@@ -460,7 +460,7 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/datum/db_query/query_snapshot = SSdbcore.NewQuery({"
 		INSERT INTO [format_table_name("perf_snapshot")] (
 			round_id, recorded_at, round_time_ds, trigger_type, drift_delta_ds,
-			players, living_mobs, dead_mobs, tidi, tidi_avg, tickdrift, maptick, world_cpu,
+			players, living_mobs, dead_mobs, td, td_avg, tickdrift, maptick, world_cpu,
 			mc_total_ms, sendmaps_ms, air_ms, unaccounted_ms, timers_count,
 			db_queries_delta, db_active, db_standby,
 			hard_deletes_delta, gc_total_delta, runtimes_delta, runtimes_skipped_delta,
@@ -468,7 +468,7 @@ SUBSYSTEM_DEF(perf_analytics)
 			profile_file, procs_ingested
 		) VALUES (
 			:round_id, NOW(), :round_time_ds, :trigger_type, :drift_delta_ds,
-			:players, :living_mobs, :dead_mobs, :tidi, :tidi_avg, :tickdrift, :maptick, :world_cpu,
+			:players, :living_mobs, :dead_mobs, :td, :td_avg, :tickdrift, :maptick, :world_cpu,
 			:mc_total_ms, :sendmaps_ms, :air_ms, :unaccounted_ms, :timers_count,
 			:db_queries_delta, :db_active, :db_standby,
 			:hard_deletes_delta, :gc_total_delta, :runtimes_delta, :runtimes_skipped_delta,
@@ -483,8 +483,8 @@ SUBSYSTEM_DEF(perf_analytics)
 		"players" = players,
 		"living_mobs" = living_mobs,
 		"dead_mobs" = dead_mobs,
-		"tidi" = tidi,
-		"tidi_avg" = tidi_avg,
+		"td" = td,
+		"td_avg" = td_avg,
 		"tickdrift" = tickdrift,
 		"maptick" = maptick,
 		"world_cpu" = world_cpu,
@@ -700,7 +700,7 @@ SUBSYSTEM_DEF(perf_analytics)
 	if(async && SSdbcore.shutting_down)
 		return
 	var/avg_players = snapshot_count > 0 ? (sum_players / snapshot_count) : length(GLOB.clients)
-	var/avg_tidi = snapshot_count > 0 ? (sum_tidi / snapshot_count) : (SStime_track ? SStime_track.time_dilation_avg : 0)
+	var/avg_td = snapshot_count > 0 ? (sum_td / snapshot_count) : (SStime_track ? SStime_track.time_dilation_avg : 0)
 	var/avg_maptick = snapshot_count > 0 ? (sum_maptick / snapshot_count) : MAPTICK_LAST_INTERNAL_TICK_USAGE
 	var/avg_cpu = snapshot_count > 0 ? (sum_cpu / snapshot_count) : world.cpu
 	var/avg_sendmaps_ms = snapshot_count > 0 ? (sum_sendmaps_ms / snapshot_count) : (SStime_track ? SStime_track.last_sendmaps_ms : 0)
@@ -716,8 +716,8 @@ SUBSYSTEM_DEF(perf_analytics)
 		"spike_count" = spike_count,
 		"avg_players" = avg_players,
 		"peak_players" = peak_players,
-		"avg_tidi" = avg_tidi,
-		"max_tidi" = max_tidi,
+		"avg_td" = avg_td,
+		"max_td" = max_td,
 		"avg_maptick" = avg_maptick,
 		"max_maptick" = max_maptick,
 		"avg_cpu" = avg_cpu,
@@ -744,8 +744,8 @@ SUBSYSTEM_DEF(perf_analytics)
 			spike_count = :spike_count,
 			avg_players = :avg_players,
 			peak_players = :peak_players,
-			avg_tidi = :avg_tidi,
-			max_tidi = :max_tidi,
+			avg_td = :avg_td,
+			max_td = :max_td,
 			avg_maptick = :avg_maptick,
 			max_maptick = :max_maptick,
 			avg_cpu = :avg_cpu,
