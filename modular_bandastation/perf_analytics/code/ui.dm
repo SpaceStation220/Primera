@@ -225,6 +225,9 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	if(!SSperf_analytics.schema_ready())
 		error_message = PERF_SCHEMA_REQUIRED
 		return null
+	if(length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
+		error_message = "База данных перегружена (очередь запросов заполнена). Повторите попытку позже."
+		return null
 	var/datum/db_query/query = SSdbcore.NewQuery(sql, arguments)
 	if(!query)
 		return null
