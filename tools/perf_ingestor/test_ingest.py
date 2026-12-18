@@ -696,6 +696,23 @@ class PerfIngestorTests(unittest.TestCase):
 			).fetchone()[0]
 			self.assertAlmostEqual(total_ms2, 2000.0)
 
+	def test_rejects_nonfinite_profile_metrics_and_bool_round_id(self) -> None:
+		entries = ingest.parse_profile_entries([
+			{"name": "/proc/inf", "self": float("inf"), "total": float("-inf"), "real": float("nan"), "over": 0.1, "calls": 3},
+		])
+		self.assertEqual(len(entries), 1)
+		self.assertEqual(entries[0].self_ms, 0.0)
+		self.assertEqual(entries[0].total_ms, 0.0)
+		self.assertEqual(entries[0].real_ms, 0.0)
+		self.assertAlmostEqual(entries[0].over_ms, 100.0)
+
+		with tempfile.TemporaryDirectory() as tmp:
+			round_dir = Path(tmp) / "round_bool"
+			prof_dir = round_dir / "profiler"
+			prof_dir.mkdir(parents=True)
+			(prof_dir / "round_meta.json").write_text(json.dumps({"round_id": True}), encoding="utf-8")
+			self.assertIsNone(ingest._load_round_meta(round_dir))
+
 
 if __name__ == "__main__":
 	unittest.main()

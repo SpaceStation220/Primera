@@ -19,6 +19,13 @@ function shortSha(sha: string | null | undefined): string {
 	return sha ? sha.slice(0, 7) : 'n/a';
 }
 
+function escapeMdCell(value: string | null | undefined, fallback = ''): string {
+	if (value === null || value === undefined || value === '') {
+		return fallback;
+	}
+	return value.replace(/\r?\n+/g, ' ').replace(/\|/g, '\\|').trim();
+}
+
 function fmtSigned(val: number | null | undefined, unit = ''): string {
 	if (val === null || val === undefined) {
 		return 'n/a';
@@ -60,7 +67,7 @@ export function buildTrendsMarkdown(
 	];
 	for (const r of trends.slice(-20)) {
 		lines.push(
-			`| #${r.round_id} | ${r.map_name || 'n/a'} | \`${shortSha(r.master_commit)}\` | ${r.avg_players}/${r.peak_players} | ${r.avg_tidi}%/${r.max_tidi}% | ${r.avg_mc_ms} | ${r.avg_sendmaps_ms} | ${r.init_total_ms} | ${r.spike_count} |`,
+			`| #${r.round_id} | ${escapeMdCell(r.map_name, 'n/a')} | \`${shortSha(r.master_commit)}\` | ${r.avg_players}/${r.peak_players} | ${r.avg_tidi}%/${r.max_tidi}% | ${r.avg_mc_ms} | ${r.avg_sendmaps_ms} | ${r.init_total_ms} | ${r.spike_count} |`,
 		);
 	}
 	return lines.join('\n');
@@ -180,7 +187,7 @@ export function buildCulpritsMarkdown(
 	} else {
 		lines.push('| Round | Map | Time | Drift ds | TD % | MC ms | SendMaps ms | Unaccounted ms | Players |', '| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |');
 		for (const item of items.slice(0, 20) as CulpritSpikeItem[]) {
-			lines.push(`| #${item.round_id} | ${item.map_name || 'n/a'} | ${item.recorded_at} | ${item.drift_delta_ds} | ${item.tidi} | ${item.mc_total_ms} | ${item.sendmaps_ms} | ${item.unaccounted_ms} | ${item.players} |`);
+			lines.push(`| #${item.round_id} | ${escapeMdCell(item.map_name, 'n/a')} | ${item.recorded_at} | ${item.drift_delta_ds} | ${item.tidi} | ${item.mc_total_ms} | ${item.sendmaps_ms} | ${item.unaccounted_ms} | ${item.players} |`);
 		}
 	}
 	return lines.join('\n');
@@ -235,7 +242,7 @@ export function buildCommitsMarkdown(
 		);
 		for (const tm of testmerges.slice(0, 15)) {
 			lines.push(
-				`| #${tm.pr_number} ${tm.pr_title || ''} | ${tm.pr_rounds}/${tm.base_rounds} | ${fmtSigned(tm.delta_tidi, '%')} | ${fmtSigned(tm.delta_mc_ms)} | ${fmtSigned(tm.delta_init_ms)} |`,
+				`| #${tm.pr_number} ${escapeMdCell(tm.pr_title)} | ${tm.pr_rounds}/${tm.base_rounds} | ${fmtSigned(tm.delta_tidi, '%')} | ${fmtSigned(tm.delta_mc_ms)} | ${fmtSigned(tm.delta_init_ms)} |`,
 			);
 		}
 	}
