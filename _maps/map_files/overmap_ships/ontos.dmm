@@ -1,0 +1,564 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aQ" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 4
+	},
+/obj/effect/turf_decal/stripes/line,
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"bi" = (
+/turf/open/space/basic,
+/area/space)
+"dd" = (
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/machinery/door/airlock/overmap_docking/ship{
+	dir = 2
+	},
+/obj/machinery/ship_engine/thruster/ontos_s/directional/east,
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"dB" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/obj/structure/cable,
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"dS" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/cable,
+/obj/machinery/door/airlock/shuttle/glass{
+	dir = 1;
+	air_tight = 1;
+	name = "Рубка"
+	},
+/obj/docking_port/mobile/overmap_ship/ontos_s{
+	spawn_sector_x = 1000;
+	preferred_direction = 4;
+	spawn_heading = 90
+	},
+/obj/machinery/door/firedoor,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"dX" = (
+/obj/structure/chair/comfy{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"ec" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/obj/structure/extinguisher_cabinet/directional/east{
+	pixel_y = 5;
+	pixel_x = 26
+	},
+/obj/structure/cable,
+/obj/machinery/firealarm{
+	dir = 4;
+	pixel_x = 24;
+	pixel_y = -11
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"er" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "shuttersontos1";
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"fc" = (
+/obj/machinery/computer/overmap_transponder/ontos_s{
+	dir = 2
+	},
+/obj/machinery/firealarm{
+	dir = 8;
+	pixel_x = -24;
+	pixel_y = -11
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"fi" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 4
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"gG" = (
+/turf/closed/wall/mineral/titanium,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"hB" = (
+/turf/closed/wall/mineral/titanium,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"hO" = (
+/obj/machinery/door/airlock/external{
+	air_tight = 1;
+	closeOtherId = "overmap_ontos_s_eva";
+	name = "Наружный шлюз"
+	},
+/obj/effect/mapping_helpers/airlock/cyclelink_helper,
+/obj/machinery/ship_engine/thruster/ontos_s/directional/east,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"il" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/cable,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"jh" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 4;
+	name = "Helmsman"
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"kN" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "shuttersontos";
+	dir = 4
+	},
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"lv" = (
+/obj/effect/turf_decal/stripes/box,
+/obj/machinery/atmospherics/components/unary/airlock_pump/unbolt_only,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"ne" = (
+/obj/machinery/power/port_gen/pacman/ship{
+	active = 1;
+	anchored = 1;
+	sheets = 40
+	},
+/obj/structure/cable,
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"oO" = (
+/obj/machinery/computer/overmap_planet_survey{
+	dir = 1
+	},
+/obj/machinery/ship_engine/thruster/ontos_s/directional/south,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"rt" = (
+/obj/machinery/ship_engine/thruster/ontos_s/directional/north,
+/obj/machinery/telecomms/allinone/ship,
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"sg" = (
+/obj/structure/table/greyscale,
+/obj/machinery/cell_charger{
+	pixel_x = -8
+	},
+/obj/machinery/recharger{
+	pixel_x = 10
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"sq" = (
+/turf/closed/wall/mineral/titanium,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"tZ" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 1
+	},
+/obj/machinery/power/apc/auto_name/directional/west{
+	pixel_y = -1;
+	pixel_x = -31
+	},
+/obj/structure/cable,
+/obj/machinery/button/door{
+	id = "shuttersontos";
+	name = "Exterior Windows";
+	pixel_x = -6;
+	pixel_y = -26
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"yk" = (
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"zp" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"zI" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
+	},
+/obj/structure/cable,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"AY" = (
+/obj/machinery/door/airlock/external{
+	air_tight = 1;
+	closeOtherId = "overmap_ontos_s_eva";
+	name = "Внутренний шлюз"
+	},
+/obj/effect/mapping_helpers/airlock/cyclelink_helper{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"Bd" = (
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"Bm" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	dir = 8;
+	id = "shuttersontos1"
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"BO" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"Cy" = (
+/obj/machinery/atmospherics/components/binary/pump/on/layer4{
+	dir = 4;
+	target_pressure = 506.625
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/obj/machinery/airalarm/directional/east,
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"Dn" = (
+/obj/machinery/holopad/ship,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"DL" = (
+/obj/structure/chair/comfy{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"FP" = (
+/obj/machinery/computer/overmap_navigation{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"Hh" = (
+/obj/machinery/computer/overmap_bluespace,
+/obj/machinery/ship_engine/thruster/ontos_s/directional/north,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"Lt" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/power/apc/auto_name/directional/east,
+/obj/structure/cable,
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"LV" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "shuttersontos";
+	dir = 1
+	},
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+"Mo" = (
+/obj/machinery/door/airlock/command{
+	name = "Bridge";
+	req_access = list();
+	req_one_access = list()
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/cable,
+/obj/machinery/door/firedoor,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"No" = (
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"NT" = (
+/obj/structure/chair{
+	dir = 8;
+	pixel_x = 6;
+	pixel_y = 13
+	},
+/obj/structure/closet/wall/directional/east{
+	pixel_y = 2
+	},
+/obj/machinery/firealarm{
+	dir = 4;
+	pixel_x = 24;
+	pixel_y = -11
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"NX" = (
+/obj/machinery/airalarm/directional/south,
+/obj/effect/turf_decal/box/white,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"OO" = (
+/obj/machinery/ship_engine/thruster/ontos_s/directional/south,
+/obj/machinery/overmap_bluespace_drive/ontos_s{
+	charges = 2
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"OP" = (
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"PB" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/machinery/button/door{
+	id = "shuttersontos1";
+	name = "Exterior Windows";
+	pixel_x = 25;
+	pixel_y = -8
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"Qo" = (
+/obj/effect/turf_decal/box/white,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"Qu" = (
+/obj/machinery/atmospherics/components/tank/air/layer2{
+	dir = 1;
+	name = "waste gas tank";
+	starting_pressure_percent = 0
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"Rl" = (
+/obj/machinery/suit_storage_unit/engine,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"TM" = (
+/obj/machinery/atmospherics/components/tank/air/layer4{
+	dir = 1
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"Uj" = (
+/obj/machinery/firealarm{
+	dir = 8;
+	pixel_x = -24;
+	pixel_y = -11
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"US" = (
+/obj/machinery/power/apc/auto_name/directional/north,
+/obj/structure/cable,
+/obj/structure/chair{
+	pixel_y = 16;
+	pixel_x = 10
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/ontos_s/crew)
+"Vo" = (
+/obj/machinery/power/shuttle_engine/propulsion/ontos_s{
+	dir = 8
+	},
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/ontos_s/cargo)
+"WA" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "shuttersontos"
+	},
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/ontos_s/bridge)
+
+(1,1,1) = {"
+bi
+bi
+bi
+Vo
+Bd
+Vo
+bi
+bi
+bi
+"}
+(2,1,1) = {"
+bi
+hB
+Bm
+Bd
+Bd
+Bd
+er
+hB
+bi
+"}
+(3,1,1) = {"
+hB
+hB
+aQ
+TM
+ne
+Qu
+fi
+hB
+hB
+"}
+(4,1,1) = {"
+hB
+rt
+PB
+Cy
+dB
+ec
+Lt
+OO
+hB
+"}
+(5,1,1) = {"
+gG
+yk
+yk
+zp
+dS
+yk
+yk
+yk
+gG
+"}
+(6,1,1) = {"
+hO
+lv
+AY
+OP
+il
+Uj
+OP
+OP
+dd
+"}
+(7,1,1) = {"
+gG
+gG
+yk
+US
+il
+DL
+Qo
+gG
+gG
+"}
+(8,1,1) = {"
+bi
+gG
+Rl
+No
+il
+sg
+NX
+gG
+bi
+"}
+(9,1,1) = {"
+bi
+gG
+Rl
+NT
+il
+dX
+Qo
+gG
+bi
+"}
+(10,1,1) = {"
+bi
+gG
+gG
+yk
+Mo
+yk
+gG
+gG
+bi
+"}
+(11,1,1) = {"
+bi
+bi
+sq
+fc
+zI
+tZ
+sq
+bi
+bi
+"}
+(12,1,1) = {"
+bi
+bi
+sq
+Hh
+Dn
+oO
+sq
+bi
+bi
+"}
+(13,1,1) = {"
+bi
+bi
+kN
+WA
+jh
+LV
+kN
+bi
+bi
+"}
+(14,1,1) = {"
+bi
+bi
+bi
+WA
+FP
+LV
+bi
+bi
+bi
+"}
+(15,1,1) = {"
+bi
+bi
+bi
+kN
+kN
+kN
+bi
+bi
+bi
+"}
+(16,1,1) = {"
+bi
+bi
+bi
+bi
+BO
+bi
+bi
+bi
+bi
+"}
