@@ -320,7 +320,7 @@
 		var/datum/antagonist/ert/role = allocate(role_type)
 		role.silent = TRUE
 		role.random_names = FALSE
-		role.forge_objectives_for_ert = FALSE
+		role.give_objectives = FALSE
 		role.equip_ert = FALSE
 		body.mind.add_antag_datum(role)
 		var/datum/component/cyberpsychosis/load = body.GetComponent(/datum/component/cyberpsychosis)

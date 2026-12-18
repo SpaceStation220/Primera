@@ -169,7 +169,9 @@
 	var/mob/living/carbon/human/operator = spawn_space_ninja()
 	var/datum/antagonist/ninja/operative = IS_SPACE_NINJA(operator)
 	operative.mission_name = "Общий контракт"
-	operative.assign_clan_mission()
+	TEST_ASSERT_EQUAL(length(operative.objectives), 0, "Ninja generated a contract despite give_objectives being disabled")
+	TEST_ASSERT(istype(operator.back, /obj/item/mod/control/pre_equipped/ninja), "Disabling objectives also skipped Ninja equipment")
+	operative.forge_objectives()
 	TEST_ASSERT((locate(/datum/objective/research_secrets) in operative.objectives) || (locate(/datum/objective/ninja_ai_corrupt) in operative.objectives), "Generic contracts need an AI or research target.")
 	TEST_ASSERT(locate(/datum/objective/survive) in operative.objectives, "The generic contract did not require survival.")
 	var/mob/living/carbon/human/client_body = allocate(/mob/living/carbon/human/consistent)

@@ -15,8 +15,6 @@
 	var/employer
 	///assoc list of strings set up after employer is given
 	var/list/malfunction_flavor
-	///bool for giving objectives
-	var/give_objectives = TRUE
 	///bool for giving codewords
 	var/should_give_codewords = TRUE
 	///malf on_gain sound effect. Set here so Infected AI can override
@@ -26,13 +24,11 @@
 	. = ..()
 	src.give_objectives = give_objectives
 
-/datum/antagonist/malf_ai/on_gain()
-	if(owner.current && !isAI(owner.current))
+/datum/antagonist/malf_ai/on_objectives_ready()
+	if(!isAI(owner.current))
 		stack_trace("Attempted to give malf AI antag datum to \[[owner]\], who did not meet the requirements.")
-		return ..()
+		return
 
-	if(give_objectives)
-		forge_ai_objectives()
 	if(!employer)
 		employer = pick(GLOB.ai_employers)
 
@@ -46,8 +42,6 @@
 	var/datum/atom_hud/data/hackyhud = GLOB.huds[DATA_HUD_MALF_APC]
 	hackyhud.show_to(owner.current)
 
-	return ..()
-
 /datum/antagonist/malf_ai/on_removal()
 	if(owner.current && isAI(owner.current))
 		var/mob/living/silicon/ai/malf_ai = owner.current
@@ -58,7 +52,10 @@
 	return ..()
 
 /// Generates a complete set of malf AI objectives up to the traitor objective limit.
-/datum/antagonist/malf_ai/proc/forge_ai_objectives()
+/datum/antagonist/malf_ai/forge_objectives()
+	if(!isAI(owner.current))
+		return
+
 	// BANDASTATION EDIT: Remove check for special objective
 	forge_special_objective()
 
@@ -223,8 +220,8 @@
 	if(new_boss)
 		boss = new_boss
 
-/datum/antagonist/malf_ai/infected/forge_ai_objectives()
-	if(!boss)
+/datum/antagonist/malf_ai/infected/forge_objectives()
+	if(!isAI(owner.current) || !boss)
 		return
 	var/datum/objective/protect/protection_objective = new
 	protection_objective.owner = owner

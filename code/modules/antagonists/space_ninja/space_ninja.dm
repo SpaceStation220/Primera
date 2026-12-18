@@ -14,8 +14,6 @@
 	ui_name = "AntagInfoNinja"
 	default_custom_objective = "Уничтожьте жизненно важную инфраструктуру станции, оставаясь незамеченным."
 	desensitized_modifier = DESENSITIZED_THRESHOLD
-	///Whether or not this ninja will obtain objectives
-	var/give_objectives = TRUE
 	/// Название контракта, выданного кланом.
 	var/mission_name
 
@@ -105,23 +103,25 @@
 	.["mission_name"] = mission_name
 
 /datum/antagonist/ninja/on_gain()
-	SSmapping.lazy_load_template(LAZY_TEMPLATE_KEY_NINJA_DOJO)
-	if(QDELETED(src) || !ishuman(owner?.current))
+	var/mob/living/carbon/human/operative = owner?.current
+	if(!istype(operative))
 		return
-	var/mob/living/carbon/human/operative = owner.current
+	SSmapping.lazy_load_template(LAZY_TEMPLATE_KEY_NINJA_DOJO)
+	if(QDELETED(src) || QDELETED(operative) || owner?.current != operative)
+		return
 	operative.unequip_everything()
 	operative.fully_replace_character_name(operative.real_name, "[pick(GLOB.ninja_titles)] [pick(GLOB.ninja_names)]")
 	operative.dna.update_dna_identity()
 	INVOKE_ASYNC(src, PROC_REF(choose_callsign), operative)
-	if(give_objectives)
-		assign_clan_mission()
+	return ..()
+
+/datum/antagonist/ninja/on_objectives_ready()
 	addMemories()
 	equip_space_ninja(owner.current)
 	issue_scanner_kits(owner.current)
 	owner.current.add_quirk(/datum/quirk/freerunning, announce = FALSE)
 	owner.current.add_quirk(/datum/quirk/light_step, announce = FALSE)
-	owner.current.mind.set_assigned_role(SSjob.get_job_type(/datum/job/space_ninja))
-	return ..()
+	owner.set_assigned_role(SSjob.get_job_type(/datum/job/space_ninja))
 
 /datum/antagonist/ninja/admin_add(datum/mind/new_owner,mob/admin)
 	if(!choose_admin_contract(admin) || QDELETED(new_owner) || !ishuman(new_owner.current))

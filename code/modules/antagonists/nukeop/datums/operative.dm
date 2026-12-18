@@ -44,7 +44,6 @@
 
 /datum/antagonist/nukeop/on_gain()
 	give_alias()
-	forge_objectives()
 	owner.current.add_personality(/datum/personality/callous)
 	. = ..()
 	owner.set_assigned_role(SSjob.get_job_type(job_type))

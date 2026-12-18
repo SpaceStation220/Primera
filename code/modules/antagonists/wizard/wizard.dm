@@ -16,7 +16,6 @@ GLOBAL_LIST_EMPTY(wizard_spellbook_purchases_by_key)
 	default_custom_objective = "Продемонстрируйте свои невероятные и разрушительные магические способности."
 	hardcore_random_bonus = TRUE
 
-	var/give_objectives = TRUE
 	var/strip = TRUE //strip before equipping
 	var/allow_rename = TRUE
 	var/datum/team/wizard/wiz_team //Only created if wizard summons apprentices
@@ -55,7 +54,6 @@ GLOBAL_LIST_EMPTY(wizard_spellbook_purchases_by_key)
 	last_mob.remove_faction(ROLE_WIZARD)
 
 /datum/antagonist/wizard_minion/on_gain()
-	create_objectives()
 	. = ..()
 	owner.add_traits(list(TRAIT_MAGICALLY_GIFTED, TRAIT_SEE_BLESSED_TILES), REF(src))
 	for(var/datum/atom_hud/alternate_appearance/basic/blessed_aware/blessed_hud in GLOB.active_alternate_appearances)
@@ -65,7 +63,7 @@ GLOBAL_LIST_EMPTY(wizard_spellbook_purchases_by_key)
 	owner.remove_traits(list(TRAIT_MAGICALLY_GIFTED, TRAIT_SEE_BLESSED_TILES), REF(src))
 	return ..()
 
-/datum/antagonist/wizard_minion/proc/create_objectives()
+/datum/antagonist/wizard_minion/forge_objectives()
 	if(!wiz_team)
 		return
 	var/datum/objective/custom/custom_objective = new()
@@ -84,17 +82,20 @@ GLOBAL_LIST_EMPTY(wizard_spellbook_purchases_by_key)
 	equip_wizard()
 	owner.current.add_personality(/datum/personality/introvert)
 	owner.current.add_personality(/datum/personality/callous) // no sense of right and wrong
-	if(give_objectives)
-		create_objectives()
-	if(move_to_lair)
-		send_to_lair()
+	var/mob/living/recipient = owner.current
 	. = ..()
+	if(QDELETED(src) || QDELETED(recipient) || owner?.current != recipient)
+		return
 	if(allow_rename)
 		rename_wizard()
 	owner.add_traits(list(TRAIT_MAGICALLY_GIFTED, TRAIT_SEE_BLESSED_TILES), REF(src))
 	for(var/datum/atom_hud/alternate_appearance/basic/blessed_aware/blessed_hud in GLOB.active_alternate_appearances)
 		blessed_hud.check_hud(owner.current)
 	owner.set_assigned_role(SSjob.get_job_type(/datum/job/space_wizard))
+
+/datum/antagonist/wizard/on_objectives_ready()
+	if(move_to_lair)
+		send_to_lair()
 
 /datum/antagonist/wizard/Destroy()
 	QDEL_NULL(ritual)
@@ -126,16 +127,17 @@ GLOBAL_LIST_EMPTY(wizard_spellbook_purchases_by_key)
 
 /datum/antagonist/wizard/proc/send_to_lair()
 	// And now we ensure that its loaded
+	var/mob/living/recipient = owner.current
 	SSmapping.lazy_load_template(LAZY_TEMPLATE_KEY_WIZARDDEN)
 
-	if(!owner.current)
+	if(QDELETED(src) || QDELETED(recipient) || owner?.current != recipient)
 		return
 	if(!GLOB.wizardstart.len)
 		SSjob.send_to_late_join(owner.current)
 		to_chat(owner, "ПРЯМО СЕЙЧАС, ПОШЕЛ ПОШЕЛ ПОШЕЛ")
 	owner.current.forceMove(pick(GLOB.wizardstart))
 
-/datum/antagonist/wizard/proc/create_objectives()
+/datum/antagonist/wizard/forge_objectives()
 	switch(rand(1,100))
 		if(1 to 30)
 			var/datum/objective/assassinate/kill_objective = new
@@ -334,7 +336,7 @@ GLOBAL_LIST_EMPTY(wizard_spellbook_purchases_by_key)
 		var/obj/item/new_item = new item_type(owner.current)
 		owner.current.put_in_hands(new_item)
 
-/datum/antagonist/wizard/apprentice/create_objectives()
+/datum/antagonist/wizard/apprentice/forge_objectives()
 	var/datum/objective/protect/new_objective = new /datum/objective/protect
 	new_objective.owner = owner
 	new_objective.target = master
@@ -411,7 +413,7 @@ GLOBAL_LIST_EMPTY(wizard_spellbook_purchases_by_key)
 	var/obj/item/implant/exile/exiled = new /obj/item/implant/exile(living_current)
 	exiled.implant(living_current)
 
-/datum/antagonist/wizard/academy/create_objectives()
+/datum/antagonist/wizard/academy/forge_objectives()
 	var/datum/objective/new_objective = new("Защитите Академию волшебников от незваных гостей")
 	new_objective.owner = owner
 	objectives += new_objective

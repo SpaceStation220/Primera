@@ -12,10 +12,6 @@
 	. = ..()
 	src.directive = directive
 
-/datum/antagonist/spider/on_gain()
-	forge_objectives(directive)
-	return ..()
-
 /datum/antagonist/spider/greet()
 	. = ..()
 	owner.announce_objectives()

@@ -17,7 +17,6 @@
 	///The flag of uplink that this traitor is supposed to have.
 	var/uplink_flag_given = UPLINK_TRAITORS
 
-	var/give_objectives = TRUE
 	var/should_give_codewords = TRUE
 	///give this traitor an uplink?
 	var/give_uplink = TRUE
@@ -74,13 +73,15 @@
 					continue
 		uplink_handler.extra_purchasable += create_uplink_sales(rand(uplink_sales_min, uplink_sales_max), /datum/uplink_category/discounts, -1, uplink_items)
 
-	if(give_objectives)
-		forge_traitor_objectives()
-		forge_ending_objective()
-
-	pick_employer()
-
 	return ..()
+
+/datum/antagonist/traitor/forge_objectives()
+	forge_traitor_objectives()
+	forge_ending_objective()
+
+/datum/antagonist/traitor/on_objectives_ready()
+	// The ending objective determines which employers can offer the contract.
+	pick_employer()
 
 /datum/antagonist/traitor/on_removal()
 	if(!isnull(uplink_handler))

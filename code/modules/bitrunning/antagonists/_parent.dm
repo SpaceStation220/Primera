@@ -24,7 +24,6 @@
 /datum/antagonist/bitrunning_glitch/on_gain()
 	. = ..()
 
-	forge_objectives()
 	owner.current.AddComponent(/datum/component/npc_friendly)
 
 	if(iscarbon(owner.current))

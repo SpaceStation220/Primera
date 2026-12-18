@@ -14,8 +14,6 @@
 	antag_hud_name = "vampire"
 	hud_icon = 'modular_bandastation/vampire/icons/mob/huds/vampire_antag.dmi'
 
-	var/give_objectives = TRUE
-
 	var/bloodtotal = 0
 	var/bloodusable = 0
 	/// What vampire subclass the vampire is.
@@ -52,8 +50,8 @@
 	var/has_lair = FALSE
 
 /datum/antagonist/vampire/bodyguard
-	give_objectives = FALSE
 	show_in_antagpanel = FALSE
+	give_objectives = FALSE
 
 /datum/antagonist/vampire/can_be_owned(datum/mind/new_owner)
 	var/datum/mind/tested = new_owner || owner
@@ -93,11 +91,6 @@
 		log_combat(owner.current, owner.current, "de-vampired")
 		owner.current.alpha = 255
 		owner.current.remove_movespeed_modifier(/datum/movespeed_modifier/vampire_cloak, update = TRUE)
-	return ..()
-
-/datum/antagonist/vampire/on_gain()
-	if(give_objectives)
-		forge_objectives()
 	return ..()
 
 /datum/antagonist/vampire/proc/adjust_nullification(base, extra)

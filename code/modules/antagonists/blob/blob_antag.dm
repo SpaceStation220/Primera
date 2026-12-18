@@ -33,10 +33,6 @@
 	else
 		has_already_popped = TRUE
 
-/datum/antagonist/blob/on_gain()
-	create_objectives()
-	. = ..()
-
 /datum/antagonist/blob/remove_innate_effects()
 	QDEL_NULL(pop_action)
 	return ..()
@@ -72,7 +68,7 @@
 
 	return data
 
-/datum/antagonist/blob/proc/create_objectives()
+/datum/antagonist/blob/forge_objectives()
 	var/datum/objective/blob_takeover/main = new
 	main.owner = owner
 	objectives += main

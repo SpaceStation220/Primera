@@ -14,18 +14,130 @@
 	show_name_in_check_antagonists = TRUE
 	roundend_category = "Одержимые"
 	antag_flags = ANTAG_SKIP_GLOBAL_LIST
-	silent = TRUE //not actually silent, because greet will be called by the trauma anyway.
 	suicide_cry = "FOR MY LOVE!!"
 	preview_outfit = /datum/outfit/obsessed
 	hardcore_random_bonus = TRUE
 	stinger_sound = 'sound/music/antag/creepalert.ogg'
 	/// How many objectives should be generated
 	var/objectives_to_generate = 3
-	/// Brain trauma that causes the obsession
+	/// Character targeted by this role's objectives and psychological effects.
+	var/mob/living/obsession
+	/// Brain trauma tracking the effects of this obsession.
 	var/datum/brain_trauma/special/obsessed/trauma
 
 /datum/antagonist/obsessed/can_be_owned(datum/mind/new_owner)
 	return ..() && new_owner.current?.get_organ_by_type(/obj/item/organ/brain) // gotta have a brain to be obsessed!
+
+/datum/antagonist/obsessed/on_gain()
+	// A mind returning to an affected body inherits its existing tasks and progress.
+	if(trauma)
+		for(var/datum/objective/objective as anything in objectives)
+			objective.owner = owner
+		return ..()
+
+	var/mob/living/target = obsession || find_obsession()
+	var/obj/item/organ/brain/brain = owner.current?.get_organ_by_type(__IMPLIED_TYPE__)
+	if(QDELETED(target) || !target.mind || !brain || brain.owner != owner.current)
+		qdel(src)
+		return
+
+	set_obsession(target)
+	trauma = brain.brain_gain_trauma(/datum/brain_trauma/special/obsessed)
+	if(QDELETED(trauma))
+		qdel(src)
+		return
+
+	log_game("[key_name(owner)] has developed an obsession with [key_name(obsession)].")
+	return ..()
+
+/**
+ * Bind eye contact and deletion signals to the current target.
+ *
+ * Arguments:
+ * * target - Character selected by the administrator or the role.
+ */
+/datum/antagonist/obsessed/proc/set_obsession(mob/living/target)
+	PRIVATE_PROC(TRUE)
+	if(trauma && obsession)
+		UnregisterSignal(obsession, list(COMSIG_MOB_EYECONTACT, COMSIG_QDELETING))
+	obsession = target
+	RegisterSignal(obsession, COMSIG_MOB_EYECONTACT, PROC_REF(stare))
+	RegisterSignal(obsession, COMSIG_QDELETING, PROC_REF(on_target_deleted))
+
+/// Stop proximity effects when the target body disappears.
+/datum/antagonist/obsessed/proc/on_target_deleted(datum/source)
+	SIGNAL_HANDLER
+	obsession = null
+	if(trauma)
+		trauma.viewing = FALSE
+
+/// Warn the target when they return the obsessed character's stare.
+/datum/antagonist/obsessed/proc/stare(datum/source, mob/living/examining_mob, triggering_examiner)
+	SIGNAL_HANDLER
+
+	if(examining_mob != owner?.current || !triggering_examiner || prob(50))
+		return
+
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(to_chat), obsession, span_warning("Вы замечаете, что [examining_mob] пристально смотрит на вас..."), 3))
+	return COMSIG_BLOCK_EYECONTACT
+
+/**
+ * Pick a living crew member, preferring jobs associated with the owner's traits.
+ *
+ * Arguments:
+ * * blacklist - Minds leaving the round that must not become targets.
+ */
+/datum/antagonist/obsessed/proc/find_obsession(list/blacklist)
+	PRIVATE_PROC(TRUE)
+	var/list/generic_pool = list()
+	var/list/special_pool = list()
+
+	var/static/list/trait_obsessions = list(
+		JOB_MIME = TRAIT_MIME_FAN,
+		JOB_CLOWN = TRAIT_CLOWN_ENJOYER,
+		JOB_CHAPLAIN = TRAIT_SPIRITUAL,
+	)
+
+	for(var/datum/mind/crewmember as anything in get_crewmember_minds())
+		if(crewmember in blacklist)
+			continue
+		if(!ishuman(crewmember.current) || crewmember.current.stat == DEAD || crewmember == owner || !GET_CLIENT(crewmember.current))
+			continue
+
+		var/job = crewmember.assigned_role?.title
+		if(trait_obsessions[job] && HAS_MIND_TRAIT(owner.current, trait_obsessions[job]))
+			special_pool += crewmember.current
+
+		generic_pool += crewmember.current
+
+	if(length(special_pool))
+		return pick(special_pool)
+
+	if(length(generic_pool))
+		return pick(generic_pool)
+
+	return null
+
+/// Replace the departing target and all linked objectives together, or end the obsession.
+/datum/antagonist/obsessed/replace_unavailable_objectives(datum/mind/old_target)
+	if(QDELETED(trauma) || obsession?.mind != old_target)
+		return FALSE
+
+	var/list/blacklist = list(old_target)
+	var/mob/living/new_obsession = find_obsession(blacklist)
+	QDEL_LIST(objectives)
+	if(!new_obsession)
+		to_chat(owner, span_userdanger("Ваш объект одержимости покинул раунд. Нового найти не удалось. Задания отменены, одержимость прекращается."))
+		qdel(trauma)
+		return TRUE
+
+	set_obsession(new_obsession)
+	trauma.reset_progress()
+	if(give_objectives)
+		forge_objectives(blacklist)
+	to_chat(owner, span_userdanger("Ваш объект одержимости покинул раунд. Теперь вы одержимы [obsession.declent_ru(INSTRUMENTAL)]. Все задания одержимости обновлены!"))
+	log_game("[key_name(owner)] has changed their obsession from [key_name(old_target)] to [key_name(obsession)] after a cryo departure.")
+	return TRUE
 
 /// Dummy antag datum that will show the cured obsessed to admins
 /datum/antagonist/former_obsessed
@@ -41,36 +153,40 @@
 
 #define RANDOM_TARGET "Рандом" // BANDASTATION ADD
 
-/datum/antagonist/obsessed/admin_add(datum/mind/new_owner,mob/admin)
-	var/mob/living/carbon/C = new_owner.current
-	if(!istype(C))
+/datum/antagonist/obsessed/admin_add(datum/mind/new_owner, mob/admin)
+	var/mob/living/carbon/recipient = new_owner.current
+	if(!istype(recipient))
 		to_chat(admin, "[roundend_category] come from a brain trauma, so they need to at least be a carbon!")
 		return
-	if(!C.get_organ_by_type(/obj/item/organ/brain)) // If only I had a brain
+	if(!recipient.get_organ_by_type(/obj/item/organ/brain)) // If only I had a brain
 		to_chat(admin, "[roundend_category] come from a brain trauma, so they need to HAVE A BRAIN.")
 		return
 
-	// BANDASTATION ADD - Start
-	var/list/admin_pool = list("[RANDOM_TARGET]" = TRUE)
+	var/list/admin_pool = list(RANDOM_TARGET)
 	for(var/mob/living/carbon/human/player in GLOB.player_list)
-		if(!player.client || !player.mind || player == C)
+		if(!player.client || !player.mind || player == recipient)
 			continue
 		admin_pool += player
 
 	var/picked = tgui_input_list(admin, "Выберите цель одержимости", "Выбор цели одержимости", admin_pool)
-	if(!picked)
+	if(!picked || QDELETED(src) || QDELETED(new_owner) || QDELETED(recipient))
 		return
-	// BANDASTATION ADD - End
+	if(!check_rights_for(admin?.client, R_ADMIN) || new_owner.current != recipient || !can_be_owned(new_owner))
+		return
+	if(picked != RANDOM_TARGET)
+		var/mob/living/carbon/human/target = picked
+		if(!istype(target) || QDELETED(target) || !(target in admin_pool))
+			return
+		if(!target.client || !target.mind || target == recipient)
+			return
+		obsession = target
 
+	new_owner.add_antag_datum(src)
+	if(QDELETED(src) || !owner)
+		to_chat(admin, span_warning("Could not assign [name]. No valid target or trauma was available."))
+		return
 	message_admins("[key_name_admin(admin)] made [key_name_admin(new_owner)] into [name].")
 	log_admin("[key_name(admin)] made [key_name(new_owner)] into [name].")
-	//PRESTO FUCKIN MAJESTO
-	// BANDASTATION ADD - Start
-	if(picked == RANDOM_TARGET)
-		C.gain_trauma(/datum/brain_trauma/special/obsessed)//ZAP
-	else
-		C.gain_trauma(/datum/brain_trauma/special/obsessed, null, picked)//ZAP
-	// BANDASTATION ADD - END
 
 #undef RANDOM_TARGET // BANDASTATION ADD
 
@@ -80,6 +196,8 @@
 
 /datum/antagonist/obsessed/Destroy()
 	QDEL_NULL(trauma)
+	QDEL_LIST(objectives)
+	obsession = null
 	return ..()
 
 /datum/antagonist/obsessed/get_preview_icon()
@@ -114,17 +232,27 @@
 		carried_item.add_mob_blood(H)//Oh yes, there will be blood...
 	H.regenerate_icons()
 
-/datum/antagonist/obsessed/forge_objectives(datum/mind/obsessionmind, list/blacklist) // BANDASTATION ADDITION: exclude characters leaving the round.
+/**
+ * Generate the complete objective set only once per target.
+ *
+ * Arguments:
+ * * blacklist - Departing minds excluded from secondary targets during a replacement.
+ */
+/datum/antagonist/obsessed/forge_objectives(list/blacklist)
+	var/datum/mind/obsession_mind = obsession?.mind
+	if(!obsession_mind || length(objectives))
+		return
+
 	var/list/objectives_left = list(OBSESSED_OBJECTIVE_SPEND_TIME, OBSESSED_OBJECTIVE_POLAROID, OBSESSED_OBJECTIVE_HUG)
 	var/datum/objective/assassinate/obsessed/kill = new
 	kill.owner = owner
-	kill.target = obsessionmind
+	kill.target = obsession_mind
 
-	if(obsessionmind.current?.has_quirk(/datum/quirk/item_quirk/family_heirloom))
+	if(obsession_mind.current?.has_quirk(/datum/quirk/item_quirk/family_heirloom))
 		objectives_left += OBSESSED_OBJECTIVE_HEIRLOOM
 
 	// If they have no coworkers, jealousy will pick someone else on the station. This will never be a free objective.
-	if(!is_captain_job(obsessionmind.assigned_role))
+	if(!is_captain_job(obsession_mind.assigned_role))
 		objectives_left += OBSESSED_OBJECTIVE_JEALOUS
 
 	for(var/i in 1 to objectives_to_generate)
@@ -133,36 +261,36 @@
 			if(OBSESSED_OBJECTIVE_SPEND_TIME)
 				var/datum/objective/spendtime/spendtime = new
 				spendtime.owner = owner
-				spendtime.target = obsessionmind
+				spendtime.target = obsession_mind
 				objectives += spendtime
 			if(OBSESSED_OBJECTIVE_POLAROID)
 				var/datum/objective/polaroid/polaroid = new
 				polaroid.owner = owner
-				polaroid.target = obsessionmind
-				polaroid.obsession_weakref = WEAKREF(obsessionmind.current)
+				polaroid.target = obsession_mind
+				polaroid.obsession_weakref = WEAKREF(obsession_mind.current)
 				objectives += polaroid
 			if(OBSESSED_OBJECTIVE_HUG)
 				var/datum/objective/hug/hug = new
 				hug.owner = owner
-				hug.target = obsessionmind
+				hug.target = obsession_mind
 				objectives += hug
 			if(OBSESSED_OBJECTIVE_HEIRLOOM)
 				var/datum/objective/steal/heirloom_thief/heirloom_thief = new
 				heirloom_thief.owner = owner
-				heirloom_thief.target = obsessionmind
+				heirloom_thief.target = obsession_mind
 				heirloom_thief.find_target()
 				objectives += heirloom_thief
 			if(OBSESSED_OBJECTIVE_JEALOUS)
 				var/datum/objective/assassinate/jealous/jealous = new
 				jealous.owner = owner
-				jealous.obsessed_target = obsessionmind
+				jealous.obsessed_target = obsession_mind
 				jealous.find_target(blacklist = blacklist) // BANDASTATION ADDITION
 				objectives += jealous
 
 	objectives += kill//finally add the assassinate last, because you'd have to complete it last to greentext.
 
-	for(var/datum/objective/O in objectives)
-		O.update_explanation_text()
+	for(var/datum/objective/objective as anything in objectives)
+		objective.update_explanation_text()
 
 /datum/antagonist/obsessed/roundend_report_header()
 	return span_header("Someone became obsessed!<br>")
@@ -184,7 +312,7 @@
 				break
 	if(trauma)
 		if(trauma.total_time_creeping > 0)
-			report += span_greentext("The [name] spent a total of [DisplayTimeText(trauma.total_time_creeping)] being near [trauma.obsession]!")
+			report += span_greentext("The [name] spent a total of [DisplayTimeText(trauma.total_time_creeping)] being near [obsession]!")
 		else
 			report += span_redtext("The [name] did not go near their obsession the entire round! That's extremely impressive!")
 	else

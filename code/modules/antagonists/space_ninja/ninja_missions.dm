@@ -69,7 +69,7 @@
 	qdel(rule)
 	return recruits
 
-/datum/antagonist/ninja/proc/assign_clan_mission()
+/datum/antagonist/ninja/forge_objectives()
 	if(mission_name == NINJA_CONTRACT_GENERIC && custom_order)
 		var/datum/objective/custom/order = new
 		order.owner = owner

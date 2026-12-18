@@ -23,7 +23,6 @@
 	var/random_names = TRUE
 	var/rip_and_tear = FALSE
 	var/equip_ert = TRUE
-	var/forge_objectives_for_ert = TRUE
 	/// Typepath indicating the kind of job datum this ert member will have.
 	var/ert_job_path = /datum/job/ert
 
@@ -34,8 +33,6 @@
 		cyberpsychosis?.grant_elite_tolerance()
 	if(random_names)
 		update_name()
-	if(forge_objectives_for_ert)
-		forge_objectives()
 	if(equip_ert)
 		equipERT()
 	. = ..()

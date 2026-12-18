@@ -9,7 +9,6 @@
 /datum/antagonist/santa/on_gain()
 	. = ..()
 	give_equipment()
-	give_objective()
 
 	owner.add_traits(list(TRAIT_CANNOT_OPEN_PRESENTS, TRAIT_PRESENT_VISION), TRAIT_SANTA)
 
@@ -50,7 +49,7 @@
 	var/datum/action/cooldown/spell/teleport/area_teleport/wizard/santa/teleport = new(owner)
 	teleport.Grant(H)
 
-/datum/antagonist/santa/proc/give_objective()
+/datum/antagonist/santa/forge_objectives()
 	var/datum/objective/santa_objective = new()
 	santa_objective.explanation_text = "Bring joy and presents to the station!"
 	santa_objective.completed = TRUE //lets cut our santas some slack.

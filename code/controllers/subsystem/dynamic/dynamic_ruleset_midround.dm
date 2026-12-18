@@ -1315,8 +1315,7 @@
 	return !candidate.mind.has_antag_datum(/datum/antagonist/obsessed)
 
 /datum/dynamic_ruleset/midround/from_living/obsesed/assign_role(datum/mind/candidate)
-	var/obj/item/organ/brain/brain = candidate.current.get_organ_by_type(__IMPLIED_TYPE__)
-	brain.brain_gain_trauma(/datum/brain_trauma/special/obsessed)
+	candidate.add_antag_datum(/datum/antagonist/obsessed)
 	notify_ghosts(
 		"[candidate.current.real_name] has developed an obsession with someone!",
 		source = candidate.current,

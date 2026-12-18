@@ -11,10 +11,6 @@
 	. = ..()
 	src.overmind = WEAKREF(overmind)
 
-/datum/antagonist/blob_minion/on_gain()
-	forge_objectives()
-	. = ..()
-
 /datum/antagonist/blob_minion/greet()
 	. = ..()
 	owner.announce_objectives()

@@ -12,10 +12,6 @@
 	. = ..()
 	src.rift = WEAKREF(rift)
 
-/datum/antagonist/space_carp/on_gain()
-	forge_objectives()
-	. = ..()
-
 /datum/antagonist/space_carp/greet()
 	. = ..()
 	owner.announce_objectives()
