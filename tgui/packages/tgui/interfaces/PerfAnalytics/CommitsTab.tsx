@@ -23,7 +23,7 @@ import type {
 } from './types';
 
 const COMMIT_SERIES: ChartSeries[] = [
-	{ key: 'avg_tidi', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
+	{ key: 'avg_td', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
 	{ key: 'avg_mc_ms', label: 'MC', colorVar: 'var(--color-primary)', unit: 'ms', defaultVisible: true },
 	{ key: 'avg_sendmaps_ms', label: 'SendMaps', colorVar: 'var(--color-orange)', unit: 'ms', defaultVisible: true },
 	{ key: 'avg_air_ms', label: 'Air', colorVar: 'var(--color-teal)', unit: 'ms', defaultVisible: false },
@@ -129,7 +129,7 @@ export function CommitsTab(props: {
 				xLabel: c.commit.slice(0, 7),
 				subLabel: `${c.last_seen} | раундов: ${c.rounds} | онлайн: ${c.avg_players}`,
 				values: {
-					avg_tidi: c.avg_tidi,
+					avg_td: c.avg_td,
 					avg_mc_ms: c.avg_mc_ms,
 					avg_sendmaps_ms: c.avg_sendmaps_ms,
 					avg_air_ms: c.avg_air_ms,
@@ -232,7 +232,7 @@ export function CommitsTab(props: {
 									<SortableCell label="Commit" sortKey="commit" sort={commitSort} defaultDir="asc" onSort={onSortCommits} />
 									<SortableCell label="Раунды" sortKey="rounds" sort={commitSort} onSort={onSortCommits} />
 									<SortableCell label="Онлайн" sortKey="avg_players" sort={commitSort} onSort={onSortCommits} />
-									<SortableCell label="TD %" sortKey="avg_tidi" sort={commitSort} onSort={onSortCommits} />
+									<SortableCell label="TD %" sortKey="avg_td" sort={commitSort} onSort={onSortCommits} />
 									<SortableCell label="MC ms" sortKey="avg_mc_ms" sort={commitSort} onSort={onSortCommits} />
 									<SortableCell label="SendMaps ms" sortKey="avg_sendmaps_ms" sort={commitSort} onSort={onSortCommits} />
 									<SortableCell label="Init ms" sortKey="avg_init_ms" sort={commitSort} onSort={onSortCommits} />
@@ -247,7 +247,7 @@ export function CommitsTab(props: {
 										<Table.Cell className="PerfAnalytics__num">{c.rounds}</Table.Cell>
 										<Table.Cell className="PerfAnalytics__num">{c.avg_players}</Table.Cell>
 										<Table.Cell className="PerfAnalytics__num">
-											{c.avg_tidi}% <DeltaBadge value={c.delta_tidi_pct} unit="%" />
+											{c.avg_td}% <DeltaBadge value={c.delta_td_pct} unit="%" />
 										</Table.Cell>
 										<Table.Cell className="PerfAnalytics__num">
 											{c.avg_mc_ms} <DeltaBadge value={c.delta_mc_pct} unit="%" />
@@ -376,11 +376,11 @@ export function CommitsTab(props: {
 									</Table.Row>
 									<Table.Row>
 										<Table.Cell>TD %</Table.Cell>
-										<Table.Cell className="PerfAnalytics__num">{commitCompare.summary_a.avg_tidi}%</Table.Cell>
-										<Table.Cell className="PerfAnalytics__num">{commitCompare.summary_b.avg_tidi}%</Table.Cell>
+										<Table.Cell className="PerfAnalytics__num">{commitCompare.summary_a.avg_td}%</Table.Cell>
+										<Table.Cell className="PerfAnalytics__num">{commitCompare.summary_b.avg_td}%</Table.Cell>
 										<Table.Cell>
 											<DeltaBadge
-												value={commitCompare.summary_b.avg_tidi - commitCompare.summary_a.avg_tidi}
+												value={commitCompare.summary_b.avg_td - commitCompare.summary_a.avg_td}
 												unit="%"
 											/>
 										</Table.Cell>
@@ -481,7 +481,7 @@ export function CommitsTab(props: {
 								<SortableCell label="PR" sortKey="pr_number" sort={tmSort} onSort={onSortTm} />
 								<SortableCell label="Раунды (TM/Base)" sortKey="pr_rounds" sort={tmSort} onSort={onSortTm} />
 								<SortableCell label="Онлайн (TM/Base)" sortKey="pr_avg_players" sort={tmSort} onSort={onSortTm} />
-								<SortableCell label="TD Δ" sortKey="delta_tidi" sort={tmSort} onSort={onSortTm} />
+								<SortableCell label="TD Δ" sortKey="delta_td" sort={tmSort} onSort={onSortTm} />
 								<SortableCell label="MC Δ" sortKey="delta_mc_ms" sort={tmSort} onSort={onSortTm} />
 								<SortableCell label="SendMaps Δ" sortKey="delta_sendmaps_ms" sort={tmSort} onSort={onSortTm} />
 								<SortableCell label="Init Δ" sortKey="delta_init_ms" sort={tmSort} onSort={onSortTm} />
@@ -506,7 +506,7 @@ export function CommitsTab(props: {
 										{tm.pr_avg_players} / {tm.base_avg_players ?? 'n/a'}
 									</Table.Cell>
 									<Table.Cell>
-										<DeltaBadge value={tm.delta_tidi} unit="%" />
+										<DeltaBadge value={tm.delta_td} unit="%" />
 									</Table.Cell>
 									<Table.Cell>
 										<DeltaBadge value={tm.delta_mc_ms} unit=" ms" />

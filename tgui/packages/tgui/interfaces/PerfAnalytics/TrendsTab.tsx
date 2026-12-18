@@ -14,7 +14,7 @@ import {
 import type { ChartMarker, ChartPoint, ChartSeries, FilterState, RoundTrendPoint } from './types';
 
 const TREND_SERIES: ChartSeries[] = [
-	{ key: 'avg_tidi', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
+	{ key: 'avg_td', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
 	{ key: 'avg_mc_ms', label: 'MC', colorVar: 'var(--color-primary)', unit: 'ms', defaultVisible: true },
 	{ key: 'avg_sendmaps_ms', label: 'SendMaps', colorVar: 'var(--color-orange)', unit: 'ms', defaultVisible: true },
 	{ key: 'avg_air_ms', label: 'Air', colorVar: 'var(--color-teal)', unit: 'ms', defaultVisible: false },
@@ -47,14 +47,14 @@ export function TrendsTab(props: {
 			return null;
 		}
 		const n = trends.length;
-		const avgTidi = trends.reduce((acc, r) => acc + r.avg_tidi, 0) / n;
-		const maxTidi = Math.max(...trends.map((r) => r.max_tidi));
+		const avgTd = trends.reduce((acc, r) => acc + r.avg_td, 0) / n;
+		const maxTd = Math.max(...trends.map((r) => r.max_td));
 		const avgMc = trends.reduce((acc, r) => acc + r.avg_mc_ms, 0) / n;
 		const avgSendmaps = trends.reduce((acc, r) => acc + r.avg_sendmaps_ms, 0) / n;
 		const avgPlayers = trends.reduce((acc, r) => acc + r.avg_players, 0) / n;
 		const peakPlayers = Math.max(...trends.map((r) => r.peak_players));
 		const totalSpikes = trends.reduce((acc, r) => acc + r.spike_count, 0);
-		return { avgTidi, maxTidi, avgMc, avgSendmaps, avgPlayers, peakPlayers, totalSpikes };
+		return { avgTd, maxTd, avgMc, avgSendmaps, avgPlayers, peakPlayers, totalSpikes };
 	}, [trends]);
 
 	const { chartPoints, markers } = useMemo(() => {
@@ -68,7 +68,7 @@ export function TrendsTab(props: {
 				xLabel: `#${r.round_id}`,
 				subLabel: `${r.started_at} | ${r.map_name || 'n/a'} | ${r.master_commit ? r.master_commit.slice(0, 7) : 'no-sha'}${r.has_testmerges ? ` | TM:${r.testmerge_count}` : ''}`,
 				values: {
-					avg_tidi: r.avg_tidi,
+					avg_td: r.avg_td,
 					avg_mc_ms: r.avg_mc_ms,
 					avg_sendmaps_ms: r.avg_sendmaps_ms,
 					avg_air_ms: r.avg_air_ms,
@@ -132,9 +132,9 @@ export function TrendsTab(props: {
 						/>
 						<KpiCard
 							label="Лаги (TD)"
-							value={`${kpis.avgTidi.toFixed(1)}%`}
-							sub={`Пик: ${kpis.maxTidi.toFixed(1)}%`}
-							color={kpis.avgTidi > 20 ? 'bad' : kpis.avgTidi > 8 ? 'average' : 'good'}
+							value={`${kpis.avgTd.toFixed(1)}%`}
+							sub={`Пик: ${kpis.maxTd.toFixed(1)}%`}
+							color={kpis.avgTd > 20 ? 'bad' : kpis.avgTd > 8 ? 'average' : 'good'}
 							tooltip="Замедление времени сервера. До 5% — отлично, выше 20% — заметные лаги."
 						/>
 						<KpiCard
@@ -181,7 +181,7 @@ export function TrendsTab(props: {
 								<SortableCell label="Карта" sortKey="map_name" sort={sort} defaultDir="asc" onSort={onSort} />
 								<SortableCell label="Версия" sortKey="master_commit" sort={sort} defaultDir="asc" onSort={onSort} />
 								<SortableCell label="Онлайн" sortKey="avg_players" sort={sort} onSort={onSort} />
-								<SortableCell label="Лаги (TD)" sortKey="avg_tidi" sort={sort} onSort={onSort} />
+								<SortableCell label="Лаги (TD)" sortKey="avg_td" sort={sort} onSort={onSort} />
 								<SortableCell label="Логика (MC)" sortKey="avg_mc_ms" sort={sort} onSort={onSort} />
 								<SortableCell label="Сеть (SendMaps)" sortKey="avg_sendmaps_ms" sort={sort} onSort={onSort} />
 								<SortableCell label="Скрытая" sortKey="avg_unaccounted_ms" sort={sort} onSort={onSort} />
@@ -206,7 +206,7 @@ export function TrendsTab(props: {
 										{r.avg_players} / {r.peak_players}
 									</Table.Cell>
 									<Table.Cell className="PerfAnalytics__num">
-										{r.avg_tidi}% / {r.max_tidi}%
+										{r.avg_td}% / {r.max_td}%
 									</Table.Cell>
 									<Table.Cell className="PerfAnalytics__num">{r.avg_mc_ms}</Table.Cell>
 									<Table.Cell className="PerfAnalytics__num">{r.avg_sendmaps_ms}</Table.Cell>

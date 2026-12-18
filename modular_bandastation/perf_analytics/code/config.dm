@@ -12,7 +12,7 @@
 /datum/config_entry/flag/perf_analytics_auto_profile
 	default = TRUE
 
-/datum/config_entry/number/perf_analytics_profile_pause_tidi
+/datum/config_entry/number/perf_analytics_profile_pause_td
 	default = 35
 	min_val = 0
 

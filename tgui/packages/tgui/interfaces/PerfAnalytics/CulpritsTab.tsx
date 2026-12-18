@@ -215,7 +215,7 @@ export function CulpritsTab(props: {
 								<SortableCell label="Карта" sortKey="map_name" sort={activeSort} defaultDir="asc" onSort={onSort} />
 								<SortableCell label="Время" sortKey="recorded_at" sort={activeSort} onSort={onSort} />
 								<SortableCell label="Drift ds" sortKey="drift_delta_ds" sort={activeSort} onSort={onSort} />
-								<SortableCell label="TD %" sortKey="tidi" sort={activeSort} onSort={onSort} />
+								<SortableCell label="TD %" sortKey="td" sort={activeSort} onSort={onSort} />
 								<SortableCell label="MC ms" sortKey="mc_total_ms" sort={activeSort} onSort={onSort} />
 								<SortableCell label="SendMaps" sortKey="sendmaps_ms" sort={activeSort} onSort={onSort} />
 								<SortableCell label="Air ms" sortKey="air_ms" sort={activeSort} onSort={onSort} />
@@ -236,7 +236,7 @@ export function CulpritsTab(props: {
 									<Table.Cell>{item.map_name || 'n/a'}</Table.Cell>
 									<Table.Cell className="PerfAnalytics__num">{item.recorded_at}</Table.Cell>
 									<Table.Cell className="PerfAnalytics__num">{item.drift_delta_ds}</Table.Cell>
-									<Table.Cell className="PerfAnalytics__num">{item.tidi}</Table.Cell>
+									<Table.Cell className="PerfAnalytics__num">{item.td}</Table.Cell>
 									<Table.Cell className="PerfAnalytics__num">{item.mc_total_ms}</Table.Cell>
 									<Table.Cell className="PerfAnalytics__num">{item.sendmaps_ms}</Table.Cell>
 									<Table.Cell className="PerfAnalytics__num">{item.air_ms}</Table.Cell>

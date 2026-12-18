@@ -35,7 +35,7 @@ type RoundSubTab =
 	| 'events';
 
 const SNAPSHOT_SERIES: ChartSeries[] = [
-	{ key: 'tidi', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
+	{ key: 'td', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
 	{ key: 'mc_total_ms', label: 'MC', colorVar: 'var(--color-primary)', unit: 'ms', defaultVisible: true },
 	{ key: 'sendmaps_ms', label: 'SendMaps', colorVar: 'var(--color-orange)', unit: 'ms', defaultVisible: true },
 	{ key: 'air_ms', label: 'Air', colorVar: 'var(--color-teal)', unit: 'ms', defaultVisible: false },
@@ -128,7 +128,7 @@ export function RoundTab(props: {
 			xLabel: s.recorded_at,
 			subLabel: `${triggerLabel(s.trigger_type)} | t=${Math.round(s.round_time_ds / 600)}m | drift=${s.drift_delta_ds}ds | players=${s.players}`,
 			values: {
-				tidi: s.tidi,
+				td: s.td,
 				mc_total_ms: s.mc_total_ms,
 				sendmaps_ms: s.sendmaps_ms,
 				air_ms: s.air_ms,
@@ -212,7 +212,7 @@ export function RoundTab(props: {
 											<Button
 												selected={summary?.round_id === r.round_id}
 												disabled={loading}
-												tooltip={`${r.started_at} · ${r.map_name || 'n/a'} · TD ${r.avg_tidi}%`}
+												tooltip={`${r.started_at} · ${r.map_name || 'n/a'} · TD ${r.avg_td}%`}
 												onClick={() => {
 													setRoundInput(String(r.round_id));
 													onLoadRound(r.round_id);
@@ -300,9 +300,9 @@ export function RoundTab(props: {
 								/>
 								<KpiCard
 									label="Лаги (TD)"
-									value={`${summary.avg_tidi}%`}
-									sub={`Макс: ${summary.max_tidi}% | Спайки: ${summary.spike_count}`}
-									color={summary.max_tidi > 40 ? 'bad' : summary.avg_tidi > 15 ? 'average' : 'good'}
+									value={`${summary.avg_td}%`}
+									sub={`Макс: ${summary.max_td}% | Спайки: ${summary.spike_count}`}
+									color={summary.max_td > 40 ? 'bad' : summary.avg_td > 15 ? 'average' : 'good'}
 								/>
 								<KpiCard
 									label="Логика (MC)"
@@ -344,7 +344,7 @@ export function RoundTab(props: {
 								title={`Срез #${snapshotDetail.id} (${snapshotDetail.recorded_at} · ${triggerLabel(snapshotDetail.trigger_type)})`}
 								buttons={
 									<Box className="PerfAnalytics__num">
-										TD: {snapshotDetail.tidi}% | Drift: {snapshotDetail.drift_delta_ds}ds | MC: {snapshotDetail.mc_total_ms}ms | Unacc: {snapshotDetail.unaccounted_ms}ms
+										TD: {snapshotDetail.td}% | Drift: {snapshotDetail.drift_delta_ds}ds | MC: {snapshotDetail.mc_total_ms}ms | Unacc: {snapshotDetail.unaccounted_ms}ms
 									</Box>
 								}
 							>
@@ -600,7 +600,7 @@ export function RoundTab(props: {
 											<SortableCell label="Время" sortKey="recorded_at" sort={snapSort} defaultDir="asc" onSort={onSortSnap} />
 											<SortableCell label="Тип" sortKey="trigger_type" sort={snapSort} defaultDir="asc" onSort={onSortSnap} />
 											<SortableCell label="Игроки" sortKey="players" sort={snapSort} onSort={onSortSnap} />
-											<SortableCell label="TD %" sortKey="tidi" sort={snapSort} onSort={onSortSnap} />
+											<SortableCell label="TD %" sortKey="td" sort={snapSort} onSort={onSortSnap} />
 											<SortableCell label="Drift ds" sortKey="drift_delta_ds" sort={snapSort} onSort={onSortSnap} />
 											<SortableCell label="MC ms" sortKey="mc_total_ms" sort={snapSort} onSort={onSortSnap} />
 											<SortableCell label="SendMaps" sortKey="sendmaps_ms" sort={snapSort} onSort={onSortSnap} />
@@ -624,7 +624,7 @@ export function RoundTab(props: {
 												<Table.Cell className="PerfAnalytics__num">{s.recorded_at}</Table.Cell>
 												<Table.Cell>{triggerLabel(s.trigger_type)}</Table.Cell>
 												<Table.Cell className="PerfAnalytics__num">{s.players}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{s.tidi}</Table.Cell>
+												<Table.Cell className="PerfAnalytics__num">{s.td}</Table.Cell>
 												<Table.Cell className="PerfAnalytics__num">{s.drift_delta_ds}</Table.Cell>
 												<Table.Cell className="PerfAnalytics__num">{s.mc_total_ms}</Table.Cell>
 												<Table.Cell className="PerfAnalytics__num">{s.sendmaps_ms}</Table.Cell>

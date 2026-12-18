@@ -58,7 +58,7 @@ class SymbolDelta:
 class RoundMetrics:
 	rounds: int
 	avg_players: float
-	avg_tidi: float
+	avg_td: float
 	avg_mc_ms: float
 	avg_sendmaps_ms: float
 	avg_air_ms: float
@@ -190,7 +190,7 @@ class MySQLTMReportAdapter:
 			return None
 		placeholders = ", ".join(["%s"] * len(round_ids))
 		sql = (
-			"SELECT COUNT(*), AVG(avg_players), AVG(avg_tidi), AVG(avg_mc_ms), "
+			"SELECT COUNT(*), AVG(avg_players), AVG(avg_td), AVG(avg_mc_ms), "
 			"AVG(avg_sendmaps_ms), AVG(avg_air_ms), AVG(avg_unaccounted_ms), "
 			"AVG(init_total_ms), AVG(spike_count), AVG(hard_deletes_total) "
 			f"FROM {self._table('perf_round_summary')} "
@@ -205,7 +205,7 @@ class MySQLTMReportAdapter:
 			return RoundMetrics(
 				rounds=int(row[0]),
 				avg_players=float(row[1] or 0.0),
-				avg_tidi=float(row[2] or 0.0),
+				avg_td=float(row[2] or 0.0),
 				avg_mc_ms=float(row[3] or 0.0),
 				avg_sendmaps_ms=float(row[4] or 0.0),
 				avg_air_ms=float(row[5] or 0.0),
@@ -401,16 +401,16 @@ def render_pr_comment(report: PRPerfReport) -> str:
 	if base is None:
 		status = "ℹ️ Недостаточно чистых раундов без testmerges на тех же коммитах `master` для A/B-сравнения."
 	else:
-		tidi_pct = _calc_pct(base.avg_tidi, pr.avg_tidi) or 0.0
+		td_pct = _calc_pct(base.avg_td, pr.avg_td) or 0.0
 		mc_pct = _calc_pct(base.avg_mc_ms, pr.avg_mc_ms) or 0.0
 		init_pct = _calc_pct(base.avg_init_ms, pr.avg_init_ms) or 0.0
 		has_regression = (
-			(tidi_pct > 20.0 and (pr.avg_tidi - base.avg_tidi) > 1.0)
+			(td_pct > 20.0 and (pr.avg_td - base.avg_td) > 1.0)
 			or (mc_pct > 20.0 and (pr.avg_mc_ms - base.avg_mc_ms) > 1.0)
 			or (init_pct > 25.0 and (pr.avg_init_ms - base.avg_init_ms) > 500.0)
 		)
 		has_improvement = (
-			(tidi_pct < -15.0 and (base.avg_tidi - pr.avg_tidi) > 1.0)
+			(td_pct < -15.0 and (base.avg_td - pr.avg_td) > 1.0)
 			or (mc_pct < -15.0 and (base.avg_mc_ms - pr.avg_mc_ms) > 1.0)
 		)
 		if has_regression:
@@ -433,7 +433,7 @@ def render_pr_comment(report: PRPerfReport) -> str:
 		"| Метрика | Чистый `master` | С PR | Дельта |",
 		"| --- | ---: | ---: | ---: |",
 		f"| Средний онлайн | {f'{base.avg_players:.1f}' if base else 'n/a'} | {pr.avg_players:.1f} | {_fmt_delta(base.avg_players if base else None, pr.avg_players)} |",
-		f"| TD % | {f'{base.avg_tidi:.2f}%' if base else 'n/a'} | {pr.avg_tidi:.2f}% | {_fmt_delta(base.avg_tidi if base else None, pr.avg_tidi, '%')} |",
+		f"| TD % | {f'{base.avg_td:.2f}%' if base else 'n/a'} | {pr.avg_td:.2f}% | {_fmt_delta(base.avg_td if base else None, pr.avg_td, '%')} |",
 		f"| MC ms | {f'{base.avg_mc_ms:.2f}' if base else 'n/a'} | {pr.avg_mc_ms:.2f} | {_fmt_delta(base.avg_mc_ms if base else None, pr.avg_mc_ms, ' ms')} |",
 		f"| SendMaps ms | {f'{base.avg_sendmaps_ms:.2f}' if base else 'n/a'} | {pr.avg_sendmaps_ms:.2f} | {_fmt_delta(base.avg_sendmaps_ms if base else None, pr.avg_sendmaps_ms, ' ms')} |",
 		f"| Air ms | {f'{base.avg_air_ms:.2f}' if base else 'n/a'} | {pr.avg_air_ms:.2f} | {_fmt_delta(base.avg_air_ms if base else None, pr.avg_air_ms, ' ms')} |",
