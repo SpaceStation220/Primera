@@ -530,7 +530,7 @@ DRIFT_PROFILE_DELAY 150
 #PERF_ANALYTICS_AUTO_PROFILE
 
 ## Pause periodic proc profile dumps when average TiDi exceeds this percentage (0 disables pausing)
-#PERF_ANALYTICS_PROFILE_PAUSE_TIDI 0
+#PERF_ANALYTICS_PROFILE_PAUSE_TIDI 35
 
 ## Skip periodic snapshots if DB standby query queue reaches or exceeds this length
 #PERF_ANALYTICS_MAX_STANDBY_QUERIES 10

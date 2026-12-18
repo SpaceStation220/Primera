@@ -13,7 +13,7 @@
 	default = TRUE
 
 /datum/config_entry/number/perf_analytics_profile_pause_tidi
-	default = 0
+	default = 35
 	min_val = 0
 
 /datum/config_entry/number/perf_analytics_max_standby_queries

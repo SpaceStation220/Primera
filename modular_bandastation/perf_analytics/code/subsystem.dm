@@ -231,11 +231,9 @@ SUBSYSTEM_DEF(perf_analytics)
 /// Records a lightweight performance marker event for the current round.
 /datum/controller/subsystem/perf_analytics/proc/record_event(category, label, details = null)
 	set waitfor = FALSE
-	if(!enabled || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
+	if(!enabled || !GLOB.round_id)
 		return
 	if(events_recorded >= PERF_MAX_EVENTS_PER_ROUND)
-		return
-	if(length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
 		return
 	if(category != "lifecycle")
 		var/cooldown = 1 SECONDS
@@ -246,6 +244,8 @@ SUBSYSTEM_DEF(perf_analytics)
 		var/last_at = last_event_time[category]
 		if(!isnull(last_at) && (world.time - last_at) < cooldown)
 			return
+	if(SSdbcore.shutting_down || length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries) || !SSdbcore.IsConnected())
+		return
 	events_recorded++
 	last_event_time[category] = world.time
 	SSdbcore.FireAndForget(
@@ -621,24 +621,47 @@ SUBSYSTEM_DEF(perf_analytics)
 	if(!SSgarbage || !length(SSgarbage.items))
 		return
 
-	var/list/sorted_items = SSgarbage.items.Copy()
-	sortTim(sorted_items, GLOBAL_PROC_REF(cmp_qdel_item_time), TRUE)
+	var/list/snapshot_items = SSgarbage.items.Copy()
+	var/list/top_items = list()
+	var/datum/qdel_item/worst_item = null
+	var/worst_path = null
+	for(var/path in snapshot_items)
+		var/datum/qdel_item/item = snapshot_items[path]
+		if(!item || (item.hard_delete_time <= 0 && item.destroy_time <= 0 && item.failures <= 0 && item.hard_deletes <= 0))
+			if(async)
+				CHECK_TICK
+			continue
+		if(length(top_items) < PERF_HARDDEL_TOP_LIMIT)
+			top_items[path] = item
+			if(!worst_item || cmp_qdel_item_time(item, worst_item) > 0)
+				worst_item = item
+				worst_path = path
+		else if(cmp_qdel_item_time(item, worst_item) < 0)
+			top_items -= worst_path
+			top_items[path] = item
+			worst_item = null
+			worst_path = null
+			for(var/cand_path in top_items)
+				var/datum/qdel_item/cand = top_items[cand_path]
+				if(!worst_item || cmp_qdel_item_time(cand, worst_item) > 0)
+					worst_item = cand
+					worst_path = cand_path
+		if(async)
+			CHECK_TICK
+
+	if(!length(top_items) || (async && SSdbcore.shutting_down))
+		return
+	sortTim(top_items, GLOBAL_PROC_REF(cmp_qdel_item_time), TRUE)
 
 	var/list/hd_names = list()
 	var/list/hd_by_name = list()
-	for(var/path in sorted_items)
-		var/datum/qdel_item/item = sorted_items[path]
-		if(!item)
-			continue
-		if(item.hard_delete_time <= 0 && item.destroy_time <= 0 && item.failures <= 0 && item.hard_deletes <= 0)
-			continue
+	for(var/path in top_items)
+		var/datum/qdel_item/item = top_items[path]
 		var/hd_name = truncate_text(path, 255)
 		if(hd_by_name[hd_name])
 			continue
 		hd_by_name[hd_name] = item
 		hd_names += hd_name
-		if(length(hd_names) >= PERF_HARDDEL_TOP_LIMIT)
-			break
 
 	if(!length(hd_names))
 		return
