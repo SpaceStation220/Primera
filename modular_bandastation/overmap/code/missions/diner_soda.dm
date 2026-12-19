@@ -140,6 +140,13 @@
 	if(removed && !QDELETED(src))
 		show_event("reset")
 
+/// Keep paper and glass separate so the next pour always has the capacity shown to the operator.
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/cup_kind(obj/item/cup)
+	if(istype(cup, /obj/item/reagent_containers/cup/glass/sillycup/diner))
+		return "paper"
+	if(istype(cup, /obj/item/reagent_containers/cup/glass/drinkingglass/diner))
+		return "glass"
+
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/on_contents_changed()
 	SIGNAL_HANDLER
 	// Let the holder finish reactions and the dispenser collect all doses first.
@@ -187,6 +194,7 @@
 		mixture += list(diner_soda_ingredient(ingredient, ingredient.volume))
 	return list(
 		"glass" = !isnull(beaker),
+		"cupMaterial" = cup_kind(beaker),
 		"capacity" = beaker?.volume || 0,
 		"contents" = mixture,
 		"event_id" = event_id,

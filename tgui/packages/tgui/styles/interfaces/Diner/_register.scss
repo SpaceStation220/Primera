@@ -34,27 +34,17 @@
       gap: 0.3cqw;
       overflow: hidden;
       isolation: isolate;
-      border-radius: 0.7cqw;
-      color: var(--till-cream);
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 1.6cqw hsl(from var(--diner-amber) h s l / 0.63);
-
-      &::before {
-        position: absolute;
-        content: '';
-        inset: 0;
-        z-index: -1;
-        background:
-          radial-gradient(ellipse at 75% 100%, hsl(from var(--till-mint) 162 74% 69% / 0.16), transparent 62%),
-          repeating-linear-gradient(0deg, transparent 0 0.48cqw, hsl(from var(--till-mint) h s l / 0.12) 0.48cqw 0.61cqw);
-        background-size: 145% 100%, 100% 100%;
-        mask-image: linear-gradient(90deg, transparent, var(--color-black) 22%);
-      }
+      color: var(--readout);
+      text-shadow: none;
+      border-radius: 1px;
+      background: repeating-linear-gradient(#132a25 0 2px, #15342c 2px 3px);
     }
 
     .DinerTill__balanceLabel {
       font-size: 1.7cqw;
-      color: hsl(from var(--diner-amber) 39 61% 73%);
+      color: #bcdac2;
+      text-shadow: none;
     }
 
     .DinerTill__balanceTotal {
@@ -102,36 +92,30 @@
     .DinerTill__indicator {
       inset: 6.92% 8.75% auto 73.47%;
       height: 4.23%;
-      display: grid;
-      place-items: center;
+      border-radius: 1px;
+      background: repeating-linear-gradient(#132a25 0 2px, #15342c 2px 3px);
+      display: flex;
+      align-items: center;
+      gap: 1cqw;
+      justify-content: center;
+      font: bold 1.8cqw/1 Consolas, monospace;
+      color: #f1d191;
 
       &::before {
         content: '';
-        width: 3.1cqw;
-        height: 0.55cqw;
-        border-radius: var(--border-radius-tiny);
+        width: 1cqw;
+        height: 1cqw;
         background: var(--till-cream);
-        box-shadow: 0 0 0.85cqw hsl(from var(--diner-amber) h s l / 0.72);
       }
 
-      &:has(span) {
-        display: flex;
-        justify-content: center;
-        gap: 0.7cqw;
+      &--open {
+        color: var(--readout);
+        &::before { background: var(--till-mint); }
+      }
+
+      &[data-broken='true'] {
         color: var(--diner-amber);
-        font: bold 1.8cqw/1 Consolas, monospace;
-
-        &::before {
-          width: 1.1cqw;
-          height: 1.1cqw;
-          background: var(--diner-amber);
-          box-shadow: 0 0 0.6cqw var(--diner-red);
-        }
-      }
-
-      &--open::before {
-        background: var(--till-mint);
-        box-shadow: 0 0 1.05cqw hsl(from var(--till-mint) h s l / 0.87);
+        &::before { background: currentColor; }
       }
     }
 
@@ -170,6 +154,11 @@
       height: 5.19%;
       padding: 0 0.55cqw;
       font-size: 1.92cqw;
+      background: #ac413d;
+      color: #fff6e3;
+      box-shadow: var(--red-cap);
+      border-color: #421f25;
+      border-radius: 2px;
     }
 
     .DinerTill__money {
@@ -181,8 +170,8 @@
 
     .DinerTill__clips {
       inset: 0;
-      background: url('tgui/assets/diner-clips.svg') center / 100% 100% no-repeat;
       pointer-events: none;
+      background: url('tgui/assets/diner-clips.svg') center / 100% 100% no-repeat;
     }
 
     .DinerTill__pocket {
@@ -276,16 +265,10 @@
     .DinerTill__shutter {
       inset: 30.58% 4.86% 26.15%;
       border: var(--border-thickness-small) solid var(--till-rim);
-      border-radius: 1.15cqw;
-      background:
-        repeating-linear-gradient(
-          transparent 0 1.11cqw,
-          hsl(from var(--diner-shadow) h s l / 0.43) 1.11cqw 1.39cqw
-        ),
-        linear-gradient(169deg, hsl(from var(--diner-hull) 181 18% 39%), var(--diner-hull));
-      box-shadow:
-        inset 0 0 0 0.42cqw var(--diner-shadow),
-        0 0.8cqw 0.98cqw var(--till-dark);
+      background: repeating-linear-gradient(#697d80 0 2px, #465963 2px 10px, #314450 10px 12px, #192a34 12px 14px);
+      border-radius: 2px;
+      border-color: #18232c;
+      box-shadow: inset 4px 0 #1c2a35, inset -4px 0 #1c2a35;
 
       &::after {
         content: '';
@@ -293,9 +276,10 @@
         inset: auto 39% 2.78cqw;
         height: 2.08cqw;
         border: var(--border-thickness-small) solid var(--till-rim);
-        border-radius: 1.39cqw;
         background: var(--diner-shadow);
-        box-shadow: inset 0 0.73cqw 0.55cqw var(--till-dark);
+        border-radius: 1px;
+        border-color: #728586;
+        box-shadow: inset 0 4px #0f1822;
       }
     }
 
@@ -306,10 +290,8 @@
       height: 13.077%;
       overflow: hidden;
       pointer-events: none;
-      border-radius: 0.83cqw;
-      background:
-        radial-gradient(ellipse at 32% 52%, #31505255, transparent 62%),
-        linear-gradient(#05131ced, #102735c9 55%, #071920e6);
+      background: #11232c;
+      border-radius: 1px;
 
       &::before,
       &::after {
@@ -325,15 +307,11 @@
       }
 
       &::after {
-        background:
-          linear-gradient(119deg, transparent 19%, #d2fff90c 19% 23%,
-            transparent 23% 24%, #d2fff908 24% 25%, transparent 25%),
-          repeating-linear-gradient(0deg, #010d192b 0 1px, transparent 1px 3px),
-          repeating-linear-gradient(90deg, #010d1912 0 1px, transparent 1px 3px);
         box-shadow:
           inset 0 0.42cqw 0.65cqw #010a10,
           inset 0 -0.3cqw 0.4cqw #03171d,
           inset 0 0 0 1px #91cec434;
+        background: repeating-linear-gradient(#0000 0 2px, #0002 2px 3px);
       }
     }
 
@@ -453,10 +431,6 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      .DinerTill__balance::before {
-        animation: DinerTillBreathe 8s ease-in-out infinite alternate;
-      }
-
       .DinerTill__sheet--top {
         transition: transform 155ms ease-out, filter 135ms ease-out;
       }
@@ -479,17 +453,6 @@
       }
     }
 
-    @keyframes DinerTillBreathe {
-      from {
-        opacity: 0.48;
-        background-position: left center, center;
-      }
-      to {
-        opacity: 0.92;
-        background-position: right center, center;
-      }
-    }
-
     @keyframes DinerTillEcho {
       0% { opacity: 0; }
       10%, 65% { opacity: 1; }
@@ -507,6 +470,59 @@
       100% {
         opacity: 0;
         transform: translateX(58%) skewX(-17deg);
+      }
+    }
+
+    .DinerTill__keypad {
+      display: grid;
+      position: absolute;
+      inset: 5.6% 70.7% auto 8.7%;
+      height: 13.6%;
+      padding: 0.42cqw 0.62cqw 0.82cqw;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: 2cqw 1fr 1fr;
+      gap: 0.47cqw;
+      border-radius: 2px;
+      background: #1b2b35;
+    }
+    .DinerTill__keypad::before {
+      content: 'СНЯТЬ';
+      grid-column: span 3;
+      color: #d5d4c2;
+      letter-spacing: 0.18em;
+      text-indent: 0.18em;
+      font: 700 1.55cqw/2cqw var(--diner-type);
+      text-align: center;
+    }
+    .DinerTill__keypad button {
+      min-width: 0;
+      padding: 0;
+      color: #1e2831;
+      background: #d5d4c7;
+      font: bold 2cqw/1 Consolas, monospace;
+      border: 0;
+      border-radius: 1px;
+      box-shadow: inset 0 1px #fff8df, 0 2px #8f897e, 0 3px #16212a;
+      cursor: pointer;
+      position: relative;
+    }
+    .DinerTill__keypad button:disabled {
+      color: #939e9e;
+      background: #3a494e;
+      box-shadow: inset 0 1px #627477, 0 0.22cqw #1c2a33;
+      cursor: default;
+    }
+    .DinerTill__keypad button:enabled:is(:hover, :focus-visible) { background: var(--amber-key); }
+    .DinerTill__keypad button:enabled:active { translate: 0 0.31cqw; box-shadow: inset 0 1px #97512f; }
+    .DinerTill__keypad button:nth-child(-n+3) { margin-inline: 0.19cqw; }
+    // Drawer notes and keypad buttons follow the same denomination order.
+    @for $i from 1 through 6 {
+      .DinerTill__keypad:has(button:nth-child(#{$i}):enabled:is(:hover, :focus-visible))
+      ~ .DinerTill__money .DinerTill__pocket:nth-child(#{$i}) .DinerTill__sheet--top {
+        filter: brightness(1.15) drop-shadow(0 3px 4px #06141b);
+        @media (prefers-reduced-motion: no-preference) {
+          transform: translateY(var(--till-lift, 11%));
+        }
       }
     }
   }

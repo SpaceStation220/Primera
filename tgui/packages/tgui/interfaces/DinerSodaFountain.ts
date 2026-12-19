@@ -18,10 +18,12 @@ export const sodaColors =
 
 // Draw on a fixed two-pixel grid. Only the guest window magnifies this layer.
 export function createFountain(
-  ctx: CanvasRenderingContext2D,
+  c: CanvasRenderingContext2D,
   onActive?: (art?: number) => void,
 ) {
   const pig = new Image();
+  const hardware = new Image();
+  let cupMaterial: SodaScene['cupMaterial'] = null;
   let contents: Mix = {},
     glass = false,
     capacity = 50;
@@ -58,7 +60,6 @@ export function createFountain(
   dye[15] = [30, 213, 225];
   dye[24] = [255, 14, 53];
   dye[22] = [114, 53, 28];
-  let c = ctx;
   const box = (
     x: number,
     y: number,
@@ -76,21 +77,6 @@ export function createFountain(
     h: number,
     t: string | CanvasGradient,
   ) => box(round(x), round(y), round(w), round(h), t);
-  const line = (
-    x: number,
-    y: number,
-    u: number,
-    v: number,
-    t: string,
-    width = 1,
-  ) => {
-    c.strokeStyle = t;
-    c.lineWidth = width;
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(u, v);
-    c.stroke();
-  };
   const oval = (x: number, y: number, a: number, b: number, t: string) => {
     c.beginPath();
     c.ellipse(x, y, a, b, 0, 0, PI * 2);
@@ -135,179 +121,31 @@ export function createFountain(
     box(-1, -1, 2, 2, g);
     c.restore();
   };
-  const steel = [
-    '#243c48',
-    '#688889',
-    '#eafae4',
-    '#a7c7bb',
-    '#48616a',
-    '#233c49',
-    '#759696',
-    '#365661',
-    '#172d38',
-  ];
-  const trim = [
-    '#596e70',
-    '#dbe9d8',
-    '#627c7a',
-    '#34545b',
-    '#182f40',
-    '#5c8180',
-    '#203947',
-  ];
-  const machine = document.createElement('canvas');
-  machine.width = W * scale;
-  machine.height = H * scale;
-  function build() {
-    c = machine.getContext('2d', { willReadFrequently: true })!;
-    c.scale(scale, scale);
-    box(
-      0,
-      0,
-      W,
-      H,
-      grad(0, 0, 0, H, ['#071622', '#193440', '#254b54', '#0a1f2c']),
-    );
-    for (let i = 0; i < 13; i++)
-      box(
-        19 + i * 6,
-        7,
-        6,
-        67,
-        grad(19 + i * 6, 0, 6, 0, ['#0f2630', '#244651', '#1c3542', '#172c37']),
-      );
-    for (const d of [-1, 1]) {
-      c.save();
-      c.translate(C, 0);
-      c.scale(d, 1);
-      box(
-        40,
-        5,
-        18,
-        70,
-        grad(40, 0, 18, 0, [
-          '#101d2a',
-          '#537579',
-          '#a6bcb1',
-          '#375b62',
-          '#172c39',
-          '#23333d',
-        ]),
-      );
-      box(40, 9, 11, 57, '#0b1c29');
-      box(41, 10, 9, 55, grad(41, 0, 9, 0, steel));
-      box(42, 12, 6, 51, '#0a1a21');
-      box(43, 13, 4, 49, '#185560');
-      for (let i = 0; i < 10; i++)
-        box(
-          43,
-          14 + i * 4.75,
-          4,
-          4,
-          grad(43, 0, 4, 0, ['#2d7d87', '#aff3dc', '#50a4a8']),
-        );
-      for (const y of [10, 62]) box(41, y, 9, 3, grad(41, 0, 9, 0, trim));
-      for (let i = 0; i < 4; i++) {
-        box(52, 21 + i * 10, 3, 5, '#132b38');
-        box(52, 26 + i * 10, 3, 0.6, '#50777a');
-      }
-      for (const y of [11, 63]) {
-        oval(53.3, y, 1.9, 1.9, '#0a1a22');
-        oval(53.3, y, 1.4, 1.4, '#819795');
-        line(52.5, y + 0.8, 54.1, y - 0.8, '#192e33', 0.7);
-      }
-      c.restore();
-    }
-    box(
-      0,
-      0,
-      W,
-      10,
-      grad(0, 0, 0, 10, [
-        '#68888a',
-        '#335463',
-        '#162d3c',
-        '#173747',
-        '#071620',
-      ]),
-    );
-    box(0, 1, W, 2, grad(0, 1, 0, 2, ['#a0babc', '#25434b']));
-    for (const d of [-1, 1]) {
-      c.save();
-      c.translate(C, 0);
-      c.scale(d, 1);
-      for (let i = 0; i < 2; i++)
-        for (let j = 0; j < 10; j++)
-          box(
-            21 + j * 3,
-            3 + i * 2.5,
-            3,
-            2.5,
-            (i + j) % 2 ? '#25333e' : '#ffe6b9',
-          );
-      box(20, 8, 32, 1, '#c74437');
-      box(20, 9, 32, 0.5, '#ffb672');
-      c.restore();
-    }
-    box(
-      0,
-      70,
-      W,
-      17,
-      grad(0, 70, 0, 17, [
-        '#112431',
-        '#667f82',
-        '#849c97',
-        '#b0cabe',
-        '#293f4c',
-        '#5c747b',
-        '#0e252e',
-      ]),
-    );
-    box(0, 70, W, 1, '#18303b');
-    for (let i = -11; i < 12; i++) {
-      const x = C + i * 4.7;
-      line(x + 1.6, 72, x + 1.6 + i * 0.37, 80, '#c5dcd0', 1.25);
-      line(x, 72, x + i * 0.37, 80, '#172a35', 2.9);
-      line(x, 72, x + i * 0.24, 77, '#0b1821', 2);
-    }
-    box(0, 80, W, 6, grad(0, 80, 0, 6, trim));
-    box(0, 86, W, 1, '#112732');
-    c = ctx;
+  // The atlas uses scene-sized cells so every layer shares the liquid's origin.
+  function tile(column: number, row: number) {
+    c.drawImage(hardware, column * W, row * H, W, H, 0, 0, W, H);
   }
-  build();
   function spout(down: number, running: Shot | undefined, col: string) {
-    c.save();
-    c.translate(C, down);
-    for (const [w, y, h] of [
-      [15, -2, 7],
-      [12, 4, 4],
-      [8, 8, 4],
-      [6, 11, 2],
-    ]) {
-      box(-w - 1, y, 2 * w + 2, h + 1, '#05141d');
-      box(-w, y, 2 * w, h, grad(-w, 0, w * 2, 0, steel));
-      box(-w, y + h - 1, 2 * w, 1, '#09182388');
+    c.drawImage(hardware, W, 0, 34, 14, C - 17, down, 34, 14);
+    if (running) box(C - 5, NOZZLE - 1 + down, 10, 1, col);
+  }
+  function cupBack() {
+    if (cupMaterial) tile(cupMaterial === 'paper' ? 0 : 1, 1);
+    else glassEdge();
+  }
+  function cupFront(t: number, surface: number) {
+    if (!cupMaterial) {
+      finishGlass(t);
+    } else if (cupMaterial === 'paper' && surface > 60 && surface < FLOOR) {
+      // Only the middle of the paper stripe fades to reveal the last sip.
+      tile(0, 3);
+      c.save();
+      c.globalAlpha = 1 - 0.89 * ease((surface - 60) / 7);
+      tile(1, 3);
+      c.restore();
+    } else {
+      tile(cupMaterial === 'paper' ? 0 : 1, 2);
     }
-    box(
-      -13,
-      4,
-      26,
-      3,
-      grad(-13, 0, 26, 0, [
-        '#6d2731',
-        '#ef6651',
-        '#ff9664',
-        '#e24435',
-        '#9f2933',
-        '#591727',
-      ]),
-    );
-    box(-10, 5, 6, 0.5, '#fff6b8');
-    box(-5, 12, 10, 1, running ? col : '#9db6ad');
-    box(-4, 13, 8, 1, '#041522');
-    c.restore();
-    box(39, 0, 38, 3, grad(0, 0, 0, 3, trim));
   }
   // A dose is fixed at input. The image follows its travel, even when a second flavour arrives.
   let activeId: number | undefined;
@@ -2050,10 +1888,10 @@ export function createFountain(
     }
   }
   function paint() {
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(machine, 0, 0);
-    c.scale(scale, scale);
+    if (!hardware.naturalWidth) return;
+    c.setTransform(scale, 0, 0, scale, 0, 0);
     c.imageSmoothingEnabled = false;
+    tile(0, 0);
     const t = motion.matches ? 0 : clock,
       mix = material(t),
       fl = flavor(mix),
@@ -2083,7 +1921,7 @@ export function createFountain(
       lights(t, k, ready, color);
       oval(C, 76, 27, 3, '#06131dc4');
       glow(C, 76, 30, 4, tint(fl.base, white, 0.16), 0.23 + k * 0.37);
-      glassEdge();
+      cupBack();
       if (fl.has) above(t, mix, surf);
       // Clip spray to the glass only below the rim.
       const wave = waterline(surf, hit, age, tail);
@@ -2121,7 +1959,7 @@ export function createFountain(
       if (fl.has) splash(surf, hit, age, tail, k, fl.base, tip);
       pulp(t, mix, surf, stir, tip);
       c.restore();
-      finishGlass(t);
+      cupFront(t, surf);
     }
     const down = shots.length
       ? round(
@@ -2147,11 +1985,14 @@ export function createFountain(
   }
   function update(scene: SodaScene) {
     const changedGlass =
-      glass !== !!scene.glass || capacity !== (scene.capacity || 50);
+      cupMaterial !== scene.cupMaterial ||
+      glass !== !!scene.glass ||
+      capacity !== (scene.capacity || 50);
     const fresh = lastEvent !== scene.event_id;
     const initial = lastEvent === undefined;
     lastEvent = scene.event_id;
     glass = !!scene.glass;
+    cupMaterial = scene.cupMaterial;
     capacity = scene.capacity || 50;
     const target: Mix = {};
     // A reaction can combine multiple juices into one reagent. Keep the
@@ -2204,18 +2045,22 @@ export function createFountain(
   motion.addEventListener('change', resume);
   document.addEventListener('visibilitychange', resume);
   // Only stylesheet SVG references are embedded in the client bundle.
-  const mark = getComputedStyle(ctx.canvas)
-    .getPropertyValue('--soda-mark')
-    .trim();
-  const wings = /^url\(["']?(.*?)["']?\)$/.exec(mark)?.[1];
-  if (wings) {
-    pig.onload = paint;
-    pig.src = wings;
+  const styles = getComputedStyle(c.canvas);
+  function load(image: HTMLImageElement, property: string) {
+    const value = styles.getPropertyValue(property).trim();
+    const url = /^url\(["']?(.*?)["']?\)$/.exec(value)?.[1];
+    if (url) {
+      image.onload = paint;
+      image.src = url;
+    }
   }
+  load(hardware, '--soda-fountain');
+  load(pig, '--soda-mark');
   return {
     update,
     dispose() {
       pig.onload = null;
+      hardware.onload = null;
       cancelAnimationFrame(raf);
       motion.removeEventListener('change', resume);
       document.removeEventListener('visibilitychange', resume);

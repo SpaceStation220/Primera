@@ -4,10 +4,10 @@ from math import cos, pi, sin
 from pathlib import Path
 
 from PIL import Image
+from tools.diner_drinks.cups import badge, glass, tile
 from tools.dmi import Dmi
 
 ICONS = Path(__file__).resolve().parents[2] / "modular_bandastation/overmap/icons"
-GLASS = Dmi.from_file(ICONS / "diner_drinks.dmi").get_state("hf_empty").frames[0]
 TICKS = 24
 LEVELS = 13
 
@@ -38,21 +38,11 @@ def dot(im, x, y, color, opacity=1):
     im.putpixel((x, y), (*bytes.fromhex(color), round(255 * opacity)))
 
 
-def glass(front):
-    im = blank() if front else GLASS.copy()
-    if not front:
-        for x in range(13, 18):
-            dot(im, x, 7, "8195ab" if x < 17 else "74889d")
-        for x, y in ((12, 8), (11, 9), (18, 8), (19, 9), (19, 10)):
-            dot(im, x, y, "8496ac")
-        return im
+def front():
+    im = blank()
     # Leave the pig's nostrils and wings legible even as the last sip passes behind them.
-    for y in range(16, 19):
-        for x in range(12, 19):
-            c = GLASS.getpixel((x, y))
-            if c[:3] in ((223, 170, 151), (169, 102, 92)):
-                dot(im, x, y, "cc9e90" if c[0] == 223 else "995e56")
-    for x, y, ink in ((11, 12, "d5e7ee"), (11, 13, "c9dce6"), (19, 14, "7887a1"), (19, 15, "74829a")):
+    badge(im)
+    for x, y, ink in ((11, 12, "d5e7ee"), (11, 13, "c9dce6"), (19, 14, "7887a1")):
         dot(im, x, y, ink)
     for x in range(13, 18):
         dot(im, x, 11, "cbe6ed", .34)
@@ -216,13 +206,6 @@ def depth(key, top, t):
     return im
 
 
-def tile(im, x, y, rows, **colors):
-    for j, row in enumerate(rows.split("/")):
-        for i, k in enumerate(row):
-            if k != ".":
-                dot(im, x + i, y + j, colors[k])
-
-
 FOAM = {10: "bcffe1", 16: "ffe664", 22: "ec9949", 23: "fff3d4"}
 
 
@@ -325,8 +308,8 @@ def build(path):
         if len(frames) == 1:
             state.delays = []
 
-    add("base", [glass(False)] * TICKS)
-    add("front", [glass(True)])
+    add("base", [glass(mixed=True)] * TICKS)
+    add("front", [front()])
     for key in (4, 22, 26):
         add(f"air_{key}", (air(key, t) for t in range(TICKS)))
     for level in range(1, LEVELS + 1):
