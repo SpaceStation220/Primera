@@ -148,13 +148,13 @@
 			label.pixel_z = dir == SOUTH ? -3 : 0
 			pressed_order.overlays += label
 	update_appearance(UPDATE_ICON)
-	addtimer(CALLBACK(src, PROC_REF(advance_press)), open_bag ? 0.4 SECONDS : 0.8 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE)
+	addtimer(CALLBACK(src, PROC_REF(advance_press)), open_bag ? 0.4 SECONDS : 0.8 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE | TIMER_NO_HASH_WAIT)
 
 /// An immediately following order replaces this one, including its timer.
 /obj/machinery/diner/packer/proc/advance_press()
 	if(open_bag)
 		open_bag = null
-		addtimer(CALLBACK(src, PROC_REF(advance_press)), 0.8 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE)
+		addtimer(CALLBACK(src, PROC_REF(advance_press)), 0.8 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE | TIMER_NO_HASH_WAIT)
 	else
 		pressed_order = null
 	update_appearance(UPDATE_ICON)
