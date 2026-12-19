@@ -218,14 +218,12 @@ SUBSYSTEM_DEF(ticker)
 	log_game("Players and Readiness: [json_encode(players_and_readiness)]", players_and_readiness)
 
 	CHECK_TICK
-	//Configure mode and assign player to antagonists
-	var/can_continue = FALSE
-	can_continue = SSdynamic.select_roundstart_antagonists() //Choose antagonists
+	var/has_queued_mode = SSdynamic.prepare_roundstart_overrides()
 	CHECK_TICK
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_PRE_JOBS_ASSIGNED, src)
 	for(var/datum/station_trait/job/job_trait in SSstation.station_traits)
 		job_trait.assign_lobby_candidates()
-	can_continue = can_continue && SSjob.divide_occupations() //Distribute jobs
+	var/can_continue = SSjob.divide_occupations() // Distribute station and away jobs
 	CHECK_TICK
 
 	if(!GLOB.debugging_enabled)
@@ -238,6 +236,7 @@ SUBSYSTEM_DEF(ticker)
 	else
 		message_admins(span_notice("DEBUG: Bypassing prestart checks..."))
 
+	SSdynamic.select_roundstart_antagonists(has_queued_mode)
 	CHECK_TICK
 
 	// There may be various config settings that have been set or modified by this point.
@@ -267,6 +266,7 @@ SUBSYSTEM_DEF(ticker)
 	LAZYCLEARLIST(round_start_events)
 
 	round_start_time = world.time //otherwise round_start_time would be 0 for the signals
+	SSdynamic.start_ruleset_cooldowns()
 	SEND_SIGNAL(src, COMSIG_TICKER_ROUND_STARTING, world.time)
 
 	log_world("Game start took [(world.timeofday - init_start)/10]s")

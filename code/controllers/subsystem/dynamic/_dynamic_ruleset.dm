@@ -214,12 +214,14 @@
 /**
  * Prepares the ruleset for execution, primarily used for selecting the players who will be assigned to this ruleset
  *
- * * antag_candidates - List of players who are candidates for this ruleset
- * This list is mutated by this proc!
+ * * antag_candidates - Candidate pool. Successfully selected players are removed from it.
+ * * min_candidates - Optional minimum purchase size set by the automatic roundstart budget.
+ * * max_candidates - Optional maximum purchase size set by the automatic roundstart budget.
+ * * candidate_weights - Optional cache of the roundstart candidate history weights by ckey.
  *
  * Returns TRUE if execution is ready, FALSE if it should be canceled
  */
-/datum/dynamic_ruleset/proc/prepare_execution(population_size = 0, list/mob/antag_candidates = list())
+/datum/dynamic_ruleset/proc/prepare_execution(population_size = 0, list/mob/antag_candidates = list(), min_candidates, max_candidates, list/candidate_weights)
 	SHOULD_NOT_OVERRIDE(TRUE)
 
 	// !! THIS SLEEPS !!
@@ -230,12 +232,18 @@
 		log_data = "Reason: Ruleset cannot be selected."
 		return FALSE
 
-	var/max_candidates = get_antag_cap(population_size, max_antag_cap || min_antag_cap)
-	var/min_candidates = get_antag_cap(population_size, min_antag_cap)
+	if(isnull(max_candidates))
+		max_candidates = get_antag_cap(population_size, max_antag_cap || min_antag_cap)
+	if(isnull(min_candidates))
+		min_candidates = get_antag_cap(population_size, min_antag_cap)
 
-	var/list/selected_candidates = select_candidates(antag_candidates, max_candidates)
+	var/list/selected_candidates = select_candidates(antag_candidates, max_candidates, candidate_weights)
 	if(length(selected_candidates) < min_candidates)
 		log_data = "Reason: Not enough eligible candidates. Have: [length(selected_candidates)], Need: [min_candidates]"
+		return FALSE
+
+	if(!finalize_candidate_jobs(selected_candidates))
+		log_data = "Reason: The selected players no longer qualify for their roundstart assignments."
 		return FALSE
 
 	for(var/mob/candidate as anything in selected_candidates)
@@ -245,6 +253,11 @@
 		selected_minds += candidate_mind
 		antag_candidates -= candidate
 
+	return TRUE
+
+/// Validate and perform any job changes required before reserving selected players.
+/datum/dynamic_ruleset/proc/finalize_candidate_jobs(list/mob/candidates)
+	PROTECTED_PROC(TRUE)
 	return TRUE
 
 /// Gets the mind of a candidate, can be overridden to return a different mind if necessary
@@ -265,7 +278,7 @@
 		if((CONFIG_GET(flag/protect_roles_from_antagonist) && protected) || blacklisted)
 			blacklist |= job.title
 	if(CONFIG_GET(flag/protect_assistant_from_antagonist))
-		blacklisted_roles |= JOB_ASSISTANT
+		blacklist |= JOB_ASSISTANT
 	return blacklist
 
 /// Returns a list of roles that are always blacklisted from this ruleset, for mechanical reasons (an AI can't be a changeling)
@@ -303,7 +316,7 @@
 	return valid_candidates
 
 /// Returns a list of players picked for this ruleset
-/datum/dynamic_ruleset/proc/select_candidates(list/mob/antag_candidates, num_candidates = 0)
+/datum/dynamic_ruleset/proc/select_candidates(list/mob/antag_candidates, num_candidates = 0, list/candidate_weights)
 	SHOULD_NOT_OVERRIDE(TRUE)
 	PRIVATE_PROC(TRUE)
 
@@ -329,8 +342,14 @@
 		var/client/candidate_client = GET_CLIENT(candidate)
 		if(!candidate_client)
 			continue
-		var/weight = get_candidate_weight(candidate_client.ckey)
-		weighted_candidates[candidate] = weight
+		var/candidate_ckey = candidate_client.ckey
+		var/weight = candidate_weights?[candidate_ckey]
+		if(isnull(weight))
+			weight = get_candidate_weight(candidate_ckey)
+			if(candidate_weights)
+				candidate_weights[candidate_ckey] = weight
+		if(!QDELETED(candidate) && GET_CLIENT(candidate) == candidate_client)
+			weighted_candidates[candidate] = weight
 
 	if(!length(weighted_candidates))
 		return list()

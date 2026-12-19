@@ -4,7 +4,7 @@
  * These datums are essentially used to configure the dynamic system
  * They serve as a very simple way to see at a glance what dynamic is doing and what it is going to do
  *
- * For example, a tier will say "we will spawn 1-2 roundstart antags"
+ * Each tier sets a roundstart budget rate and limits for later rulesets.
  */
 /datum/dynamic_tier
 	/// Tier number - A number which determines the severity of the tier - the higher the number, the more antags
@@ -14,11 +14,8 @@
 	/// Tag the tier uses for configuring.
 	/// Don't change this unless you know what you're doing.
 	var/config_tag
-	/// The chance this tier will be selected from all tiers
-	/// Keep all tiers added up to 100 weight, keeps things readable
-	var/weight = 0
-	/// This tier will not be selected if the population is below this number
-	var/min_pop = 0
+	/// Automatic roundstart points per player assigned to the station.
+	var/roundstart_points_per_player = 0
 
 	/// String which is sent to the players reporting which tier is active
 	var/advisory_report
@@ -26,7 +23,7 @@
 	/**
 	 * How Dynamic will select rulesets based on the tier
 	 *
-	 * Every tier configures each of the ruleset types - ie, roundstart, light midround, heavy midround, latejoin
+	 * Every tier configures each of the ruleset types - light midround, heavy midround and latejoin
 	 *
 	 * Every type can be configured with the following:
 	 * - LOW_END: The lower for how many of this ruleset type can be selected
@@ -34,21 +31,12 @@
 	 * - HALF_RANGE_POP_THRESHOLD: Below this population range, the high end is quartered
 	 * - FULL_RANGE_POP_THRESHOLD: Below this population range, the high end is halved
 	 *
-	 * Non-roundstart ruleset types also have:
+	 * Time settings:
 	 * - TIME_THRESHOLD: World time must pass this threshold before dynamic starts running this ruleset type
 	 * - EXECUTION_COOLDOWN_LOW: The lower end for how long to wait before running this ruleset type again
 	 * - EXECUTION_COOLDOWN_HIGH: The upper end for how long to wait before running this ruleset type again
 	 */
 	var/list/ruleset_type_settings = list(
-		ROUNDSTART = list(
-			LOW_END = 0,
-			HIGH_END = 0,
-			HALF_RANGE_POP_THRESHOLD = 25,
-			FULL_RANGE_POP_THRESHOLD = 50,
-			TIME_THRESHOLD = 0 MINUTES,
-			EXECUTION_COOLDOWN_LOW = 0 MINUTES,
-			EXECUTION_COOLDOWN_HIGH = 0 MINUTES,
-		),
 		LIGHT_MIDROUND = list(
 			LOW_END = 0,
 			HIGH_END = 0,
@@ -63,7 +51,7 @@
 			HIGH_END = 0,
 			HALF_RANGE_POP_THRESHOLD = 25,
 			FULL_RANGE_POP_THRESHOLD = 40,
-			TIME_THRESHOLD = 60 MINUTES,
+			TIME_THRESHOLD = DYNAMIC_HEAVY_MIDROUND_MIN_TIME,
 			EXECUTION_COOLDOWN_LOW = 10 MINUTES,
 			EXECUTION_COOLDOWN_HIGH = 20 MINUTES,
 		),
@@ -89,8 +77,15 @@
 	switch(new_var)
 		if(NAMEOF(src, tier), NAMEOF(src, config_tag), NAMEOF(src, vars))
 			return FALSE
+		if(NAMEOF(src, roundstart_points_per_player))
+			if(!isnum(new_val) || new_val < 0)
+				return FALSE
+			roundstart_points_per_player = new_val
+			return TRUE
 		if(NAMEOF(src, ruleset_type_settings))
 			for(var/category in new_val)
+				if(!(category in ruleset_type_settings))
+					continue
 				for(var/rule in new_val[category])
 					if(rule == LOW_END || rule == HIGH_END)
 						ruleset_type_settings[category][rule] = max(0, new_val[category][rule])
@@ -114,7 +109,6 @@
 	tier = DYNAMIC_TIER_GREEN
 	config_tag = "Greenshift"
 	name = "Greenshift"
-	weight = 2
 
 	advisory_report = "Advisory Level: <b>Green Star</b></center><BR>\
 		Your sector's advisory level is Green Star. \
@@ -125,7 +119,7 @@
 	tier = DYNAMIC_TIER_LOW
 	config_tag = "Low Chaos"
 	name = "Low Chaos"
-	weight = 8
+	roundstart_points_per_player = 0.65
 
 	advisory_report = "Advisory Level: <b>Yellow Star</b></center><BR>\
 		Your sector's advisory level is Yellow Star. \
@@ -133,12 +127,6 @@
 		We advise a heightened level of security alongside maintaining vigilance against potential threats."
 
 	ruleset_type_settings = list(
-		ROUNDSTART = list(
-			LOW_END = 1,
-			HIGH_END = 1,
-			HALF_RANGE_POP_THRESHOLD = 25,
-			FULL_RANGE_POP_THRESHOLD = 40,
-		),
 		LIGHT_MIDROUND = list(
 			LOW_END = 0,
 			HIGH_END = 2,
@@ -153,7 +141,7 @@
 			HIGH_END = 1,
 			HALF_RANGE_POP_THRESHOLD = 25,
 			FULL_RANGE_POP_THRESHOLD = 40,
-			TIME_THRESHOLD = 60 MINUTES,
+			TIME_THRESHOLD = DYNAMIC_HEAVY_MIDROUND_MIN_TIME,
 			EXECUTION_COOLDOWN_LOW = 10 MINUTES,
 			EXECUTION_COOLDOWN_HIGH = 20 MINUTES,
 		),
@@ -171,8 +159,8 @@
 /datum/dynamic_tier/lowmedium
 	tier = DYNAMIC_TIER_LOWMEDIUM
 	config_tag = "Low-Medium Chaos"
-	name = "Low-Medium Chaos"
-	weight = 46
+	name = "Medium Chaos"
+	roundstart_points_per_player = 1
 
 	advisory_report = "Advisory Level: <b>Red Star</b></center><BR>\
 		Your sector's advisory level is Red Star. \
@@ -181,12 +169,6 @@
 		Stations in the region are advised to remain highly vigilant for signs of enemy activity and to be on high alert."
 
 	ruleset_type_settings = list(
-		ROUNDSTART = list(
-			LOW_END = 1,
-			HIGH_END = 2,
-			HALF_RANGE_POP_THRESHOLD = 25,
-			FULL_RANGE_POP_THRESHOLD = 40,
-		),
 		LIGHT_MIDROUND = list(
 			LOW_END = 0,
 			HIGH_END = 2,
@@ -201,7 +183,7 @@
 			HIGH_END = 1,
 			HALF_RANGE_POP_THRESHOLD = 25,
 			FULL_RANGE_POP_THRESHOLD = 40,
-			TIME_THRESHOLD = 60 MINUTES,
+			TIME_THRESHOLD = DYNAMIC_HEAVY_MIDROUND_MIN_TIME,
 			EXECUTION_COOLDOWN_LOW = 10 MINUTES,
 			EXECUTION_COOLDOWN_HIGH = 20 MINUTES,
 		),
@@ -220,7 +202,7 @@
 	tier = DYNAMIC_TIER_MEDIUMHIGH
 	config_tag = "Medium-High Chaos"
 	name = "Medium-High Chaos"
-	weight = 36
+	roundstart_points_per_player = 1.25
 
 	advisory_report = "Advisory Level: <b>Black Orbit</b></center><BR>\
 		Your sector's advisory level is Black Orbit. \
@@ -230,12 +212,6 @@
 		indicative of an impending attack. Remain on high alert and vigilant against any other potential threats."
 
 	ruleset_type_settings = list(
-		ROUNDSTART = list(
-			LOW_END = 2,
-			HIGH_END = 3,
-			HALF_RANGE_POP_THRESHOLD = 25,
-			FULL_RANGE_POP_THRESHOLD = 40,
-		),
 		LIGHT_MIDROUND = list(
 			LOW_END = 1,
 			HIGH_END = 2,
@@ -250,7 +226,7 @@
 			HIGH_END = 2,
 			HALF_RANGE_POP_THRESHOLD = 25,
 			FULL_RANGE_POP_THRESHOLD = 40,
-			TIME_THRESHOLD = 60 MINUTES,
+			TIME_THRESHOLD = DYNAMIC_HEAVY_MIDROUND_MIN_TIME,
 			EXECUTION_COOLDOWN_LOW = 10 MINUTES,
 			EXECUTION_COOLDOWN_HIGH = 20 MINUTES,
 		),
@@ -269,9 +245,7 @@
 	tier = DYNAMIC_TIER_HIGH
 	config_tag = "High Chaos"
 	name = "High Chaos"
-	weight = 10
-
-	min_pop = 25
+	roundstart_points_per_player = 1.5
 
 	advisory_report = "Advisory Level: <b>Midnight Sun</b></center><BR>\
 		Your sector's advisory level is Midnight Sun. \
@@ -280,12 +254,6 @@
 		All stations should remain on high alert and prepared to defend themselves."
 
 	ruleset_type_settings = list(
-		ROUNDSTART = list(
-			LOW_END = 3,
-			HIGH_END = 4,
-			HALF_RANGE_POP_THRESHOLD = 25,
-			FULL_RANGE_POP_THRESHOLD = 40,
-		),
 		LIGHT_MIDROUND = list(
 			LOW_END = 1,
 			HIGH_END = 2,
@@ -300,7 +268,7 @@
 			HIGH_END = 4,
 			HALF_RANGE_POP_THRESHOLD = 25,
 			FULL_RANGE_POP_THRESHOLD = 40,
-			TIME_THRESHOLD = 30 MINUTES,
+			TIME_THRESHOLD = DYNAMIC_HEAVY_MIDROUND_MIN_TIME,
 			EXECUTION_COOLDOWN_LOW = 10 MINUTES,
 			EXECUTION_COOLDOWN_HIGH = 20 MINUTES,
 		),

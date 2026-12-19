@@ -48,6 +48,11 @@ type Data = {
     name: string;
   };
   ruleset_count?: RulesetCount;
+  roundstart_budget: {
+    override: number;
+    initial: number;
+    spent: number;
+  };
   full_config?: DynamicConfig;
   queued_rulesets: RulesetReport[];
   active_rulesets: RulesetReport[];
@@ -118,6 +123,7 @@ const StatusPanel = () => {
   const {
     current_tier,
     ruleset_count,
+    roundstart_budget,
     time_until_lights,
     time_until_heavies,
     time_until_latejoins,
@@ -134,12 +140,38 @@ const StatusPanel = () => {
     next_dynamic_tick,
   } = data;
 
+  const roundstartBudget = (
+    <LabeledList.Item label="Roundstart Budget">
+      <Flex align="center">
+        <Flex.Item>
+          {roundstarted
+            ? `${roundstart_budget.spent} / ${roundstart_budget.initial} points spent`
+            : roundstart_budget.override < 0
+              ? 'Automatic'
+              : `${roundstart_budget.override} points`}
+        </Flex.Item>
+        {!roundstarted && (
+          <Flex.Item ml={1}>
+            <Button onClick={() => act('set_roundstart_budget')}>Set</Button>
+            <Button
+              disabled={roundstart_budget.override < 0}
+              onClick={() => act('reset_roundstart_budget')}
+            >
+              Reset
+            </Button>
+          </Flex.Item>
+        )}
+      </Flex>
+    </LabeledList.Item>
+  );
+
   if (!current_tier) {
     return (
       <LabeledList>
         <LabeledList.Item label="Current Tier">
           <Button onClick={() => act('set_tier')}>(Click to set)</Button>
         </LabeledList.Item>
+        {roundstartBudget}
       </LabeledList>
     );
   }
@@ -156,6 +188,7 @@ const StatusPanel = () => {
           </Button>
         )}
       </LabeledList.Item>
+      {roundstartBudget}
       {ruleset_count &&
         Object.entries(ruleset_count).map(([name, count]) => (
           <LabeledList.Item
@@ -164,36 +197,32 @@ const StatusPanel = () => {
           >
             <Flex>
               <Flex.Item>{count}</Flex.Item>
-              {(name !== 'roundstart' || !roundstarted) && (
-                <Flex.Item ml={1}>
-                  <Button
-                    icon="plus"
-                    tooltip="Add one max ruleset of this type"
-                    tooltipPosition="right"
-                    onClick={() =>
-                      act('add_ruleset_category_count', {
-                        ruleset_category: name,
-                      })
-                    }
-                  />
-                </Flex.Item>
-              )}
-              {(name !== 'roundstart' || !roundstarted) && (
-                <Flex.Item ml={0.5}>
-                  <Button
-                    icon="times"
-                    disabled={count === 0}
-                    tooltip="Set max ruleset of this type to 0"
-                    tooltipPosition="right"
-                    onClick={() =>
-                      act('set_ruleset_category_count', {
-                        ruleset_category: name,
-                        ruleset_count: 0,
-                      })
-                    }
-                  />
-                </Flex.Item>
-              )}
+              <Flex.Item ml={1}>
+                <Button
+                  icon="plus"
+                  tooltip="Add one max ruleset of this type"
+                  tooltipPosition="right"
+                  onClick={() =>
+                    act('add_ruleset_category_count', {
+                      ruleset_category: name,
+                    })
+                  }
+                />
+              </Flex.Item>
+              <Flex.Item ml={0.5}>
+                <Button
+                  icon="times"
+                  disabled={count === 0}
+                  tooltip="Set max ruleset of this type to 0"
+                  tooltipPosition="right"
+                  onClick={() =>
+                    act('set_ruleset_category_count', {
+                      ruleset_category: name,
+                      ruleset_count: 0,
+                    })
+                  }
+                />
+              </Flex.Item>
             </Flex>
           </LabeledList.Item>
         ))}
