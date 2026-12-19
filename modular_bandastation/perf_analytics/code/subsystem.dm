@@ -11,13 +11,19 @@ SUBSYSTEM_DEF(perf_analytics)
 	)
 	priority = FIRE_PRIORITY_SERVER_MAINT
 	wait = 120 SECONDS
-	ss_flags = SS_BACKGROUND | SS_POST_FIRE_TIMING
+	ss_flags = SS_POST_FIRE_TIMING
 	runlevels = RUNLEVEL_LOBBY | RUNLEVELS_DEFAULT
 
 	/// Whether performance analytics collection is active this round.
 	var/enabled = FALSE
 	/// Re-entry guard for periodic fire() snapshots.
 	var/writing_snapshot = FALSE
+	/// Re-entry guard for async bootstrap_round_records() calls.
+	var/bootstrapping_round = FALSE
+	/// Whether round_meta.json has already been written for this round.
+	var/meta_written = FALSE
+	/// Whether the SSticker roundstart event hook has been registered.
+	var/roundstart_hooked = FALSE
 	/// Set to TRUE once Shutdown() has dumped the final profiler JSON.
 	var/shutdown_profile_dumped = FALSE
 	/// World time of the most recent periodic world.Profile() dump.
@@ -71,7 +77,7 @@ SUBSYSTEM_DEF(perf_analytics)
 
 /datum/controller/subsystem/perf_analytics/stat_entry(msg)
 	if(!enabled)
-		msg = "DISABLED"
+		msg = CONFIG_GET(flag/perf_analytics_enabled) ? "WAITING" : "DISABLED"
 	else
 		msg = "Snaps:[snapshot_count]|Spikes:[spike_count]|Prof:[profile_dump_count]"
 	return ..()
@@ -84,33 +90,64 @@ SUBSYSTEM_DEF(perf_analytics)
 /datum/controller/subsystem/perf_analytics/proc/can_collect()
 	return CONFIG_GET(flag/perf_analytics_enabled) && GLOB.round_id && SSdbcore.IsConnected() && schema_ready()
 
+/// Activates round collection once DB and schema are ready, hooking roundstart and starting bootstrap.
+/datum/controller/subsystem/perf_analytics/proc/activate_collection()
+	enabled = TRUE
+	can_fire = TRUE
+	wait = CONFIG_GET(number/perf_analytics_interval)
+	if(!last_profile_dump_time)
+		last_profile_dump_time = world.time
+	if(!meta_written)
+		write_round_meta()
+	if(!roundstart_hooked)
+		roundstart_hooked = TRUE
+		SSticker.OnRoundstart(CALLBACK(src, PROC_REF(on_round_start)))
+	if(CONFIG_GET(flag/perf_analytics_auto_profile) && SSprofiler && !SSprofiler.profiling_active)
+		SSprofiler.StartProfiling()
+	if(!round_initialized_in_db && !bootstrapping_round)
+		INVOKE_ASYNC(src, PROC_REF(bootstrap_round_records), TRUE)
+
+/// Updates in-memory round peak metrics even when a DB write is skipped under load.
+/datum/controller/subsystem/perf_analytics/proc/sample_in_memory_peaks()
+	var/players = length(GLOB.clients)
+	if(players > peak_players)
+		peak_players = players
+	var/td = SStime_track ? SStime_track.time_dilation_current : 0
+	if(td > max_td)
+		max_td = td
+	var/maptick = MAPTICK_LAST_INTERNAL_TICK_USAGE
+	if(maptick > max_maptick)
+		max_maptick = maptick
+
 /datum/controller/subsystem/perf_analytics/Initialize()
-	if(!can_collect())
+	if(!CONFIG_GET(flag/perf_analytics_enabled))
 		can_fire = FALSE
 		enabled = FALSE
 		return SS_INIT_NO_NEED
 
-	enabled = TRUE
-	can_fire = TRUE
 	wait = CONFIG_GET(number/perf_analytics_interval)
-	last_profile_dump_time = world.time
-	write_round_meta()
-	SSticker.OnRoundstart(CALLBACK(src, PROC_REF(on_round_start)))
-	INVOKE_ASYNC(src, PROC_REF(bootstrap_round_records), TRUE)
+	can_fire = TRUE
+	if(!can_collect())
+		enabled = FALSE
+		return SS_INIT_SUCCESS
+
+	activate_collection()
 	return SS_INIT_SUCCESS
 
 /datum/controller/subsystem/perf_analytics/OnConfigLoad()
-	if(!can_collect())
+	if(!CONFIG_GET(flag/perf_analytics_enabled))
 		can_fire = FALSE
 		enabled = FALSE
 		return
 
-	enabled = TRUE
-	can_fire = TRUE
 	wait = CONFIG_GET(number/perf_analytics_interval)
-	if(initialized && !round_initialized_in_db)
-		write_round_meta()
-		INVOKE_ASYNC(src, PROC_REF(bootstrap_round_records), TRUE)
+	can_fire = TRUE
+	if(!initialized)
+		return
+	if(can_collect())
+		activate_collection()
+	else
+		enabled = FALSE
 
 /// Returns TRUE when this subsystem is responsible for triggering profiler JSON dumps.
 /datum/controller/subsystem/perf_analytics/proc/manages_profile_dumps()
@@ -128,6 +165,7 @@ SUBSYSTEM_DEF(perf_analytics)
 	if(fexists(meta_file))
 		fdel(meta_file)
 	WRITE_FILE(meta_file, json_encode(meta))
+	meta_written = TRUE
 
 /datum/controller/subsystem/perf_analytics/proc/on_round_start()
 	record_event("lifecycle", "round_start", SSmapping.current_map?.map_name)
@@ -141,9 +179,11 @@ SUBSYSTEM_DEF(perf_analytics)
 	return copytext_char(str, 1, max_len + 1)
 
 /datum/controller/subsystem/perf_analytics/proc/bootstrap_round_records(async = TRUE)
-	if(round_initialized_in_db || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
+	if(round_initialized_in_db || (async && bootstrapping_round) || !SSdbcore.IsConnected() || !GLOB.round_id)
 		return
-	round_initialized_in_db = TRUE
+	if(async && SSdbcore.shutting_down)
+		return
+	bootstrapping_round = TRUE
 
 	var/round_num = text2num(GLOB.round_id)
 	var/list/testmerges = GLOB.revdata?.testmerge
@@ -158,42 +198,55 @@ SUBSYSTEM_DEF(perf_analytics)
 		"byond_version" = truncate_text("[world.byond_version].[world.byond_build]", 16),
 		"init_total_ms" = max(0, Master.total_init_time_ms),
 	))
-	SSdbcore.MassInsert(
-		format_table_name("perf_round_summary"),
-		summary_rows,
-		duplicate_key = TRUE,
-		ignore_errors = TRUE,
-		async = async,
-		special_columns = list("started_at" = "NOW()"),
-	)
-
-	if(tm_count > 0)
-		var/list/tm_rows = list()
-		for(var/datum/tgs_revision_information/test_merge/tm as anything in testmerges)
-			tm_rows += list(list(
-				"round_id" = round_num,
-				"pr_number" = tm.number,
-				"pr_commit" = truncate_text(tm.head_commit, 40),
-				"pr_title" = truncate_text(tm.title, 255),
-				"pr_author" = truncate_text(tm.author, 64),
-			))
-		SSdbcore.MassInsert(
-			format_table_name("perf_round_testmerges"),
-			tm_rows,
+	try
+		var/inserted = SSdbcore.MassInsert(
+			format_table_name("perf_round_summary"),
+			summary_rows,
 			duplicate_key = TRUE,
 			ignore_errors = TRUE,
 			async = async,
+			special_columns = list("started_at" = "NOW()"),
 		)
+		if(!inserted)
+			bootstrapping_round = FALSE
+			return
+		round_initialized_in_db = TRUE
 
-	var/init_file = SSinit_profiler?.init_profile_written ? "init_profiler.json" : null
-	capture_and_write_snapshot(PERF_TRIGGER_INIT, 0, init_file, async = async)
-	if(async)
-		prune_expired_data()
+		if(tm_count > 0)
+			var/list/tm_rows = list()
+			for(var/datum/tgs_revision_information/test_merge/tm as anything in testmerges)
+				tm_rows += list(list(
+					"round_id" = round_num,
+					"pr_number" = tm.number,
+					"pr_commit" = truncate_text(tm.head_commit, 40),
+					"pr_title" = truncate_text(tm.title, 255),
+					"pr_author" = truncate_text(tm.author, 64),
+				))
+			SSdbcore.MassInsert(
+				format_table_name("perf_round_testmerges"),
+				tm_rows,
+				duplicate_key = TRUE,
+				ignore_errors = TRUE,
+				async = async,
+			)
+
+		var/init_file = SSinit_profiler?.init_profile_written ? "init_profiler.json" : null
+		capture_and_write_snapshot(PERF_TRIGGER_INIT, 0, init_file, async = async)
+		if(async)
+			prune_expired_data()
+	catch(var/exception/err)
+		stack_trace("Perf Analytics bootstrap failed: [err]")
+	bootstrapping_round = FALSE
 
 /datum/controller/subsystem/perf_analytics/fire(resumed = FALSE)
-	if(!enabled || writing_snapshot || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
+	if(!enabled)
+		if(can_collect())
+			activate_collection()
 		return
-	if(length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
+	if(writing_snapshot || SSdbcore.shutting_down || !GLOB.round_id)
+		return
+	if(!SSdbcore.IsConnected() || length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
+		sample_in_memory_peaks()
 		return
 
 	writing_snapshot = TRUE
@@ -201,11 +254,15 @@ SUBSYSTEM_DEF(perf_analytics)
 
 /datum/controller/subsystem/perf_analytics/proc/run_periodic_snapshot()
 	try
+		if(!round_initialized_in_db && !bootstrapping_round)
+			bootstrap_round_records(async = TRUE)
+
 		var/profile_file = null
-		var/td_pause = CONFIG_GET(number/perf_analytics_profile_pause_td)
+		var/td_throttle = CONFIG_GET(number/perf_analytics_profile_pause_td)
 		var/profile_interval = CONFIG_GET(number/perf_analytics_profile_interval)
-		var/profile_due = (world.time - last_profile_dump_time) >= profile_interval
-		if(profile_due && manages_profile_dumps() && (!td_pause || SStime_track.time_dilation_avg < td_pause))
+		var/effective_interval = (td_throttle && SStime_track && SStime_track.time_dilation_avg >= td_throttle) ? (profile_interval * 2) : profile_interval
+		var/profile_due = (world.time - last_profile_dump_time) >= effective_interval
+		if(profile_due && manages_profile_dumps())
 			profile_file = SSprofiler.DumpFile(allow_yield = TRUE, trigger = "periodic")
 			if(profile_file)
 				last_profile_dump_time = world.time
@@ -220,10 +277,22 @@ SUBSYSTEM_DEF(perf_analytics)
 /// Records a tickdrift spike snapshot and event without sleeping Master.Loop().
 /datum/controller/subsystem/perf_analytics/proc/record_spike(drift_delta, profile_file = null)
 	set waitfor = FALSE
-	if(!enabled || !SSdbcore.IsConnected() || SSdbcore.shutting_down || !GLOB.round_id)
+	if(!enabled || !GLOB.round_id)
 		return
-	if(length(SSdbcore.queries_standby) >= CONFIG_GET(number/perf_analytics_max_standby_queries))
+	if(!SSdbcore.IsConnected() || SSdbcore.shutting_down)
+		spike_count++
+		sample_in_memory_peaks()
 		return
+	var/standby_count = length(SSdbcore.queries_standby)
+	var/max_standby = CONFIG_GET(number/perf_analytics_max_standby_queries)
+	var/spike_ceiling = max(max_standby, PERF_SPIKE_MAX_STANDBY_QUERIES)
+	if((!profile_file && standby_count >= max_standby) || standby_count >= spike_ceiling)
+		spike_count++
+		sample_in_memory_peaks()
+		return
+
+	if(!round_initialized_in_db && !bootstrapping_round)
+		bootstrap_round_records(async = TRUE)
 
 	capture_and_write_snapshot(PERF_TRIGGER_SPIKE, drift_delta, profile_file, async = TRUE)
 	record_event("spike", "tickdrift_spike", "drift=[round(drift_delta, 0.1)]ds")

@@ -34,6 +34,56 @@ type RoundSubTab =
 	| 'snapshots'
 	| 'events';
 
+type RoundSortTable =
+	| 'snapProcs'
+	| 'snapSs'
+	| 'snapSendmaps'
+	| 'ss'
+	| 'proc'
+	| 'sendmaps'
+	| 'hd'
+	| 'snap'
+	| 'event';
+
+const INITIAL_ROUND_SORTS: Record<RoundSortTable, SortState> = {
+	snapProcs: { key: 'self_ms', dir: 'desc' },
+	snapSs: { key: 'cost_ms', dir: 'desc' },
+	snapSendmaps: { key: 'self_ms', dir: 'desc' },
+	ss: { key: 'avg_cost_ms', dir: 'desc' },
+	proc: { key: 'self_ms', dir: 'desc' },
+	sendmaps: { key: 'self_ms', dir: 'desc' },
+	hd: { key: 'hard_delete_ms', dir: 'desc' },
+	snap: { key: 'id', dir: 'asc' },
+	event: { key: 'recorded_at', dir: 'asc' },
+};
+
+function SendMapsTable(props: {
+	rows: ProcRow[];
+	sort: SortState;
+	onSort: (key: string, defDir?: SortDir) => void;
+	limit?: number;
+}) {
+	const { rows, sort, onSort, limit } = props;
+	const sorted = sortByKey(rows, sort, (p: ProcRow, k) => p[k as keyof ProcRow]);
+	const visible = limit ? sorted.slice(0, limit) : sorted;
+	return (
+		<Table className="PerfAnalytics__table">
+			<Table.Row header>
+				<SortableCell label="Фаза SendMaps" sortKey="name" sort={sort} defaultDir="asc" onSort={onSort} />
+				<SortableCell label="Time ms" sortKey="self_ms" sort={sort} onSort={onSort} />
+				<SortableCell label="Calls" sortKey="calls" sort={sort} onSort={onSort} />
+			</Table.Row>
+			{visible.map((p) => (
+				<Table.Row key={p.name}>
+					<Table.Cell className="PerfAnalytics__mono">{p.name}</Table.Cell>
+					<Table.Cell className="PerfAnalytics__num">{p.self_ms}</Table.Cell>
+					<Table.Cell className="PerfAnalytics__num">{p.calls}</Table.Cell>
+				</Table.Row>
+			))}
+		</Table>
+	);
+}
+
 const SNAPSHOT_SERIES: ChartSeries[] = [
 	{ key: 'td', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
 	{ key: 'mc_total_ms', label: 'MC', colorVar: 'var(--color-primary)', unit: 'ms', defaultVisible: true },
@@ -84,34 +134,10 @@ export function RoundTab(props: {
 	);
 	const [subTab, setSubTab] = useState<RoundSubTab>('subsystems');
 	const [showAllRows, setShowAllRows] = useState<boolean>(false);
-	const [snapProcsSort, setSnapProcsSort] = useState<SortState>({ key: 'self_ms', dir: 'desc' });
-	const [snapSsSort, setSnapSsSort] = useState<SortState>({ key: 'cost_ms', dir: 'desc' });
-	const [snapSendmapsSort, setSnapSendmapsSort] = useState<SortState>({ key: 'self_ms', dir: 'desc' });
-	const [ssSort, setSsSort] = useState<SortState>({ key: 'avg_cost_ms', dir: 'desc' });
-	const [procSort, setProcSort] = useState<SortState>({ key: 'self_ms', dir: 'desc' });
-	const [sendmapsSort, setSendmapsSort] = useState<SortState>({ key: 'self_ms', dir: 'desc' });
-	const [hdSort, setHdSort] = useState<SortState>({ key: 'hard_delete_ms', dir: 'desc' });
-	const [snapSort, setSnapSort] = useState<SortState>({ key: 'id', dir: 'asc' });
-	const [eventSort, setEventSort] = useState<SortState>({ key: 'recorded_at', dir: 'asc' });
+	const [sorts, setSorts] = useState<Record<RoundSortTable, SortState>>(INITIAL_ROUND_SORTS);
 
-	const onSortSnapProcs = (key: string, defDir?: SortDir) =>
-		setSnapProcsSort((prev) => toggleSort(prev, key, defDir));
-	const onSortSnapSs = (key: string, defDir?: SortDir) =>
-		setSnapSsSort((prev) => toggleSort(prev, key, defDir));
-	const onSortSnapSendmaps = (key: string, defDir?: SortDir) =>
-		setSnapSendmapsSort((prev) => toggleSort(prev, key, defDir));
-	const onSortSs = (key: string, defDir?: SortDir) =>
-		setSsSort((prev) => toggleSort(prev, key, defDir));
-	const onSortProc = (key: string, defDir?: SortDir) =>
-		setProcSort((prev) => toggleSort(prev, key, defDir));
-	const onSortSendmaps = (key: string, defDir?: SortDir) =>
-		setSendmapsSort((prev) => toggleSort(prev, key, defDir));
-	const onSortHd = (key: string, defDir?: SortDir) =>
-		setHdSort((prev) => toggleSort(prev, key, defDir));
-	const onSortSnap = (key: string, defDir?: SortDir) =>
-		setSnapSort((prev) => toggleSort(prev, key, defDir));
-	const onSortEvent = (key: string, defDir?: SortDir) =>
-		setEventSort((prev) => toggleSort(prev, key, defDir));
+	const onSort = (table: RoundSortTable) => (key: string, defDir?: SortDir) =>
+		setSorts((prev) => ({ ...prev, [table]: toggleSort(prev[table], key, defDir) }));
 
 	const quickRounds = useMemo(
 		() => [...recentRounds].reverse().slice(0, 6),
@@ -362,14 +388,14 @@ export function RoundTab(props: {
 										) : (
 											<Table className="PerfAnalytics__table">
 												<Table.Row header>
-													<SortableCell label="Proc" sortKey="name" sort={snapProcsSort} defaultDir="asc" onSort={onSortSnapProcs} />
-													<SortableCell label="Self ms" sortKey="self_ms" sort={snapProcsSort} onSort={onSortSnapProcs} />
-													<SortableCell label="Total ms" sortKey="total_ms" sort={snapProcsSort} onSort={onSortSnapProcs} />
-													<SortableCell label="Calls" sortKey="calls" sort={snapProcsSort} onSort={onSortSnapProcs} />
+													<SortableCell label="Proc" sortKey="name" sort={sorts.snapProcs} defaultDir="asc" onSort={onSort('snapProcs')} />
+													<SortableCell label="Self ms" sortKey="self_ms" sort={sorts.snapProcs} onSort={onSort('snapProcs')} />
+													<SortableCell label="Total ms" sortKey="total_ms" sort={sorts.snapProcs} onSort={onSort('snapProcs')} />
+													<SortableCell label="Calls" sortKey="calls" sort={sorts.snapProcs} onSort={onSort('snapProcs')} />
 												</Table.Row>
 												{sortByKey(
 													snapshotDetail.procs,
-													snapProcsSort,
+													sorts.snapProcs,
 													(p: ProcRow, k) => p[k as keyof ProcRow],
 												)
 													.slice(0, 15)
@@ -390,15 +416,15 @@ export function RoundTab(props: {
 										</Box>
 										<Table className="PerfAnalytics__table">
 											<Table.Row header>
-												<SortableCell label="Подсистема" sortKey="name" sort={snapSsSort} defaultDir="asc" onSort={onSortSnapSs} />
-												<SortableCell label="Cost ms" sortKey="cost_ms" sort={snapSsSort} onSort={onSortSnapSs} />
-												<SortableCell label="Usage %" sortKey="tick_usage" sort={snapSsSort} onSort={onSortSnapSs} />
-												<SortableCell label="Overrun %" sortKey="tick_overrun" sort={snapSsSort} onSort={onSortSnapSs} />
-												<SortableCell label="Slept" sortKey="slept_delta" sort={snapSsSort} onSort={onSortSnapSs} />
+												<SortableCell label="Подсистема" sortKey="name" sort={sorts.snapSs} defaultDir="asc" onSort={onSort('snapSs')} />
+												<SortableCell label="Cost ms" sortKey="cost_ms" sort={sorts.snapSs} onSort={onSort('snapSs')} />
+												<SortableCell label="Usage %" sortKey="tick_usage" sort={sorts.snapSs} onSort={onSort('snapSs')} />
+												<SortableCell label="Overrun %" sortKey="tick_overrun" sort={sorts.snapSs} onSort={onSort('snapSs')} />
+												<SortableCell label="Slept" sortKey="slept_delta" sort={sorts.snapSs} onSort={onSort('snapSs')} />
 											</Table.Row>
 											{sortByKey(
 												snapshotDetail.subsystems,
-												snapSsSort,
+												sorts.snapSs,
 												(ss: SnapshotSubsystemRow, k) => ss[k as keyof SnapshotSubsystemRow],
 											)
 												.slice(0, 15)
@@ -419,26 +445,12 @@ export function RoundTab(props: {
 										<Box bold mb={0.5} color="label">
 											Подфазы SendMaps в срезе ({snapshotDetail.sendmaps?.length || 0})
 										</Box>
-										<Table className="PerfAnalytics__table">
-											<Table.Row header>
-												<SortableCell label="Фаза SendMaps" sortKey="name" sort={snapSendmapsSort} defaultDir="asc" onSort={onSortSnapSendmaps} />
-												<SortableCell label="Time ms" sortKey="self_ms" sort={snapSendmapsSort} onSort={onSortSnapSendmaps} />
-												<SortableCell label="Calls" sortKey="calls" sort={snapSendmapsSort} onSort={onSortSnapSendmaps} />
-											</Table.Row>
-											{sortByKey(
-												snapshotDetail.sendmaps || [],
-												snapSendmapsSort,
-												(p: ProcRow, k) => p[k as keyof ProcRow],
-											)
-												.slice(0, 15)
-												.map((p) => (
-													<Table.Row key={p.name}>
-														<Table.Cell className="PerfAnalytics__mono">{p.name}</Table.Cell>
-														<Table.Cell className="PerfAnalytics__num">{p.self_ms}</Table.Cell>
-														<Table.Cell className="PerfAnalytics__num">{p.calls}</Table.Cell>
-													</Table.Row>
-												))}
-										</Table>
+										<SendMapsTable
+											rows={snapshotDetail.sendmaps || []}
+											sort={sorts.snapSendmaps}
+											onSort={onSort('snapSendmaps')}
+											limit={15}
+										/>
 									</Box>
 								)}
 							</Section>
@@ -477,39 +489,26 @@ export function RoundTab(props: {
 										Нет данных SendMaps для этого раунда (требуется ingest sendmaps-*.json).
 									</Box>
 								) : (
-									<Table className="PerfAnalytics__table">
-										<Table.Row header>
-											<SortableCell label="Фаза SendMaps" sortKey="name" sort={sendmapsSort} defaultDir="asc" onSort={onSortSendmaps} />
-											<SortableCell label="Time ms" sortKey="self_ms" sort={sendmapsSort} onSort={onSortSendmaps} />
-											<SortableCell label="Calls" sortKey="calls" sort={sendmapsSort} onSort={onSortSendmaps} />
-										</Table.Row>
-										{sortByKey(
-											roundDetail.sendmaps || [],
-											sendmapsSort,
-											(p: ProcRow, k) => p[k as keyof ProcRow],
-										).map((p) => (
-											<Table.Row key={p.name}>
-												<Table.Cell className="PerfAnalytics__mono">{p.name}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{p.self_ms}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{p.calls}</Table.Cell>
-											</Table.Row>
-										))}
-									</Table>
+									<SendMapsTable
+										rows={roundDetail.sendmaps || []}
+										sort={sorts.sendmaps}
+										onSort={onSort('sendmaps')}
+									/>
 								))}
 
 							{(subTab === 'procs' || subTab === 'init_procs') && (
 								<Table className="PerfAnalytics__table">
 									<Table.Row header>
-										<SortableCell label="Proc" sortKey="name" sort={procSort} defaultDir="asc" onSort={onSortProc} />
-										<SortableCell label="Self ms" sortKey="self_ms" sort={procSort} onSort={onSortProc} />
-										<SortableCell label="Total ms" sortKey="total_ms" sort={procSort} onSort={onSortProc} />
-										<SortableCell label="Real ms" sortKey="real_ms" sort={procSort} onSort={onSortProc} />
-										<SortableCell label="Over ms" sortKey="over_ms" sort={procSort} onSort={onSortProc} />
-										<SortableCell label="Calls" sortKey="calls" sort={procSort} onSort={onSortProc} />
+										<SortableCell label="Proc" sortKey="name" sort={sorts.proc} defaultDir="asc" onSort={onSort('proc')} />
+										<SortableCell label="Self ms" sortKey="self_ms" sort={sorts.proc} onSort={onSort('proc')} />
+										<SortableCell label="Total ms" sortKey="total_ms" sort={sorts.proc} onSort={onSort('proc')} />
+										<SortableCell label="Real ms" sortKey="real_ms" sort={sorts.proc} onSort={onSort('proc')} />
+										<SortableCell label="Over ms" sortKey="over_ms" sort={sorts.proc} onSort={onSort('proc')} />
+										<SortableCell label="Calls" sortKey="calls" sort={sorts.proc} onSort={onSort('proc')} />
 									</Table.Row>
 									{sortByKey(
 										subTab === 'procs' ? roundDetail.procs_round : roundDetail.procs_init,
-										procSort,
+										sorts.proc,
 										(p: ProcRow, k) => p[k as keyof ProcRow],
 									).map((p) => (
 										<Table.Row key={p.name}>
@@ -528,30 +527,33 @@ export function RoundTab(props: {
 								<>
 									<Table className="PerfAnalytics__table">
 										<Table.Row header>
-											<SortableCell label="Подсистема" sortKey="name" sort={ssSort} defaultDir="asc" onSort={onSortSs} />
-											<SortableCell label="Init ms" sortKey="init_ms" sort={ssSort} onSort={onSortSs} />
-											<SortableCell label="Avg Cost ms" sortKey="avg_cost_ms" sort={ssSort} onSort={onSortSs} />
-											<SortableCell label="Max Cost ms" sortKey="max_cost_ms" sort={ssSort} onSort={onSortSs} />
-											<SortableCell label="Avg Usage %" sortKey="avg_tick_usage" sort={ssSort} onSort={onSortSs} />
-											<SortableCell label="Max Overrun %" sortKey="max_tick_overrun" sort={ssSort} onSort={onSortSs} />
-											<SortableCell label="Slept" sortKey="slept_total" sort={ssSort} onSort={onSortSs} />
-											<SortableCell label="Fires" sortKey="fires_total" sort={ssSort} onSort={onSortSs} />
+											<SortableCell label="Подсистема" sortKey="name" sort={sorts.ss} defaultDir="asc" onSort={onSort('ss')} />
+											<SortableCell label="Init ms" sortKey="init_ms" sort={sorts.ss} onSort={onSort('ss')} />
+											<SortableCell label="Avg Cost ms" sortKey="avg_cost_ms" sort={sorts.ss} onSort={onSort('ss')} />
+											<SortableCell label="Max Cost ms" sortKey="max_cost_ms" sort={sorts.ss} onSort={onSort('ss')} />
+											<SortableCell label="Avg Usage %" sortKey="avg_tick_usage" sort={sorts.ss} onSort={onSort('ss')} />
+											<SortableCell label="Max Overrun %" sortKey="max_tick_overrun" sort={sorts.ss} onSort={onSort('ss')} />
+											<SortableCell label="Slept" sortKey="slept_total" sort={sorts.ss} onSort={onSort('ss')} />
+											<SortableCell label="Fires" sortKey="fires_total" sort={sorts.ss} onSort={onSort('ss')} />
 										</Table.Row>
-										{(showAllRows
-											? sortByKey(roundDetail.subsystems, ssSort, (ss: RoundSubsystemRow, k) => ss[k as keyof RoundSubsystemRow])
-											: sortByKey(roundDetail.subsystems, ssSort, (ss: RoundSubsystemRow, k) => ss[k as keyof RoundSubsystemRow]).slice(0, 50)
-										).map((ss) => (
-											<Table.Row key={ss.name}>
-												<Table.Cell>{ss.name}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{ss.init_ms}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{ss.avg_cost_ms}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{ss.max_cost_ms}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{ss.avg_tick_usage}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{ss.max_tick_overrun}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{ss.slept_total}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{ss.fires_total}</Table.Cell>
-											</Table.Row>
-										))}
+										{sortByKey(
+											roundDetail.subsystems,
+											sorts.ss,
+											(ss: RoundSubsystemRow, k) => ss[k as keyof RoundSubsystemRow],
+										)
+											.slice(0, showAllRows ? undefined : 50)
+											.map((ss) => (
+												<Table.Row key={ss.name}>
+													<Table.Cell>{ss.name}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{ss.init_ms}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{ss.avg_cost_ms}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{ss.max_cost_ms}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{ss.avg_tick_usage}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{ss.max_tick_overrun}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{ss.slept_total}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{ss.fires_total}</Table.Cell>
+												</Table.Row>
+											))}
 									</Table>
 									{roundDetail.subsystems.length > 50 && (
 										<Box mt={0.75}>
@@ -566,17 +568,17 @@ export function RoundTab(props: {
 							{subTab === 'harddels' && (
 								<Table className="PerfAnalytics__table">
 									<Table.Row header>
-										<SortableCell label="Typepath" sortKey="name" sort={hdSort} defaultDir="asc" onSort={onSortHd} />
-										<SortableCell label="HardDel ms" sortKey="hard_delete_ms" sort={hdSort} onSort={onSortHd} />
-										<SortableCell label="Max ms" sortKey="hard_delete_max_ms" sort={hdSort} onSort={onSortHd} />
-										<SortableCell label="Destroy ms" sortKey="destroy_ms" sort={hdSort} onSort={onSortHd} />
-										<SortableCell label="HardDels" sortKey="hard_deletes" sort={hdSort} onSort={onSortHd} />
-										<SortableCell label="Failures" sortKey="failures" sort={hdSort} onSort={onSortHd} />
-										<SortableCell label="QDELs" sortKey="qdels" sort={hdSort} onSort={onSortHd} />
+										<SortableCell label="Typepath" sortKey="name" sort={sorts.hd} defaultDir="asc" onSort={onSort('hd')} />
+										<SortableCell label="HardDel ms" sortKey="hard_delete_ms" sort={sorts.hd} onSort={onSort('hd')} />
+										<SortableCell label="Max ms" sortKey="hard_delete_max_ms" sort={sorts.hd} onSort={onSort('hd')} />
+										<SortableCell label="Destroy ms" sortKey="destroy_ms" sort={sorts.hd} onSort={onSort('hd')} />
+										<SortableCell label="HardDels" sortKey="hard_deletes" sort={sorts.hd} onSort={onSort('hd')} />
+										<SortableCell label="Failures" sortKey="failures" sort={sorts.hd} onSort={onSort('hd')} />
+										<SortableCell label="QDELs" sortKey="qdels" sort={sorts.hd} onSort={onSort('hd')} />
 									</Table.Row>
 									{sortByKey(
 										roundDetail.harddels,
-										hdSort,
+										sorts.hd,
 										(hd: HarddelRow, k) => hd[k as keyof HarddelRow],
 									).map((hd) => (
 										<Table.Row key={hd.name}>
@@ -596,42 +598,39 @@ export function RoundTab(props: {
 								<>
 									<Table className="PerfAnalytics__table">
 										<Table.Row header>
-											<SortableCell label="ID" sortKey="id" sort={snapSort} defaultDir="asc" onSort={onSortSnap} />
-											<SortableCell label="Время" sortKey="recorded_at" sort={snapSort} defaultDir="asc" onSort={onSortSnap} />
-											<SortableCell label="Тип" sortKey="trigger_type" sort={snapSort} defaultDir="asc" onSort={onSortSnap} />
-											<SortableCell label="Игроки" sortKey="players" sort={snapSort} onSort={onSortSnap} />
-											<SortableCell label="TD %" sortKey="td" sort={snapSort} onSort={onSortSnap} />
-											<SortableCell label="Drift ds" sortKey="drift_delta_ds" sort={snapSort} onSort={onSortSnap} />
-											<SortableCell label="MC ms" sortKey="mc_total_ms" sort={snapSort} onSort={onSortSnap} />
-											<SortableCell label="SendMaps" sortKey="sendmaps_ms" sort={snapSort} onSort={onSortSnap} />
-											<SortableCell label="Unacc." sortKey="unaccounted_ms" sort={snapSort} onSort={onSortSnap} />
-											<SortableCell label="Проки" sortKey="procs_ingested" sort={snapSort} onSort={onSortSnap} />
+											<SortableCell label="ID" sortKey="id" sort={sorts.snap} defaultDir="asc" onSort={onSort('snap')} />
+											<SortableCell label="Время" sortKey="recorded_at" sort={sorts.snap} defaultDir="asc" onSort={onSort('snap')} />
+											<SortableCell label="Тип" sortKey="trigger_type" sort={sorts.snap} defaultDir="asc" onSort={onSort('snap')} />
+											<SortableCell label="Игроки" sortKey="players" sort={sorts.snap} onSort={onSort('snap')} />
+											<SortableCell label="TD %" sortKey="td" sort={sorts.snap} onSort={onSort('snap')} />
+											<SortableCell label="Drift ds" sortKey="drift_delta_ds" sort={sorts.snap} onSort={onSort('snap')} />
+											<SortableCell label="MC ms" sortKey="mc_total_ms" sort={sorts.snap} onSort={onSort('snap')} />
+											<SortableCell label="SendMaps" sortKey="sendmaps_ms" sort={sorts.snap} onSort={onSort('snap')} />
+											<SortableCell label="Unacc." sortKey="unaccounted_ms" sort={sorts.snap} onSort={onSort('snap')} />
+											<SortableCell label="Проки" sortKey="procs_ingested" sort={sorts.snap} onSort={onSort('snap')} />
 										</Table.Row>
-										{(showAllRows
-											? sortByKey(roundDetail.snapshots, snapSort, (s: SnapshotPoint, k) =>
-													k === 'procs_ingested' ? (s.procs_ingested ? 1 : 0) : (s[k as keyof SnapshotPoint] as number | string),
-												)
-											: sortByKey(roundDetail.snapshots, snapSort, (s: SnapshotPoint, k) =>
-													k === 'procs_ingested' ? (s.procs_ingested ? 1 : 0) : (s[k as keyof SnapshotPoint] as number | string),
-												).slice(0, 50)
-										).map((s) => (
-											<Table.Row
-												key={s.id}
-												className={`PerfAnalytics__tableRow--clickable ${snapshotDetail?.id === s.id ? 'PerfAnalytics__tableRow--selected' : ''}`}
-												onClick={() => onLoadSnapshot(s.id)}
-											>
-												<Table.Cell className="PerfAnalytics__num">#{s.id}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{s.recorded_at}</Table.Cell>
-												<Table.Cell>{triggerLabel(s.trigger_type)}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{s.players}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{s.td}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{s.drift_delta_ds}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{s.mc_total_ms}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{s.sendmaps_ms}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__num">{s.unaccounted_ms}</Table.Cell>
-												<Table.Cell>{s.procs_ingested ? 'OK' : '—'}</Table.Cell>
-											</Table.Row>
-										))}
+										{sortByKey(roundDetail.snapshots, sorts.snap, (s: SnapshotPoint, k) =>
+											k === 'procs_ingested' ? (s.procs_ingested ? 1 : 0) : (s[k as keyof SnapshotPoint] as number | string),
+										)
+											.slice(0, showAllRows ? undefined : 50)
+											.map((s) => (
+												<Table.Row
+													key={s.id}
+													className={`PerfAnalytics__tableRow--clickable ${snapshotDetail?.id === s.id ? 'PerfAnalytics__tableRow--selected' : ''}`}
+													onClick={() => onLoadSnapshot(s.id)}
+												>
+													<Table.Cell className="PerfAnalytics__num">#{s.id}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{s.recorded_at}</Table.Cell>
+													<Table.Cell>{triggerLabel(s.trigger_type)}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{s.players}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{s.td}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{s.drift_delta_ds}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{s.mc_total_ms}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{s.sendmaps_ms}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__num">{s.unaccounted_ms}</Table.Cell>
+													<Table.Cell>{s.procs_ingested ? 'OK' : '—'}</Table.Cell>
+												</Table.Row>
+											))}
 									</Table>
 									{roundDetail.snapshots.length > 50 && (
 										<Box mt={0.75}>
@@ -647,22 +646,25 @@ export function RoundTab(props: {
 								<>
 									<Table className="PerfAnalytics__table">
 										<Table.Row header>
-											<SortableCell label="Время" sortKey="recorded_at" sort={eventSort} defaultDir="asc" onSort={onSortEvent} />
-											<SortableCell label="Категория" sortKey="category" sort={eventSort} defaultDir="asc" onSort={onSortEvent} />
-											<SortableCell label="Событие" sortKey="label" sort={eventSort} defaultDir="asc" onSort={onSortEvent} />
+											<SortableCell label="Время" sortKey="recorded_at" sort={sorts.event} defaultDir="asc" onSort={onSort('event')} />
+											<SortableCell label="Категория" sortKey="category" sort={sorts.event} defaultDir="asc" onSort={onSort('event')} />
+											<SortableCell label="Событие" sortKey="label" sort={sorts.event} defaultDir="asc" onSort={onSort('event')} />
 											<Table.Cell>Детали</Table.Cell>
 										</Table.Row>
-										{(showAllRows
-											? sortByKey(roundDetail.events, eventSort, (ev: PerfEventRow, k) => ev[k as keyof PerfEventRow])
-											: sortByKey(roundDetail.events, eventSort, (ev: PerfEventRow, k) => ev[k as keyof PerfEventRow]).slice(0, 50)
-										).map((ev) => (
-											<Table.Row key={ev.id}>
-												<Table.Cell className="PerfAnalytics__num">{ev.recorded_at}</Table.Cell>
-												<Table.Cell>{ev.category}</Table.Cell>
-												<Table.Cell className="PerfAnalytics__mono">{ev.label}</Table.Cell>
-												<Table.Cell>{ev.details || '—'}</Table.Cell>
-											</Table.Row>
-										))}
+										{sortByKey(
+											roundDetail.events,
+											sorts.event,
+											(ev: PerfEventRow, k) => ev[k as keyof PerfEventRow],
+										)
+											.slice(0, showAllRows ? undefined : 50)
+											.map((ev) => (
+												<Table.Row key={ev.id}>
+													<Table.Cell className="PerfAnalytics__num">{ev.recorded_at}</Table.Cell>
+													<Table.Cell>{ev.category}</Table.Cell>
+													<Table.Cell className="PerfAnalytics__mono">{ev.label}</Table.Cell>
+													<Table.Cell>{ev.details || '—'}</Table.Cell>
+												</Table.Row>
+											))}
 									</Table>
 									{roundDetail.events.length > 50 && (
 										<Box mt={0.75}>

@@ -24,13 +24,6 @@
 				"last_seen": "2026-12-15 01:00",
 				"rounds": 2
 			}
-		],
-		"testmerges": [
-			{
-				"pr_number": 9104,
-				"pr_title": "Atmos pipe network cache",
-				"rounds": 2
-			}
 		]
 	},
 	"data": {

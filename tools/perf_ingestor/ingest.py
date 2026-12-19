@@ -334,7 +334,6 @@ def compute_profile_deltas(
 def _load_round_profile_state(
 	round_dir: Path,
 	max_file_bytes: int,
-	committed: dict[int, int],
 ) -> tuple[int, dict[str, ProcEntry]]:
 	state_path = round_dir / "profiler" / STATE_FILE_NAME
 	if not state_path.is_file():
@@ -348,8 +347,7 @@ def _load_round_profile_state(
 		return (0, {})
 	if not isinstance(raw, dict):
 		return (0, {})
-	# Older checkpoints stored either the dump sequence or the snapshot ID.
-	last_seq = _to_int(raw.get("last_seq")) or committed.get(_to_int(raw.get("last_snapshot_id")), 0)
+	last_seq = _to_int(raw.get("last_seq"))
 	raw_entries = raw.get("entries")
 	prev: dict[str, ProcEntry] = {}
 	if not isinstance(raw_entries, dict):
@@ -451,9 +449,11 @@ def ingest_round_dir(
 		return stats
 
 	# Asynchronous snapshot inserts can assign IDs out of dump order.
-	committed = {sid: _dump_sort_key(Path(path))[0] for path, (sid, done) in snapshots.items() if done}
-	committed_seq = max(committed.values(), default=0)
-	last_seq, prev_entries = _load_round_profile_state(round_dir, config.max_file_bytes, committed) if files else (0, {})
+	committed_seq = max(
+		(_dump_sort_key(Path(path))[0] for path, (_, done) in snapshots.items() if done),
+		default=0,
+	)
+	last_seq, prev_entries = _load_round_profile_state(round_dir, config.max_file_bytes) if files else (0, {})
 	blocked = False
 	for rel_path, file_path, phase in files:
 		snapshot_row = snapshots.get(rel_path)
@@ -846,11 +846,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
 	delete_group = parser.add_mutually_exclusive_group()
 	delete_group.add_argument("--delete-after-ingest", action="store_true", help="Delete processed profiler JSON files.")
 	delete_group.add_argument("--keep-files", action="store_true", help="Keep profiler JSON files (default).")
-	# Keep existing service commands working after moving retention to DM.
-	parser.add_argument("--prune", action="store_true", help=argparse.SUPPRESS)
-	parser.add_argument("--periodic-days", type=int, help=argparse.SUPPRESS)
-	parser.add_argument("--spike-days", type=int, help=argparse.SUPPRESS)
-	parser.add_argument("--auto-prune-hours", type=int, help=argparse.SUPPRESS)
 	parser.add_argument("--top-self", type=int, default=40)
 	parser.add_argument("--top-total", type=int, default=40)
 	parser.add_argument("--top-over", type=int, default=25)
@@ -880,12 +875,6 @@ def main(argv: list[str] | None = None) -> int:
 		level=getattr(logging, args.log_level),
 		format="%(asctime)s [%(levelname)s] %(message)s",
 	)
-
-	if args.prune or any(value is not None for value in (args.periodic_days, args.spike_days, args.auto_prune_hours)):
-		LOGGER.warning(
-			"Ignoring legacy prune options. Only the game server removes expired DB rows. "
-			"Configure PERF_ANALYTICS_RETENTION_DAYS and PERF_ANALYTICS_SPIKE_RETENTION_DAYS there."
-		)
 
 	logs_dirs = [Path(p) for p in args.logs_dir]
 	config = IngestConfig(

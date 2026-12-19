@@ -10,19 +10,12 @@ export type CatalogCommit = {
 	rounds: number;
 };
 
-export type CatalogTestmerge = {
-	pr_number: number;
-	pr_title: string | null;
-	rounds: number;
-};
-
 export type PerfAnalyticsStaticData = {
 	db_connected: boolean;
 	analytics_enabled: boolean;
 	current_round_id: number | null;
 	maps: string[];
 	commits: CatalogCommit[];
-	testmerges: CatalogTestmerge[];
 };
 
 export type RoundTrendPoint = {
@@ -51,7 +44,7 @@ export type RoundTrendPoint = {
 	runtimes_total: number;
 };
 
-export type RoundSummary = {
+type RoundSummary = {
 	round_id: number;
 	started_at: string;
 	ended_at: string | null;
@@ -83,7 +76,7 @@ export type RoundSummary = {
 	runtimes_skipped_total: number;
 };
 
-export type RoundTestmerge = {
+type RoundTestmerge = {
 	pr_number: number;
 	pr_commit: string | null;
 	pr_title: string | null;
@@ -281,7 +274,7 @@ export type CommitSummaryRow = {
 	delta_init_pct: number;
 };
 
-export type CommitSummaryBrief = {
+type CommitSummaryBrief = {
 	commit: string;
 	rounds: number;
 	avg_players: number;

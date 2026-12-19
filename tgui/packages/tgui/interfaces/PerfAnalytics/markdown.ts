@@ -250,7 +250,7 @@ export function buildCommitsMarkdown(
 	return lines.join('\n');
 }
 
-export type AiDiagnosticPackInput = {
+type AiDiagnosticPackInput = {
 	activeTab: PerfTabId;
 	filters: FilterState;
 	currentRoundId: number | null;

@@ -36,6 +36,14 @@ type CompareSubTab = 'subsystems' | 'procs' | 'harddels';
 const MAX_DROPDOWN_COMMITS = 20;
 const MAX_COMMIT_ROWS = 50;
 
+function buildDropdownCommits(options: string[], selected: string): string[] {
+	const base = options.slice(0, MAX_DROPDOWN_COMMITS);
+	if (selected && !base.includes(selected)) {
+		return [selected, ...base.slice(0, MAX_DROPDOWN_COMMITS - 1)];
+	}
+	return base;
+}
+
 export function CommitsTab(props: {
 	commitsSummary: CommitSummaryRow[];
 	commitCompare: CommitCompareResult | null;
@@ -107,21 +115,15 @@ export function CommitsTab(props: {
 		[commitOptions, normalizedQuery],
 	);
 
-	const dropdownCommitsA = useMemo(() => {
-		const base = filteredCommitOptions.slice(0, MAX_DROPDOWN_COMMITS);
-		if (commitA && !base.includes(commitA)) {
-			return [commitA, ...base.slice(0, MAX_DROPDOWN_COMMITS - 1)];
-		}
-		return base;
-	}, [filteredCommitOptions, commitA]);
+	const dropdownCommitsA = useMemo(
+		() => buildDropdownCommits(filteredCommitOptions, commitA),
+		[filteredCommitOptions, commitA],
+	);
 
-	const dropdownCommitsB = useMemo(() => {
-		const base = filteredCommitOptions.slice(0, MAX_DROPDOWN_COMMITS);
-		if (commitB && !base.includes(commitB)) {
-			return [commitB, ...base.slice(0, MAX_DROPDOWN_COMMITS - 1)];
-		}
-		return base;
-	}, [filteredCommitOptions, commitB]);
+	const dropdownCommitsB = useMemo(
+		() => buildDropdownCommits(filteredCommitOptions, commitB),
+		[filteredCommitOptions, commitB],
+	);
 
 	const chartPoints = useMemo<ChartPoint[]>(
 		() =>

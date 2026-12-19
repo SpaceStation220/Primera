@@ -180,6 +180,11 @@ class SQLiteTestAdapter:
 
 
 class PerfIngestorTests(unittest.TestCase):
+	def make_db(self, fail_on_commit: bool = False) -> SQLiteTestAdapter:
+		db = SQLiteTestAdapter(fail_on_commit=fail_on_commit)
+		self.addCleanup(db.conn.close)
+		return db
+
 	def test_parse_and_select_top_procs(self) -> None:
 		raw = [
 			{"name": "/proc/high_self", "self": 0.25, "total": 0.30, "real": 0.30, "over": 0.0, "calls": 10},
@@ -231,7 +236,7 @@ class PerfIngestorTests(unittest.TestCase):
 				encoding="utf-8",
 			)
 
-			db = SQLiteTestAdapter()
+			db = self.make_db()
 			init_id = db.insert_snapshot(1001, 3, "init_profiler.json")
 			p1_id = db.insert_snapshot(1001, 1, "profiler/profiler-periodic-120-1.json")
 			p2_id = db.insert_snapshot(1001, 2, "profiler/profiler-spike-180-2.json")
@@ -302,7 +307,7 @@ class PerfIngestorTests(unittest.TestCase):
 			pending_file.write_text("[]", encoding="utf-8")
 			pending_sendmaps.write_text("[]", encoding="utf-8")
 
-			db = SQLiteTestAdapter(fail_on_commit=True)
+			db = self.make_db(fail_on_commit=True)
 			# First, no snapshot row exists -> skipped_pending, file stays.
 			res_pending = ingest.run_once([Path(tmp)], db, ingest.IngestConfig(delete_after_ingest=True))
 			self.assertEqual(res_pending["skipped_pending"], 1)
@@ -317,16 +322,6 @@ class PerfIngestorTests(unittest.TestCase):
 			self.assertTrue(pending_file.exists())
 			self.assertTrue(pending_sendmaps.exists())
 
-	def test_legacy_prune_flags_cannot_delete_database_rows(self) -> None:
-		with tempfile.TemporaryDirectory() as tmp, patch.object(ingest, "MySQLAdapter") as adapter:
-			args = ["--logs-dir", tmp, "--database", "test", "--user", "test", "--prune",
-					"--periodic-days", "0", "--spike-days", "0", "--auto-prune-hours", "1"]
-			with self.assertLogs("perf_ingestor", level="WARNING"), patch("time.sleep", side_effect=KeyboardInterrupt):
-				self.assertEqual(ingest.main([*args, "--watch"]), 0)
-			with self.assertLogs("perf_ingestor", level="WARNING"):
-				self.assertEqual(ingest.main([*args, "--once"]), 0)
-			adapter.return_value.prune_old_snapshots.assert_not_called()
-
 	def test_table_prefix_mismatch_keeps_files(self) -> None:
 		with tempfile.TemporaryDirectory() as tmp:
 			prof = Path(tmp) / "profiler"
@@ -334,42 +329,18 @@ class PerfIngestorTests(unittest.TestCase):
 			(prof / "round_meta.json").write_text(json.dumps({"round_id": 1, "table_prefix": "SS13_"}))
 			dump = prof / "profiler-periodic-60-1.json"
 			dump.write_text("[]")
-			db = SQLiteTestAdapter()
+			db = self.make_db()
 			cfg = ingest.IngestConfig(delete_after_ingest=True, delete_orphans_after_seconds=1)
 			result = ingest.ingest_round_dir(Path(tmp), db, cfg, now_ts=dump.stat().st_mtime + 100)
 			self.assertEqual(result["errors"], 1)
 			self.assertTrue(dump.exists())
-
-	def test_recover_snapshot_id_checkpoint_in_dump_order(self) -> None:
-		with tempfile.TemporaryDirectory() as tmp:
-			prof = Path(tmp) / "profiler"
-			prof.mkdir()
-			(prof / "round_meta.json").write_text(json.dumps({"round_id": 1}))
-			db = SQLiteTestAdapter()
-			cfg = ingest.IngestConfig(delete_after_ingest=True)
-			dumps = [prof / f"profiler-periodic-{60 * seq}-{seq}.json" for seq in (1, 2, 3)]
-			for dump in reversed(dumps):
-				db.insert_snapshot(1, 1, f"profiler/{dump.name}")
-			dumps[0].write_text(json.dumps([{"name": "/proc/test", "self": 1}]))
-			self.assertEqual(ingest.run_once([Path(tmp)], db, cfg)["ingested"], 1)
-			state_path = prof / ingest.STATE_FILE_NAME
-			state = json.loads(state_path.read_text())
-			state.pop("last_seq", None)
-			state_path.write_text(json.dumps(state))
-
-			dumps[1].write_text(json.dumps([{"name": "/proc/test", "self": 2}]))
-			with patch.object(ingest, "_save_round_profile_state", side_effect=OSError("interrupted")):
-				self.assertEqual(ingest.run_once([Path(tmp)], db, cfg)["ingested"], 1)
-			dumps[2].write_text(json.dumps([{"name": "/proc/test", "self": 3}]))
-			self.assertEqual(ingest.run_once([Path(tmp)], db, cfg)["errors"], 0)
-			self.assertEqual(db.conn.execute("SELECT self_ms FROM perf_round_procs").fetchall(), [(3000,)])
 
 	def test_missing_baseline_cannot_recount_a_committed_dump(self) -> None:
 		with tempfile.TemporaryDirectory() as tmp:
 			prof = Path(tmp) / "profiler"
 			prof.mkdir()
 			(prof / "round_meta.json").write_text(json.dumps({"round_id": 1}))
-			db = SQLiteTestAdapter()
+			db = self.make_db()
 			cfg = ingest.IngestConfig(delete_after_ingest=True)
 			first = prof / "profiler-periodic-60-1.json"
 			first.write_text(json.dumps([{"name": "/proc/test", "self": 1}]))
@@ -396,7 +367,7 @@ class PerfIngestorTests(unittest.TestCase):
 			orphan_file = prof_dir / "profiler-periodic-200-2.json"
 			orphan_file.write_text("[]", encoding="utf-8")
 
-			db = SQLiteTestAdapter()
+			db = self.make_db()
 			db.insert_snapshot(3001, 1, "profiler/profiler-periodic-100-1.json")
 
 			cfg = ingest.IngestConfig(
@@ -457,7 +428,7 @@ class PerfIngestorTests(unittest.TestCase):
 			)
 			sm2.write_text("{corrupt json", encoding="utf-8")
 
-			db = SQLiteTestAdapter()
+			db = self.make_db()
 			snap1 = db.insert_snapshot(4001, 1, "profiler/profiler-periodic-600-1.json")
 			snap2 = db.insert_snapshot(4001, 2, "profiler/profiler-spike-900-2.json")
 
@@ -555,7 +526,7 @@ class PerfIngestorTests(unittest.TestCase):
 				encoding="utf-8",
 			)
 
-			db = SQLiteTestAdapter(fail_on_commit=True)
+			db = self.make_db(fail_on_commit=True)
 			s1 = db.insert_snapshot(5001, 1, "profiler/profiler-periodic-300-1.json")
 			s3 = db.insert_snapshot(5001, 1, "profiler/profiler-periodic-600-3.json")
 
@@ -629,7 +600,7 @@ class PerfIngestorTests(unittest.TestCase):
 			f1.write_text(json.dumps([{"name": "/proc/cum", "self": 1.0, "total": 1.0, "real": 1.0, "over": 0, "calls": 10}]), encoding="utf-8")
 			f2.write_text(json.dumps([{"name": "/proc/cum", "self": 2.0, "total": 2.0, "real": 2.0, "over": 0, "calls": 20}]), encoding="utf-8")
 
-			db1 = SQLiteTestAdapter()
+			db1 = self.make_db()
 			s1 = db1.insert_snapshot(6001, 1, "profiler/profiler-periodic-100-1.json")
 			s2 = db1.insert_snapshot(6001, 1, "profiler/profiler-periodic-200-2.json")
 
@@ -670,7 +641,7 @@ class PerfIngestorTests(unittest.TestCase):
 			f1.write_text(json.dumps([{"name": "/proc/cum", "self": 1.0, "total": 1.0, "real": 1.0, "over": 0, "calls": 10}]), encoding="utf-8")
 			f2.write_text(json.dumps([{"name": "/proc/cum", "self": 2.0, "total": 2.0, "real": 2.0, "over": 0, "calls": 20}]), encoding="utf-8")
 
-			db2 = SQLiteTestAdapter()
+			db2 = self.make_db()
 			db2.insert_snapshot(6002, 1, "profiler/profiler-periodic-100-1.json")
 			db2.insert_snapshot(6002, 1, "profiler/profiler-periodic-200-2.json")
 

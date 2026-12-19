@@ -13,11 +13,11 @@
 	default = TRUE
 
 /datum/config_entry/number/perf_analytics_profile_pause_td
-	default = 35
+	default = 50
 	min_val = 0
 
 /datum/config_entry/number/perf_analytics_max_standby_queries
-	default = 10
+	default = 50
 	min_val = 1
 
 /datum/config_entry/number/perf_analytics_retention_days
