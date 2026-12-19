@@ -330,8 +330,9 @@ export function RoundTab(props: {
 								<KpiCard
 									label="Лаги (TD)"
 									value={`${summary.avg_td}%`}
-									sub={`P50: ${summary.p50_td}% | P95: ${summary.p95_td}% | Пик: ${summary.max_td}% | Спайки: ${summary.spike_count}`}
+									sub={`Обычно: ${summary.p50_td}% | Просадки: ${summary.p95_td}% | Пик: ${summary.max_td}% | Спайки: ${summary.spike_count}`}
 									color={summary.p95_td > 35 || summary.max_td > 50 ? 'bad' : summary.avg_td > 15 ? 'average' : 'good'}
+									tooltip="Среднее за раунд; Обычно (P50) — типичный фоновый уровень; Просадки (P95) — уровень в 5% худших моментов; Пик — максимальный одиночный замер."
 								/>
 								<KpiCard
 									label="Логика (MC)"

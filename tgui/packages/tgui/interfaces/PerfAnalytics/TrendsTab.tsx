@@ -15,7 +15,7 @@ import type { ChartMarker, ChartPoint, ChartSeries, FilterState, RoundTrendPoint
 
 const TREND_SERIES: ChartSeries[] = [
 	{ key: 'avg_td', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
-	{ key: 'p95_td', label: 'TD P95 %', colorVar: 'var(--color-average)', unit: '%', defaultVisible: false },
+	{ key: 'p95_td', label: 'Просадки TD', colorVar: 'var(--color-average)', unit: '%', defaultVisible: false },
 	{ key: 'avg_mc_ms', label: 'MC', colorVar: 'var(--color-primary)', unit: 'ms/t', defaultVisible: true },
 	{ key: 'avg_sendmaps_ms', label: 'SendMaps', colorVar: 'var(--color-orange)', unit: 'ms/t', defaultVisible: true },
 	{ key: 'avg_air_ms', label: 'Air', colorVar: 'var(--color-teal)', unit: 'ms/t', defaultVisible: false },
@@ -162,9 +162,9 @@ export function TrendsTab(props: {
 						<KpiCard
 							label="Лаги (TD)"
 							value={`${kpis.avgTd.toFixed(1)}%`}
-							sub={`P95: ${kpis.p95Td.toFixed(1)}% | Пик: ${kpis.maxTd.toFixed(1)}%`}
+							sub={`В просадках: ${kpis.p95Td.toFixed(1)}% | Пик: ${kpis.maxTd.toFixed(1)}%`}
 							color={kpis.p95Td > 35 || kpis.avgTd > 20 ? 'bad' : kpis.avgTd > 8 ? 'average' : 'good'}
-							tooltip="Взвешенное замедление времени сервера (avg, P95 по 10с сэмплам и пик). До 5% — отлично, P95 выше 35% — заметные лаги."
+							tooltip="Среднее замедление сервера; В просадках (P95) — уровень лагов в 5% худших моментов; Пик — максимальный одиночный замер. До 5% — отлично, просадки выше 35% — заметные лаги."
 						/>
 						<KpiCard
 							label="Логика (MC)"
@@ -210,7 +210,7 @@ export function TrendsTab(props: {
 								<SortableCell label="Карта" sortKey="map_name" sort={sort} defaultDir="asc" onSort={onSort} />
 								<SortableCell label="Версия" sortKey="master_commit" sort={sort} defaultDir="asc" onSort={onSort} />
 								<SortableCell label="Онлайн" sortKey="avg_players" sort={sort} onSort={onSort} />
-								<SortableCell label="Лаги (TD avg/P95/max)" sortKey="avg_td" sort={sort} onSort={onSort} />
+								<SortableCell label="Лаги (ср. / прос. / пик)" sortKey="avg_td" sort={sort} onSort={onSort} />
 								<SortableCell label="MC (ms/t)" sortKey="avg_mc_ms" sort={sort} onSort={onSort} />
 								<SortableCell label="SendMaps (ms/t)" sortKey="avg_sendmaps_ms" sort={sort} onSort={onSort} />
 								<SortableCell label="Скрытая (ms/t)" sortKey="avg_unaccounted_ms" sort={sort} onSort={onSort} />
