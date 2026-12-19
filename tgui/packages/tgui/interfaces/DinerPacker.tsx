@@ -651,19 +651,21 @@ export function Packer(props: { data: PackerData; act: Act }) {
         </div>
 
         <div className="Diner__packExit" data-ready={ready}>
-          <div className="Diner__packSlot">
-            <div
-              className="Diner__packSlotArt"
-              key={`${style.id}:${takeaway}:${strike}`}
-            >
-              <CarrierArt style={style} takeaway={takeaway} />
+          <div
+            className="Diner__packSlot"
+            key={strike}
+            data-sealing={strike > 0}
+          >
+            <div className="Diner__packCarriage">
+              <div
+                className="Diner__packSlotArt"
+                key={`${style.id}:${takeaway}`}
+              >
+                <CarrierArt style={style} takeaway={takeaway} />
+              </div>
             </div>
             {strike > 0 && (
-              <div
-                className="Diner__packStrike"
-                key={strike}
-                aria-hidden="true"
-              >
+              <div className="Diner__packStrike" aria-hidden="true">
                 <i />
                 <i />
                 <i />
@@ -707,17 +709,18 @@ function FeedWindow({ paper, stock }: { paper: boolean; stock: number }) {
   const status = {
     missing: 'нет кассеты',
     out: 'пусто',
-    low: 'на исходе',
-    ok: 'в наличии',
+    low: `на исходе, осталось ${stock}`,
+    ok: `в наличии ${stock}`,
   };
 
   return (
     <span
       className="Diner__packStock"
+      data-stock={stock < 0 ? '—' : stock}
       data-medium={paper ? 'paper' : 'plastic'}
       data-feed={feed}
       role="img"
-      aria-label={`${medium}: ${status[feed]}`}
+      aria-label={`${medium} — ${status[feed]}`}
     >
       <span className="Diner__packRoll" />
       <span className="Diner__packSensor" />

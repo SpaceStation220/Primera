@@ -180,7 +180,7 @@
 	. = ..()
 	switch(design_choice)
 		if("NanotrasenStandard")
-			desc = "Бумажный пакет с эмблемой NanoTrasen."
+			desc = "Бумажный пакет с эмблемой Nanotrasen."
 		if("SyndiSnacks")
 			desc = "Пакет с эмблемой SyndiSnacks."
 		if("Heart")

@@ -171,7 +171,11 @@ function king(ctx: Context, f: DishSurface, t: number, phase: number) {
     const top = round(
       -10 + (y - s.h / 2 + 1) * drop + 1.55 * pulse(t, 0.54, 0.67, 0.67, 0.87),
     );
-    crown(ctx, -6, top);
+    // Let the crown emerge inside the glass instead of clipping it at the rim.
+    ctx.save();
+    ctx.globalAlpha *= min(1, (top + 10) / 12);
+    crown(ctx, -6, max(2, top));
+    ctx.restore();
     s.sparkle(5, top + 3, 3 * sin(PI * rise(t, 0.85, 1.52)));
   }
 }

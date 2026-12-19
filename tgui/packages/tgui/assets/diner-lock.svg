@@ -1,19 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <defs>
-    <linearGradient id="latch">
-      <stop stop-color="#335159"/><stop offset=".18" stop-color="#fffddd"/>
-      <stop offset=".42" stop-color="#819fa0"/><stop offset=".71" stop-color="#f8ffe9"/>
-      <stop offset="1" stop-color="#405665"/>
-    </linearGradient>
-    <linearGradient id="brass" x2="0" y2="1">
-      <stop stop-color="#fff5a9"/><stop offset=".16" stop-color="#ffe081"/>
-      <stop offset=".63" stop-color="#ec9d43"/><stop offset=".83" stop-color="#d47a31"/>
-      <stop offset="1" stop-color="#ffbf5b"/>
-    </linearGradient>
-  </defs>
-  <path d="M6 12V8a6 6 0 0 1 12 0v4" stroke="#101c27" stroke-width="6" fill="none"/>
-  <path d="M6 12V8a6 6 0 0 1 12 0v4" stroke="url(#latch)" stroke-width="3" fill="none"/>
-  <rect x="2" y="9" width="20" height="14" rx="3" fill="url(#brass)" stroke="#142330" stroke-width="2"/>
-  <path d="M5 11h14" stroke="#fff1b1"/>
-  <path d="M10 19l.7-3a2.3 2.3 0 1 1 2.6 0l.7 3z" fill="#362320"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges">
+  <path fill="#362831" d="M3 0h4v1h1v1h1v2h1v5H9v1H1V9H0V4h1V2h1V1h1z"/>
+  <path fill="#b8c2bd" d="M3 1h4v1h1v2H6V2H4v2H2V2h1z"/>
+  <path fill="#fff5dc" d="M3 1h3v1H3zM2 2h1v2H2z"/>
+  <path fill="#a25a32" d="M1 4h8v5H1z"/>
+  <path fill="#e4a654" d="M1 4h7v4H1z"/>
+  <path fill="#ffdf97" d="M1 4h7v1H1zM1 5h1v2H1z"/>
+  <path fill="#362831" d="M4 5h2v3H4z"/>
 </svg>
