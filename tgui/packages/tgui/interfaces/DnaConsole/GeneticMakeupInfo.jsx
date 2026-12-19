@@ -1,4 +1,15 @@
-import { LabeledList, Section } from 'tgui-core/components';
+import { Box, LabeledList, Section } from 'tgui-core/components';
+
+export const AppearanceSequences = ({ makeup }) => (
+  <>
+    <LabeledList.Item label="Базовая ДНК">
+      <Box style={{ wordBreak: 'break-all' }}>{makeup.UI || 'Нет данных'}</Box>
+    </LabeledList.Item>
+    <LabeledList.Item label="Видовая ДНК">
+      <Box style={{ wordBreak: 'break-all' }}>{makeup.UF || 'Нет данных'}</Box>
+    </LabeledList.Item>
+  </>
+);
 
 export const GeneticMakeupInfo = (props) => {
   const { makeup } = props;
@@ -15,12 +26,7 @@ export const GeneticMakeupInfo = (props) => {
         <LabeledList.Item label="Отпечаток ДНК">
           {makeup.UE || 'Нет данных'}
         </LabeledList.Item>
-        <LabeledList.Item label="Базовая ДНК">
-          {makeup.UI || 'Нет данных'}
-        </LabeledList.Item>
-        <LabeledList.Item label="Видовая ДНК">
-          {makeup.UF || 'Нет данных'}
-        </LabeledList.Item>
+        <AppearanceSequences makeup={makeup} />
       </LabeledList>
     </Section>
   );

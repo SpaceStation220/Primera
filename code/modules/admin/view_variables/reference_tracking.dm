@@ -87,6 +87,8 @@ GLOBAL_ALIST_EMPTY(reftracker_skip_typecache_b)
 	//And global.vars is a really weird list
 	var/global_vars = list()
 	for(var/key in global.vars)
+		if(isnull(key))
+			continue
 		global_vars[key] = global.vars[key]
 
 	DoSearchVar(global_vars, "Native Global", starting_time)

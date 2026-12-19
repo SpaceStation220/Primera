@@ -1179,7 +1179,11 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 			force_string = "exceptionally robust"
 	last_force_string_check = force
 
-/obj/item/proc/openTip(location, control, params, user)
+/obj/item/proc/openTip(location, control, params, mob/user)
+	if(QDELETED(src) || !ismob(user) || QDELETED(user))
+		return
+	if(!user.client || ((get(src, /mob) != user) && !loc?.atom_storage && !(item_flags & IN_STORAGE)))
+		return
 	if(last_force_string_check != force && !(item_flags & FORCE_STRING_OVERRIDE))
 		set_force_string()
 	if(!(item_flags & FORCE_STRING_OVERRIDE))
@@ -1272,7 +1276,7 @@ GAME_VERB_SRC(/obj/item, verb_pickup, oview(1), "Pick up", null)
 		if(delay >= MIN_TOOL_OPERATING_DELAY)
 			play_tool_operating_sound(target, volume)
 
-		if(!do_after(user, delay, target=target, extra_checks=tool_check))
+		if(!do_after(user, delay, target=target, extra_checks=tool_check, work_departments = tool_behaviour == TOOL_MINING ? "cargo" : (iscarbon(target) ? list("engineering", "medical") : "engineering"), ipc_action_kind = "engineering_tools"))
 			return
 	else
 		// Invoke the extra checks once, just in case.

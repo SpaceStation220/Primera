@@ -13,7 +13,7 @@ it('ranks payouts across hubs within each unit and restores catalogue order', ()
     output_problem: null,
     offers: [],
   };
-  const open = { status: 'open', quantity: null } as const;
+  const open = { status: 'open', quantity: null, preview: null } as const;
   const hubs: TradeHub[] = [
     {
       ...hub,
@@ -55,6 +55,7 @@ it('ranks payouts across hubs within each unit and restores catalogue order', ()
 
 it('puts open premium requests first and filters demand without mixing in export rates', () => {
   const item = {
+    preview: null,
     name: 'Glass',
     status: 'open',
     quantity: 5,
@@ -73,6 +74,7 @@ it('puts open premium requests first and filters demand without mixing in export
       { ...item, id: 'open', unit_reward: 40 },
       {
         id: 'export',
+        preview: null,
         name: 'Ore',
         status: 'open',
         quantity: null,
@@ -101,6 +103,7 @@ it('puts open premium requests first and filters demand without mixing in export
 
 it('compares available shipments by cost per matching unit, not by pack name or total', () => {
   const pack = {
+    preview: null,
     name: 'Kit',
     group: 'Supplies',
     price: 100,

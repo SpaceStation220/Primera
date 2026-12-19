@@ -579,6 +579,8 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 
 /// Removes the passed in action from its current position on the screen
 /datum/hud/proc/hide_action(atom/movable/screen/movable/action_button/button)
+	if(mymob?.client?.tooltips?.last_target == button)
+		closeToolTip(mymob)
 	switch(button.location)
 		if(SCRN_OBJ_DEFAULT) // Invalid
 			CRASH("We just tried to hide an action buttion that somehow has the default position as its location, you done fucked up")

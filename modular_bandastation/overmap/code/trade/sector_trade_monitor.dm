@@ -47,11 +47,21 @@
 		))
 	return manifest
 
+/// Keep only a DMI reference and state in the report, without spawning the goods.
+/proc/trade_report_preview(atom/movable/product_type)
+	if(!product_type || !icon_exists(initial(product_type.icon), initial(product_type.icon_state)))
+		return null
+	return list("icon" = initial(product_type.icon), "icon_state" = initial(product_type.icon_state))
+
 /** Snapshot demand, stock and base prices before applying any individual trading terms. */
 /datum/overmap/sector/space/proc/refresh_trade_report()
 	if(!isnull(trade_report_at) && world.time < trade_report_at + SECTOR_TRADE_REPORT_INTERVAL)
 		return FALSE
 
+	var/static/list/reward_types = list(
+		"bounty_cube" = /obj/item/bounty_cube,
+		"decrypted_cache" = /obj/structure/closet/crate/secure/bitrunning/decrypted,
+	)
 	var/list/hubs = list()
 	var/list/manifests = list()
 	var/list/demand = list()
@@ -87,6 +97,7 @@
 			requests += list(list(
 				"id" = "[request_type]",
 				"name" = request.name,
+				"preview" = trade_report_preview(request.item_type),
 				"status" = status,
 				"quantity" = isnull(request.remaining) ? null : min(request.remaining, request.batch_size - request.delivered),
 				"unit_reward" = request.unit_reward,
@@ -97,6 +108,7 @@
 			requests += list(list(
 				"id" = quote["id"],
 				"name" = quote["name"],
+				"preview" = trade_report_preview(reward_types[quote["id"]]),
 				"status" = "open",
 				"quantity" = null,
 				"rate_percent" = quote["rate"],
@@ -116,6 +128,8 @@
 		var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
 		var/list/matches = list()
 		manifest["contents"] = pack.trade_manifest(demand, matches)
+		var/preview_type = length(manifest["contents"]) ? pack.contains[1] : (pack.storage_override || pack.crate_type)
+		manifest["preview"] = trade_report_preview(preview_type)
 		manifest["matches"] = matches
 	trade_report = hubs
 	trade_report_at = world.time
@@ -153,6 +167,7 @@
 			offers += list(list(
 				"id" = "[pack_id]", "name" = pack.name, "group" = core.groups[pack_id],
 				"stock" = offer["stock"], "price" = core.purchase_price(offer["price"], reputation),
+				"preview" = manifest["preview"],
 				"description" = pack.desc, "contents" = manifest["contents"],
 				"matches" = manifest["matches"],
 			))

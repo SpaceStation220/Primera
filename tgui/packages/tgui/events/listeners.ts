@@ -9,6 +9,19 @@ import {
 import { ping } from './handlers/ping';
 import { suspend } from './handlers/suspense';
 import { update } from './handlers/update';
+import { capturedKeybindAtom, store } from './store';
+
+let keybindCaptureSeq = 0;
+
+function handleKeybindCapture(payload: { combo?: string }): void {
+  if (!payload?.combo) {
+    return;
+  }
+  store.set(capturedKeybindAtom, {
+    combo: payload.combo,
+    id: ++keybindCaptureSeq,
+  });
+}
 
 /**
  * A string/handler map.
@@ -18,6 +31,8 @@ const listeners = {
   // Assets
   'asset/mappings': handleLoadAssets,
   'asset/stylesheet': loadStyleSheet,
+  // Keybinds
+  'keybind/capture': handleKeybindCapture,
   // Standard window events
   ping,
   resetposition: () => {

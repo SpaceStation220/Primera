@@ -3,36 +3,92 @@
 	"scope": "Non-audio maps, imported icons and generated previews introduced or modified by space-overmap modules. Embedded code and existing referenced assets retain their original notices.",
 	"assets": [
 		{
-			"path": "modular_bandastation/overmap/icons/corsair_worn.dmi",
-			"sha256": "f59a2ea64ef8ac30eb0020a5e86ff144f9080519e06775c206bd63553a6dfa69",
+			"path": "modular_bandastation/overmap/docs/ship-navigation.png",
+			"sha256": "f50679e71bd695307e8b230d645f0325f613b676b77d08e8d8386c5c25361a5a",
 			"license": "CC-BY-SA-3.0",
-			"authors": ["Автор эскиза, предоставленного для задачи", "BandaStation contributors"],
-			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#мод-корсар"},
-			"changes": "Four-direction worn layers for the deployed and sealed suit, plus the visor overlay."
+			"authors": ["BandaStation contributors", "TGUI contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#корабельные-пульты"},
+			"changes": "TGUI preview of the ship navigation console with sample telemetry."
 		},
 		{
-			"path": "modular_bandastation/overmap/icons/corsair_items.dmi",
-			"sha256": "5b2e5d6c35348954b5e9958b28902f32c0a5289a061b1bb6837d8f737af4eb59",
+			"path": "modular_bandastation/overmap/docs/ship-consoles.png",
+			"sha256": "14c4770dc77619bc1b7998e0854737cd38409c2e2430c6dd31db3d3c78ee6563",
 			"license": "CC-BY-SA-3.0",
-			"authors": ["Автор эскиза, предоставленного для задачи", "BandaStation contributors", "OpenAI ImageGen (folded control concept)"],
-			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#мод-корсар"},
-			"changes": "Inventory icons for the control and the four suit parts, including an animated active control."
+			"authors": ["BandaStation contributors", "TGUI contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#корабельные-пульты"},
+			"changes": "Four TGUI previews of the planetary survey, power, engine and dock panels with sample data."
 		},
 		{
-			"path": "modular_bandastation/overmap/icons/corsair_lefthand.dmi",
-			"sha256": "fd3282f8020917b2f437bb5d1ab913690c93aeed44c1806e222651a9b06ef8ef",
+			"path": "modular_bandastation/overmap/docs/ship-dispatch.png",
+			"sha256": "b8f67081f0e5842d672d7a42ff21e8f0dc63a23589fc227582fd9b9a18043a74",
 			"license": "CC-BY-SA-3.0",
-			"authors": ["Автор эскиза, предоставленного для задачи", "BandaStation contributors"],
-			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#мод-корсар"},
-			"changes": "Four-direction control unit sprites anchored to the left hand."
+			"authors": ["BandaStation contributors", "TGUI contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#корабельные-пульты"},
+			"changes": "TGUI preview of the station ship dispatch terminal with sample berths and a supply budget."
 		},
 		{
-			"path": "modular_bandastation/overmap/icons/corsair_righthand.dmi",
-			"sha256": "4af15b1f975322be0de90db73550f188429b78b310a2cde948d6dc57e1f5e2be",
+			"path": "modular_bandastation/overmap/icons/comet_clothing.dmi",
+			"sha256": "42943e0e25cf14ec19946e1b8c1dbf5b2635936a248f32fea2f29e2360126093",
 			"license": "CC-BY-SA-3.0",
-			"authors": ["Автор эскиза, предоставленного для задачи", "BandaStation contributors"],
-			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#мод-корсар"},
-			"changes": "Four-direction control unit sprites anchored to the right hand."
+			"authors": ["BandaStation contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#такси-комета"},
+			"changes": "Original item sprites for the Comet driver uniform, cap and engineer overalls."
+		},
+		{
+			"path": "modular_bandastation/overmap/icons/comet_clothing_worn.dmi",
+			"sha256": "3f491ee0dbe3e537734a21b07a6f7d28a9ddd84578eea821b1456e8605c09ffa",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["BandaStation contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#такси-комета"},
+			"changes": "Original four-direction worn sprites for the Comet driver and engineer."
+		},
+		{
+			"path": "modular_bandastation/overmap/icons/comet_clothing_lefthand.dmi",
+			"sha256": "231161788dd10e7cde79c2cf9d6340b8be92c5fe46c09864996afbc001803997",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["BandaStation contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#такси-комета"},
+			"changes": "Original four-direction left-hand sprites for the Comet uniforms and cap."
+		},
+		{
+			"path": "modular_bandastation/overmap/icons/comet_clothing_righthand.dmi",
+			"sha256": "1411694ad40009f0b295f5d8768116e7d971fa848f9e6ecbeafa9409c8213709",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["BandaStation contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#такси-комета"},
+			"changes": "Original four-direction right-hand sprites for the Comet uniforms and cap."
+		},
+		{
+			"path": "modular_bandastation/overmap/icons/comet_id.dmi",
+			"sha256": "b52eb10b3f7c333a3bc779e71a2c77cfef479453e6cf18cc3f1fefa79ccaca74",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["BandaStation contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#такси-комета"},
+			"changes": "Original Comet ID card faces, signature, colour masks and steering wheel and wrench insignia."
+		},
+		{
+			"path": "modular_bandastation/overmap/docs/comet-ship.png",
+			"sha256": "480728dfb01bf931832ec91ebaf70a3bda785abdacad757ca1d91c13ea2e8f72",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["Voidcrew-LRP, Shiptest, Whitesands and TG contributors", "BandaStation contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#такси-комета"},
+			"changes": "Full-light BYOND capture of the Comet taxi on the overmap, including the crew."
+		},
+		{
+			"path": "modular_bandastation/overmap/docs/comet-crew.png",
+			"sha256": "64b158d19654c0f4e25fa2242ee7c000b7580c938500bdd7f0accb7b5490e714",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["tgstation contributors", "BandaStation contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#такси-комета"},
+			"changes": "In-game Comet clothing and ID sprites shown on two standard test characters."
+		},
+		{
+			"path": "modular_bandastation/overmap/docs/comet-pda.png",
+			"sha256": "00584685e0f1ce7177d34fade59d3ad33fbe72aaf40dc6cbbd626bf6b4ad7ae5",
+			"license": "CC-BY-SA-3.0",
+			"authors": ["BandaStation contributors", "TGUI contributors"],
+			"source": {"attribution": "modular_bandastation/overmap/ATTRIBUTION.md#такси-комета"},
+			"changes": "Passenger and crew views from TGUI preview with sample bookings and fictional names."
 		},
 		{
 			"path": "modular_bandastation/overmap/icons/trade_insignia.dmi",
