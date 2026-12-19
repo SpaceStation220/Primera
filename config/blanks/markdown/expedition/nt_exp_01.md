@@ -11,12 +11,12 @@
 
 </br>
 
-<b> Лидер Экспедиционной команды: [input_field autofill_type=name]<br>Пилот: [input_field autofill_type=name]<br>Иследователь: [input_field autofill_type=name]<br>Иследователь: [input_field autofill_type=name]<br>Иследователь: [input_field autofill_type=name]<br>Полевой медик: [input_field autofill_type=name]<br>Полевой инженер: [input_field autofill_type=name]<br><br>Учёные, шахтёры и прочий персонал: [input_field]<br><br></b>
+<b> Лидер Экспедиционной команды: [input_field autofill_type=name]<br>Пилот: [input_field autofill_type=name]<br>Исследователь: [input_field autofill_type=name]<br>Исследователь: [input_field autofill_type=name]<br>Исследователь: [input_field autofill_type=name]<br>Полевой медик: [input_field autofill_type=name]<br>Полевой инженер: [input_field autofill_type=name]<br><br>Учёные, шахтёры и прочий персонал: [input_field]<br><br></b>
 
 </br>
 
 <b> Дата и время отправления: [input_field] </b>
-<br><b> Дата и время предпологаемого возвращения: [input_field] </b>
+<br><b> Дата и время предполагаемого возвращения: [input_field] </b>
 
 [blank_footer content = <b>Манифест составляется для единоразового
 использования на одной миссии.
