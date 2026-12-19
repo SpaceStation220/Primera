@@ -268,16 +268,18 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 /datum/perf_analytics_ui/proc/sanitize_date(value)
 	if(!istext(value) || !length(value))
 		return null
-	var/static/regex/date_re = regex(@"^\d{4}-\d{2}-\d{2}$")
-	if(!date_re.Find(value))
+	if(!SSperf_analytics.date_re)
+		SSperf_analytics.date_re = regex(@"^\d{4}-\d{2}-\d{2}$")
+	if(!SSperf_analytics.date_re.Find(value))
 		return null
 	return value
 
 /datum/perf_analytics_ui/proc/sanitize_commit(value)
 	if(!istext(value) || !length(value))
 		return null
-	var/static/regex/sha_re = regex(@"^[0-9a-fA-F]{4,40}$")
-	if(!sha_re.Find(value))
+	if(!SSperf_analytics.sha_re)
+		SSperf_analytics.sha_re = regex(@"^[0-9a-fA-F]{4,40}$")
+	if(!SSperf_analytics.sha_re.Find(value))
 		return null
 	return LOWER_TEXT(value)
 

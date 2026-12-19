@@ -60,7 +60,7 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/sum_unaccounted_ms = 0
 
 	/// Fixed logarithmic TD (%) upper bounds for O(1)-memory 10-second percentile estimation.
-	var/static/list/td_hist_bounds = list(
+	var/list/td_hist_bounds = list(
 		0, 1, 2, 3, 5, 7, 10, 13, 17, 22, 28, 35, 45, 60, 80, 100,
 		130, 170, 220, 300, 400, 600, 1000,
 	)
@@ -82,6 +82,10 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/list/open_viewers = list()
 	/// Short-lived query result cache keyed by query signature.
 	var/list/query_cache = list()
+	/// Cached regex for YYYY-MM-DD UI filter validation.
+	var/regex/date_re
+	/// Cached regex for Git SHA UI filter validation.
+	var/regex/sha_re
 	/// Number of events persisted during this round.
 	var/events_recorded = 0
 	/// Per-category world.time timestamps for event rate limiting.
