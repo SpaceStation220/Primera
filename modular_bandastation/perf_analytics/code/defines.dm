@@ -3,13 +3,20 @@
 #define PERF_SYMBOL_PROC 2
 #define PERF_SYMBOL_QDEL 3
 #define PERF_SYMBOL_SENDMAPS 4
-#define PERF_SYMBOL_RUNTIME 5
+
+/// Round proc aggregation phases for perf_round_procs.
+#define PERF_PHASE_ROUND 1
+#define PERF_PHASE_INIT 2
+#define PERF_PHASE_SENDMAPS 3
 
 /// Snapshot trigger types for perf_snapshot.
 #define PERF_TRIGGER_PERIODIC 1
 #define PERF_TRIGGER_SPIKE 2
 #define PERF_TRIGGER_INIT 3
 #define PERF_TRIGGER_SHUTDOWN 4
+
+/// Standby DB query ceiling above which even spike snapshots with profile files are skipped.
+#define PERF_SPIKE_MAX_STANDBY_QUERIES 100
 
 /// Maximum number of top qdel/hard-delete types persisted at round shutdown.
 #define PERF_HARDDEL_TOP_LIMIT 25

@@ -252,6 +252,11 @@ class _FakeOpener:
 
 
 class TMPRReportTests(unittest.TestCase):
+	def make_db(self) -> SQLiteTMReportAdapter:
+		db = SQLiteTMReportAdapter()
+		self.addCleanup(db.conn.close)
+		return db
+
 	def test_report_rejects_malformed_table_prefix_before_connecting(self) -> None:
 		with patch.object(tm_pr_report.ingest.MySQLAdapter, "_connect") as connect:
 			with self.assertRaisesRegex(ValueError, "Invalid table prefix"):
@@ -259,7 +264,7 @@ class TMPRReportTests(unittest.TestCase):
 			connect.assert_not_called()
 
 	def test_build_reports_respects_min_rounds_and_computes_ab_deltas(self) -> None:
-		db = SQLiteTMReportAdapter()
+		db = self.make_db()
 		ss_id = db.add_symbol(1, "Atmospherics")
 		proc_id = db.add_symbol(2, "/datum/gas_mixture/proc/react")
 		hd_id = db.add_symbol(3, "/obj/effect/smoke")
@@ -303,7 +308,7 @@ class TMPRReportTests(unittest.TestCase):
 		self.assertIn("/datum/gas_mixture/proc/react", comment)
 
 	def test_render_without_clean_baseline_handles_gracefully(self) -> None:
-		db = SQLiteTMReportAdapter()
+		db = self.make_db()
 		for rid in (401, 402, 403):
 			db.add_round(rid, "ccc3333", 1, avg_td=6.0, avg_mc_ms=21.0, init_total_ms=10200)
 			db.conn.execute("INSERT INTO perf_round_testmerges VALUES (?, 601, 'No baseline PR')", (rid,))

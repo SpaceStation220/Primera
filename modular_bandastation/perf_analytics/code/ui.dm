@@ -13,27 +13,47 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 /proc/cmp_perf_delta_abs_dsc(list/A, list/B)
 	return abs(B["delta_ms"]) - abs(A["delta_ms"])
 
+/// Per-admin controller datum for the Performance Analytics TGUI window.
 /datum/perf_analytics_ui
+	/// Ckey of the admin who opened this UI controller.
 	var/owner_ckey
+	/// TRUE while an asynchronous SQL query batch is in progress.
 	var/loading = FALSE
+	/// Last query or validation error message displayed in the UI.
 	var/error_message = null
+	/// Formatted server timestamp of the most recent completed data refresh.
 	var/last_updated_at = null
+	/// Currently selected top-level tab identifier.
 	var/active_tab = "trends"
 
+	/// Cached lists of maps and commits used to populate filter controls.
 	var/list/catalog = list()
+	/// Loaded round-level trend rows for the overview chart and table.
 	var/list/trends = list()
+	/// Loaded breakdown payload for the currently selected round.
 	var/list/round_detail = null
+	/// Loaded breakdown payload for the currently selected snapshot.
 	var/list/snapshot_detail = null
+	/// Loaded ranking rows for the active culprits category.
 	var/list/culprits = list()
+	/// Active culprits category ("procs", "subsystems", "harddels", or "spikes").
 	var/culprits_kind = "subsystems"
+	/// Loaded per-commit summary rows for the commits timeline and table.
 	var/list/commits_summary = list()
+	/// Loaded Commit A vs Commit B diff payload.
 	var/list/commit_compare = null
+	/// Loaded Testmerge PR A/B comparison rows.
 	var/list/testmerges_ab = list()
 
+	/// Most recent filter parameters used on the trends tab.
 	var/list/last_trends_params = list("limit" = 60)
+	/// Round ID most recently opened on the round inspection tab.
 	var/last_round_id = null
+	/// Most recent filter parameters used on the culprits tab.
 	var/list/last_culprits_params = list("kind" = "subsystems")
+	/// Most recent filter parameters used on the commits tab.
 	var/list/last_commits_params = list("clean_only" = TRUE, "limit" = 40)
+	/// World time of the last full cache-clearing catalog refresh.
 	var/last_refresh_time = 0
 
 /datum/perf_analytics_ui/New(ckey)
@@ -92,7 +112,6 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 	data["current_round_id"] = GLOB.round_id ? text2num(GLOB.round_id) : null
 	data["maps"] = catalog["maps"] || list()
 	data["commits"] = catalog["commits"] || list()
-	data["testmerges"] = catalog["testmerges"] || list()
 	return data
 
 /datum/perf_analytics_ui/ui_data(mob/user)
@@ -274,58 +293,70 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			return "[alias_prefix]avg_players >= 120"
 	return null
 
+/// Normalizes incoming TGUI round filter parameters for SQL queries and cache keys.
+/datum/perf_analytics_ui/proc/parse_round_filters(list/params, default_clean = FALSE)
+	var/raw_from = text2num(params["round_from"])
+	var/raw_to = text2num(params["round_to"])
+	var/raw_map = params["map_name"]
+	var/raw_bucket = params["player_bucket"]
+	return list(
+		"round_from" = (raw_from && raw_from > 0) ? round(raw_from) : null,
+		"round_to" = (raw_to && raw_to > 0) ? round(raw_to) : null,
+		"date_from" = sanitize_date(params["date_from"]),
+		"date_to" = sanitize_date(params["date_to"]),
+		"map_name" = (istext(raw_map) && length(raw_map) && raw_map != "all") ? copytext_char(raw_map, 1, 65) : null,
+		"clean_only" = isnull(params["clean_only"]) ? default_clean : !!text2num("[params["clean_only"]]"),
+		"player_bucket" = (raw_bucket in list("0-40", "40-80", "80-120", "120+")) ? raw_bucket : null,
+	)
+
 /datum/perf_analytics_ui/proc/build_round_where(list/params, alias_prefix = "", default_clean = FALSE)
+	var/list/parsed = parse_round_filters(params, default_clean)
 	var/list/clauses = list()
 	var/list/query_args = list()
 
-	var/round_from = text2num(params["round_from"])
-	if(round_from && round_from > 0)
+	if(parsed["round_from"])
 		clauses += "[alias_prefix]round_id >= :round_from"
-		query_args["round_from"] = round(round_from)
+		query_args["round_from"] = parsed["round_from"]
 
-	var/round_to = text2num(params["round_to"])
-	if(round_to && round_to > 0)
+	if(parsed["round_to"])
 		clauses += "[alias_prefix]round_id <= :round_to"
-		query_args["round_to"] = round(round_to)
+		query_args["round_to"] = parsed["round_to"]
 
-	var/date_from = sanitize_date(params["date_from"])
-	if(date_from)
+	if(parsed["date_from"])
 		clauses += "[alias_prefix]started_at >= CONCAT(:date_from, ' 00:00:00')"
-		query_args["date_from"] = date_from
+		query_args["date_from"] = parsed["date_from"]
 
-	var/date_to = sanitize_date(params["date_to"])
-	if(date_to)
+	if(parsed["date_to"])
 		clauses += "[alias_prefix]started_at <= CONCAT(:date_to, ' 23:59:59')"
-		query_args["date_to"] = date_to
+		query_args["date_to"] = parsed["date_to"]
 
-	var/map_name = params["map_name"]
-	if(istext(map_name) && length(map_name) && map_name != "all")
+	if(parsed["map_name"])
 		clauses += "[alias_prefix]map_name = :map_name"
-		query_args["map_name"] = copytext_char(map_name, 1, 65)
+		query_args["map_name"] = parsed["map_name"]
 
-	var/clean_only = isnull(params["clean_only"]) ? default_clean : !!text2num("[params["clean_only"]]")
-	if(clean_only)
+	if(parsed["clean_only"])
 		clauses += "[alias_prefix]has_testmerges = 0"
 
-	var/bucket_sql = build_player_bucket_sql(params["player_bucket"], alias_prefix)
+	var/bucket_sql = build_player_bucket_sql(parsed["player_bucket"], alias_prefix)
 	if(bucket_sql)
 		clauses += bucket_sql
 
 	return list("clauses" = clauses, "args" = query_args)
 
 /datum/perf_analytics_ui/proc/build_filter_cache_key(prefix, list/params, default_clean = FALSE, extra = "")
-	var/raw_from = text2num(params["round_from"])
-	var/round_from = (raw_from && raw_from > 0) ? round(raw_from) : ""
-	var/raw_to = text2num(params["round_to"])
-	var/round_to = (raw_to && raw_to > 0) ? round(raw_to) : ""
-	var/date_from = sanitize_date(params["date_from"]) || ""
-	var/date_to = sanitize_date(params["date_to"]) || ""
-	var/raw_map = params["map_name"]
-	var/map_name = (istext(raw_map) && length(raw_map) && raw_map != "all") ? copytext_char(raw_map, 1, 65) : "all"
-	var/clean_only = isnull(params["clean_only"]) ? default_clean : !!text2num("[params["clean_only"]]")
-	var/raw_bucket = params["player_bucket"]
-	var/bucket = (raw_bucket in list("0-40", "40-80", "80-120", "120+")) ? raw_bucket : "all"
-	return "[prefix]:[round_from]:[round_to]:[date_from]:[date_to]:[map_name]:[clean_only ? 1 : 0]:[bucket]:[extra]"
+	var/list/parsed = parse_round_filters(params, default_clean)
+	var/list/parts = list(
+		prefix,
+		parsed["round_from"] || "",
+		parsed["round_to"] || "",
+		parsed["date_from"] || "",
+		parsed["date_to"] || "",
+		parsed["map_name"] || "all",
+		parsed["clean_only"] ? 1 : 0,
+		parsed["player_bucket"] || "all",
+		extra,
+	)
+	return parts.Join(":")
 
 /datum/perf_analytics_ui/proc/fetch_catalog(force = FALSE)
 	if(!force)
@@ -335,7 +366,6 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			return
 
 	var/t_summary = format_table_name("perf_round_summary")
-	var/t_tm = format_table_name("perf_round_testmerges")
 
 	var/list/map_rows = run_query_rows("SELECT DISTINCT map_name FROM [t_summary] WHERE map_name IS NOT NULL AND map_name != '' ORDER BY map_name ASC LIMIT 50")
 	if(isnull(map_rows))
@@ -355,21 +385,9 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			"rounds" = text2num(row[3]) || 0,
 		))
 
-	var/list/tm_rows = run_query_rows("SELECT pr_number, MAX(pr_title) AS title, COUNT(DISTINCT round_id) AS rounds, MAX(round_id) AS last_round_id FROM [t_tm] GROUP BY pr_number ORDER BY last_round_id DESC LIMIT 50")
-	if(isnull(tm_rows))
-		return
-	var/list/testmerges = list()
-	for(var/list/row in tm_rows)
-		testmerges += list(list(
-			"pr_number" = text2num(row[1]) || 0,
-			"pr_title" = row[2],
-			"rounds" = text2num(row[3]) || 0,
-		))
-
 	catalog = list(
 		"maps" = maps,
 		"commits" = commits,
-		"testmerges" = testmerges,
 	)
 	SSperf_analytics.set_cached_result("catalog", catalog, 60 SECONDS)
 
@@ -531,7 +549,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			"id" = text2num(row[1]) || 0,
 			"recorded_at" = row[2],
 			"round_time_ds" = text2num(row[3]) || 0,
-			"trigger_type" = text2num(row[4]) || 1,
+			"trigger_type" = text2num(row[4]) || PERF_TRIGGER_PERIODIC,
 			"drift_delta_ds" = round(text2num(row[5]) || 0, 0.1),
 			"players" = text2num(row[6]) || 0,
 			"living_mobs" = text2num(row[7]) || 0,
@@ -614,13 +632,13 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 			"fires_total" = text2num(row[8]) || 0,
 		))
 
-	var/list/procs_round = fetch_round_procs_phase(t_rprocs, t_dict, round_id, 1, 40)
+	var/list/procs_round = fetch_round_procs_phase(t_rprocs, t_dict, round_id, PERF_PHASE_ROUND, 40)
 	if(isnull(procs_round))
 		return
-	var/list/procs_init = fetch_round_procs_phase(t_rprocs, t_dict, round_id, 2, 20)
+	var/list/procs_init = fetch_round_procs_phase(t_rprocs, t_dict, round_id, PERF_PHASE_INIT, 20)
 	if(isnull(procs_init))
 		return
-	var/list/sendmaps_round = fetch_round_procs_phase(t_rprocs, t_dict, round_id, 3, 25)
+	var/list/sendmaps_round = fetch_round_procs_phase(t_rprocs, t_dict, round_id, PERF_PHASE_SENDMAPS, 25)
 	if(isnull(sendmaps_round))
 		return
 
@@ -741,7 +759,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		"round_id" = text2num(hr[2]) || 0,
 		"recorded_at" = hr[3],
 		"round_time_ds" = text2num(hr[4]) || 0,
-		"trigger_type" = text2num(hr[5]) || 1,
+		"trigger_type" = text2num(hr[5]) || PERF_TRIGGER_PERIODIC,
 		"drift_delta_ds" = round(text2num(hr[6]) || 0, 0.1),
 		"players" = text2num(hr[7]) || 0,
 		"td" = round(text2num(hr[8]) || 0, 0.01),
@@ -826,7 +844,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 				FROM [t_rprocs] rp
 				INNER JOIN [t_summary] r ON r.round_id = rp.round_id
 				INNER JOIN [t_dict] d ON d.id = rp.symbol_id
-				WHERE rp.phase = 1 [extra_where]
+				WHERE rp.phase = [PERF_PHASE_ROUND] [extra_where]
 				GROUP BY d.id, d.name
 				ORDER BY sum_self DESC
 				LIMIT :limit
@@ -910,7 +928,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 					s.sendmaps_ms, s.air_ms, s.unaccounted_ms, s.players, r.map_name
 				FROM [t_snap] s
 				INNER JOIN [t_summary] r ON r.round_id = s.round_id
-				WHERE s.trigger_type = 2 [extra_where]
+				WHERE s.trigger_type = [PERF_TRIGGER_SPIKE] [extra_where]
 				ORDER BY s.drift_delta_ds DESC, s.td DESC
 				LIMIT :limit
 			"}, query_args)
@@ -1128,7 +1146,7 @@ ADMIN_VERB(perf_analytics_ui, R_SERVER|R_DEBUG, "Performance Analytics", "Open t
 		FROM [t_rprocs] rp
 		INNER JOIN [t_summary] r ON r.round_id = rp.round_id
 		INNER JOIN [t_dict] d ON d.id = rp.symbol_id
-		WHERE rp.phase = 1 AND r.master_commit = :commit_sha [extra_where]
+		WHERE rp.phase = [PERF_PHASE_ROUND] AND r.master_commit = :commit_sha [extra_where]
 		GROUP BY d.id, d.name
 		ORDER BY avg_self DESC
 		LIMIT [PERF_UI_COMPARE_SQL_LIMIT]

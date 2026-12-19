@@ -60,7 +60,6 @@ python3 tools/perf_ingestor/ingest.py \
 
 - `PERF_ANALYTICS_RETENTION_DAYS` по умолчанию равен 30. Ноль отключает всю очистку БД, включая спайки.
 - `PERF_ANALYTICS_SPIKE_RETENTION_DAYS` по умолчанию равен 180. Ноль сохраняет спайки бессрочно.
-- Python больше не удаляет строки БД. Перенесите сроки в конфиг игры и уберите из запуска `--prune`, `--periodic-days`, `--spike-days` и `--auto-prune-hours`.
 
 ## Повторный запуск
 

@@ -529,11 +529,11 @@ DRIFT_PROFILE_DELAY 150
 ## Dump world.Profile() JSON files for the external ingestor (defaults to 1 when analytics is enabled)
 #PERF_ANALYTICS_AUTO_PROFILE
 
-## Pause periodic proc profile dumps when average TD exceeds this percentage (0 disables pausing)
-#PERF_ANALYTICS_PROFILE_PAUSE_TD 35
+## Double the periodic world.Profile() dump interval when average TD reaches this percentage (0 disables throttling)
+#PERF_ANALYTICS_PROFILE_PAUSE_TD 50
 
 ## Skip periodic snapshots if DB standby query queue reaches or exceeds this length
-#PERF_ANALYTICS_MAX_STANDBY_QUERIES 10
+#PERF_ANALYTICS_MAX_STANDBY_QUERIES 50
 
 ## Days to keep ordinary snapshots and events. Set to 0 to disable all analytics cleanup, including spikes.
 #PERF_ANALYTICS_RETENTION_DAYS 30
