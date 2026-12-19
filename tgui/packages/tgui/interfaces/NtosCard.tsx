@@ -11,6 +11,7 @@ import {
 import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
+import { getTemplateOptions } from '../bandastation/ru_jobs';
 import { NtosWindow } from '../layouts';
 import type { NTOSData } from '../layouts/NtosWindow';
 import { AccessList } from './common/AccessList';
@@ -93,14 +94,14 @@ export const NtosCardContent = (props) => {
       {!!modified_card && !!authed_user && (
         <Stack.Item>
           <Section
-            title="Templates"
+            title="Шаблоны доступов"
             mt={1}
             buttons={
               <Button
                 icon="question-circle"
                 tooltip={
-                  'Will attempt to apply all access for the template to the ID card.\n' +
-                  'Does not use wildcards unless the template specifies them.'
+                  'Шаблон заменит текущие доступы карты.\n' +
+                  'Дополнительные слоты используются, только если это предусмотрено шаблоном.'
                 }
                 tooltipPosition="left"
               />
@@ -109,7 +110,7 @@ export const NtosCardContent = (props) => {
             {modified_card.has_trim ? (
               <TemplateDropdown templates={templates} />
             ) : (
-              'Templates require a trim already applied to the card. Please use an ID Painter to apply a trim.'
+              'Сначала нанесите оформление на карту в покрасчике КПК и ID-карт.'
             )}
           </Section>
         </Stack.Item>
@@ -290,11 +291,9 @@ const TemplateDropdown = (props: { templates: Data['templates'] }) => {
   const { act } = useBackend<Data>();
   const { templates } = props;
 
-  const templateNames = Object.values(templates).sort((a, b) =>
-    a.localeCompare(b, 'ru'),
-  );
+  const options = getTemplateOptions(Object.values(templates));
 
-  if (!templateNames.length) return;
+  if (!options.length) return 'Нет доступных шаблонов.';
 
   return (
     <Stack>
@@ -302,13 +301,13 @@ const TemplateDropdown = (props: { templates: Data['templates'] }) => {
         <Dropdown
           width="100%"
           placeholder="Выбрать шаблон..."
-          options={templateNames}
+          options={options}
           onSelected={(sel) =>
             act('PRG_template', {
               name: sel,
             })
           }
-          selected="None"
+          selected={null}
         />
       </Stack.Item>
     </Stack>
