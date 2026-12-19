@@ -52,6 +52,7 @@ export type MenuData = {
   revision: number;
   dishes: Dish[];
   cart: { id: string; amount: number }[];
+  printed_count: number;
   paper: number;
   plastic: number;
   pager_enabled: BooleanLike;

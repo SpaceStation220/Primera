@@ -1,43 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 250 372" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="125" height="14" viewBox="0 0 125 14" shape-rendering="crispEdges">
   <defs>
-    <linearGradient id="bakelite" x2="0" y2="1">
-      <stop stop-color="#fff5da"/><stop offset=".14" stop-color="#f8d59b"/>
-      <stop offset=".43" stop-color="#eac491"/><stop offset=".84" stop-color="#f5d399"/>
-      <stop offset=".968" stop-color="#fff0ca"/><stop offset=".98" stop-color="#cb9665"/>
-      <stop offset="1" stop-color="#956b50"/>
-    </linearGradient>
-    <linearGradient id="steel" x2="0" y2="1">
-      <stop stop-color="#121c26"/><stop offset=".3" stop-color="#213444"/>
-      <stop offset=".94" stop-color="#2c5360"/><stop offset="1" stop-color="#99b8ae"/>
-    </linearGradient>
-    <linearGradient id="roller" x2="0" y2="1">
-      <stop stop-color="#0e1821"/><stop offset=".34" stop-color="#607f80"/>
-      <stop offset=".43" stop-color="#b9cac2"/><stop offset=".61" stop-color="#536c71"/>
-      <stop offset="1" stop-color="#0e202d"/>
-    </linearGradient>
-    <pattern id="rings" width="4" height="7" patternUnits="userSpaceOnUse">
-      <path d="M1 0v7" stroke="#1b2e38" stroke-width="1.25"/>
-    </pattern>
-    <g id="screw">
-      <circle r="3.1" fill="#946340"/><circle r="2.4" cy="-.3" fill="#ebc28b"/>
-      <path d="M-1.6 1.3l3-3" stroke="#714b36" stroke-width="1.2"/>
+    <g id="guide">
+      <path fill="#131e27" d="M1 3h7v10H1z"/>
+      <path fill="#617078" d="M1 3h6v9H1z"/>
+      <path fill="#a5afaa" d="M1 3h6v2H1zM1 5h1v6H1z"/>
+      <path fill="#253541" d="M2 5h4v5H2z"/>
+      <path fill="#c6c6b8" d="M3 6h2v1H3zM2 7h1v2H2zM5 8h1v1H5z"/>
+      <path fill="#78858a" d="M3 8h2v2H3z"/>
+      <path fill="#253441" d="M6 4h3v7H6z"/>
+      <path fill="#d0cbbb" d="M7 4h1v6H7z"/>
+    </g>
+    <g id="cuff">
+      <path fill="#131b22" d="M0 0h14v10H0z"/>
+      <path fill="#293642" d="M1 1h12v8H1z"/>
+      <path fill="#617177" d="M1 1h12v2H1z"/>
+      <path fill="#b9c9bf" d="M1 2h12v1H1z"/>
+      <path fill="#445660" d="M1 4h12v1H1zM1 7h12v1H1z"/>
+      <path fill="#16242c" d="M3 1h1v7H3zM6 1h1v7H6zM9 1h1v7H9z"/>
     </g>
   </defs>
-  <rect x="1" y="2" width="248" height="370" rx="14" fill="#12222b"/>
-  <rect x="1" y="1" width="248" height="367" rx="13" fill="url(#bakelite)" stroke="#936649"/>
-  <rect x="3" y="3" width="244" height="361" rx="11" fill="none" stroke="#fffae5" stroke-width="2"/>
-  <path d="M1 335h248M1 340h248" stroke="#bb3941" stroke-width="2.5"/>
-  <rect x="7" y="7" width="236" height="352" rx="8" fill="#c68e5d" stroke="#ffeaca" stroke-width="2"/>
-  <rect x="8" y="8" width="234" height="349" rx="7" fill="url(#steel)" stroke="#754e36" stroke-width="2"/>
-  <rect x="11" y="12" width="228" height="15" rx="4" fill="#050e16" stroke="#5d7780"/>
-  <rect x="13" y="13" width="224" height="9" rx="3" fill="url(#roller)"/>
-  <rect x="13" y="14" width="224" height="7" rx="3" fill="url(#rings)"/>
-  <path d="M44 13h38v9H44zM168 13h38v9h-38z" fill="#11202a"/>
-  <path d="M46 15h34M170 15h34" stroke="#506670"/>
-  <path d="M42 14h2v7h-2zM82 14h2v7h-2zM166 14h2v7h-2zM206 14h2v7h-2z" fill="#dbb27f"/>
-  <path d="M12 32v304M238 32v304" stroke="#121e29"/>
-  <path d="M14 32v304M236 32v304" stroke="#658892"/>
-  <use xlink:href="#screw" x="13" y="362"/>
-  <use xlink:href="#screw" x="237" y="362"/>
-  <path d="M98 362h54" stroke="#a57758" stroke-width="2" stroke-dasharray="3 2"/>
+  <path fill="#151f28" d="M1 0h123v1h1v12H0V1h1z"/>
+  <path fill="#6a7779" d="M1 1h123v1H1z"/>
+  <path fill="#cfc8b6" d="M2 1h121v1H2z"/>
+  <path fill="#090f17" d="M6 3h113v10H6z"/>
+  <path fill="#53646b" d="M6 4h113v6H6z"/>
+  <path fill="#c6cac0" d="M6 4h113v1H6z"/>
+  <path fill="#9ba9a5" d="M6 5h113v2H6z"/>
+  <path fill="#2c3d48" d="M6 8h113v2H6z"/>
+  <path fill="#778784" d="M6 9h113v1H6z"/>
+  <path fill="#b7433f" d="M29 4h3v6h-3zM93 4h3v6h-3z"/>
+  <path fill="#f5896e" d="M29 4h3v2h-3zM93 4h3v2h-3z"/>
+  <path fill="#742f35" d="M29 8h3v2h-3zM93 8h3v2h-3z"/>
+  <use href="#guide"/><use href="#guide" transform="translate(125 0) scale(-1 1)"/>
+  <use href="#cuff" x="12" y="2"/><use href="#cuff" x="99" y="2"/>
+  <path fill="#475662" d="M49 3h27v8H49z"/>
+  <path fill="#172631" d="M50 4h25v6H50z"/>
+  <path fill="#57726e" d="M52 5h21v4H52z"/>
+  <path fill="#95d7ac" d="M53 6h19v2H53z"/>
+  <path fill="#36615e" d="M58 5h1v4h-1zM64 5h1v4h-1zM70 5h1v4h-1z"/>
 </svg>

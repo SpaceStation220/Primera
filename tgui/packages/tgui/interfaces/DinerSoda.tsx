@@ -2,22 +2,23 @@ import {
   type CSSProperties,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
 } from 'react';
+import { addScrollableNode, removeScrollableNode } from 'tgui-core/events';
 import { listenForKeyEvents } from 'tgui-core/hotkeys';
 import { type BooleanLike, classes } from 'tgui-core/react';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import type { Beaker } from './common/BeakerDisplay';
-import { SodaGlyph, SodaIcon } from './DinerSodaArt';
+import { SodaGlyph, SodaIcon, type SodaTap, tapLabel } from './DinerSodaArt';
 import { DinerSodaBook } from './DinerSodaBook';
 import { sodaColors } from './DinerSodaFountain';
 import { DinerSodaScene, type SodaScene } from './DinerSodaScene';
 
-type Tap = { art: number; id: string; title: string; color: string };
 type Mix = Record<string, number>;
 type Data = {
-  chemicals: Tap[];
+  chemicals: SodaTap[];
   amount: number;
   displayedUnits: number;
   displayedMaxUnits: number;
@@ -87,7 +88,7 @@ function SavedRecipes({ onStart }: { onStart: () => void }) {
                   {Object.entries(mix)
                     .map(([id, n]) => {
                       const tap = chemicals.find((t) => t.id === id);
-                      return `${tap?.title ?? id} ${fmt(n)}`;
+                      return `${tap ? tapLabel(tap) : id} ${fmt(n)}`;
                     })
                     .join(', ')}
                 </small>
@@ -117,9 +118,6 @@ function SavedRecipes({ onStart }: { onStart: () => void }) {
   );
 }
 
-// All 29 taps fit on one screen. Leave room for page controls only when
-// a mixture exceeds the capacity of the two columns.
-const columnLimit = 10;
 const displayLimit = 30;
 const pageSize = 26;
 
@@ -127,6 +125,7 @@ function MixDisplay({ active }: { active?: number }) {
   const { data } = useBackend<Data>();
   const { recordingRecipe, scene, beaker, chemicals } = data;
   const [page, setPage] = useState(0);
+  const list = useRef<HTMLDivElement>(null);
   const entries = recordingRecipe
     ? Object.entries(recordingRecipe).map(([id, volume]) => {
         const tap = chemicals.find((t) => t.id === id);
@@ -143,8 +142,6 @@ function MixDisplay({ active }: { active?: number }) {
   const current = Math.min(page, pages - 1);
   const first = current * pageSize;
   const visible = paged ? entries.slice(first, first + pageSize) : entries;
-  const columns = visible.length > columnLimit;
-  const rows = columns ? Math.ceil(visible.length / 2) : visible.length;
   const pouring = recordingRecipe ? undefined : active;
   const highlight = pouring
     ? entries.findIndex((item) => item.art === pouring)
@@ -156,6 +153,25 @@ function MixDisplay({ active }: { active?: number }) {
       setPage(Math.floor(highlight / pageSize));
     }
   }, [paged, highlight, scene.event_id, scene.event_type]);
+  useLayoutEffect(() => {
+    const node = list.current;
+    if (!node) return;
+    addScrollableNode(node);
+    return () => removeScrollableNode(node);
+  }, []);
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [current, !!recordingRecipe]);
+  useLayoutEffect(() => {
+    // Follow the active dose inside the readout without scrolling the window.
+    const node = list.current;
+    const row = node?.children[highlight - first];
+    if (!node || !row) return;
+    const cell = row.getBoundingClientRect();
+    const area = node.getBoundingClientRect();
+    if (cell.top < area.top) node.scrollTop += cell.top - area.top;
+    if (cell.bottom > area.bottom) node.scrollTop += cell.bottom - area.bottom;
+  }, [highlight, first]);
 
   return (
     <div
@@ -167,7 +183,7 @@ function MixDisplay({ active }: { active?: number }) {
           ? 'ЗАПИСЬ РЕЦЕПТА'
           : beaker
             ? 'В СТАКАНЕ'
-            : 'НЕТ СТАКАНА'}
+            : 'КРАН СВОБОДЕН'}
         {(!!beaker || !!recordingRecipe) && (
           <span>
             {fmt(total)}
@@ -186,36 +202,20 @@ function MixDisplay({ active }: { active?: number }) {
           />
         ))}
       </div>
-      <div
-        className={classes([
-          'mix',
-          columns && 'columns',
-          rows > columnLimit && 'dense',
-        ])}
-        style={{ gridTemplateRows: `repeat(${rows || 1}, minmax(0, 18px))` }}
-      >
-        {!count &&
-          (recordingRecipe
-            ? 'Выберите ингредиенты'
-            : !beaker
-              ? 'Вставьте стакан из руки'
-              : 'Пусто')}
-        {visible.map(({ id, volume, art, color }, index) => {
+      <div className="mix" ref={list}>
+        {!!recordingRecipe && !count && 'Выберите ингредиенты'}
+        {visible.map(({ id, volume, art, color }) => {
           const amount = fmt(volume);
+          const tap = chemicals.find((t) => t.id === id);
+          const name = tap ? tapLabel(tap) : id;
           return (
             <div
               key={id}
-              className={classes([
-                index % rows === 0 && 'first',
-                index >= rows && 'split',
-                art === pouring && 'active',
-              ])}
-              title={`${id} — ${amount} ед.`}
+              className={art === pouring ? 'active' : undefined}
+              title={`${name} — ${amount} ед.`}
             >
               <i style={{ background: art ? sodaColors[art] : color }} />
-              <span className={classes(['name', id.length >= 16 && 'long'])}>
-                {id}
-              </span>
+              <span className="name">{name}</span>
               <b>{amount}</b>
             </div>
           );
@@ -285,7 +285,7 @@ export function DinerSoda() {
   const taps =
     categories[tab]?.keys
       .map((art) => chemicals.find((t) => t.art === art))
-      .filter((t): t is Tap => !!t) ?? [];
+      .filter((t): t is SodaTap => !!t) ?? [];
   useEffect(
     () =>
       listenForKeyEvents((key) => {
@@ -330,6 +330,14 @@ export function DinerSoda() {
                   {title}
                 </button>
               ))}
+              <button
+                className={classes([own && 'on', !!recordingRecipe && 'lit'])}
+                aria-pressed={own}
+                onClick={() => setTab(own ? 0 : ownTab)}
+              >
+                <SodaGlyph index={7} />
+                Свои рецепты
+              </button>
             </nav>
             <section className="board panel">
               {own ? (
@@ -360,12 +368,12 @@ export function DinerSoda() {
                           ? beaker
                             ? 'Стакан полон'
                             : 'Нет стакана'
-                          : `${recordingRecipe ? 'Записать' : 'Налить'} ${fmt(portion)} ед. — ${tap.title}`
+                          : `${recordingRecipe ? 'Записать' : 'Налить'} ${fmt(portion)} ед. — ${tapLabel(tap)}`
                       }
                       onClick={() => act('dispense', { reagent: tap.id })}
                     >
                       <SodaIcon art={tap.art} />
-                      <span>{tap.title}</span>
+                      <span>{tapLabel(tap)}</span>
                     </button>
                   ))}
                   {Array.from({ length: 12 - taps.length }, (_, i) => (
@@ -442,20 +450,12 @@ export function DinerSoda() {
                       onClick={() => act(beaker ? 'eject' : 'insert')}
                     >
                       <SodaGlyph index={5} />
-                      {beaker ? 'Забрать' : 'Вставить'}
+                      {beaker ? 'Забрать' : 'Из руки'}
                     </button>
                   </>
                 )}
               </div>
               <div className="tools panel">
-                <button
-                  className={classes([own && 'on', !!recordingRecipe && 'lit'])}
-                  aria-pressed={own}
-                  onClick={() => setTab(own ? 0 : ownTab)}
-                >
-                  <SodaGlyph index={7} />
-                  Свои рецепты
-                </button>
                 <button
                   className={classes([
                     'guide',

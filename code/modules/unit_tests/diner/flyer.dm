@@ -10,6 +10,8 @@
 	TEST_ASSERT(menu.handle_action(staff, "print_flyer", list()), "A waiter could not print a flyer on opening.")
 	var/obj/item/diner_flyer/first = staff.get_active_held_item()
 	TEST_ASSERT(istype(first) && first.business == branch && !menu.plastic.remaining && !branch.last_order, "The flyer used the wrong feed or reserved an order.")
+	for(var/state in icon_states(first.icon))
+		TEST_ASSERT((state in icon_states(first.lefthand_file)) && (state in icon_states(first.righthand_file)), "Missing in-hand flyer state [state].")
 	COOLDOWN_RESET(menu, next_flyer)
 	TEST_ASSERT(!menu.handle_action(staff, "print_flyer", list()), "An empty feed printed a flyer.")
 

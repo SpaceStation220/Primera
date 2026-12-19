@@ -1,4 +1,4 @@
-"""Хряк Форсаж. Countertop soda fountain and layered guest display, CC BY-SA 3.0.
+"""Хряк Форсаж. Layered guest display for the soda fountain, CC BY-SA 3.0.
 
 Run from Primera root with py -3 -B -m tools.diner_soda.render --install.
 Use --check to verify shared soda data without running the canvas or writing DMIs.
@@ -14,245 +14,12 @@ from pathlib import Path
 import re
 import subprocess
 
-from PIL import Image, ImageChops, ImageOps, ImageStat
+from PIL import Image, ImageChops, ImageStat
 
 from tools.dmi import Dmi, LOOP_ONCE
 from tools.diner_soda.check import verify_repository_sources
 
-TARGET = Path("modular_bandastation/overmap/icons/diner_soda.dmi")
-PALETTE = {
-    ".": "101b28", "K": "132938", "D": "213c4a", "B": "426f76",
-    "m": "639397", "s": "b9d1c6", "w": "fff4d4", "W": "ffffff",
-    "y": "f6d79d", "a": "d2a374", "b": "a8735a", "r": "a83334",
-    "z": "642437", "R": "df4b42", "p": "f58a94", "h": "ffc5ad",
-    "x": "ff895a", "X": "d3573c", "c": "affff3", "t": "44c6c2",
-    "g": "a9ed6c", "G": "61aa76", "o": "ffaa33", "l": "905dbe",
-    "v": "afb6ff", "V": "e3ecff", "u": "4b66a8", "L": "f094ff",
-    "1": "686868", "2": "969696", "3": "c0c0c0", "4": "e8e8e8",
-}
-PALETTE = {key: bytes.fromhex(value) + b"\xff" for key, value in PALETTE.items()}
-
-# The accepted operator face. The crest and coloured selector keys stay on this side.
-FRONT = (
-    "    ......................    ",
-    "   .wyyyyyyyyyyyyyyyyyyyyw.   ",
-    "  .wWwwwwwwwwwwwwwwwwwwwwWw.  ",
-    "  .ywwwyyyyyywwwwyyyyyywwwy.  ",
-    "  .baaayyyyyyyyyyyyyyyyaaab.  ",
-    "  .ywwwyywwwwwwwwwwwwyywwwy.  ",
-    "  .brrrRRRRRRRRRRRRRRRRrrrb.  ",
-    "  .rRyyRRRRRppRRppRRRRRyyRr.  ",
-    "  .rRRyywyRphhhhhhRywyyRRRr.  ",
-    "  .rRRRRyyRph.hh.hpRyyRRRRr.  ",
-    "  .rRRRRRRRrpppppprRRRRRRRr.  ",
-    "  .zrrrrrrrrrrrrrrrrrrrrrrz.  ",
-    "  .KmmmmmmmmmmmmmmmmmmmmmmK.  ",
-    "  .B..xx..yy..cc..gg..pp..B.  ",
-    "  .B..Xx..aa..tt..GG..rr..B.  ",
-    "  .mDDDDDDDDDDDDDDDDDDDDDDm.  ",
-    "   .BDmsm.msm.msm.msm.msmD.   ",
-    "   .BK.K...K...K...K...K.K.   ",
-    "   .Btc................ctB.   ",
-    "   .Btc.KKKKKKKKKKKKKK.ctB.   ",
-    "   .Btc.KDDDDDDDDDDDDK.ctB.   ",
-    "   .Btc.KDDDDDDDDDDDDK.ctB.   ",
-    "   .Btc.KDDDDDDDDDDDDK.ctB.   ",
-    "   .Btt.KKKKKKKKKKKKKK.ttB.   ",
-    "  .mBBKKKKKKKKKKKKKKKKKKBBm.  ",
-    "  .smmmmmmmmmmmmmmmmmmmmmms.  ",
-    "  .mDKDKDKDKDKDKDKDKDKDKDKm.  ",
-    "  .DssssssssssssssssssssssD.  ",
-    "  .KBBBBBBBBBBBBBBBBBBBBBBK.  ",
-    "   ........................   ",
-)
-
-
-def blank():
-    return Image.new("RGBA", (32, 32))
-
-
-def stamp(image, x, y, *rows):
-    for j, row in enumerate(rows):
-        for i, pixel in enumerate(row):
-            if pixel != " ":
-                image.putpixel((x + i, y + j), tuple(PALETTE[pixel]))
-
-
-def rect(image, x, y, w, h, shade):
-    image.paste(tuple(PALETTE[shade]), (x, y, x + w, y + h))
-
-
-def projection(front, guest, side):
-    """BYOND four-direction order. EAST has its serving bay on the right."""
-    return [front, guest, side, ImageOps.mirror(side)]
-
-
-def housing(power=True):
-    front, guest, side = blank(), blank(), blank()
-    stamp(front, 1, 1, *FRONT)
-    # Back. A narrow enamel badge leaves room for a 22 by 18 pixel CRT.
-    stamp(guest, 1, 1, *FRONT[:4])
-    rect(guest, 3, 5, 26, 24, ".")
-    rect(guest, 4, 5, 24, 23, "B")
-    rect(guest, 4, 5, 24, 3, "r")
-    rect(guest, 5, 5, 22, 2, "R")
-    stamp(guest, 9, 4,
-          "    pp  pp    ",
-          "yy  phhhhp  yy",
-          " wyyph.h.hpyyw",
-          "    rppppr    ")
-    rect(guest, 4, 8, 24, 19, "K")
-    rect(guest, 5, 9, 22, 17, "D")
-    stamp(guest, 5, 9, "BBB", "B", "B")
-    stamp(guest, 24, 24, "  B", " BB")
-    stamp(guest, 3, 27,
-          ".BmmmmmmmmmmmmmmmmmmmmmmB.",
-          ".mKKKKKDBBBBBBBBBDKKKKKmm.",
-          ".DKDKDKDKDKDKDKDKDKDKDKKD.",
-          " ........................ ")
-    # Side. The monitor faces away from the recess where the real cup sits.
-    rect(side, 3, 5, 18, 24, ".")
-    rect(side, 4, 6, 16, 22, "D")
-    rect(side, 4, 8, 8, 19, "K")
-    rect(side, 4, 9, 7, 17, "D")
-    rect(side, 12, 9, 7, 18, "B")
-    rect(side, 13, 10, 5, 16, "D")
-    for row in (12, 15, 18, 21):
-        stamp(side, 14, row, "KKKK", "mmmm")
-    stamp(side, 3, 1,
-          "  .....................  ",
-          " .wyyyyyyyyyyyyyyyyyyyw. ",
-          ".WwwwwwwwwwwwwwwwwwwwwwW.",
-          ".ywwyyyyyyyyyyyyyyyywwwy.",
-          ".byyyyyyyyyyyyyyyyyyyyab.",
-          ".rRRRRRRRRRRRRRRRRRRRRRr.",
-          ".zrrrrrrrrrrrrrrrrrrrrrz.",
-          "  .....................  ")
-    stamp(side, 19, 9,
-          ".mBBBBB.",
-          ".Bsmmmm.",
-          ".BmKDKD.",
-          ".BDKmKx.",
-          ".BDKKKr.",
-          ".BmBsmm.",
-          ".BD.KK. ",
-          ".BD.    ",
-          ".Bt.    ",
-          ".Bt.    ",
-          ".Bt.    ",
-          ".Bt.    ",
-          ".Bt.    ",
-          ".Bt.    ",
-          ".BK.    ",
-          ".BK.    ")
-    stamp(side, 3, 25,
-          "        .BDDKKKK..........",
-          "        .BDDKKKKBssssssss.",
-          ".mmmmmmmmmmmmmmmmmBBBBBBB.",
-          ".BDDDDDDDDDDDDDDDDDKKKKKK.",
-          " .KKKKKKKKKKKKKKKKKKKKKK. ",
-          "  ......................  ")
-    if not power:
-        for i in (5, 25):
-            rect(front, i, 19, 2, 6, "B")
-        rect(side, 21, 17, 1, 6, "K")
-    return projection(front, guest, side)
-
-
-def hatch():
-    front, guest, side = blank(), blank(), blank()
-    # The selector strip folds down under the crest, above the cup recess.
-    stamp(front, 4, 13,
-          "B......................B",
-          "B.mm..xxRr.ss.tttB..mm.B",
-          "B.sm.XR..r.mB.t..tB.sm.B",
-          "B.BB.mB..m.DD.m..mB.BB.B",
-          "mssBBmmmmmmssmmmmmmBBssm",
-          "KBBKKBBBBBDDDDBBBBBKKBBK")
-    # The blank guest monitor slides up, exposing the manifold under the glass.
-    stamp(guest, 5, 16,
-          "mmBBBBBBBBBBBBBBBBBBmm",
-          "......................",
-          ".msm..mm..DD..mm..msm.",
-          ".BmB.tttB.sm.xxRr.BmB.",
-          "..B.tB..t.mB.R..XR.B..",
-          "..B.tB..t.DD.R..XR.B..",
-          "..B.sm.sm.BB.ms.ms.B..",
-          "......................",
-          "ssBBmmmmmmssmmmmmmBBss",
-          "BBKKBBBBBDDDDBBBBBKKBB")
-    # Each side opens inside the existing louvred upright.
-    stamp(side, 12, 10,
-          "msssssB",
-          ".......",
-          ".sm.sm.",
-          ".Rr.tB.",
-          ".Rr.tB.",
-          ".Rr.tB.",
-          ".sm.sm.",
-          ".BD.BD.",
-          ".Rr.tB.",
-          ".Rr.tB.",
-          ".Rr.tB.",
-          ".sm.sm.",
-          ".......",
-          "msBBssB",
-          "DBKKKBD")
-    return projection(front, guest, side)
-
-
-def physical_cup():
-    front, guest, side = blank(), blank(), blank()
-    for image, x in ((front, 12), (side, 21)):
-        stamp(image, x, 19,
-              "sccccccs",
-              "csDDDDsB",
-              " sDDDDs ",
-              " sDDDDm ",
-              " mDDDDm ",
-              " mssssm ")
-    return projection(front, guest, side)
-
-
-
-def cup(level):
-    front, side = blank(), blank()
-    for image, x in ((front, 14), (side, 23)):
-        rect(image, x, 24 - level, 4, level, "4")
-    return projection(front, blank(), side)
-
-
-def jet(frame=None):
-    front, side = blank(), blank()
-    for image, x in ((front, 15), (side, 24)):
-        if frame is None:
-            rect(image, x, 17, 2, 2, "W")
-        else:
-            stamp(image, x, 17 + frame % 2, "c")
-    return projection(front, blank(), side)
-
-
-def build():
-    dmi = Dmi(32, 32)
-
-    def state(name, frames):
-        item = dmi.state(name, dirs=4)
-        for angles in frames:
-            assert len(angles) == 4
-            for image in angles:
-                item.frame(image)
-        # One delay per moment, shared by S, N, E and W.
-        item.delays = [1] * item.framecount
-
-    state("soda_dispenser", [housing()])
-    state("soda_dispenser_off", [housing(False)])
-    state("soda_dispenser_panel-o", [hatch()])
-    state("disp_beaker", [physical_cup()])
-    for level in range(1, 5):
-        state(f"cup_{level}", [cup(level)])
-    state("jet", [jet()])
-    state("flash", [jet(t) for t in range(2)])
-    return dmi
+TARGET = Path("modular_bandastation/overmap/icons/diner_soda_screen.dmi")
 
 
 def decode(encoded):
@@ -308,6 +75,7 @@ def display(assets):
 def compare(dmi, assets, preview):
     """Recompose the exported DMI and compare with unmodified paint() at the same time."""
     samples = {
+        "paper_empty": [], "paper_cola": ["gas_7"],
         "empty": [], "water": [], "coffee": ["air_22", "edge_22"],
         "cola": ["gas_7"], "menthol": ["air_26", "edge_26"],
         "mint": ["air_26", "depth_31", "ice", "edge_26"],
@@ -316,12 +84,13 @@ def compare(dmi, assets, preview):
     for index, (example, details) in enumerate(samples.items()):
         ref = assets["reference"][example]
         frame = dmi.get_state("cabinet").frames[0].copy()
-        frame.alpha_composite(dmi.get_state("glass").frames[0])
-        if example != "empty":
+        paper = example.startswith("paper_")
+        frame.alpha_composite(dmi.get_state("paper" if paper else "glass").frames[0])
+        if example not in ("empty", "paper_empty"):
             ink = Image.new("RGBA", frame.size, tuple(ref["color"]) + (255,))
             frame.alpha_composite(ImageChops.multiply(dmi.get_state("fill").frames[0], ink))
             frame.alpha_composite(dmi.get_state("fill_shine").frames[0])
-        for state in details + ["crest", "spout"]:
+        for state in details + ["paper_crest" if paper else "crest", "spout"]:
             frame.alpha_composite(dmi.get_state(state).frames[0])
         expected = decode(ref["png"])
         error = ImageStat.Stat(ImageChops.difference(frame, expected)).mean
@@ -386,8 +155,8 @@ def drink_atlas(install):
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     destination = parser.add_mutually_exclusive_group(required=True)
-    destination.add_argument("--install", action="store_true", help="Update the two game assets")
-    destination.add_argument("--output", type=Path, help="Write both DMIs to this existing directory")
+    destination.add_argument("--install", action="store_true", help="Update the guest screen DMI")
+    destination.add_argument("--output", type=Path, help="Write the guest screen DMI to this existing directory")
     destination.add_argument("--check", action="store_true", help="Check shared soda data without rendering")
     destination.add_argument("--drinks", action="store_true", help="Update the TGUI drink atlas from the glass DMI")
     parser.add_argument("--preview", type=Path, help="Save a side-by-side canvas and DMI comparison")
@@ -400,9 +169,7 @@ if __name__ == "__main__":
         parser.exit(message="Soda data is consistent.\n")
     path = TARGET.parent if args.install else args.output
     assets = json.loads(subprocess.check_output(["node", str(Path(__file__).with_name("canvas.cjs"))]))
-    for name, sprites in ((TARGET.name, build()), ("diner_soda_screen.dmi", display(assets))):
-        output = path / name
-        sprites.to_file(output)
-        result = verify(sprites, output)
-        if name == "diner_soda_screen.dmi":
-            compare(result, assets, args.preview)
+    output = path / TARGET.name
+    sprites = display(assets)
+    sprites.to_file(output)
+    compare(verify(sprites, output), assets, args.preview)

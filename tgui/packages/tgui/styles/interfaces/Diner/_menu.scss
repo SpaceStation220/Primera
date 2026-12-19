@@ -30,21 +30,23 @@
     scrollbar-width: thin;
     .Button {
       color: var(--diner-light);
-      background: hsl(from var(--diner-hull) 196 49% 18%);
-      box-shadow: inset 0 -0.17rem var(--diner-shadow);
       max-width: 100%;
       white-space: normal;
       overflow-wrap: anywhere;
+      border-radius: 3px;
+      background: #344b56;
+      box-shadow: var(--key-shadow);
       &.Button--selected {
-        background: var(--diner-amber);
-        color: var(--diner-ink);
-        box-shadow: inset 0 -0.25rem hsl(from var(--diner-amber) 22 53% 52%), inset 0 0.1rem var(--diner-enamel);
+        background: #f0ba67;
+        color: #372717;
+        text-shadow: none;
+        box-shadow: var(--yellow-cap);
+        border-radius: 2px;
       }
     }
   }
   &__bar .Button {
     margin: 0;
-    border-radius: 0.42rem;
     padding: 0 0.75rem;
     display: inline-flex;
     align-items: center;
@@ -65,25 +67,28 @@
     flex: none;
     width: min(18.9rem, 42cqw);
     padding: 0.43rem;
-    border-radius: 0.83rem;
-    background: linear-gradient(#a1c9bf, #426770 15%, #0f2c36 65%, #689595);
-    box-shadow: inset 0 0.09rem #c7e1d3, 0 0 0 0.18rem #081f2a, 0 0.24rem #6d9097;
+    background: #26343a;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 2px #0c171c, 0 1px #728788;
     .Button {
       margin: 0;
       padding: 0 0.23rem;
-      border-radius: 0.42rem;
       border: 0.14rem solid #0e2531;
-      background: linear-gradient(#537583, #243e4d 76%, #182e37 80%);
-      box-shadow: inset 0 0.13rem #8eb3b7, 0 0.15rem #172631;
       color: #ffefd3;
       font: italic 900 min(1.22rem, 2.5cqw)/3.1rem var(--diner-type);
       text-transform: uppercase;
       text-align: center;
       letter-spacing: 0.04em;
+      background: linear-gradient(#49616c, #354953);
+      box-shadow: var(--key-shadow);
+      border-radius: 3px;
+      text-shadow: 0 1px #101f27;
       &.Button--selected {
-        background: linear-gradient(#ffdb92, #ffae5d 72%, #da8046 83%);
-        box-shadow: inset 0 0.14rem #ffefc3, inset 0 -0.18rem #984c38;
-        color: #122831;
+        background: #f0ba67;
+        color: #372717;
+        text-shadow: none;
+        box-shadow: var(--yellow-cap);
+        border-radius: 2px;
       }
       &:hover:not(.Button--selected) { filter: brightness(1.2); }
     }
@@ -116,10 +121,10 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 0.917rem;
-    background-color: var(--diner-enamel);
     color: var(--diner-ink);
-    box-shadow: 0 0.25rem hsl(from var(--diner-line) h s 50%), 0 0.33rem var(--diner-shadow);
+    border-radius: 4px;
+    background: #f6eedb;
+    box-shadow: inset 0 -2px #c4b397, 0 2px #111f26;
   }
   &__dishArt {
     &:focus-visible {
@@ -150,10 +155,18 @@
     &__dishCard:nth-child(4n) { --lift-delay: -0.7s; }
     &__dishShadow + canvas { animation: dinerLift 2.8s ease-in-out var(--lift-delay, 0s) infinite; }
   }
-  &__dishCard > &__dishArt { border-radius: 0.917rem 0.917rem 0 0; }
+  &__dishCard > &__dishArt {
+    background:
+      linear-gradient(119deg, transparent 18%, #abedec09 18% 21%, transparent 21% 23%, #abedec08 23% 29%, transparent 29%),
+      radial-gradient(ellipse at 50% 80%, #355d5b, #233d44 74%);
+    box-shadow: inset 0 1px #61777a, inset 0 -2px #131f25;
+    border-color: #182a32;
+    border-radius: 3px 3px 0 0;
+    height: 7.1rem;
+  }
   &__dishCard--short > &__dishArt {
     flex: 1 0 6.42rem;
-    canvas { width: 29rem; }
+    canvas { width: 23rem; }
   }
   &__dishBody {
     display: flex;
@@ -166,7 +179,7 @@
   &__dishCard--short &__dishBody { flex: none; gap: 0.58rem; padding-top: 0.75rem; }
   &__dishName {
     overflow-wrap: anywhere;
-    font: 900 1.583rem/1.04 var(--diner-type);
+    font: 900 1.47rem/1.04 var(--diner-type);
     letter-spacing: -0.025rem;
   }
   &__dishFooter, &__total {
@@ -182,6 +195,7 @@
   &__dishFooter &__price {
     color: var(--diner-red);
     font: 900 1.667rem/1.2 var(--diner-type);
+    font-size: 1.55rem;
   }
   &__opening {
     position: relative;
@@ -253,5 +267,24 @@
     &__menuLayout { display: flex; flex-direction: column; height: auto; }
     &__catalog { height: 28rem; }
     &__dishGrid { grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); }
+  }
+
+  @container diner (min-height: 37rem) {
+    &__logo, &__sign:has(.Diner__modes) .Diner__logo { width: min(26rem, 44cqw); }
+  }
+  &__modes .Button:not(.Button--disabled):active,
+  &__filters .Button:active,
+  &__dishFooter .Button:not(.Button--disabled):active { translate: 0 1px; }
+  &__dishFooter .Diner__primary:not(.Button--disabled) {
+    background: #b4453f;
+    color: #fff9e6;
+    box-shadow: var(--red-cap);
+    border-radius: 2px;
+  }
+  &__dishCard > .Diner__dishArt:has(canvas) { border-top-color: #586e77; }
+
+  @container diner (max-height: 34rem) {
+    &__modes .Button { line-height: 2.25rem; }
+    &__modes { padding: 0.23rem; }
   }
 }

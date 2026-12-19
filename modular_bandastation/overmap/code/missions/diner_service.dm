@@ -45,10 +45,16 @@
 	var/list/serving_previews = list()
 	/// Drive the press only after a successful handoff, even if other items were ejected.
 	var/packed_count = 0
+	/// Short-lived snapshots only. The physical order goes straight to the operator.
+	var/mutable_appearance/pressed_order
+	/// The matching open bag while the jaws are apart.
+	var/mutable_appearance/open_bag
 	/// Includes receipts, keeping the list bounded even with multiple orders.
 	var/const/capacity = 32
 
 /obj/machinery/diner/packer/Destroy()
+	pressed_order = null
+	open_bag = null
 	dump_inventory_contents(loaded)
 	loaded.Cut()
 	serving_previews.Cut()
@@ -60,6 +66,98 @@
 		serving_previews -= gone
 		loaded -= gone
 		revision++
+		if(!QDELETED(src))
+			update_appearance(UPDATE_ICON)
+
+/obj/machinery/diner/packer/update_icon_state()
+	if(panel_open)
+		icon_state = initial(icon_state)
+	else if(open_bag)
+		icon_state = "packer_press"
+	else if(pressed_order)
+		icon_state = "packer_out"
+	else
+		icon_state = length(loaded) ? "packer_feed" : initial(icon_state)
+	return ..()
+
+/// Keep the actual serving on the rollers, clipped between the jaws in each projection.
+/obj/machinery/diner/packer/update_overlays()
+	. = ..()
+	if(panel_open)
+		return
+	if(pressed_order)
+		. += open_bag || pressed_order
+		return
+	var/has_slip = FALSE
+	var/obj/item/sample
+	for(var/obj/item/item as anything in loaded)
+		if(istype(item, /obj/item/paper/carbon_copy/diner))
+			has_slip = TRUE
+		else if(!sample)
+			sample = item
+		if(sample && has_slip)
+			break
+	if(sample)
+		var/static/list/apertures = list()
+		var/icon/aperture = apertures["[dir]"]
+		if(!aperture)
+			aperture = icon('modular_bandastation/overmap/icons/diner_service.dmi', "packer_aperture", dir)
+			apertures["[dir]"] = aperture
+		var/mutable_appearance/belt = mutable_appearance(appearance_flags = KEEP_TOGETHER)
+		belt.filters = filter(type = "alpha", icon = aperture)
+		belt.overlays += press_item(sample, dir == EAST ? 1 : (dir == WEST ? -1 : 0), (dir & (EAST | WEST)) ? -2 : -1)
+		. += belt
+	if(has_slip)
+		. += "packer_slip"
+
+/// SIDE_MAP depth belongs to the machine, not to the item's previous table or hand.
+/obj/machinery/diner/packer/proc/press_item(obj/item/item, x, z)
+	var/mutable_appearance/picture = copy_appearance_filter_overlays(item.appearance)
+	picture.plane = FLOAT_PLANE
+	picture.layer = FLOAT_LAYER
+	picture.pixel_x = 0
+	picture.pixel_y = 0
+	picture.pixel_w = x
+	picture.pixel_z = z
+	return picture
+
+/// Capture the chosen series before handing it over. No timers hold the food or its owner.
+/obj/machinery/diner/packer/proc/show_order(obj/item/container, print_suffix, takeaway, has_slip)
+	open_bag = null
+	pressed_order = mutable_appearance(appearance_flags = KEEP_TOGETHER)
+	var/static/icon/bounds = icon('icons/effects/alphacolors.dmi', "white")
+	pressed_order.filters = filter(type = "alpha", icon = bounds)
+	if(takeaway)
+		if(length(container.contents))
+			open_bag = mutable_appearance(icon, "bag[print_suffix]_open")
+			open_bag.pixel_z = -5
+			if(has_slip)
+				var/mutable_appearance/slip = mutable_appearance(icon, "packer_slip")
+				slip.pixel_z = 5
+				open_bag.overlays += slip
+		pressed_order.overlays += press_item(container, 0, -6)
+	else
+		var/mutable_appearance/tray = mutable_appearance(icon, container.icon_state)
+		tray.pixel_z = dir == SOUTH ? -4 : (dir == NORTH ? 0 : -1)
+		pressed_order.overlays += tray
+		for(var/obj/item/serving in container.contents)
+			pressed_order.overlays += press_item(serving, serving.pixel_w, serving.pixel_z + tray.pixel_z)
+		if(has_slip && dir != NORTH)
+			var/mutable_appearance/label = mutable_appearance(icon, "bag_label")
+			label.pixel_w = dir == SOUTH ? 7 : (dir == EAST ? 6 : -17)
+			label.pixel_z = dir == SOUTH ? -3 : 0
+			pressed_order.overlays += label
+	update_appearance(UPDATE_ICON)
+	addtimer(CALLBACK(src, PROC_REF(advance_press)), open_bag ? 0.4 SECONDS : 0.8 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE)
+
+/// An immediately following order replaces this one, including its timer.
+/obj/machinery/diner/packer/proc/advance_press()
+	if(open_bag)
+		open_bag = null
+		addtimer(CALLBACK(src, PROC_REF(advance_press)), 0.8 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE)
+	else
+		pressed_order = null
+	update_appearance(UPDATE_ICON)
 
 /obj/machinery/diner/packer/examine(mob/user)
 	. = ..()
@@ -123,6 +221,7 @@
 			return ITEM_INTERACT_BLOCKING
 	else if(user.transferItemToLoc(tool, src) && !QDELETED(tool) && tool.loc == src)
 		loaded[tool] = "[++revision]"
+		update_appearance(UPDATE_ICON)
 	else
 		return ITEM_INTERACT_BLOCKING
 	SStgui.update_uis(src)
@@ -132,6 +231,7 @@
 /obj/machinery/diner/packer/proc/unload_carrier(obj/item/carrier, list/incoming)
 	for(var/obj/item/item as anything in incoming)
 		if(QDELETED(carrier) || carrier.atom_storage.locked || QDELETED(item) || item.loc != carrier)
+			update_appearance(UPDATE_ICON)
 			return FALSE
 		carrier.atom_storage.attempt_remove(item, src, silent = TRUE)
 		if(QDELETED(item) || item.loc != src)
@@ -141,6 +241,7 @@
 			item.pixel_x = item.base_pixel_x
 			item.pixel_y = item.base_pixel_y
 		loaded[item] = "[++revision]"
+	update_appearance(UPDATE_ICON)
 	return TRUE
 
 /// Check the feed and take possession before unpacking a bag. Never shred its contents or clip.
@@ -443,6 +544,7 @@
 			for(var/obj/item/unpacked in container.contents.Copy())
 				unpacked.forceMove(src)
 				loaded[unpacked] = "[++revision]"
+			update_appearance(UPDATE_ICON)
 			qdel(container)
 			balloon_alert(user, "заказ не поместился")
 			return FALSE
@@ -467,6 +569,7 @@
 	if(receipt)
 		var/datum/component/diner_receipt_clip/clip = container.GetComponent(/datum/component/diner_receipt_clip)
 		clip.attach(receipt)
+	show_order(container, print_suffix, takeaway, !!receipt)
 	container.forceMove(drop_location())
 	user.put_in_hands(container)
 	packed_count++

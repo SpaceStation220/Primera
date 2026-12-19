@@ -4,7 +4,7 @@ import type { BooleanLike } from 'tgui-core/react';
 import { createSearch } from 'tgui-core/string';
 import { useBackend } from '../backend';
 import type { Beaker } from './common/BeakerDisplay';
-import { SodaGlyph, SodaIcon } from './DinerSodaArt';
+import { SodaGlyph, SodaIcon, type SodaTap, tapLabel } from './DinerSodaArt';
 
 type Ingredient = {
   typepath: string;
@@ -28,12 +28,11 @@ type Recipe = {
   upper_ph: number | null;
 };
 
-type Tap = { id: string; typepath: string; art: number };
 type Data = {
   amount: number;
   beaker: Beaker | null;
   recordingRecipe: Record<string, number> | null;
-  chemicals: Tap[];
+  chemicals: SodaTap[];
   book_unlocked: BooleanLike;
   pour_unlocked: BooleanLike;
   book_recipes?: Recipe[];
@@ -138,7 +137,7 @@ type FormulaProps = {
   stack: Recipe[];
   choices: Recipe[];
   index: Map<string, Recipe[]>;
-  taps: Map<string, Tap>;
+  taps: Map<string, SodaTap>;
   navigate: (stack: Recipe[]) => void;
 };
 
@@ -164,7 +163,7 @@ function Formula({ stack, choices, index, taps, navigate }: FormulaProps) {
       const current = beaker?.contents.find((c) => c.name === tap.id);
       return (
         <>
-          <span>{item.name}</span>
+          <span>{tapLabel(tap)}</span>
           {pour_unlocked ? (
             <button
               className="tap"
@@ -502,7 +501,7 @@ export function DinerSodaBook({ open, onClose, onMark }: Props) {
                   >
                     <button
                       className={pinned ? 'plain pin chosen' : 'plain pin'}
-                      title={`${label} — ПКМ оставляет только этот рецепт`}
+                      title={label}
                       aria-label={label}
                       aria-pressed={pinned}
                       onClick={() => pin(key, initial)}

@@ -31,6 +31,8 @@
 	var/batch_payment_pending = FALSE
 	/// The receipt outlives the cleared cart for the duration of the dispenser cycle.
 	var/last_batch_cost
+	/// First three product IDs on the paid ticket, in cart order.
+	var/list/last_batch_items = list()
 	/// Short fixed pause between batches.
 	COOLDOWN_DECLARE(next_batch)
 	/// Multiple permits can be paid for while the stamp is still audible.
@@ -188,6 +190,7 @@
 	.["cart_revision"] = cart_revision
 	.["off_cooldown"] = COOLDOWN_FINISHED(src, next_batch)
 	.["last_batch_cost"] = .["off_cooldown"] ? null : last_batch_cost
+	.["last_batch_items"] = .["off_cooldown"] ? list() : last_batch_items
 	.["unlocked"] = basic_products + business.unlocked
 	.["can_unlock"] = !!staff_card(user, service = TRUE)
 	.["unlock_price"] = business.unlock_price()
@@ -300,9 +303,15 @@
 		balloon_alert(user, "не хватает средств")
 		return FALSE
 	last_batch_cost = total
+	last_batch_items = list()
+	for(var/id in cart)
+		last_batch_items += id
+		if(length(last_batch_items) == 3)
+			break
 	cart.Cut()
 	cart_revision++
 	COOLDOWN_START(src, next_batch, 1 SECONDS)
+	flick("supply_receive", src)
 	for(var/path in purchased)
 		for(var/unit in 1 to purchased[path])
 			new path(destination)
