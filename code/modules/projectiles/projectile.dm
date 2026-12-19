@@ -904,7 +904,7 @@
 	overrun = 0
 
 	if (pixels_to_move > SSprojectiles.max_pixels_per_tick)
-		overrun = pixels_to_move - SSprojectiles.max_pixels_per_tick
+		overrun = min(pixels_to_move - SSprojectiles.max_pixels_per_tick, SSprojectiles.max_pixels_per_tick)
 		pixels_to_move = SSprojectiles.max_pixels_per_tick
 
 	overrun += MODULUS(pixels_to_move, 1)
@@ -1069,8 +1069,9 @@
 		if (paused)
 			return movements_done
 
-		// Prevents long-range high-speed projectiles from ruining the server performance by moving 100 tiles per tick when subsystem is set to a high cap
-		if (TICK_CHECK)
+		// Prevents long-range hitscan projectiles from ruining the server performance by moving 100 tiles per tick when subsystem is set to a high cap.
+		// Non-hitscan projectiles are already capped to max_pixels_per_tick per tick, so breaking mid-tick would clip their animate().
+		if (hitscan && TICK_CHECK)
 			// If we ran out of time, add whatever distance we're yet to pass to overrun debt to be processed next tick and break the loop
 			overrun += pixels_to_move
 			return movements_done
