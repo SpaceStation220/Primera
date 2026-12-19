@@ -1,3 +1,26 @@
+// CI starts without ROUNDSTART_RACES. Include forbidden targets so the scanner must reject them itself.
+/datum/unit_test/dna_console_genotype
+	var/list/original_roundstart_races
+	var/list/added_races
+
+/datum/unit_test/dna_console_genotype/proc/configure_transformation_races()
+	var/list/configured = CONFIG_GET(keyed_list/roundstart_races)
+	original_roundstart_races = GLOB.roundstart_races
+	GLOB.roundstart_races = list(
+		SPECIES_HUMAN, SPECIES_LIZARD, SPECIES_MOTH, SPECIES_PLASMAMAN, SPECIES_VOX,
+		SPECIES_FELINE, SPECIES_IPC, SPECIES_ANDROID, SPECIES_DRASK, SPECIES_RESOMI,
+	)
+	added_races = GLOB.roundstart_races - configured
+	for(var/species_id in added_races)
+		configured[species_id] = TRUE
+
+/datum/unit_test/dna_console_genotype/Destroy()
+	if(added_races)
+		var/list/configured = CONFIG_GET(keyed_list/roundstart_races)
+		configured -= added_races
+		GLOB.roundstart_races = original_roundstart_races
+	return ..()
+
 /// An extracted brain is a read-only source, not a way to edit a patient's DNA or copy their identity.
 /datum/unit_test/dna_console_genotype/Run()
 	var/mob/living/carbon/human/operator = allocate(/mob/living/carbon/human/consistent)
@@ -46,6 +69,7 @@
 
 /// Exercise both outcomes on the actual console and scanner, including a second cycle after power loss.
 /datum/unit_test/dna_console_genotype/transformation/Run()
+	configure_transformation_races()
 	var/mob/living/carbon/human/operator = allocate(/mob/living/carbon/human/consistent)
 	var/obj/machinery/dna_scannernew/scanner = allocate(/obj/machinery/dna_scannernew, run_loc_floor_bottom_left)
 	var/obj/machinery/computer/dna_console/console = allocate(/obj/machinery/computer/dna_console, run_loc_floor_top_right)
@@ -121,6 +145,7 @@
 
 /// Plasmamen need a heart on becoming human. Deliberately removed organs must still be missing.
 /datum/unit_test/dna_console_genotype/plasmaman/Run()
+	configure_transformation_races()
 	var/mob/living/carbon/human/operator = allocate(/mob/living/carbon/human/consistent)
 	var/obj/machinery/dna_scannernew/scanner = allocate(/obj/machinery/dna_scannernew, run_loc_floor_bottom_left)
 	var/obj/machinery/computer/dna_console/console = allocate(/obj/machinery/computer/dna_console, run_loc_floor_top_right)
