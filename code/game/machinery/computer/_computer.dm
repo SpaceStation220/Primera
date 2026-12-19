@@ -30,6 +30,7 @@
 
 /obj/machinery/computer/Initialize(mapload, obj/item/circuitboard/C)
 	. = ..()
+	enable_console_smoothing()
 	power_change()
 
 /obj/machinery/computer/post_machine_initialize()
@@ -67,10 +68,16 @@
 /obj/machinery/computer/update_overlays()
 	. = ..()
 	if(icon_keyboard)
+		// The original ID keyboard includes the side walls of a standalone console.
+		var/keyboard = icon_keyboard
+		if(keyboard == "id_key")
+			var/side_junctions = NSCOMPONENT(dir) ? EWCOMPONENT(smoothing_junction) : NSCOMPONENT(smoothing_junction)
+			if(side_junctions)
+				keyboard = "id_key_joined"
 		if(keyboard_change_icon && (machine_stat & NOPOWER))
-			. += "[icon_keyboard]_off"
+			. += "[keyboard]_off"
 		else
-			. += icon_keyboard
+			. += keyboard
 
 	if(machine_stat & BROKEN)
 		. += mutable_appearance(icon, "[icon_state]_broken")

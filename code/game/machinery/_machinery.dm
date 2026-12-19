@@ -1316,6 +1316,10 @@
 		return TRUE
 
 	. = ..()
+	if(. && smoothing_groups && smoothing_groups == GLOB.bitflag_lists[SMOOTH_GROUP_CONSOLES])
+		switch(vname)
+			if(NAMEOF(src, pixel_x), NAMEOF(src, pixel_y), NAMEOF(src, pixel_w), NAMEOF(src, pixel_z), NAMEOF(src, base_pixel_x), NAMEOF(src, base_pixel_y))
+				queue_console_smoothing()
 
 /**
  * Alerts the AI that a hack is in progress.
