@@ -132,6 +132,14 @@
 	assign_seat(gardren_crew, main_seat = TRUE)
 	assign_seat(golden_crew, main_seat = FALSE)
 
+	// Both cabins remain in use. Calling set_cabin_seal here would draw air from outside.
+	cabin_volume = golden.cabin_air.return_volume() + gardren.cabin_air.return_volume()
+	cabin_air.volume = cabin_volume
+	cabin_sealed = golden.cabin_sealed
+	cabin_air.merge(golden.cabin_air.remove_ratio(1))
+	cabin_air.merge(gardren.cabin_air.remove_ratio(1))
+	update_cabin_seal_buttons(FALSE)
+
 	if(!cell)
 		cell = new factory_cell_type(src)
 	gardren.transfer_support_parts(src)

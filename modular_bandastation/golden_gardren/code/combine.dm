@@ -5,7 +5,7 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 
 /datum/action/vehicle/sealed/mecha/golden_gardren_combine
 	name = "Объединение"
-	desc = "Объединиться с соседним мехом пары в Голден-Гардрен. Нужно подтверждение обоих пилотов."
+	desc = "Объединиться с соседним мехом пары в Голден-Гардрен. Нужно подтверждение обоих пилотов. Обе кабины должны быть открыты или обе герметичны. Воздух в герметичных кабинах смешается."
 	button_icon = 'modular_bandastation/golden_gardren/icons/actions.dmi'
 	button_icon_state = "combine"
 
@@ -35,6 +35,8 @@ GLOBAL_LIST_EMPTY(golden_gardren_busy)
 	return failure ? "[title] сорвалось: [failure]." : null
 
 /proc/golden_gardren_pairing_blocker(obj/vehicle/sealed/mecha/golden/golden, obj/vehicle/sealed/mecha/gardren/gardren)
+	if(golden.cabin_sealed != gardren.cabin_sealed)
+		return "откройте обе кабины или герметизируйте обе"
 	var/datum/golden_gardren_pai/link = golden.pai_link || gardren.pai_link
 	if(link && !link.can_connect_pair(golden, gardren))
 		return "мехи связаны с разными кубами или машинами"

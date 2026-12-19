@@ -44,6 +44,8 @@
 /obj/vehicle/sealed/mecha/golden_gardren_base/Initialize(mapload, built_manually)
 	. = ..()
 	AddComponent(/datum/component/golden_gardren_ejection, heavy_emergency_smoke)
+	RegisterSignal(src, COMSIG_CLICK_ALT_SECONDARY, PROC_REF(on_crew_eject_pai))
+	RegisterSignal(src, COMSIG_MOUSEDROPPED_ONTO, PROC_REF(on_crew_link_pai))
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/update_overlays()
 	. = ..()
@@ -80,6 +82,17 @@
 	shield?.drop_if_unmanned()
 	if(!return_amount_of_controllers_with_flag(VEHICLE_CONTROL_MELEE))
 		golden_gardren_release_fist(src)
+
+/// A shielded shot hits the frame first. Only the damage that reached the hull can damage an arm.
+/obj/vehicle/sealed/mecha/golden_gardren_base/projectile_hit(obj/projectile/hitting_projectile, def_zone, piercing_hit, blocked)
+	var/datum/component/golden_gardren_shield/shield = GetComponent(/datum/component/golden_gardren_shield)
+	if(!shield?.active || hitting_projectile.damage <= 0 || (hitting_projectile.damage_type != BRUTE && hitting_projectile.damage_type != BURN))
+		return ..()
+	// A direct zone hit would bypass the shield for the pilot or apply the original shot to the weapon.
+	var/integrity_before = get_integrity()
+	. = ..(hitting_projectile, null, piercing_hit, blocked)
+	if(. == BULLET_ACT_HIT && !QDELETED(src))
+		try_damage_component(integrity_before - get_integrity(), def_zone)
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/take_damage(damage_amount, damage_type = BRUTE, damage_flag = "", sound_effect = TRUE, attack_dir, armour_penetration = 0)
 	var/datum/component/golden_gardren_shield/shield = GetComponent(/datum/component/golden_gardren_shield)
@@ -167,7 +180,8 @@
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/proc/can_access_pai_port(mob/living/user)
 	if(is_occupant(user))
-		return TRUE
+		// The cockpit itself blocks hands and UI. Other restrictions still apply.
+		return golden_gardren_pilot_ready(src, user) && !HAS_TRAIT_NOT_FROM(user, TRAIT_HANDS_BLOCKED, VEHICLE_TRAIT) && !HAS_TRAIT_NOT_FROM(user, TRAIT_UI_BLOCKED, TRAIT_HANDS_BLOCKED)
 	if((mecha_flags & ID_LOCK_ON) && !allowed(user))
 		return FALSE
 	if(!dna_lock)
@@ -191,6 +205,14 @@
 	balloon_alert(user, "куб пИИ установлен")
 	return ITEM_INTERACT_SUCCESS
 
+/// Handle the cockpit control before the generic Alt-click mobility check.
+/obj/vehicle/sealed/mecha/golden_gardren_base/proc/on_crew_eject_pai(datum/source, mob/user)
+	SIGNAL_HANDLER
+	if(pai_link?.host != src || !is_occupant(user))
+		return NONE
+	click_alt_secondary(user)
+	return COMPONENT_CANCEL_CLICK_ALT_SECONDARY
+
 /obj/vehicle/sealed/mecha/golden_gardren_base/click_alt_secondary(mob/user)
 	if(pai_link?.host != src)
 		return ..()
@@ -207,13 +229,24 @@
 		if(!pai_link.combined && (!pai_link.golden || !pai_link.gardren))
 			. += span_notice("Перетащите свободный соседний мех другой модели на этот, чтобы связать пару.")
 
+/// Only an occupant pairing another chassis may use the cockpit instead of free hands.
+/obj/vehicle/sealed/mecha/golden_gardren_base/proc/on_crew_link_pai(datum/source, obj/vehicle/sealed/mecha/golden_gardren_base/neighbor, mob/living/user)
+	SIGNAL_HANDLER
+	if(!istype(neighbor) || pai_link?.host != src || pai_link.combined || !is_occupant(user))
+		return NONE
+	try_link_pai(neighbor, user)
+	return COMPONENT_CANCEL_MOUSEDROPPED_ONTO
+
 /obj/vehicle/sealed/mecha/golden_gardren_base/mouse_drop_receive(atom/dropping, mob/living/user, params)
-	var/obj/vehicle/sealed/mecha/golden_gardren_base/neighbor = dropping
-	if(!istype(neighbor) || pai_link?.host != src || pai_link.combined || neighbor == src)
+	if(!istype(dropping, /obj/vehicle/sealed/mecha/golden_gardren_base) || pai_link?.host != src || pai_link.combined)
 		return ..()
-	if(!istype(user) || user.incapacitated || !isturf(loc) || !isturf(neighbor.loc) || completely_disabled || neighbor.completely_disabled || !Adjacent(neighbor))
+	try_link_pai(dropping, user)
+
+/// Both cockpit and external pairing require an adjacent, empty chassis accessible to the operator.
+/obj/vehicle/sealed/mecha/golden_gardren_base/proc/try_link_pai(obj/vehicle/sealed/mecha/golden_gardren_base/neighbor, mob/living/user)
+	if(!istype(user) || user.incapacitated || neighbor == src || !isturf(loc) || !isturf(neighbor.loc) || completely_disabled || neighbor.completely_disabled || !Adjacent(neighbor))
 		return
-	if(!is_occupant(user) && (!Adjacent(user) || !Adjacent(neighbor) || !can_access_pai_port(user)))
+	if(!can_access_pai_port(user) || (!is_occupant(user) && (!Adjacent(user) || !neighbor.Adjacent(user))))
 		return
 	if(!neighbor.can_access_pai_port(user) || neighbor.occupant_amount())
 		balloon_alert(user, "для привязки нужен доступ к пустому меху")
@@ -286,13 +319,14 @@
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/gun = equip_by_category[MECHA_R_ARM]
 	return istype(gun) ? gun : null
 
-/proc/golden_gardren_transfer_ammo(obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/source, obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/destination, limit = INFINITY)
+/// Fill the assembled gun, leaving excess rounds in the docked half until separation.
+/proc/golden_gardren_transfer_ammo(obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/source, obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/destination)
 	if(!source || !destination)
 		return
 	var/loaded = max(0, source.projectiles)
 	var/magazine_space = max(0, initial(destination.projectiles) - destination.projectiles)
 	var/reserve_space = max(0, destination.projectiles_cache_max - destination.projectiles_cache)
-	var/transferred = min(limit, loaded + source.projectiles_cache, magazine_space + reserve_space)
+	var/transferred = min(loaded + source.projectiles_cache, magazine_space + reserve_space)
 	if(transferred <= 0)
 		return
 	var/from_magazine = min(transferred, loaded)

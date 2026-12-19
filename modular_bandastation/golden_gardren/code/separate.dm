@@ -101,6 +101,14 @@
 		transfer_pilot(gardren, main_pilot)
 	if(gunner)
 		transfer_pilot(golden, gunner)
+	// Divide the current mixture by cabin volume, including any loss or refill while docked.
+	var/total_volume = golden.cabin_air.return_volume() + gardren.cabin_air.return_volume()
+	golden.cabin_air.merge(cabin_air.remove_ratio(golden.cabin_air.return_volume() / total_volume))
+	gardren.cabin_air.merge(cabin_air.remove_ratio(1))
+	for(var/obj/vehicle/sealed/mecha/component as anything in list(golden, gardren))
+		component.cabin_sealed = cabin_sealed
+		var/obj/item/mecha_parts/mecha_equipment/air_tank/tank = locate() in component.equip_by_category[MECHA_UTILITY]
+		component.update_cabin_seal_buttons(tank?.active)
 	link?.split_from_frame(pai_destination)
 	for(var/mob/living/leftover as anything in occupants?.Copy())
 		mob_exit(leftover, silent = TRUE)
@@ -127,18 +135,26 @@
 	return TRUE
 
 /obj/vehicle/sealed/mecha/golden_gardren/proc/return_machine_gun_ammo(obj/vehicle/sealed/mecha/golden/golden, obj/vehicle/sealed/mecha/gardren/gardren, turf/drop_turf)
-	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/source = get_machine_gun()
-	if(!source)
-		return
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/golden_gun = golden.get_machine_gun()
-	var/share = CEILING((source.projectiles + source.projectiles_cache) / 2, 1)
-	golden_gardren_transfer_ammo(source, golden_gun, share)
-	golden_gardren_transfer_ammo(source, gardren.get_machine_gun())
-	golden_gardren_transfer_ammo(source, golden_gun)
-	var/overflow = source.projectiles + source.projectiles_cache
-	if(overflow > 0)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/gardren_gun = gardren.get_machine_gun()
+	// A full pair carries more than the combined gun can hold. Include the reserve left behind.
+	var/remaining = 0
+	for(var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/gun in list(get_machine_gun(), golden_gun, gardren_gun))
+		remaining += gun.projectiles + gun.projectiles_cache
+		gun.projectiles = 0
+		gun.projectiles_cache = 0
+
+	var/gardren_capacity = gardren_gun ? initial(gardren_gun.projectiles) + gardren_gun.projectiles_cache_max : 0
+	var/golden_share = max(CEILING(remaining / 2, 1), remaining - gardren_capacity)
+	for(var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/gun in list(golden_gun, gardren_gun))
+		var/share = gun == golden_gun ? golden_share : remaining
+		gun.projectiles = min(share, initial(gun.projectiles))
+		gun.projectiles_cache = min(share - gun.projectiles, gun.projectiles_cache_max)
+		remaining -= gun.projectiles + gun.projectiles_cache
+
+	if(remaining > 0)
 		var/obj/item/mecha_ammo/lmg/ammo_box = new(drop_turf)
-		ammo_box.rounds = overflow
+		ammo_box.rounds = remaining
 		ammo_box.qdel_on_empty = TRUE
 		ammo_box.set_custom_materials(null)
 

@@ -120,6 +120,31 @@
 			glows++
 	TEST_ASSERT_EQUAL(glows, glowing ? 1 : 0, "Wrong number of emissive overlays on [mech]")
 
+/// Docking must not expose the pilots or restore gas that was consumed in the combined frame.
+/datum/unit_test/golden_gardren_cabin/Run()
+	var/obj/vehicle/sealed/mecha/golden/golden = allocate(/obj/vehicle/sealed/mecha/golden)
+	var/obj/vehicle/sealed/mecha/gardren/gardren = allocate(/obj/vehicle/sealed/mecha/gardren, get_step(golden, EAST))
+	var/mob/living/carbon/human/consistent/gunner = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/consistent/driver = allocate(/mob/living/carbon/human/consistent)
+	golden.mob_enter(gunner, silent = TRUE)
+	gardren.mob_enter(driver, silent = TRUE)
+	golden.cabin_sealed = TRUE
+	TEST_ASSERT_NOTNULL(golden_gardren_combine_blocker(golden, gardren), "An open cabin could vent a sealed one")
+	gardren.cabin_sealed = TRUE
+	golden.cabin_air.set_gas(/datum/gas/oxygen, 4)
+	gardren.cabin_air.set_gas(/datum/gas/nitrogen, 12)
+	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren, get_turf(gardren), TRUE)
+	TEST_ASSERT(frame.assemble(golden, gardren, gunner, driver), "Two sealed cabins could not dock")
+	TEST_ASSERT_EQUAL(frame.return_air(), frame.cabin_air, "Docking exposed the crew to the outside atmosphere")
+	TEST_ASSERT_EQUAL(frame.cabin_air.return_volume(), golden.cabin_volume + gardren.cabin_volume, "Docking changed the pressurized volume")
+	TEST_ASSERT_EQUAL(frame.cabin_air.total_moles(), 16, "Docking lost cabin air")
+	frame.cabin_air.set_gas(/datum/gas/oxygen, 2)
+	TEST_ASSERT(frame.disassemble(), "The pressurized frame could not separate")
+	for(var/obj/vehicle/sealed/mecha/half as anything in list(golden, gardren))
+		TEST_ASSERT_EQUAL(half.return_air(), half.cabin_air, "Separation opened a cabin")
+		TEST_ASSERT_EQUAL(half.cabin_air.moles[/datum/gas/oxygen], 1, "The remaining oxygen was not shared")
+		TEST_ASSERT_EQUAL(half.cabin_air.moles[/datum/gas/nitrogen], 6, "The remaining nitrogen was not shared")
+
 /datum/unit_test/golden_gardren_ammo_roundtrip
 
 /datum/unit_test/golden_gardren_ammo_roundtrip/Run()
@@ -251,6 +276,15 @@
 	TEST_ASSERT_EQUAL(golden_gun.projectiles + golden_gun.projectiles_cache, 1500, "Golden lost part of its ammo on separation")
 	TEST_ASSERT_EQUAL(gardren_gun.projectiles + gardren_gun.projectiles_cache, 1500, "Gardren lost part of its ammo on separation")
 
+	combined = allocate(/obj/vehicle/sealed/mecha/golden_gardren, null, TRUE)
+	TEST_ASSERT(combined.assemble(golden, gardren, gunner, driver), "Reassembly with full reserves failed")
+	combined_gun = combined.get_machine_gun()
+	combined_gun.projectiles = 0
+	combined_gun.projectiles_cache = 0
+	TEST_ASSERT(combined.disassemble(), "Separation failed after depleting the combined gun")
+	TEST_ASSERT_EQUAL(golden_gun.projectiles + golden_gun.projectiles_cache, 450, "Golden did not get half the unused reserve")
+	TEST_ASSERT_EQUAL(gardren_gun.projectiles + gardren_gun.projectiles_cache, 450, "Gardren kept more than half the unused reserve")
+
 	qdel(gardren_gun)
 	combined = allocate(/obj/vehicle/sealed/mecha/golden_gardren, null, TRUE)
 	TEST_ASSERT(combined.assemble(golden, gardren, gunner, driver), "Assembly failed with one compatible gun")
@@ -350,6 +384,39 @@
 	TEST_ASSERT(!shield.active, "The shield stayed up after its charge ran out")
 	TEST_ASSERT_EQUAL(combined.get_integrity(), start_integrity - 50, "Damage beyond the shield charge did not reach the hull")
 	TEST_ASSERT(!shield.toggle(operator), "The shield was raised again right after collapsing")
+
+/// A projectile must spend the shield before reaching the crew or damaging mounted equipment.
+/datum/unit_test/golden_gardren_shield_hits/Run()
+	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren)
+	var/mob/living/carbon/human/consistent/pilot = allocate(/mob/living/carbon/human/consistent)
+	frame.mob_enter(pilot, silent = TRUE)
+	var/datum/component/golden_gardren_shield/shield = frame.GetComponent(/datum/component/golden_gardren_shield)
+	var/obj/item/mecha_parts/mecha_equipment/gun = frame.get_machine_gun()
+	var/start_integrity = gun.get_integrity()
+	TEST_ASSERT(shield.toggle(pilot), "Cannot raise shield")
+	var/obj/projectile/bullet/p50/shot = allocate(/obj/projectile/bullet/p50)
+	frame.projectile_hit(shot, BODY_ZONE_R_ARM)
+	TEST_ASSERT(shield.charge < shield.max_charge && shield.active, "The shield did not absorb the incoming round")
+	TEST_ASSERT_EQUAL(gun.get_integrity(), start_integrity, "A fully absorbed round damaged the gun")
+	TEST_ASSERT_EQUAL(frame.get_integrity(), frame.max_integrity, "A fully absorbed round damaged the hull")
+
+	var/obj/projectile/bullet/piercing = allocate(/obj/projectile/bullet)
+	piercing.pass_flags |= PASSVEHICLE
+	piercing.damage = 40
+	var/charge_before = shield.charge
+	frame.projectile_hit(piercing, BODY_ZONE_CHEST)
+	TEST_ASSERT_EQUAL(shield.charge, charge_before - 40, "A penetrating round bypassed the shield")
+	TEST_ASSERT_EQUAL(pilot.get_brute_loss(), 0, "A shielded pilot was hit")
+
+	var/obj/projectile/bullet/last_shot = allocate(/obj/projectile/bullet)
+	last_shot.armour_penetration = 100
+	last_shot.damage = 60
+	last_shot.setDir(EAST)
+	frame.setDir(NORTH)
+	shield.charge = 40
+	frame.projectile_hit(last_shot, BODY_ZONE_R_ARM)
+	TEST_ASSERT_EQUAL(frame.get_integrity(), frame.max_integrity - 20, "Incorrect damage through a depleted shield")
+	TEST_ASSERT_EQUAL(gun.get_integrity(), start_integrity - 20, "The gun took more than the remaining damage")
 
 /datum/unit_test/golden_gardren_shield_operators
 
@@ -708,6 +775,17 @@
 	TEST_ASSERT_EQUAL(golden.pixel_z, golden.base_pixel_z, "The cancelled summon left the mech above the floor")
 	TEST_ASSERT_EQUAL(golden.alpha, initial(golden.alpha), "The cancelled summon left the mech invisible")
 
+/// Prone occupants do not make a turf dense, but a landing there would still crush them.
+/datum/unit_test/golden_gardren_summon_prone/Run()
+	var/mob/living/carbon/human/consistent/summoner = allocate(/mob/living/carbon/human/consistent)
+	var/obj/item/implant/golden_gardren_summon/implant = allocate(/obj/item/implant/golden_gardren_summon)
+	for(var/turf/open/neighbor in orange(1, summoner))
+		var/mob/living/carbon/human/consistent/patient = allocate(/mob/living/carbon/human/consistent, neighbor)
+		patient.Knockdown(5 SECONDS)
+	var/turf/landing = implant.find_landing(summoner)
+	TEST_ASSERT_NOTNULL(landing, "The summon did not look beyond the occupied first ring")
+	TEST_ASSERT_EQUAL(get_dist(summoner, landing), 2, "The landing zone included a prone occupant")
+
 /datum/unit_test/golden_gardren_summon_drop
 	priority = TEST_LONGER
 	normal_floor_required = TRUE
@@ -886,6 +964,17 @@
 	TEST_ASSERT(!HAS_TRAIT(target, TRAIT_MUTE) && !HAS_TRAIT(target, TRAIT_HANDS_BLOCKED), "The thrown target kept the fist's restraints")
 	TEST_ASSERT(target.get_brute_loss() > brute_before, "The throw did no damage")
 
+/// The initial impact can delete a weak target before the throw starts.
+/datum/unit_test/golden_gardren_lethal_throw/Run()
+	var/obj/vehicle/sealed/mecha/gardren/mech = allocate(/obj/vehicle/sealed/mecha/gardren)
+	var/mob/living/carbon/human/consistent/pilot = allocate(/mob/living/carbon/human/consistent)
+	mech.mob_enter(pilot, silent = TRUE)
+	var/datum/component/golden_gardren_fist/fist = mech.GetComponent(/datum/component/golden_gardren_fist)
+	var/mob/living/basic/cockroach/bug = allocate(/mob/living/basic/cockroach, get_step(mech, EAST))
+	TEST_ASSERT(fist.grab(bug, pilot), "The cockroach could not be grabbed")
+	TEST_ASSERT(fist.throw_held(pilot, get_step(mech, EAST)), "The lethal throw was rejected")
+	TEST_ASSERT(QDELETED(bug) && !fist.held, "A dead target remained in the fist")
+
 /datum/unit_test/golden_gardren_fist_release
 	priority = TEST_LONGER
 
@@ -983,7 +1072,61 @@
 	TEST_ASSERT_NOTNULL(golden_gardren_combine_recheck(golden, gardren, pai, driver, revision), "Reinstalling the same card reused the previous confirmation")
 	TEST_ASSERT_NULL(golden_gardren_combine_recheck(golden, gardren, pai, driver, link.revision), "The reinstalled pAI could not give a new confirmation")
 
+/// The cockpit may substitute for free hands, but must respect locks and other restraints.
+/datum/unit_test/golden_gardren_pai_port/Run()
+	var/obj/vehicle/sealed/mecha/gardren/host = allocate(/obj/vehicle/sealed/mecha/gardren)
+	var/obj/vehicle/sealed/mecha/golden/neighbor = allocate(/obj/vehicle/sealed/mecha/golden, get_step(host, EAST))
+	var/mob/living/carbon/human/consistent/pilot = allocate(/mob/living/carbon/human/consistent)
+	host.mob_enter(pilot, silent = TRUE)
+	var/obj/item/pai_card/card = allocate(/obj/item/pai_card, host)
+	var/mob/living/silicon/pai/pai = allocate(/mob/living/silicon/pai, card)
+	card.set_personality(pai)
+	var/datum/golden_gardren_pai/link = allocate(/datum/golden_gardren_pai, host, card)
+	neighbor.dna_lock = "other pilot"
+	SEND_SIGNAL(host, COMSIG_MOUSEDROPPED_ONTO, neighbor, pilot, null)
+	TEST_ASSERT_NULL(neighbor.pai_link, "Pairing bypassed the neighbor's DNA lock")
+	neighbor.dna_lock = null
+	ADD_TRAIT(pilot, TRAIT_HANDS_BLOCKED, TRAIT_SOURCE_UNIT_TESTS)
+	pilot.AltClickSecondaryOn(host)
+	REMOVE_TRAIT(pilot, TRAIT_HANDS_BLOCKED, TRAIT_SOURCE_UNIT_TESTS)
+	TEST_ASSERT_EQUAL(card.loc, host, "A restrained pilot could eject the card")
+	SEND_SIGNAL(host, COMSIG_MOUSEDROPPED_ONTO, neighbor, pilot, null)
+	TEST_ASSERT_EQUAL(neighbor.pai_link, link, "The pilot could not pair a free neighbor from the cockpit")
+	pilot.AltClickSecondaryOn(host)
+	TEST_ASSERT_EQUAL(card.loc, get_turf(host), "The pilot could not eject the card from the cockpit")
+	TEST_ASSERT_NULL(neighbor.pai_link, "Ejecting the card retained the neighboring link")
+
+/datum/unit_test/golden_gardren_pai_burst
+	/// Targets recorded before each projectile left the gun.
+	var/list/targets = list()
+
+/datum/unit_test/golden_gardren_pai_burst/proc/record_shot(datum/source, obj/projectile/shot, atom/target)
+	SIGNAL_HANDLER
+	targets += target
+	if(length(targets) == 1)
+		var/obj/item/item = target
+		item.moveToNullspace()
+
+/datum/unit_test/golden_gardren_pai_burst/Run()
+	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren)
+	var/mob/living/silicon/pai/pai = allocate(/mob/living/silicon/pai, allocate(/obj/item/pai_card, frame))
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/gun = frame.get_machine_gun()
+	var/turf/aim = get_step(frame, NORTH)
+	var/obj/item/target = allocate(/obj/item/crowbar, aim)
+	RegisterSignal(gun, COMSIG_PROJECTILE_BEFORE_FIRE, PROC_REF(record_shot))
+	TEST_ASSERT(gun.action(pai, target, list(ICON_X = "16", ICON_Y = "16")), "The pAI failed to fire a burst")
+	UnregisterSignal(gun, COMSIG_PROJECTILE_BEFORE_FIRE)
+	TEST_ASSERT_EQUAL(length(targets), gun.projectiles_per_shot, "Losing the target interrupted the burst")
+	TEST_ASSERT_EQUAL(targets[1], target, "The initial shot lost its target")
+	TEST_ASSERT_EQUAL(targets[2], aim, "The second shot lost the original target tile")
+
 /datum/unit_test/golden_gardren_pai_handover
+	/// Angle measured on the actual projectile before it leaves the gun.
+	var/shot_angle
+
+/datum/unit_test/golden_gardren_pai_handover/proc/record_shot(datum/source, obj/projectile/shot)
+	SIGNAL_HANDLER
+	shot_angle = shot.angle
 
 /datum/unit_test/golden_gardren_pai_handover/Run()
 	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren)
@@ -999,6 +1142,7 @@
 	link.refresh()
 	TEST_ASSERT_EQUAL(frame.occupant_amount(), 2, "The pAI took a physical seat")
 	TEST_ASSERT_EQUAL(frame.mecha_control_flags(pai), NONE, "The pAI got controls with a full, conscious crew")
+	TEST_ASSERT(!(SEND_SIGNAL(pai, COMSIG_MOB_CLICKON, frame, list(SHIFT_CLICK = TRUE)) & COMSIG_MOB_CANCEL_CLICKON), "A standby pAI cannot examine the frame")
 
 	driver.SetUnconscious(10 SECONDS, ignore_canstun = TRUE)
 	TEST_ASSERT_EQUAL(frame.seat_operator(VEHICLE_CONTROL_DRIVE), pai, "The pAI did not take over from the unconscious driver")
@@ -1027,8 +1171,12 @@
 	var/obj/item/mecha_parts/mecha_equipment/weapon/laser = frame.equip_by_category[MECHA_L_ARM]
 	var/turf/aim = get_step(get_step(frame, NORTH), NORTH)
 	frame.setDir(NORTH)
+	TEST_ASSERT(!(SEND_SIGNAL(pai, COMSIG_MOB_CLICKON, aim, list(SHIFT_CLICK = TRUE)) & COMSIG_MOB_CANCEL_CLICKON), "The gunner cannot examine targets")
+	RegisterSignal(laser, COMSIG_PROJECTILE_BEFORE_FIRE, PROC_REF(record_shot))
 	click_wrapper(pai, aim)
+	UnregisterSignal(laser, COMSIG_PROJECTILE_BEFORE_FIRE)
 	TEST_ASSERT(TIMER_COOLDOWN_RUNNING(frame, COOLDOWN_MECHA_EQUIPMENT(laser.type)), "A pAI gunner could not fire by clicking")
+	TEST_ASSERT_EQUAL(shot_angle, 0, "A pAI aiming due north fired off-axis")
 	frame.mob_exit(driver, silent = TRUE)
 	TEST_ASSERT(frame.is_driver(pai), "The pAI could not take its preferred role in the empty frame")
 	link.preferred_seat = VEHICLE_CONTROL_EQUIPMENT

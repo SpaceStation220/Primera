@@ -207,8 +207,11 @@
 
 /datum/golden_gardren_pai/proc/on_click(datum/source, atom/target, list/modifiers)
 	SIGNAL_HANDLER
-	var/flags = flags_for(controlled, pai)
 	var/toggle_safety = LAZYACCESS(modifiers, MIDDLE_CLICK)
+	// Let ClickOn handle ordinary Shift-click examination even while both seats are occupied.
+	if(LAZYACCESS(modifiers, SHIFT_CLICK) && !toggle_safety && !LAZYACCESS(modifiers, CTRL_CLICK) && !LAZYACCESS(modifiers, ALT_CLICK))
+		return NONE
+	var/flags = flags_for(controlled, pai)
 	if(!flags || (!toggle_safety && !can_see(controlled, target, 7)))
 		return COMSIG_MOB_CANCEL_CLICKON
 	var/mob/living/silicon/pai/operator = pai

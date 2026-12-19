@@ -82,7 +82,7 @@
 		for(var/turf/candidate in orange(radius, center))
 			if(get_dist(center, candidate) != radius || !isopenturf(candidate) || isgroundlessturf(candidate))
 				continue
-			if(candidate.is_blocked_turf() || !can_see(center, candidate, radius))
+			if(candidate.is_blocked_turf() || (locate(/mob/living) in candidate) || !can_see(center, candidate, radius))
 				continue
 			candidates += candidate
 		if(length(candidates))

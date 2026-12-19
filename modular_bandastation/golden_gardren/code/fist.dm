@@ -283,6 +283,8 @@ GLOBAL_LIST_INIT(golden_gardren_fist_forbidden, typecacheof(list(
 	if(isliving(thrown))
 		var/mob/living/body = thrown
 		body.apply_damage(GOLDEN_GARDREN_FIST_THROW_DAMAGE, BRUTE, BODY_ZONE_CHEST, body.run_armor_check(BODY_ZONE_CHEST, MELEE))
+		if(QDELETED(body))
+			return TRUE
 		body.Knockdown(3 SECONDS)
 	else
 		RegisterSignal(thrown, COMSIG_MOVABLE_IMPACT, PROC_REF(on_thrown_object_impact))
