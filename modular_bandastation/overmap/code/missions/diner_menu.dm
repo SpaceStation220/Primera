@@ -82,13 +82,6 @@
 	. = ..()
 	RegisterSignal(src, COMSIG_ATOM_POST_DIR_CHANGE, PROC_REF(screen_turned))
 
-/// Briefly cover the projected dish without interrupting the shared showcase or the flyers.
-/obj/machinery/diner/menu/proc/show_handoff(state)
-	if(panel_open || !is_operational || !anchored)
-		return
-	var/atom/movable/flick_visual/output = flick_overlay_view(mutable_appearance(icon, state), 0.6 SECONDS)
-	output.vis_flags = VIS_INHERIT_DIR | VIS_INHERIT_PLANE | VIS_INHERIT_ID
-
 /obj/machinery/diner/menu/Destroy()
 	if(showcase_timer)
 		deltimer(showcase_timer)
