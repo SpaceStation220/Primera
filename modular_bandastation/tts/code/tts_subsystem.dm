@@ -816,18 +816,35 @@ SUBSYSTEM_DEF(tts220)
 		play_sfx_if_exists(listener, preSFX, output)
 
 	output.volume = 100
-	var/list/threed_listeners = valid_listeners
+	var/sound_length = (measured_length || FILE_CLEANUP_DELAY) + pre_sfx_length + post_sfx_length
+	// highest_ping is in ms while BYOND timers use deciseconds.
+	var/client_playback_offset = TTS_CLIENT_PLAYBACK_BASE_OFFSET + min(ceil(highest_ping / 25), TTS_CLIENT_PLAYBACK_MAX_PING_OFFSET)
+	var/list/threed_listeners = valid_listeners.Copy()
+	for(var/mob/dead/observer/ghost in valid_listeners)
+		if(!ghost.cameraman)
+			continue
+		threed_listeners -= ghost
+		if(!ghost.cameraman.can_see_source(speaker))
+			continue
+		var/datum/threed_sound/cameraman/camera_sound = new(
+			speaker,
+			output,
+			list(ghost),
+			sound_length = sound_length + client_playback_offset,
+			channel = output.channel,
+			preference_volume = channel_volume_preference_path,
+			preference_signal = COMSIG_MOB_TTS_VOLUME_PREFERENCE_APPLIED,
+			pressure_affected = FALSE,
+			stop_channel_on_cleanup = FALSE,
+		)
+		if(owner_channel && !QDELETED(camera_sound))
+			threed_by_listener[REF(ghost)] = WEAKREF(camera_sound)
 	var/mob/self_listener
 	if(ismob(speaker))
 		var/mob/speaking_mob = speaker
-		if(speaking_mob in valid_listeners)
+		if(speaking_mob in threed_listeners)
 			self_listener = speaking_mob
-			threed_listeners = valid_listeners.Copy()
 			threed_listeners -= self_listener
-
-	var/sound_length = (measured_length || FILE_CLEANUP_DELAY) + pre_sfx_length + post_sfx_length
-	// highest_ping is in ms while BYOND timers use deciseconds (1 ds = 100 ms); scale for download/jitter margin.
-	var/client_playback_offset = TTS_CLIENT_PLAYBACK_BASE_OFFSET + min(ceil(highest_ping / 25), TTS_CLIENT_PLAYBACK_MAX_PING_OFFSET)
 
 	if(self_listener)
 		self_listener.playsound_local(

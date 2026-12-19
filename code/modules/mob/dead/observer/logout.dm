@@ -1,4 +1,5 @@
 /mob/dead/observer/Logout()
+	QDEL_NULL(cameraman)
 	if (client)
 		client.images -= (GLOB.ghost_images_default+GLOB.ghost_images_simple)
 
