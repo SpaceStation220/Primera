@@ -161,6 +161,13 @@ GLOBAL_LIST_INIT(monkey_recipes, list ( \
 /obj/item/stack/sheet/animalhide/carbon/monkey/five
 	amount = 5
 
+/obj/item/stack/sheet/animalhide/carbon/vulpkanin
+	name = "vulpkanin hide"
+	desc = "Шкура вульпканина, ещё недавно носила ID-карту."
+	singular_name = "vulpkanin hide piece"
+	icon_state = "sheet-corgi"
+	merge_type = /obj/item/stack/sheet/animalhide/carbon/vulpkanin
+
 /obj/item/stack/sheet/animalhide/carbon/lizard
 	name = "lizard skin"
 	desc = "Sssssss..."
