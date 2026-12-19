@@ -1,5 +1,44 @@
 import { classes } from 'tgui-core/react';
 
+export type SodaTap = {
+  art: number;
+  id: string;
+  typepath: string;
+  title: string;
+  color: string;
+};
+
+const labels: Record<number, string> = {
+  1: 'Вода',
+  2: 'Содовая',
+  3: 'Лёд',
+  4: 'Чай',
+  5: 'Холодный чай',
+  6: 'Лимон',
+  7: 'Space Cola',
+  9: 'Лимон-лайм',
+  10: 'Дынная',
+  13: 'Mountain Wind',
+  17: 'Виски с колой',
+  22: 'Кофе',
+  23: 'Сливки',
+  24: 'Гренадин',
+  25: 'Лайм',
+  26: 'Ментол',
+  27: 'Апельсин',
+  28: 'Ананас',
+  29: 'Сахар',
+  30: 'Томат',
+  31: 'Майндбрейкер',
+  32: 'Тиризен',
+  33: 'Тоник',
+};
+
+// Preserve deliberately altered names from the dispenser, e.g. hallucinations.
+export function tapLabel(tap: SodaTap) {
+  return tap.title === tap.id ? (labels[tap.art] ?? tap.title) : tap.title;
+}
+
 const paths = [
   'M5 5h14l-2 17H7zm2-4h10v2H7zm2 10h3l3-4-1 5h3l-6 7 1-6H9z',
   'M12 6a8 8 0 1 1-1 0Q5 6 5 1q7 0 7 5M3 4H1m11 1Q13 0 20 1Q18 6 12 5',

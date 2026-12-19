@@ -38,6 +38,7 @@ export type SupplyData = Account & {
   cart_revision: number;
   total_cost: number;
   last_batch_cost: number | null;
+  last_batch_items: string[];
   off_cooldown: BooleanLike;
   unlocked: string[];
   can_unlock: BooleanLike;
@@ -505,6 +506,11 @@ function Checkout(
   const busy = !data.off_cooldown;
   const receiptCost = busy && !lines.length ? data.last_batch_cost : null;
   const issued = receiptCost != null;
+  const shipment = issued
+    ? data.last_batch_items?.flatMap(
+        (ref) => data.order_datums.find((item) => item.ref === ref) ?? [],
+      )
+    : null;
   const total = receiptCost ?? data.total_cost;
   const shortOnFunds = data.total_cost > data.balance;
   const canPurchase = lines.length > 0 && !shortOnFunds && !busy;
@@ -545,8 +551,20 @@ function Checkout(
       </div>
       <div className="Diner__supplyDispatch" data-busy={issued}>
         <div className="Diner__supplyHatch" aria-hidden="true">
-          <span className="Diner__supplyCrate" />
-          <span className="Diner__supplyShutter" />
+          {issued && (
+            <span className="Diner__supplyCrate">
+              {shipment?.map((item) => (
+                <DmIcon
+                  key={item.ref}
+                  icon={item.icon}
+                  icon_state={item.icon_state}
+                  width="64px"
+                  height="64px"
+                  fallback={<Icon name={produceIcons[item.cat] ?? 'box'} />}
+                />
+              ))}
+            </span>
+          )}
           <span className="Diner__supplyConveyor" />
         </div>
         <div className="Diner__supplyTotal">

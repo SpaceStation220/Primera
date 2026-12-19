@@ -9,6 +9,8 @@
 	var/list/items = list()
 	/// Local changes do not invalidate another customer's click.
 	var/changes = 0
+	/// Only the visitor whose order printed should see the receipt feed advance.
+	var/printed_count = 0
 	/// Discard an abandoned order two minutes after closing the window.
 	var/expiry
 
@@ -91,6 +93,13 @@
 
 /obj/machinery/diner/menu/add_tts_component()
 	AddComponent(/datum/component/tts_component, /datum/tts_seed/silero/cyberpunk_sebastian)
+
+/// Briefly cover the projected dish without interrupting the shared showcase or the flyers.
+/obj/machinery/diner/menu/proc/show_handoff(state)
+	if(panel_open || !is_operational || !anchored)
+		return
+	var/atom/movable/flick_visual/output = flick_overlay_view(mutable_appearance(icon, state), 0.6 SECONDS)
+	output.vis_flags = VIS_INHERIT_DIR | VIS_INHERIT_PLANE | VIS_INHERIT_ID
 
 /obj/machinery/diner/menu/Destroy()
 	if(showcase_timer)
@@ -313,6 +322,7 @@
 		"revision" = revision + (basket?.changes || 0),
 		"menu_revision" = revision,
 		"cart" = quantities,
+		"printed_count" = basket?.printed_count || 0,
 		"paper" = paper ? paper.remaining : -1,
 		"plastic" = stock,
 		"pager_enabled" = pager_enabled,
@@ -637,6 +647,7 @@
 				return FALSE
 			if(!print_order(user, cart, takeaway, params["pager"], params["guest"]))
 				return FALSE
+			basket.printed_count++
 		else
 			return FALSE
 	basket.changes++

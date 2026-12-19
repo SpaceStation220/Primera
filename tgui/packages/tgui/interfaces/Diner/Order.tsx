@@ -1,7 +1,54 @@
-import { useEffect, useState } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Box, Button, Icon, Image, Input } from 'tgui-core/components';
 import { maxDishAmount, orderSummary } from './catalog';
 import { type Act, credits, type Dish, type MenuData } from './shared';
+
+function ReceiptPaper({
+  count,
+  children,
+}: {
+  count: number;
+  children: ReactNode;
+}) {
+  const previous = useRef({ count, children });
+  const [slip, setSlip] = useState<ReactNode>();
+
+  // Only release the old ticket when the printer confirms this guest's order.
+  useLayoutEffect(() => {
+    if (
+      count > previous.current.count &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setSlip(previous.current.children);
+    }
+    previous.current = { count, children };
+  }, [count, children]);
+
+  return (
+    <>
+      <Box className="Diner__counterPaper">{children}</Box>
+      {slip && (
+        <div
+          key={count}
+          className="Diner__counterPaper Diner__counterPaper--printed"
+          inert
+          aria-hidden="true"
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget) setSlip(undefined);
+          }}
+        >
+          {slip}
+        </div>
+      )}
+    </>
+  );
+}
 
 export function Order(props: {
   withPager: boolean;
@@ -61,7 +108,7 @@ export function Order(props: {
 
   return (
     <Box className="Diner__order Diner__counterSign">
-      <Box className="Diner__counterPaper">
+      <ReceiptPaper count={data.printed_count}>
         <Box className="Diner__ticketTitle">Ваш заказ</Box>
         <Box className="Diner__cartLines">
           {empty ? (
@@ -116,7 +163,7 @@ export function Order(props: {
         <Box className="Diner__total">
           Итого <span>{credits(total)}</span>
         </Box>
-      </Box>
+      </ReceiptPaper>
       <Box className="Diner__counterPanel">
         <Box className="Diner__guest">
           <Input

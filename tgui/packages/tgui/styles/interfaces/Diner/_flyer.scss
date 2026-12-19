@@ -32,12 +32,12 @@
     min-width: 0;
     container: poster / size;
     padding: 0.56rem;
-    border-radius: 1.22rem;
     border: 0.15rem solid #0c202a;
-    background: linear-gradient(#fff5cf, #dfaa72 3%, #fff0cb 5% 90%, #d89d72 98%, #815543);
-    box-shadow: inset 0 0 0 0.16rem #fff5d8, 0 0.18rem #0a1923;
     text-align: center;
     font-family: var(--diner-type);
+    border-radius: 2px;
+    background: linear-gradient(#fff7df 0 2px, #e1d5bc 2px 95%, #c9b797 95% 99%, #95846e 99%);
+    box-shadow: 0 0 0 2px #122129, 0 3px #0e171c;
   }
 
   &__flyerPoster {
@@ -47,10 +47,10 @@
     height: 100%;
     overflow: hidden;
     border: 0.19rem solid #132831;
-    border-radius: 0.8rem;
-    background: var(--diner-paper);
     color: var(--diner-ink);
-    box-shadow: 0 0 0 0.1rem #c07961;
+    border-radius: 0;
+    background: var(--thermal);
+    box-shadow: 0 0 0 2px #33464b;
   }
 
   &__flyerScene {
@@ -59,9 +59,7 @@
     display: grid;
     place-items: center;
     position: relative;
-    background:
-      var(--diner-stars) center / 100% auto repeat-y,
-      radial-gradient(ellipse at 50% 70%, #389e9a, #174459 52%, #112734 86%);
+    background: var(--diner-stars) center / 100% auto repeat-y, #193541;
     &::before {
       content: '';
       position: absolute;
@@ -78,7 +76,7 @@
     margin-bottom: max(0px, 20cqh - 10cqw);
     width: min(100cqw, 125cqh);
     aspect-ratio: 80 / 64;
-    svg { display: block; width: 100%; }
+    svg { display: block; width: 100%; shape-rendering: crispEdges; }
   }
 
   &__flyerRays { opacity: 0; }
@@ -109,12 +107,12 @@
     align-items: center;
     gap: 0.7rem;
     padding: 0.6rem 0.75rem;
-    background: var(--diner-red);
     color: var(--diner-enamel);
     text-transform: uppercase;
     font: italic 900 min(10cqw, 6.4cqh)/1 var(--diner-type);
     letter-spacing: 0.05em;
-    text-shadow: 0 0.14rem #762531;
+    background: #ae403e;
+    text-shadow: 0 2px #792d2d;
     &::before, &::after {
       content: '';
       flex: 1;
@@ -128,7 +126,7 @@
     font: 900 min(28cqw, 17cqh)/1 var(--diner-type);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.04em;
-    text-shadow: 0 0.05em #e8ab77;
+    text-shadow: 0 2px #dfbc93;
   }
 
   &__flyerName {
@@ -136,8 +134,8 @@
     padding: 6% 0 7%;
     border-top: 0.19rem dashed var(--diner-line);
     font: italic 900 min(10.4cqw, 7cqh)/1.1 var(--diner-type);
-    color: var(--diner-red);
     overflow-wrap: anywhere;
+    color: var(--brick);
   }
 
   @container poster (max-height: 26rem) {
@@ -159,4 +157,6 @@
     &__flyerNumber { font-size: 2.45rem; padding: 0; }
     &__flyerName { font-size: min(1.22rem, 5cqw); padding-block: 0.36rem; }
   }
+
+  &__flyerPrint.Button:not(.Button--disabled) { background: var(--keys); box-shadow: var(--cap); border-radius: 1px; }
 }

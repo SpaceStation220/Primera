@@ -124,6 +124,8 @@
 	desc = "Карманное меню с прямой трансляцией из закусочной. Флаер можно вернуть в терминал у стойки."
 	icon = 'modular_bandastation/overmap/icons/diner_flyer.dmi'
 	icon_state = "flyer_empty"
+	lefthand_file = 'modular_bandastation/overmap/icons/diner_flyer_left.dmi'
+	righthand_file = 'modular_bandastation/overmap/icons/diner_flyer_right.dmi'
 	w_class = WEIGHT_CLASS_TINY
 	custom_price = 0
 	/// Retain the original branch when carried away from the restaurant.
@@ -190,12 +192,15 @@
 	update_appearance(UPDATE_ICON_STATE)
 
 /obj/item/diner_flyer/update_icon_state()
+	var/previous_state = icon_state
 	if(!mode || QDELETED(business) || !(src in business.flyers))
 		icon_state = "flyer_off"
 	else
 		icon_state = business.flyer_display ? "flyer" : "flyer_empty"
 		if(mode == FLYER_VOICE)
 			icon_state += "_voice"
+	if(icon_state != previous_state)
+		update_inhand_icon()
 	return ..()
 
 /obj/item/diner_flyer/examine(mob/user)
