@@ -4,16 +4,15 @@
       .Diner__inset { grid-template-rows: clamp(4.7rem, 9.3cqw, 6.4rem) minmax(0, 1fr); }
       .Diner__work { padding-block: 0.5rem; }
       .Diner__aside { gap: 0.45rem; }
-      .Diner__order {
-        flex-basis: 24rem;
-        .Diner__counterPaper { padding-block: 0.62rem 0.45rem; }
-        .Diner__cartLines { padding-block: 0; }
-      }
+      .Diner__order { flex-basis: 24rem; }
     }
     &:is(.Diner--supply, .Diner--packer) {
       .Diner__inset { grid-template-rows: clamp(3.75rem, 8.8cqw, 5rem) minmax(0, 1fr); }
       .Diner__work { padding-block: 0.35rem; }
     }
     &__supplies { gap: 0.5rem; min-height: 26rem; }
+  }
+  @container diner (max-height: 34rem) {
+    &:is(.Diner--menu, .Diner--flyer) .Diner__order { flex-basis: 20rem; }
   }
 }

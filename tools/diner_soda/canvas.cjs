@@ -1,4 +1,4 @@
-// Run by render.py. Use the actual game's canvas, including its loaded SVG crest.
+// Run by render.py. Use the actual game's canvas, including its embedded pixel atlas.
 // The capture hook is installed only in the build process, never in the TGUI bundle.
 const { readFileSync } = require('node:fs');
 const { chromium } = require('playwright');
@@ -6,14 +6,13 @@ const ts = require('../../tgui/node_modules/typescript');
 
 // This function runs inside createFountain and uses its drawing primitives directly.
 async function exportLayers() {
-  await pig.decode();
+  await Promise.all([hardware.decode(), pig.decode()]);
   const frames = {};
   const reference = {};
-  const png = () => ctx.canvas.toDataURL('image/png').split(',')[1];
+  const png = () => c.canvas.toDataURL('image/png').split(',')[1];
   function begin() {
-    c = ctx;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    c.clearRect(0, 0, c.canvas.width, c.canvas.height);
     c.scale(scale, scale);
     c.globalAlpha = 1;
     c.imageSmoothingEnabled = false;
@@ -47,13 +46,17 @@ async function exportLayers() {
     paint();
   });
   glass = true;
-  layer('cabinet', 1, 1, () => c.drawImage(machine, 0, 0, W, H));
-  layer('glass', 1, 1, () => {
-    oval(C, 76, 27, 3, '#06131dc4');
-    glow(C, 76, 30, 4, tint(dye[3], white, 0.16), 0.23);
-    glassEdge();
-  });
-  layer('crest', 1, 1, () => finishGlass(0));
+  layer('cabinet', 1, 1, () => tile(0, 0));
+  for (const kind of ['paper', 'glass']) {
+    cupMaterial = kind;
+    layer(kind, 1, 1, () => {
+      oval(C, 76, 27, 3, '#06131dc4');
+      glow(C, 76, 30, 4, tint(dye[3], white, 0.16), 0.23);
+      cupBack();
+    });
+    layer(kind === 'paper' ? 'paper_crest' : 'crest', 1, 1, () => cupFront(0, top));
+    if (kind === 'paper') layer('paper_low', 1, 1, () => cupFront(0, FLOOR - 4.4));
+  }
   layer('spout', 1, 1, () => spout(0, undefined, '#ffffff'));
   layer('open', 1, 1, () => spout(2, sample(1), '#f9fff3'));
   // Sample the 950 ms celebration at frame centres, then finish on clear glass.
@@ -112,7 +115,10 @@ async function exportLayers() {
   for (const [name, mix] of Object.entries({
     empty: {}, water: { 1: 50 }, cola: { 7: 50 }, coffee: { 22: 50 },
     menthol: { 26: 50 }, mint: { 31: 30, 26: 15, 3: 5 },
+    paper_empty: {}, paper_cola: { 7: 10 },
   })) {
+    cupMaterial = name.startsWith('paper_') ? 'paper' : 'glass';
+    capacity = cupMaterial === 'paper' ? 10 : 50;
     contents = settled = mix;
     clock = 0;
     paint();
@@ -125,7 +131,8 @@ async function main() {
   const root = 'tgui/packages/tgui';
   const src = readFileSync(root + '/interfaces/DinerSodaFountain.ts', 'utf8');
   const wings = readFileSync(root + '/assets/diner-supply-wings.svg').toString('base64');
-  const hook = 'const mark = getComputedStyle(ctx.canvas)';
+  const hardware = readFileSync(root + '/assets/diner-soda-fountain.svg').toString('base64');
+  const hook = 'const styles = getComputedStyle(c.canvas)';
   if (!src.includes(hook)) throw new Error('Review the soda canvas before exporting its layers');
   const instrumented = src.replace(hook, () => 'window.capture = ' + exportLayers.toString() + ';\n' + hook);
   const compiled = ts.transpileModule(instrumented, {
@@ -139,14 +146,15 @@ async function main() {
     const page = await browser.newPage({ reducedMotion: 'no-preference' });
     await page.setContent('<canvas width="232" height="174"></canvas>');
     await page.addScriptTag({ content: 'window.exports = {};\n' + compiled });
-    const data = await page.evaluate(async (svg) => {
+    const data = await page.evaluate(async ({ hardware, wings }) => {
       const canvas = document.querySelector('canvas');
-      canvas.style.setProperty('--soda-mark', 'url(data:image/svg+xml;base64,' + svg + ')');
+      canvas.style.setProperty('--soda-mark', 'url(data:image/svg+xml;base64,' + wings + ')');
+      canvas.style.setProperty('--soda-fountain', 'url(data:image/svg+xml;base64,' + hardware + ')');
       const fountain = window.exports.createFountain(canvas.getContext('2d'));
       const result = await window.capture();
       fountain.dispose();
       return result;
-    }, wings);
+    }, { hardware, wings });
     process.stdout.write(JSON.stringify(data));
   } finally {
     await browser.close();
