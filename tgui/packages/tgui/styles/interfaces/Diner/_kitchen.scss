@@ -2,7 +2,6 @@
   &__studio {
     --kitchen-ink: #122434;
     --kitchen-pale: #ffeed0;
-    --kitchen-teal: #84f3cf;
     --kitchen-key: linear-gradient(#587f87, #395c65 25%, #1b3847 86%, #122936 89%);
     --kitchen-pass: url('tgui/assets/diner-kitchen-pass.svg');
     display: grid;
@@ -27,9 +26,6 @@
     min-height: 0;
     min-width: 0;
     border: 0.14rem solid #0a202b;
-    border-radius: 0.98rem;
-    background: linear-gradient(#628b90, #315462 12%, #152e3b 15% 87%, #3b616a 90%, #1c3845);
-    box-shadow: inset 0 0.14rem #c0ddd0, inset 0 -0.2rem #0a1a23, inset 0 0 0 0.12rem #547981, 0 0.18rem #07161b;
   }
   &__railHead, &__editorTitle {
     flex: 0 0 3rem;
@@ -47,18 +43,15 @@
     place-items: center;
     min-width: 6rem;
     padding: 0.52rem 0.66rem;
-    border-radius: 0.4rem;
     border: 0.1rem solid #8da7a2;
-    color: var(--kitchen-teal);
     font: bold 1.31rem/1 Consolas, monospace;
     text-transform: none;
     letter-spacing: 0;
-    text-shadow: 0 0 0.52rem #80ffd583;
-    background:
-      repeating-linear-gradient(#071c221c 0 0.1rem, transparent 0.1rem 0.23rem),
-      radial-gradient(ellipse at bottom, #16483e, #0c2129);
-    box-shadow: inset 0 0.25rem 0.34rem #0b1c23, 0 0.12rem #0c1a21;
-    &[data-full="true"] { color: #ffb875; text-shadow: 0 0 0.6rem #ffa95880; }
+    background: repeating-linear-gradient(#14302a 0 2px, #18372f 2px 3px);
+    border-radius: 3px;
+    box-shadow: inset 0 2px 4px #071416, 0 1px #abaf9e;
+    color: var(--readout);
+    text-shadow: none;
   }
   &__entries, &__styleList {
     flex: 1;
@@ -66,13 +59,13 @@
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #82a6a4 #0b212b;
-    border-radius: 0.52rem;
   }
   &__entries {
     border: 0.1rem solid #759b99;
     padding: 0.33rem;
     background: #102733;
     box-shadow: inset 0 0.26rem 0.6rem #071d28;
+    border-radius: 2px;
   }
   &__entryRow {
     position: relative;
@@ -93,10 +86,10 @@
     line-height: 1.14;
     overflow-wrap: anywhere;
     border: 0.13rem solid #557980;
-    border-radius: 0.4rem;
     color: var(--kitchen-pale);
-    background: linear-gradient(#3a5968, #213c49);
-    box-shadow: inset 0 0.11rem #8badaa80, inset 0 -0.16rem #102a36;
+    background: #344c56;
+    border-radius: 2px;
+    box-shadow: var(--cap);
     > .Button__content { display: contents; }
     &[data-published="true"] {
       min-height: 6.8rem;
@@ -105,8 +98,8 @@
     &.Button--selected {
       color: var(--kitchen-ink);
       border-color: #ffcb88;
-      background: linear-gradient(105deg, #fff5d8 55%, #f6dbac);
-      box-shadow: inset 0.32rem 0 #f5954b, inset 0 -0.16rem #b87851;
+      background: #eee2c4;
+      box-shadow: inset 0 2px #fff8dd, inset 0 -3px #af9067;
     }
   }
   &__sample {
@@ -115,7 +108,10 @@
     padding: 0.17rem;
     overflow: clip;
     border: 0.1rem solid #628791;
-    border-radius: 0.38rem;
+    background: var(--tray);
+    box-shadow: inset 0 2px #13232b, inset 0 -2px #587076, 0 0 0 1px #14242c;
+    border-color: #182a32;
+    border-radius: 1px;
     img {
       display: block;
       width: 100%;
@@ -153,9 +149,7 @@
   &__showcase.Button, &__barker.Button {
     padding: 0 0.56rem;
     border: 0.09rem solid #57757a;
-    border-radius: 0.34rem;
     background: #152f3b;
-    box-shadow: inset 0 0.11rem 0.15rem #081f27;
     color: #c5d9d4;
     font: 1.04rem/1.56rem 'Trebuchet MS', Arial, sans-serif;
 
@@ -167,21 +161,24 @@
     }
 
     &[aria-pressed="true"] {
-      color: #8af0cb;
-      border-color: #67bba3;
-      background: #115153;
-      box-shadow: inset 0 0.16rem 0.28rem #071e2b, 0 0.1rem #c6edd453;
+      background: #193d3b;
+      color: #a0e6c6;
+      border-color: #698e81;
     }
   }
   &__showcase.Button {
     position: absolute;
     inset: auto 0.5rem 0.38rem 0.55rem;
+    border-radius: 1px;
+    box-shadow: var(--recess);
   }
   &__barker.Button {
     flex: none;
     padding: 0.4rem 0.65rem;
     font-weight: bold;
     font-size: 1.14rem;
+    border-radius: 1px;
+    box-shadow: var(--recess);
     .Button__content { gap: 0.72rem; }
     .Diner__showcaseSwitch { width: 3.2rem; height: 1.45rem; }
   }
@@ -191,24 +188,30 @@
     width: 2.5rem;
     height: 1.17rem;
     padding: 0.1rem;
-    border-radius: 0.26rem;
-    background: #0a202b;
-    box-shadow: inset 0 0.17rem 0.25rem #020d16, 0 0.08rem #9cb1a8;
+    border-radius: 1px;
+    box-shadow: var(--recess);
+    background: #10232a;
 
     &::before {
       content: '';
       width: 50%;
       height: 100%;
-      border-radius: 0.18rem;
-      background: linear-gradient(#f9e9c7, #bba889 68%, #f9e4c3);
+      border-radius: 0;
+      background:
+        linear-gradient(90deg, transparent 32%, #8f8777 32% 40%, transparent 40% 58%, #8f8777 58% 66%, transparent 66%), #d3cdbd;
+      box-shadow: inset 0 2px #fff5d8, inset 0 -2px #8b897a;
     }
     [aria-pressed="true"] > .Button__content > & {
       justify-content: flex-end;
-      background: #16856f;
+      border-radius: 1px;
+      box-shadow: var(--recess);
+      background: linear-gradient(#86dcaf 0 0) 20% center / 16% 58% no-repeat, #10232a;
 
       &::before {
-        background: linear-gradient(#dcffeb, #82f2ca 68%, #bdffe7);
-        box-shadow: 0 0 0.36rem #a4ffddd9;
+        border-radius: 0;
+        background:
+          linear-gradient(90deg, transparent 32%, #8f8777 32% 40%, transparent 40% 58%, #8f8777 58% 66%, transparent 66%), #d3cdbd;
+        box-shadow: inset 0 2px #fff5d8, inset 0 -2px #8b897a;
       }
     }
   }
@@ -218,12 +221,13 @@
     gap: 0.5rem;
     border: 0;
     .Button {
-      background: var(--kitchen-key);
       border: 0.11rem solid #799e9f;
-      box-shadow: 0 0 0 0.12rem #0b1e29, 0 0.19rem #081b23;
       line-height: 2.44rem;
       font-size: 1.1rem;
       color: var(--kitchen-pale);
+      background: var(--keys);
+      box-shadow: var(--cap);
+      border-radius: 1px;
     }
   }
   &__noDishes {
@@ -242,8 +246,9 @@
     width: 84%;
     aspect-ratio: 280/116;
     border: 0.18rem solid #7b9996;
-    border-radius: 0.92rem;
+    border-radius: 1px;
     background: var(--kitchen-pass) center / 100% 100% no-repeat;
+    box-shadow: 0 0 0 2px #192830, 0 2px #fff8df;
   }
   &__recipe {
     position: relative;
@@ -253,13 +258,11 @@
     justify-content: space-between;
     padding: 0.62rem 0.9rem 0.85rem;
     gap: 0.48rem;
-    border-radius: 0.88rem;
-    background:
-      linear-gradient(90deg, #f8d6a5 0.13rem, transparent 0.16rem calc(100% - 0.16rem), #f8d6a5 calc(100% - 0.13rem)),
-      repeating-linear-gradient(#fff3d8 0 0.28rem, #fdf0d3 0.28rem 0.35rem);
     border: 0.14rem solid #b7865a;
-    box-shadow: inset 0 0.14rem #fffbe7, inset 0 -0.22rem #e8c29a, 0 0 0 0.16rem #102835, 0 0.24rem #0a1e2a;
     color: var(--kitchen-ink);
+    border-radius: 2px;
+    background: var(--thermal);
+    box-shadow: inset 0 2px #fffbee, inset 0 -3px #ab9984, 0 2px #111c21;
     label {
       font-weight: bold;
       font-size: 1.08rem;
@@ -276,24 +279,25 @@
       background: #fffcf1;
       color: #233242;
       border: 0.1rem solid #c49870;
-      border-radius: 0.27rem;
       font: 1.17rem/1.26 'Trebuchet MS', Arial, sans-serif;
-      box-shadow: inset 0 0.16rem 0.21rem #73492c20, 0 0.1rem #fffdf2;
       &:focus { outline: 0.17rem solid var(--diner-teal); }
     }
     textarea {
       height: 4.83rem;
       resize: none;
       scrollbar-width: thin;
+      border-radius: 2px;
+      border-color: #9c866f;
+      box-shadow: inset 0 2px #dbd3bc, 0 1px #fffcee;
     }
   }
   &__recipe &__dishArt {
     border: 0.21rem solid #142b39;
-    border-radius: 0.63rem;
     height: 8.53rem;
     margin-inline: -0.34rem;
+    border-radius: 1px;
     background: var(--kitchen-pass) center / 100% 100% no-repeat;
-    box-shadow: 0 0.13rem #ffffef, inset 0 0.2rem 0.35rem #061d2a;
+    box-shadow: 0 0 0 2px #192830, 0 2px #fff8df;
     canvas {
       width: 26rem;
       top: 50%;
@@ -322,25 +326,25 @@
     grid-template-columns: 1fr 1fr;
     gap: 0.21rem;
     padding: 0.26rem;
-    border-radius: 0.56rem;
     background: #102530;
     box-shadow: 0 0.12rem #fffff2, inset 0 0.16rem 0.36rem #061922;
+    border-radius: 2px;
     .Button {
-      background: var(--kitchen-key);
-      border-radius: 0.34rem;
       padding: 0 0.22rem;
       text-align: center;
       color: #e3ebe3;
       font: bold 1.15rem/2.95rem 'Trebuchet MS', Arial, sans-serif;
-      box-shadow: inset 0 0.1rem #91aba7, inset 0 -0.18rem #0e2531;
+      background: var(--keys);
+      box-shadow: var(--cap);
+      border-radius: 1px;
       &.Button--selected {
-        background: linear-gradient(#ffe49c, #ffae5d 60%, #ed8a47);
         color: #472411;
-        box-shadow: inset 0 0.12rem #fff5cc, inset 0 -0.2rem #a95835;
+        background: #efb761;
+        box-shadow: var(--yellow-cap);
         &:last-child {
           color: #0e3431;
-          background: linear-gradient(#b1ffe5, #72dfbf 64%, #37b49a);
-          box-shadow: inset 0 0.12rem #ebfff5, inset 0 -0.2rem #238679;
+          background: #8bdbb7;
+          box-shadow: inset 0 1px #d1f6cf, inset 0 -3px #408073;
         }
       }
       &.Button--disabled {
@@ -420,6 +424,7 @@
     padding: 0.25rem;
     background: #0c202a;
     scrollbar-gutter: stable;
+    border-radius: 2px;
   }
   &__style.Button {
     display: grid;
@@ -431,17 +436,17 @@
     overflow: hidden;
     padding: 0;
     border: 0.1rem solid #628791;
-    border-radius: 0.38rem;
     color: #ffedd1;
-    background: linear-gradient(#3e606a, #223e49);
-    box-shadow: inset 0 0.1rem #729092, inset 0 -0.18rem #0d2937;
+    background: #344c56;
+    border-radius: 2px;
+    box-shadow: var(--cap);
     .Button__content { display: contents; }
     &:hover:not(.Button--disabled) { border-color: #fff8cc; }
     &.Button--selected {
-      color: #15252f;
+      color: #2c1f17;
       border-color: #ffc471;
-      background: linear-gradient(#ffe5a8, #feb464);
-      box-shadow: inset 0 0.15rem #fff5d2, inset 0 -0.24rem #b86133;
+      background: #efb761;
+      box-shadow: var(--yellow-cap);
       .Diner__styleName { padding-right: 1.65rem; }
     }
     &.Button--disabled {
@@ -450,7 +455,6 @@
       background: repeating-linear-gradient(130deg, #1d353f 0 0.45rem, #223d46 0.45rem 0.9rem);
       color: #cbdbd7;
       border-color: #405e66;
-      box-shadow: none;
       &.Button--selected {
         border-color: #ffc471;
         box-shadow: inset -0.25rem 0 #ffc471;
@@ -469,18 +473,14 @@
     padding: 0 0.45rem 0 0.72rem;
     overflow-wrap: anywhere;
   }
-  &__sample, &__style &__dishArt {
-    background:
-      linear-gradient(124deg, transparent 19%, #dafbf314 19% 27%, transparent 27% 31%, #dafbf310 31% 35%, transparent 35%),
-      repeating-linear-gradient(#03222a20 0 0.1rem, transparent 0.1rem 0.27rem),
-      radial-gradient(ellipse at 50% 70%, #316963, #173848 65%, #0c2028);
-    box-shadow: inset 0 0.3rem 0.57rem #081f2a;
-  }
   &__style &__dishArt {
     grid-area: 1 / 1 / -1;
     height: 100%;
     border: 0;
     border-right: 0.15rem solid #122a36;
+    border-radius: 1px;
+    background: var(--tray);
+    box-shadow: inset 0 2px #13232b, inset 0 -2px #587076, 0 0 0 1px #14242c;
     canvas { width: 16.8rem; }
     &:has(.Diner__dishShadow) canvas { width: 12.5rem; }
   }
@@ -569,5 +569,22 @@
         .Diner__save .Button { line-height: 2.19rem; }
       }
     }
+  }
+
+  &__positionControls .Button {
+    background: linear-gradient(#49616c, #354953);
+    box-shadow: var(--key-shadow);
+    border-radius: 3px;
+    text-shadow: 0 1px #101f27;
+  }
+  &__rail, &__styles, &__studio > :last-child { border-radius: 2px; background: var(--cabinet-face); box-shadow: var(--cabinet-case); }
+  &__recipe .Diner__save .Button { border-radius: 2px; }
+  &__recipe input { border-radius: 2px; border-color: #9c866f; box-shadow: inset 0 2px #dbd3bc, 0 1px #fffcee; }
+  &__studio .Diner__recipe { border-radius: 2px; background: var(--thermal); box-shadow: inset 0 2px #fffbee, inset 0 -3px #ab9984, 0 2px #111c21; }
+  &__saveDish.Button:not(.Button--disabled) {
+    background: #b4453f;
+    color: #fff9e6;
+    box-shadow: var(--red-cap);
+    border-radius: 2px;
   }
 }
