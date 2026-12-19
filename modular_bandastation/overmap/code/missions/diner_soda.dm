@@ -85,9 +85,12 @@
 	business = site
 	if(business)
 		RegisterSignal(business, COMSIG_DINER_SODA_UPGRADE, PROC_REF(refresh_licenses))
+	if(!QDELETED(src))
+		update_appearance(UPDATE_OVERLAYS)
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/refresh_licenses()
 	SIGNAL_HANDLER
+	update_appearance(UPDATE_OVERLAYS)
 	update_static_data_for_all_viewers()
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/Destroy()
@@ -104,7 +107,11 @@
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/update_overlays()
 	. = ..()
-	. += soda_screen_overlays()
+	// The service hatch overlaps the tops of the feeds. The jet belongs above the cup.
+	if(panel_open)
+		. = soda_screen_overlays() + .
+	else
+		. += soda_screen_overlays()
 	if(display && !QDELETED(src))
 		refresh_soda_screen()
 
@@ -158,9 +165,9 @@
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/Exited(atom/movable/gone, direction)
 	var/removed = gone == beaker
 	if(!removed && isitem(gone))
-		var/kind = cup_kind(gone)
-		if(kind)
-			cup_stacks[kind] -= gone
+		var/list/stack = cup_stacks[cup_kind(gone)]
+		if(stack?.Remove(gone) && !QDELETED(src))
+			update_appearance(UPDATE_OVERLAYS)
 	if(removed && beaker.reagents)
 		UnregisterSignal(beaker.reagents, COMSIG_REAGENTS_HOLDER_UPDATED)
 	. = ..()
@@ -237,6 +244,7 @@
 	return TRUE
 
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/stock_loaded(mob/living/user)
+	update_appearance(UPDATE_OVERLAYS)
 	balloon_alert(user, "запас пополнен")
 	playsound(src, 'sound/machines/click.ogg', 25, TRUE, SHORT_RANGE_SOUND_EXTRARANGE)
 	SStgui.update_uis(src)
@@ -304,6 +312,7 @@
 		mixture += list(ingredient_data(ingredient, ingredient.volume))
 	return list(
 		"glass" = !isnull(beaker),
+		"cupMaterial" = cup_kind(beaker),
 		"capacity" = beaker?.volume || 0,
 		"contents" = mixture,
 		"event_id" = event_id,
@@ -500,7 +509,7 @@
 		var/glass_count = length(cup_stacks["glass"])
 		var/paper_label = declension_ru(paper_count, "бумажный стаканчик", "бумажных стаканчика", "бумажных стаканчиков")
 		var/glass_label = declension_ru(glass_count, "стеклянный стакан", "стеклянных стакана", "стеклянных стаканов")
-		. += span_notice("В верхнем гнезде [paper_count] [paper_label] из [cup_limits["paper"]], в нижнем — [glass_count] [glass_label] из [cup_limits["glass"]].")
+		. += span_notice("В гнёздах [paper_count] [paper_label] из [cup_limits["paper"]] и [glass_count] [glass_label] из [cup_limits["glass"]].")
 		. += span_notice("Приложите к раздатчику коробку или поднос с пустыми стаканами. Если кран занят, стаканы можно загружать по одному.")
 		. += span_notice("ЛКМ по гнезду — поставить стакан под кран или вернуть пустой в гнездо. ПКМ — взять стакан в руку.")
 	else

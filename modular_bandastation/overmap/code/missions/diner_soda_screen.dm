@@ -1,15 +1,26 @@
 /// The cup rests on the grate. Its north frame is empty behind the cabinet.
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/display_beaker()
-	return mutable_appearance(icon, "disp_beaker")
+	return mutable_appearance(icon, cup_kind(beaker) == "paper" ? "disp_paper" : "disp_beaker")
 
 /// Only the physical serving bay uses 32 px overlays. The monitor is a menu display.
 /obj/machinery/chem_dispenser/drinks/fullupgrade/diner/proc/soda_screen_overlays()
 	. = list()
-	if(dir == NORTH || !beaker || !is_operational || panel_open || !anchored)
+	if(dir == NORTH)
+		return
+	// Both feeds are mechanical. The empty sockets are part of the unlit housing too.
+	var/unlocked = cups_unlocked()
+	for(var/kind in cup_stacks)
+		var/count = length(cup_stacks[kind])
+		if(unlocked && !count)
+			continue
+		var/stock = unlocked ? (count == 1 ? "one" : "full") : "sealed"
+		. += mutable_appearance(icon, "feed_[kind]_[stock]")
+	if(!beaker || !is_operational || panel_open || !anchored)
 		return
 	if(screen_fill > 0)
 		var/level = clamp(round(screen_fill * 4 + 0.5), 1, 4)
-		var/mutable_appearance/liquid = mutable_appearance(icon, "cup_[level]")
+		var/liquid_state = cup_kind(beaker) == "paper" ? "paper_[level]" : "cup_[level]"
+		var/mutable_appearance/liquid = mutable_appearance(icon, liquid_state)
 		liquid.color = screen_color
 		. += liquid
 	if(screen_action == "pour")
@@ -85,7 +96,7 @@
 	if(!is_operational || panel_open || !anchored || dir == SOUTH)
 		clear_soda_screen()
 		return
-	var/scene_key = "[event_id]-[screen_action]-[!!beaker]-[screen_fill]-[screen_color]-[jointext(screen_ingredients, ",")]"
+	var/scene_key = "[event_id]-[screen_action]-[!!beaker]-[cup_kind(beaker)]-[screen_fill]-[screen_color]-[jointext(screen_ingredients, ",")]"
 	if(world_screen?.scene_key == scene_key)
 		world_screen.project(dir)
 		return
@@ -197,7 +208,8 @@
 	else if(source.show_completion)
 		// Start at frame one once the screen is attached. The resting state is transparent.
 		. = art("blank")
-	art("glass")
+	var/paper_cup = source.cup_kind(source.beaker) == "paper"
+	art(paper_cup ? "paper" : "glass")
 	if(start_fill || end_fill)
 		if(mix["3"] && length(mix) == 1 && source.beaker.reagents.total_volume == mix["3"])
 			var/pile = mix["3"] <= 5 ? 5 : (mix["3"] <= 15 ? 15 : 30)
@@ -216,7 +228,10 @@
 		if(id != 3)
 			floater("splash", 0, 0, source.screen_stream_color)
 			floater("splash_shine")
-	art("crest")
+	if(paper_cup)
+		art(end_fill > 0 && end_fill < 0.25 ? "paper_low" : "paper_crest")
+	else
+		art("crest")
 	art(pouring ? "open" : "spout")
 
 /// A single gas layer uses the strongest fizzy ingredient's trajectory.

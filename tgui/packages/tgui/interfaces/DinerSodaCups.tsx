@@ -3,6 +3,8 @@ import { useBackend } from '../backend';
 import type { Beaker } from './common/BeakerDisplay';
 
 const kinds = ['paper', 'glass'] as const;
+// The sprite columns match the dispenser's physical cup limits.
+const limits = { paper: 7, glass: 8 };
 type CupKind = (typeof kinds)[number];
 type Data = {
   beaker: Beaker | null;
@@ -23,11 +25,14 @@ export function DinerSodaCups() {
       {kinds.map((kind) => {
         const name =
           kind === 'paper' ? 'Бумажный стаканчик' : 'Стеклянный стакан';
-        const stocked = !!cups_unlocked && cup_counts[kind] > 0;
+        const label = kind === 'paper' ? 'Бумага' : 'Стекло';
+        const count = cups_unlocked ? cup_counts[kind] : 0;
+        const stocked = count > 0;
         const store = !!cups_unlocked && store_kind === kind;
         const place = !beaker && stocked;
         const hint = [
           name,
+          `Осталось ${count} из ${limits[kind]}`,
           store
             ? 'ЛКМ — вернуть из-под крана'
             : place
@@ -47,7 +52,7 @@ export function DinerSodaCups() {
             data-kind={kind}
             data-empty={!stocked}
             disabled={!stocked && !store}
-            title={cups_unlocked ? hint : undefined}
+            style={{ backgroundPositionX: `${-88 * count}px` }}
             aria-label={cups_unlocked ? hint : name}
             onClick={() => {
               if (store || place) {
@@ -60,11 +65,16 @@ export function DinerSodaCups() {
                 act('take_cup', { kind });
               }
             }}
-          />
+          >
+            <span>
+              {label}
+              {!!cups_unlocked && ` ${count}/${limits[kind]}`}
+            </span>
+          </button>
         );
       })}
       {!cups_unlocked && (
-        <div className="sealedCover" title={seal}>
+        <div className="sealedCover">
           <div className="labelSeal" role="img" aria-label={seal}>
             <i className="stamp" />
           </div>

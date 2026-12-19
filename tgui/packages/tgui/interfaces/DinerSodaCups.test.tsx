@@ -43,12 +43,24 @@ function load({
 it('keeps both slots empty and inert while sealed even with stale counts', () => {
   const { send, paperSlot, glassSlot } = load({ unlocked: false });
   for (const slot of [paperSlot, glassSlot]) {
+    expect(slot.textContent).not.toContain('/');
+    expect(slot.style.backgroundPositionX).toBe('0px');
     expect(slot.dataset.empty).toBe('true');
     expect(slot.hasAttribute('disabled')).toBe(true);
     fireEvent.click(slot);
     fireEvent.contextMenu(slot);
   }
   expect(send).not.toHaveBeenCalled();
+});
+
+it('matches the two feed limits without exposing mouse instructions', () => {
+  const { paperSlot, glassSlot } = load({ paper: 7 });
+  expect(paperSlot.textContent).toBe('Бумага 7/7');
+  expect(glassSlot.textContent).toBe('Стекло 1/8');
+  expect(paperSlot.style.backgroundPositionX).toBe('-616px');
+  expect(glassSlot.style.backgroundPositionX).toBe('-88px');
+  expect(paperSlot.title).toBe('');
+  expect(glassSlot.title).toBe('');
 });
 
 it('feeds either cup to a free tap and also allows taking it directly', () => {

@@ -13,6 +13,7 @@ export type SodaIngredient = {
 export type SodaScene = {
   contents: SodaIngredient[];
   glass: BooleanLike;
+  cupMaterial: 'paper' | 'glass' | null;
   capacity: number;
   event_id: number;
   event_type: 'pour' | 'drain' | 'reset' | null;
