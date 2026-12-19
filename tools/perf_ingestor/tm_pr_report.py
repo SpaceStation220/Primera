@@ -7,6 +7,7 @@ import argparse
 from dataclasses import dataclass
 import json
 import logging
+import math
 import os
 from pathlib import Path
 import sys
@@ -55,10 +56,38 @@ class SymbolDelta:
 
 
 @dataclass(frozen=True)
+class RoundSample:
+	round_id: int
+	duration_sec: int
+	snapshot_count: int
+	testmerge_count: int
+	avg_players: float
+	avg_td: float
+	p50_td: float
+	p95_td: float
+	avg_mc_ms: float
+	avg_sendmaps_ms: float
+	avg_air_ms: float
+	avg_unaccounted_ms: float
+	init_total_ms: float
+	spike_count: int
+	hard_deletes_total: int
+
+
+@dataclass(frozen=True)
+class MetricStats:
+	hl_shift: float
+	cliffs_delta: float
+	p_value: float
+	adjusted: bool = False
+
+
+@dataclass(frozen=True)
 class RoundMetrics:
 	rounds: int
 	avg_players: float
 	avg_td: float
+	p95_td: float
 	avg_mc_ms: float
 	avg_sendmaps_ms: float
 	avg_air_ms: float
@@ -66,6 +95,7 @@ class RoundMetrics:
 	avg_init_ms: float
 	avg_spikes: float
 	avg_harddels: float
+	avg_testmerge_count: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -78,6 +108,11 @@ class PRPerfReport:
 	top_procs: list[SymbolDelta]
 	top_subsystems: list[SymbolDelta]
 	top_harddels: list[SymbolDelta]
+	td_stats: MetricStats | None = None
+	mc_stats: MetricStats | None = None
+	sendmaps_stats: MetricStats | None = None
+	init_stats: MetricStats | None = None
+	players_imbalance_pct: float = 0.0
 
 
 class TMReportAdapter(Protocol):
@@ -88,7 +123,7 @@ class TMReportAdapter(Protocol):
 		limit: int,
 	) -> list[dict[str, Any]]: ...
 
-	def fetch_round_metrics(self, round_ids: list[int]) -> RoundMetrics | None: ...
+	def fetch_round_samples(self, round_ids: list[int]) -> list[RoundSample]: ...
 
 	def fetch_clean_baseline_round_ids(
 		self,
@@ -185,35 +220,43 @@ class MySQLTMReportAdapter:
 		finally:
 			cur.close()
 
-	def fetch_round_metrics(self, round_ids: list[int]) -> RoundMetrics | None:
+	def fetch_round_samples(self, round_ids: list[int]) -> list[RoundSample]:
 		if not round_ids:
-			return None
+			return []
 		placeholders = ", ".join(["%s"] * len(round_ids))
 		sql = (
-			"SELECT COUNT(*), AVG(avg_players), AVG(avg_td), AVG(avg_mc_ms), "
-			"AVG(avg_sendmaps_ms), AVG(avg_air_ms), AVG(avg_unaccounted_ms), "
-			"AVG(init_total_ms), AVG(spike_count), AVG(hard_deletes_total) "
+			"SELECT round_id, duration_sec, snapshot_count, testmerge_count, avg_players, "
+			"avg_td, p50_td, p95_td, avg_mc_ms, avg_sendmaps_ms, avg_air_ms, "
+			"avg_unaccounted_ms, init_total_ms, spike_count, hard_deletes_total "
 			f"FROM {self._table('perf_round_summary')} "
-			f"WHERE round_id IN ({placeholders})"
+			f"WHERE round_id IN ({placeholders}) "
+			"ORDER BY round_id ASC"
 		)
 		cur = self._conn.cursor()
 		try:
 			cur.execute(sql, round_ids)
-			row = cur.fetchone()
-			if not row or not row[0]:
-				return None
-			return RoundMetrics(
-				rounds=int(row[0]),
-				avg_players=float(row[1] or 0.0),
-				avg_td=float(row[2] or 0.0),
-				avg_mc_ms=float(row[3] or 0.0),
-				avg_sendmaps_ms=float(row[4] or 0.0),
-				avg_air_ms=float(row[5] or 0.0),
-				avg_unaccounted_ms=float(row[6] or 0.0),
-				avg_init_ms=float(row[7] or 0.0),
-				avg_spikes=float(row[8] or 0.0),
-				avg_harddels=float(row[9] or 0.0),
-			)
+			samples: list[RoundSample] = []
+			for row in cur.fetchall():
+				samples.append(
+					RoundSample(
+						round_id=int(row[0]),
+						duration_sec=int(row[1] or 0),
+						snapshot_count=int(row[2] or 0),
+						testmerge_count=int(row[3] or 0),
+						avg_players=float(row[4] or 0.0),
+						avg_td=float(row[5] or 0.0),
+						p50_td=float(row[6] or 0.0),
+						p95_td=float(row[7] or 0.0),
+						avg_mc_ms=float(row[8] or 0.0),
+						avg_sendmaps_ms=float(row[9] or 0.0),
+						avg_air_ms=float(row[10] or 0.0),
+						avg_unaccounted_ms=float(row[11] or 0.0),
+						init_total_ms=float(row[12] or 0.0),
+						spike_count=int(row[13] or 0),
+						hard_deletes_total=int(row[14] or 0),
+					)
+				)
+			return samples
 		finally:
 			cur.close()
 
@@ -249,24 +292,30 @@ class MySQLTMReportAdapter:
 		placeholders = ", ".join(["%s"] * len(round_ids))
 		if kind == "procs":
 			sql = (
-				"SELECT d.name, AVG(rp.self_ms) "
+				"SELECT d.name, "
+				"SUM(rp.self_ms) * 60.0 / GREATEST(SUM(GREATEST(r.duration_sec, 60)), 60) "
 				f"FROM {self._table('perf_round_procs')} rp "
+				f"INNER JOIN {self._table('perf_round_summary')} r ON r.round_id = rp.round_id "
 				f"INNER JOIN {self._table('perf_symbol_dict')} d ON d.id = rp.symbol_id "
 				f"WHERE rp.phase = 1 AND rp.round_id IN ({placeholders}) "
 				"GROUP BY d.id, d.name"
 			)
 		elif kind == "subsystems":
 			sql = (
-				"SELECT d.name, AVG(rs.avg_cost_ms) "
+				"SELECT d.name, "
+				"SUM(rs.avg_cost_ms * GREATEST(r.snapshot_count, 1)) / GREATEST(SUM(GREATEST(r.snapshot_count, 1)), 1) "
 				f"FROM {self._table('perf_round_subsystems')} rs "
+				f"INNER JOIN {self._table('perf_round_summary')} r ON r.round_id = rs.round_id "
 				f"INNER JOIN {self._table('perf_symbol_dict')} d ON d.id = rs.symbol_id "
 				f"WHERE rs.round_id IN ({placeholders}) "
 				"GROUP BY d.id, d.name"
 			)
 		elif kind == "harddels":
 			sql = (
-				"SELECT d.name, AVG(rh.hard_delete_ms) "
+				"SELECT d.name, "
+				"SUM(rh.hard_delete_ms) * 60.0 / GREATEST(SUM(GREATEST(r.duration_sec, 60)), 60) "
 				f"FROM {self._table('perf_round_harddels')} rh "
+				f"INNER JOIN {self._table('perf_round_summary')} r ON r.round_id = rh.round_id "
 				f"INNER JOIN {self._table('perf_symbol_dict')} d ON d.id = rh.symbol_id "
 				f"WHERE rh.round_id IN ({placeholders}) "
 				"GROUP BY d.id, d.name"
@@ -279,6 +328,156 @@ class MySQLTMReportAdapter:
 			return {str(row[0]): float(row[1] or 0.0) for row in cur.fetchall()}
 		finally:
 			cur.close()
+
+
+def _median(values: list[float]) -> float:
+	ordered = sorted(values)
+	n = len(ordered)
+	mid = n // 2
+	if n % 2 == 1:
+		return ordered[mid]
+	return 0.5 * (ordered[mid - 1] + ordered[mid])
+
+
+def hodges_lehmann_shift(base_vals: list[float], pr_vals: list[float]) -> float:
+	if not base_vals or not pr_vals:
+		return 0.0
+	diffs = [y - x for y in pr_vals for x in base_vals]
+	return _median(diffs)
+
+
+def cliffs_delta(base_vals: list[float], pr_vals: list[float]) -> float:
+	if not base_vals or not pr_vals:
+		return 0.0
+	gt = 0
+	lt = 0
+	for y in pr_vals:
+		for x in base_vals:
+			if y > x:
+				gt += 1
+			elif y < x:
+				lt += 1
+	return (gt - lt) / (len(base_vals) * len(pr_vals))
+
+
+def _exact_mwu_cdf(n1: int, n2: int, u_max: int) -> float:
+	dp = [[0] * (u_max + 1) for _ in range(n1 + 1)]
+	dp[0][0] = 1
+	for j in range(n2 + 1):
+		for k in range(1, n1 + 1):
+			for u in range(j, u_max + 1):
+				dp[k][u] += dp[k - 1][u - j]
+	return sum(dp[n1]) / math.comb(n1 + n2, n1)
+
+
+def mann_whitney_u_pvalue(base_vals: list[float], pr_vals: list[float]) -> float:
+	n1 = len(base_vals)
+	n2 = len(pr_vals)
+	if n1 == 0 or n2 == 0:
+		return 1.0
+	u1 = 0.0
+	has_ties = False
+	for y in pr_vals:
+		for x in base_vals:
+			if y > x:
+				u1 += 1.0
+			elif y == x:
+				u1 += 0.5
+				has_ties = True
+	u = min(u1, n1 * n2 - u1)
+	if not has_ties and (n1 + n2) <= 20:
+		return min(1.0, 2.0 * _exact_mwu_cdf(n1, n2, int(u)))
+
+	combined = sorted([*base_vals, *pr_vals])
+	n_total = n1 + n2
+	tie_term = 0
+	i = 0
+	while i < n_total:
+		j = i + 1
+		while j < n_total and combined[j] == combined[i]:
+			j += 1
+		t = j - i
+		if t > 1:
+			tie_term += t * t * t - t
+		i = j
+	if n_total <= 1:
+		return 1.0
+	var_u = (n1 * n2 / 12.0) * ((n_total + 1.0) - (tie_term / (n_total * (n_total - 1.0))))
+	if var_u <= 0.0:
+		return 1.0
+	mean_u = (n1 * n2) / 2.0
+	z = max(0.0, abs(mean_u - u) - 0.5) / math.sqrt(var_u)
+	return min(1.0, math.erfc(z / math.sqrt(2.0)))
+
+
+def cuped_adjust_pair(
+	base_y: list[float],
+	base_players: list[float],
+	pr_y: list[float],
+	pr_players: list[float],
+) -> tuple[list[float], list[float], bool]:
+	"""Apply non-negative OLS player-count covariate adjustment when baseline variance is reliable."""
+	if len(base_y) < 6 or len(base_y) != len(base_players) or len(pr_y) != len(pr_players):
+		return (base_y, pr_y, False)
+	mean_p = sum(base_players) / len(base_players)
+	mean_y = sum(base_y) / len(base_y)
+	var_p = sum((p - mean_p) ** 2 for p in base_players) / len(base_players)
+	if var_p < 25.0:
+		return (base_y, pr_y, False)
+	cov_py = sum((p - mean_p) * (y - mean_y) for p, y in zip(base_players, base_y)) / len(base_players)
+	theta = max(0.0, cov_py / var_p)
+	if theta <= 0.0:
+		return (base_y, pr_y, False)
+	pooled_mean_p = (sum(base_players) + sum(pr_players)) / (len(base_players) + len(pr_players))
+	adj_base = [y - theta * (p - pooled_mean_p) for y, p in zip(base_y, base_players)]
+	adj_pr = [y - theta * (p - pooled_mean_p) for y, p in zip(pr_y, pr_players)]
+	return (adj_base, adj_pr, True)
+
+
+def summarize_round_samples(samples: list[RoundSample]) -> RoundMetrics | None:
+	if not samples:
+		return None
+	total_w = sum(max(s.snapshot_count, 1) for s in samples)
+	total_dur_sec = max(sum(max(s.duration_sec, 60) for s in samples), 60)
+	n = len(samples)
+	return RoundMetrics(
+		rounds=n,
+		avg_players=sum(s.avg_players * max(s.snapshot_count, 1) for s in samples) / total_w,
+		avg_td=sum(s.avg_td * max(s.snapshot_count, 1) for s in samples) / total_w,
+		p95_td=sum(s.p95_td * max(s.snapshot_count, 1) for s in samples) / total_w,
+		avg_mc_ms=sum(s.avg_mc_ms * max(s.snapshot_count, 1) for s in samples) / total_w,
+		avg_sendmaps_ms=sum(s.avg_sendmaps_ms * max(s.snapshot_count, 1) for s in samples) / total_w,
+		avg_air_ms=sum(s.avg_air_ms * max(s.snapshot_count, 1) for s in samples) / total_w,
+		avg_unaccounted_ms=sum(s.avg_unaccounted_ms * max(s.snapshot_count, 1) for s in samples) / total_w,
+		avg_init_ms=sum(s.init_total_ms for s in samples) / n,
+		avg_spikes=sum(s.spike_count for s in samples) * 3600.0 / total_dur_sec,
+		avg_harddels=sum(s.hard_deletes_total for s in samples) * 3600.0 / total_dur_sec,
+		avg_testmerge_count=sum(s.testmerge_count for s in samples) / n,
+	)
+
+
+def _compare_metric_samples(
+	base_samples: list[RoundSample],
+	pr_samples: list[RoundSample],
+	attr: str,
+	use_cuped: bool = True,
+) -> MetricStats:
+	base_vals = [float(getattr(s, attr)) for s in base_samples]
+	pr_vals = [float(getattr(s, attr)) for s in pr_samples]
+	adjusted = False
+	if use_cuped:
+		base_vals, pr_vals, adjusted = cuped_adjust_pair(
+			base_vals,
+			[s.avg_players for s in base_samples],
+			pr_vals,
+			[s.avg_players for s in pr_samples],
+		)
+	return MetricStats(
+		hl_shift=round(hodges_lehmann_shift(base_vals, pr_vals), 3),
+		cliffs_delta=round(cliffs_delta(base_vals, pr_vals), 3),
+		p_value=round(mann_whitney_u_pvalue(base_vals, pr_vals), 4),
+		adjusted=adjusted,
+	)
 
 
 def _calc_pct(base_val: float, pr_val: float) -> float | None:
@@ -323,12 +522,30 @@ def build_pr_reports(
 	reports: list[PRPerfReport] = []
 	for entry in prs:
 		pr_round_ids: list[int] = entry["round_ids"]
-		pr_metrics = db.fetch_round_metrics(pr_round_ids)
+		pr_samples = db.fetch_round_samples(pr_round_ids)
+		pr_metrics = summarize_round_samples(pr_samples)
 		if pr_metrics is None:
 			continue
 		commits: list[str] = entry["master_commits"]
 		base_round_ids = db.fetch_clean_baseline_round_ids(commits, lookback_days)
-		base_metrics = db.fetch_round_metrics(base_round_ids) if base_round_ids else None
+		base_samples = db.fetch_round_samples(base_round_ids) if base_round_ids else []
+		base_metrics = summarize_round_samples(base_samples)
+
+		td_stats = None
+		mc_stats = None
+		sendmaps_stats = None
+		init_stats = None
+		players_imbalance_pct = 0.0
+		if base_samples and base_metrics is not None:
+			td_stats = _compare_metric_samples(base_samples, pr_samples, "avg_td", use_cuped=True)
+			mc_stats = _compare_metric_samples(base_samples, pr_samples, "avg_mc_ms", use_cuped=True)
+			sendmaps_stats = _compare_metric_samples(base_samples, pr_samples, "avg_sendmaps_ms", use_cuped=True)
+			init_stats = _compare_metric_samples(base_samples, pr_samples, "init_total_ms", use_cuped=False)
+			players_imbalance_pct = (
+				abs(pr_metrics.avg_players - base_metrics.avg_players)
+				/ max(base_metrics.avg_players, 10.0)
+				* 100.0
+			)
 
 		if base_round_ids:
 			top_procs = _compute_symbol_deltas(
@@ -358,6 +575,11 @@ def build_pr_reports(
 				top_procs=top_procs,
 				top_subsystems=top_subsystems,
 				top_harddels=top_harddels,
+				td_stats=td_stats,
+				mc_stats=mc_stats,
+				sendmaps_stats=sendmaps_stats,
+				init_stats=init_stats,
+				players_imbalance_pct=round(players_imbalance_pct, 1),
 			)
 		)
 	return reports
@@ -373,14 +595,14 @@ def _fmt_delta(base_val: float | None, pr_val: float, unit: str = "") -> str:
 	return f"{sign}{diff:.2f}{unit}{pct_str}"
 
 
-def _render_symbol_section(title: str, rows: list[SymbolDelta]) -> list[str]:
+def _render_symbol_section(title: str, rows: list[SymbolDelta], unit_label: str = "ms") -> list[str]:
 	if not rows:
 		return []
 	lines = [
 		"<details>",
 		f"<summary>{title} (Top-{len(rows)})</summary>",
 		"",
-		"| Символ | Base ms | PR ms | Дельта |",
+		f"| Символ | Base {unit_label} | PR {unit_label} | Дельта |",
 		"| --- | ---: | ---: | ---: |",
 	]
 	for item in rows:
@@ -393,32 +615,86 @@ def _render_symbol_section(title: str, rows: list[SymbolDelta]) -> list[str]:
 	return lines
 
 
+def _is_metric_regression(
+	base_val: float,
+	stats: MetricStats | None,
+	pct_threshold: float,
+	abs_threshold: float,
+	require_pvalue: bool,
+) -> bool:
+	if stats is None or stats.hl_shift <= abs_threshold or stats.cliffs_delta < 0.474:
+		return False
+	if base_val > 0 and ((stats.hl_shift / base_val) * 100.0) <= pct_threshold:
+		return False
+	return (not require_pvalue) or stats.p_value <= 0.10
+
+
+def _is_metric_improvement(
+	base_val: float,
+	stats: MetricStats | None,
+	pct_threshold: float,
+	abs_threshold: float,
+	require_pvalue: bool,
+) -> bool:
+	if stats is None or stats.hl_shift >= -abs_threshold or stats.cliffs_delta > -0.474:
+		return False
+	if base_val > 0 and ((stats.hl_shift / base_val) * 100.0) >= -pct_threshold:
+		return False
+	return (not require_pvalue) or stats.p_value <= 0.10
+
+
+def _fmt_stats(stats: MetricStats | None, unit: str = "") -> str:
+	if stats is None:
+		return "n/a"
+	sign = "+" if stats.hl_shift > 0 else ""
+	adj = " · CUPED" if stats.adjusted else ""
+	return f"HL {sign}{stats.hl_shift:.2f}{unit}, δ={stats.cliffs_delta:+.2f}, p={stats.p_value:.3f}{adj}"
+
+
 def render_pr_comment(report: PRPerfReport) -> str:
 	pr = report.pr_metrics
 	base = report.base_metrics
 	marker = make_marker(report.pr_number)
+	confounders: list[str] = []
 
 	if base is None:
 		status = "ℹ️ Недостаточно чистых раундов без testmerges на тех же коммитах `master` для A/B-сравнения."
 	else:
-		td_pct = _calc_pct(base.avg_td, pr.avg_td) or 0.0
-		mc_pct = _calc_pct(base.avg_mc_ms, pr.avg_mc_ms) or 0.0
-		init_pct = _calc_pct(base.avg_init_ms, pr.avg_init_ms) or 0.0
+		if base.rounds < 3:
+			confounders.append(f"мало чистых базовых раундов ({base.rounds} < 3)")
+		if report.players_imbalance_pct > 25.0:
+			confounders.append(
+				f"разный средний онлайн ({base.avg_players:.1f} vs {pr.avg_players:.1f}, Δ {report.players_imbalance_pct:.0f}%)"
+			)
+		if pr.avg_testmerge_count > 1.5:
+			confounders.append(
+				f"совместный тестмерж с другими PR (в среднем {pr.avg_testmerge_count:.1f} TM/раунд)"
+			)
+
+		require_p = base.rounds >= 3 and pr.rounds >= 3
 		has_regression = (
-			(td_pct > 20.0 and (pr.avg_td - base.avg_td) > 1.0)
-			or (mc_pct > 20.0 and (pr.avg_mc_ms - base.avg_mc_ms) > 1.0)
-			or (init_pct > 25.0 and (pr.avg_init_ms - base.avg_init_ms) > 500.0)
+			_is_metric_regression(base.avg_td, report.td_stats, 20.0, 1.0, require_p)
+			or _is_metric_regression(base.avg_mc_ms, report.mc_stats, 20.0, 1.0, require_p)
+			or _is_metric_regression(base.avg_sendmaps_ms, report.sendmaps_stats, 20.0, 1.0, require_p)
+			or _is_metric_regression(base.avg_init_ms, report.init_stats, 25.0, 500.0, require_p)
 		)
 		has_improvement = (
-			(td_pct < -15.0 and (base.avg_td - pr.avg_td) > 1.0)
-			or (mc_pct < -15.0 and (base.avg_mc_ms - pr.avg_mc_ms) > 1.0)
+			_is_metric_improvement(base.avg_td, report.td_stats, 15.0, 1.0, require_p)
+			or _is_metric_improvement(base.avg_mc_ms, report.mc_stats, 15.0, 1.0, require_p)
+			or _is_metric_improvement(base.avg_sendmaps_ms, report.sendmaps_stats, 15.0, 1.0, require_p)
 		)
 		if has_regression:
-			status = "⚠️ Обнаружена потенциальная деградация производительности относительно чистого `master`."
+			if confounders:
+				status = f"⚠️ Предварительный сигнал деградации (требует проверки: {'; '.join(confounders)})."
+			else:
+				status = "⚠️ Обнаружена статистически подтверждённая деградация производительности относительно чистого `master`."
 		elif has_improvement:
-			status = "✅ Производительность улучшилась относительно чистого `master`."
+			if confounders:
+				status = f"✅ Предварительный сигнал улучшения (учитывайте: {'; '.join(confounders)})."
+			else:
+				status = "✅ Производительность статистически улучшилась относительно чистого `master`."
 		else:
-			status = "📊 Производительность в пределах нормы относительно чистого `master`."
+			status = "📊 Производительность в пределах статистической нормы относительно чистого `master`."
 
 	commits_short = ", ".join(f"`{c[:7]}`" for c in report.master_commits[:5]) or "`n/a`"
 	base_rounds = base.rounds if base else 0
@@ -428,24 +704,28 @@ def render_pr_comment(report: PRPerfReport) -> str:
 		"",
 		status,
 		"",
-		f"- **Раундов с PR:** {pr.rounds} | **Чистых базовых раундов:** {base_rounds} | **Master:** {commits_short}",
-		"",
-		"| Метрика | Чистый `master` | С PR | Дельта |",
-		"| --- | ---: | ---: | ---: |",
-		f"| Средний онлайн | {f'{base.avg_players:.1f}' if base else 'n/a'} | {pr.avg_players:.1f} | {_fmt_delta(base.avg_players if base else None, pr.avg_players)} |",
-		f"| TD % | {f'{base.avg_td:.2f}%' if base else 'n/a'} | {pr.avg_td:.2f}% | {_fmt_delta(base.avg_td if base else None, pr.avg_td, '%')} |",
-		f"| MC ms | {f'{base.avg_mc_ms:.2f}' if base else 'n/a'} | {pr.avg_mc_ms:.2f} | {_fmt_delta(base.avg_mc_ms if base else None, pr.avg_mc_ms, ' ms')} |",
-		f"| SendMaps ms | {f'{base.avg_sendmaps_ms:.2f}' if base else 'n/a'} | {pr.avg_sendmaps_ms:.2f} | {_fmt_delta(base.avg_sendmaps_ms if base else None, pr.avg_sendmaps_ms, ' ms')} |",
-		f"| Air ms | {f'{base.avg_air_ms:.2f}' if base else 'n/a'} | {pr.avg_air_ms:.2f} | {_fmt_delta(base.avg_air_ms if base else None, pr.avg_air_ms, ' ms')} |",
-		f"| Unaccounted ms | {f'{base.avg_unaccounted_ms:.2f}' if base else 'n/a'} | {pr.avg_unaccounted_ms:.2f} | {_fmt_delta(base.avg_unaccounted_ms if base else None, pr.avg_unaccounted_ms, ' ms')} |",
-		f"| Init ms | {f'{base.avg_init_ms:.0f}' if base else 'n/a'} | {pr.avg_init_ms:.0f} | {_fmt_delta(base.avg_init_ms if base else None, pr.avg_init_ms, ' ms')} |",
-		f"| Спайки / раунд | {f'{base.avg_spikes:.2f}' if base else 'n/a'} | {pr.avg_spikes:.2f} | {_fmt_delta(base.avg_spikes if base else None, pr.avg_spikes)} |",
-		f"| Hard-Deletes / раунд | {f'{base.avg_harddels:.1f}' if base else 'n/a'} | {pr.avg_harddels:.1f} | {_fmt_delta(base.avg_harddels if base else None, pr.avg_harddels)} |",
-		"",
+		f"- **Раундов с PR:** {pr.rounds} (ср. TM/раунд: {pr.avg_testmerge_count:.1f}) | **Чистых базовых раундов:** {base_rounds} | **Master:** {commits_short}",
 	]
-	lines.extend(_render_symbol_section("Подсистемы (отклонения ms)", report.top_subsystems))
-	lines.extend(_render_symbol_section("Проки (отклонения self ms)", report.top_procs))
-	lines.extend(_render_symbol_section("Hard-Deletes (отклонения ms)", report.top_harddels))
+	if confounders and not status.startswith("⚠️ Предварительный") and not status.startswith("✅ Предварительный"):
+		lines.append(f"- **Замечания по выборке:** {'; '.join(confounders)}")
+	lines.extend([
+		"",
+		"| Метрика | Чистый `master` | С PR | Дельта | Статистика (HL / Cliff's δ / MWU p) |",
+		"| --- | ---: | ---: | ---: | --- |",
+		f"| Средний онлайн | {f'{base.avg_players:.1f}' if base else 'n/a'} | {pr.avg_players:.1f} | {_fmt_delta(base.avg_players if base else None, pr.avg_players)} | — |",
+		f"| TD % (avg / P95) | {f'{base.avg_td:.2f}% / {base.p95_td:.1f}%' if base else 'n/a'} | {pr.avg_td:.2f}% / {pr.p95_td:.1f}% | {_fmt_delta(base.avg_td if base else None, pr.avg_td, '%')} | {_fmt_stats(report.td_stats, '%')} |",
+		f"| MC ms/тик | {f'{base.avg_mc_ms:.2f}' if base else 'n/a'} | {pr.avg_mc_ms:.2f} | {_fmt_delta(base.avg_mc_ms if base else None, pr.avg_mc_ms, ' ms')} | {_fmt_stats(report.mc_stats, ' ms')} |",
+		f"| SendMaps ms/тик | {f'{base.avg_sendmaps_ms:.2f}' if base else 'n/a'} | {pr.avg_sendmaps_ms:.2f} | {_fmt_delta(base.avg_sendmaps_ms if base else None, pr.avg_sendmaps_ms, ' ms')} | {_fmt_stats(report.sendmaps_stats, ' ms')} |",
+		f"| Air ms/тик | {f'{base.avg_air_ms:.2f}' if base else 'n/a'} | {pr.avg_air_ms:.2f} | {_fmt_delta(base.avg_air_ms if base else None, pr.avg_air_ms, ' ms')} | — |",
+		f"| Unaccounted ms/тик | {f'{base.avg_unaccounted_ms:.2f}' if base else 'n/a'} | {pr.avg_unaccounted_ms:.2f} | {_fmt_delta(base.avg_unaccounted_ms if base else None, pr.avg_unaccounted_ms, ' ms')} | — |",
+		f"| Init ms | {f'{base.avg_init_ms:.0f}' if base else 'n/a'} | {pr.avg_init_ms:.0f} | {_fmt_delta(base.avg_init_ms if base else None, pr.avg_init_ms, ' ms')} | {_fmt_stats(report.init_stats, ' ms')} |",
+		f"| Спайки / час | {f'{base.avg_spikes:.2f}' if base else 'n/a'} | {pr.avg_spikes:.2f} | {_fmt_delta(base.avg_spikes if base else None, pr.avg_spikes)} | — |",
+		f"| Hard-Deletes / час | {f'{base.avg_harddels:.1f}' if base else 'n/a'} | {pr.avg_harddels:.1f} | {_fmt_delta(base.avg_harddels if base else None, pr.avg_harddels)} | — |",
+		"",
+	])
+	lines.extend(_render_symbol_section("Подсистемы (отклонения avg ms)", report.top_subsystems, "ms"))
+	lines.extend(_render_symbol_section("Проки (отклонения self ms/мин)", report.top_procs, "ms/мин"))
+	lines.extend(_render_symbol_section("Hard-Deletes (отклонения ms/мин)", report.top_harddels, "ms/мин"))
 	return "\n".join(lines).rstrip() + "\n"
 
 

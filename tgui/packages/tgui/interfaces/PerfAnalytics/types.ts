@@ -32,6 +32,8 @@ export type RoundTrendPoint = {
 	avg_players: number;
 	peak_players: number;
 	avg_td: number;
+	p50_td: number;
+	p95_td: number;
 	max_td: number;
 	avg_maptick: number;
 	max_maptick: number;
@@ -63,6 +65,8 @@ type RoundSummary = {
 	avg_players: number;
 	peak_players: number;
 	avg_td: number;
+	p50_td: number;
+	p95_td: number;
 	max_td: number;
 	avg_maptick: number;
 	max_maptick: number;
@@ -351,6 +355,7 @@ export type ChartSeries = {
 export type ChartPoint = {
 	id?: number;
 	xLabel: string;
+	xValue?: number;
 	subLabel?: string;
 	values: Record<string, number>;
 };
@@ -359,6 +364,7 @@ export type ChartMarker = {
 	index: number;
 	label: string;
 	colorVar: string;
+	priority?: number;
 };
 
 export type FilterState = {

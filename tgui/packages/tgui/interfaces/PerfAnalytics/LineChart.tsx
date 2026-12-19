@@ -67,9 +67,34 @@ export function LineChart(props: LineChartProps) {
 		return { maxBySeries: perSeries, globalMax: overall };
 	}, [points, activeSeries]);
 
+	const xScale = useMemo(() => {
+		if (
+			points.length <= 1 ||
+			!points.every((p) => typeof p.xValue === 'number')
+		) {
+			return null;
+		}
+		let minX = points[0].xValue as number;
+		let maxX = minX;
+		for (let i = 1; i < points.length; i++) {
+			const v = points[i].xValue as number;
+			if (v < minX) {
+				minX = v;
+			}
+			if (v > maxX) {
+				maxX = v;
+			}
+		}
+		return maxX > minX ? { minX, span: maxX - minX } : null;
+	}, [points]);
+
 	const xForIndex = (idx: number): number => {
 		if (points.length <= 1) {
 			return PAD_LEFT + PLOT_W / 2;
+		}
+		if (xScale) {
+			const v = points[idx]?.xValue ?? xScale.minX;
+			return PAD_LEFT + ((v - xScale.minX) / xScale.span) * PLOT_W;
 		}
 		return PAD_LEFT + (idx / (points.length - 1)) * PLOT_W;
 	};
@@ -95,6 +120,19 @@ export function LineChart(props: LineChartProps) {
 			setHoverIndex(0);
 			return;
 		}
+		if (xScale) {
+			let bestIdx = 0;
+			let bestDist = Math.abs(xForIndex(0) - svgX);
+			for (let i = 1; i < points.length; i++) {
+				const dist = Math.abs(xForIndex(i) - svgX);
+				if (dist < bestDist) {
+					bestDist = dist;
+					bestIdx = i;
+				}
+			}
+			setHoverIndex(bestIdx);
+			return;
+		}
 		const rel = Math.max(0, Math.min(1, (svgX - PAD_LEFT) / PLOT_W));
 		const nearest = Math.round(rel * (points.length - 1));
 		setHoverIndex(nearest);
@@ -117,28 +155,68 @@ export function LineChart(props: LineChartProps) {
 		if (!markers.length || !points.length) {
 			return [];
 		}
-		const sorted = [...markers].sort((a, b) => a.index - b.index);
-		const step = Math.max(1, Math.ceil(sorted.length / 24));
+		const maxMarkers = 24;
+		const high = markers
+			.filter((m) => (m.priority ?? 1) > 1)
+			.sort((a, b) => a.index - b.index);
+		const normal = markers
+			.filter((m) => (m.priority ?? 1) <= 1)
+			.sort((a, b) => a.index - b.index);
+
+		let chosen: ChartMarker[];
+		if (high.length >= maxMarkers) {
+			const step = Math.ceil(high.length / maxMarkers);
+			chosen = high.filter((_, idx) => idx % step === 0);
+		} else {
+			const remaining = maxMarkers - high.length;
+			const step =
+				normal.length > remaining ? Math.ceil(normal.length / remaining) : 1;
+			chosen = [...high, ...normal.filter((_, idx) => idx % step === 0)].sort(
+				(a, b) => a.index - b.index,
+			);
+		}
+
 		let lastLabelX = -1000;
-		return sorted
-			.filter((_, idx) => idx % step === 0)
-			.map((marker) => {
-				const x =
-					points.length <= 1
-						? PAD_LEFT + PLOT_W / 2
+		return chosen.map((marker) => {
+			const x =
+				points.length <= 1
+					? PAD_LEFT + PLOT_W / 2
+					: xScale
+						? PAD_LEFT +
+							(((points[marker.index]?.xValue ?? xScale.minX) - xScale.minX) /
+								xScale.span) *
+								PLOT_W
 						: PAD_LEFT + (marker.index / (points.length - 1)) * PLOT_W;
-				const showLabel = x - lastLabelX >= 68;
-				if (showLabel) {
-					lastLabelX = x;
-				}
-				return { ...marker, x, showLabel };
-			});
-	}, [markers, points.length]);
+			const showLabel = x - lastLabelX >= 68;
+			if (showLabel) {
+				lastLabelX = x;
+			}
+			return { ...marker, x, showLabel };
+		});
+	}, [markers, points, xScale]);
 
 	const hoveredPoint = hoverIndex !== null ? points[hoverIndex] : null;
 	const xLabelIndices = useMemo(() => {
 		if (!points.length) {
 			return [];
+		}
+		if (xScale) {
+			const indices: number[] = [0];
+			let lastX = PAD_LEFT;
+			for (let i = 1; i < points.length - 1; i++) {
+				const x =
+					PAD_LEFT +
+					(((points[i].xValue ?? xScale.minX) - xScale.minX) / xScale.span) *
+						PLOT_W;
+				if (x - lastX >= 95 && PAD_LEFT + PLOT_W - x >= 65) {
+					indices.push(i);
+					lastX = x;
+				}
+			}
+			if (points.length > 1) {
+				indices.push(points.length - 1);
+			}
+			return indices;
 		}
 		if (points.length <= 8) {
 			return points.map((_, idx) => idx);
@@ -152,7 +230,7 @@ export function LineChart(props: LineChartProps) {
 			indices.push(points.length - 1);
 		}
 		return indices;
-	}, [points]);
+	}, [points, xScale]);
 
 	return (
 		<Box className="PerfAnalytics__chartWrap">

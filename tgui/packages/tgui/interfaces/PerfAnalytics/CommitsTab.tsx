@@ -24,10 +24,10 @@ import type {
 
 const COMMIT_SERIES: ChartSeries[] = [
 	{ key: 'avg_td', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
-	{ key: 'avg_mc_ms', label: 'MC', colorVar: 'var(--color-primary)', unit: 'ms', defaultVisible: true },
-	{ key: 'avg_sendmaps_ms', label: 'SendMaps', colorVar: 'var(--color-orange)', unit: 'ms', defaultVisible: true },
-	{ key: 'avg_air_ms', label: 'Air', colorVar: 'var(--color-teal)', unit: 'ms', defaultVisible: false },
-	{ key: 'avg_unaccounted_ms', label: 'Unaccounted', colorVar: 'hsl(from var(--color-violet) h s 74%)', unit: 'ms', defaultVisible: false },
+	{ key: 'avg_mc_ms', label: 'MC', colorVar: 'var(--color-primary)', unit: 'ms/t', defaultVisible: true },
+	{ key: 'avg_sendmaps_ms', label: 'SendMaps', colorVar: 'var(--color-orange)', unit: 'ms/t', defaultVisible: true },
+	{ key: 'avg_air_ms', label: 'Air', colorVar: 'var(--color-teal)', unit: 'ms/t', defaultVisible: false },
+	{ key: 'avg_unaccounted_ms', label: 'Unaccounted', colorVar: 'hsl(from var(--color-violet) h s 74%)', unit: 'ms/t', defaultVisible: false },
 	{ key: 'avg_init_ms', label: 'Init', colorVar: 'var(--color-average)', unit: 'ms', defaultVisible: false },
 ];
 
@@ -235,10 +235,10 @@ export function CommitsTab(props: {
 									<SortableCell label="Раунды" sortKey="rounds" sort={commitSort} onSort={onSortCommits} />
 									<SortableCell label="Онлайн" sortKey="avg_players" sort={commitSort} onSort={onSortCommits} />
 									<SortableCell label="TD %" sortKey="avg_td" sort={commitSort} onSort={onSortCommits} />
-									<SortableCell label="MC ms" sortKey="avg_mc_ms" sort={commitSort} onSort={onSortCommits} />
-									<SortableCell label="SendMaps ms" sortKey="avg_sendmaps_ms" sort={commitSort} onSort={onSortCommits} />
+									<SortableCell label="MC ms/t" sortKey="avg_mc_ms" sort={commitSort} onSort={onSortCommits} />
+									<SortableCell label="SendMaps ms/t" sortKey="avg_sendmaps_ms" sort={commitSort} onSort={onSortCommits} />
 									<SortableCell label="Init ms" sortKey="avg_init_ms" sort={commitSort} onSort={onSortCommits} />
-									<SortableCell label="Спайки" sortKey="avg_spikes" sort={commitSort} onSort={onSortCommits} />
+									<SortableCell label="Спайки/ч" sortKey="avg_spikes" sort={commitSort} onSort={onSortCommits} />
 									<Table.Cell>Сравнить</Table.Cell>
 								</Table.Row>
 								{visibleCommits.map((c) => (
@@ -388,7 +388,7 @@ export function CommitsTab(props: {
 										</Table.Cell>
 									</Table.Row>
 									<Table.Row>
-										<Table.Cell>MC ms</Table.Cell>
+										<Table.Cell>MC ms/t</Table.Cell>
 										<Table.Cell className="PerfAnalytics__num">{commitCompare.summary_a.avg_mc_ms}</Table.Cell>
 										<Table.Cell className="PerfAnalytics__num">{commitCompare.summary_b.avg_mc_ms}</Table.Cell>
 										<Table.Cell>
@@ -399,7 +399,7 @@ export function CommitsTab(props: {
 										</Table.Cell>
 									</Table.Row>
 									<Table.Row>
-										<Table.Cell>SendMaps ms</Table.Cell>
+										<Table.Cell>SendMaps ms/t</Table.Cell>
 										<Table.Cell className="PerfAnalytics__num">{commitCompare.summary_a.avg_sendmaps_ms}</Table.Cell>
 										<Table.Cell className="PerfAnalytics__num">{commitCompare.summary_b.avg_sendmaps_ms}</Table.Cell>
 										<Table.Cell>
@@ -426,21 +426,21 @@ export function CommitsTab(props: {
 							<Stack.Item>
 								<Tabs>
 									<Tabs.Tab selected={compareTab === 'procs'} onClick={() => setCompareTab('procs')}>
-										Проки ({commitCompare.procs.length})
+										Проки ms/мин ({commitCompare.procs.length})
 									</Tabs.Tab>
 									<Tabs.Tab selected={compareTab === 'subsystems'} onClick={() => setCompareTab('subsystems')}>
-										Подсистемы ({commitCompare.subsystems.length})
+										Подсистемы avg ms ({commitCompare.subsystems.length})
 									</Tabs.Tab>
 									<Tabs.Tab selected={compareTab === 'harddels'} onClick={() => setCompareTab('harddels')}>
-										Hard-Deletes ({commitCompare.harddels.length})
+										Hard-Deletes ms/мин ({commitCompare.harddels.length})
 									</Tabs.Tab>
 								</Tabs>
 								<Table className="PerfAnalytics__table">
 									<Table.Row header>
 										<SortableCell label="Символ" sortKey="name" sort={compareSort} defaultDir="asc" onSort={onSortCompare} />
-										<SortableCell label="A (ms)" sortKey="a_ms" sort={compareSort} onSort={onSortCompare} />
-										<SortableCell label="B (ms)" sortKey="b_ms" sort={compareSort} onSort={onSortCompare} />
-										<SortableCell label="Дельта (ms)" sortKey="delta_ms" sort={compareSort} onSort={onSortCompare} />
+										<SortableCell label={compareTab === 'subsystems' ? 'A (ms)' : 'A (ms/мин)'} sortKey="a_ms" sort={compareSort} onSort={onSortCompare} />
+										<SortableCell label={compareTab === 'subsystems' ? 'B (ms)' : 'B (ms/мин)'} sortKey="b_ms" sort={compareSort} onSort={onSortCompare} />
+										<SortableCell label={compareTab === 'subsystems' ? 'Дельта (ms)' : 'Дельта (ms/мин)'} sortKey="delta_ms" sort={compareSort} onSort={onSortCompare} />
 										<SortableCell label="%" sortKey="delta_pct" sort={compareSort} onSort={onSortCompare} />
 									</Table.Row>
 									{sortByKey(
@@ -484,10 +484,10 @@ export function CommitsTab(props: {
 								<SortableCell label="Раунды (TM/Base)" sortKey="pr_rounds" sort={tmSort} onSort={onSortTm} />
 								<SortableCell label="Онлайн (TM/Base)" sortKey="pr_avg_players" sort={tmSort} onSort={onSortTm} />
 								<SortableCell label="TD Δ" sortKey="delta_td" sort={tmSort} onSort={onSortTm} />
-								<SortableCell label="MC Δ" sortKey="delta_mc_ms" sort={tmSort} onSort={onSortTm} />
-								<SortableCell label="SendMaps Δ" sortKey="delta_sendmaps_ms" sort={tmSort} onSort={onSortTm} />
+								<SortableCell label="MC ms/t Δ" sortKey="delta_mc_ms" sort={tmSort} onSort={onSortTm} />
+								<SortableCell label="SendMaps ms/t Δ" sortKey="delta_sendmaps_ms" sort={tmSort} onSort={onSortTm} />
 								<SortableCell label="Init Δ" sortKey="delta_init_ms" sort={tmSort} onSort={onSortTm} />
-								<SortableCell label="HardDel Δ" sortKey="delta_harddels" sort={tmSort} onSort={onSortTm} />
+								<SortableCell label="HardDel/ч Δ" sortKey="delta_harddels" sort={tmSort} onSort={onSortTm} />
 							</Table.Row>
 							{sortByKey(
 								testmergesAb,

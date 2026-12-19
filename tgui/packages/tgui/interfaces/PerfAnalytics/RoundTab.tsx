@@ -86,10 +86,10 @@ function SendMapsTable(props: {
 
 const SNAPSHOT_SERIES: ChartSeries[] = [
 	{ key: 'td', label: 'TD %', colorVar: 'var(--color-bad)', unit: '%', defaultVisible: true },
-	{ key: 'mc_total_ms', label: 'MC', colorVar: 'var(--color-primary)', unit: 'ms', defaultVisible: true },
-	{ key: 'sendmaps_ms', label: 'SendMaps', colorVar: 'var(--color-orange)', unit: 'ms', defaultVisible: true },
-	{ key: 'air_ms', label: 'Air', colorVar: 'var(--color-teal)', unit: 'ms', defaultVisible: false },
-	{ key: 'unaccounted_ms', label: 'Unaccounted', colorVar: 'hsl(from var(--color-violet) h s 74%)', unit: 'ms', defaultVisible: true },
+	{ key: 'mc_total_ms', label: 'MC', colorVar: 'var(--color-primary)', unit: 'ms/t', defaultVisible: true },
+	{ key: 'sendmaps_ms', label: 'SendMaps', colorVar: 'var(--color-orange)', unit: 'ms/t', defaultVisible: true },
+	{ key: 'air_ms', label: 'Air', colorVar: 'var(--color-teal)', unit: 'ms/t', defaultVisible: false },
+	{ key: 'unaccounted_ms', label: 'Unaccounted', colorVar: 'hsl(from var(--color-violet) h s 74%)', unit: 'ms/t', defaultVisible: true },
 	{ key: 'players', label: 'Игроки', colorVar: 'var(--color-good)', unit: '', defaultVisible: false },
 ];
 
@@ -152,6 +152,7 @@ export function RoundTab(props: {
 		const pts: ChartPoint[] = snaps.map((s) => ({
 			id: s.id,
 			xLabel: s.recorded_at,
+			xValue: s.round_time_ds,
 			subLabel: `${triggerLabel(s.trigger_type)} | t=${Math.round(s.round_time_ds / 600)}m | drift=${s.drift_delta_ds}ds | players=${s.players}`,
 			values: {
 				td: s.td,
@@ -170,6 +171,7 @@ export function RoundTab(props: {
 					index: idx,
 					label: `SPK +${s.drift_delta_ds}ds`,
 					colorVar: 'var(--color-bad)',
+					priority: 2,
 				});
 			}
 		});
@@ -191,6 +193,7 @@ export function RoundTab(props: {
 				index: bestIdx,
 				label: ev.label,
 				colorVar: 'var(--color-average)',
+				priority: 1,
 			});
 		}
 
@@ -327,17 +330,17 @@ export function RoundTab(props: {
 								<KpiCard
 									label="Лаги (TD)"
 									value={`${summary.avg_td}%`}
-									sub={`Макс: ${summary.max_td}% | Спайки: ${summary.spike_count}`}
-									color={summary.max_td > 40 ? 'bad' : summary.avg_td > 15 ? 'average' : 'good'}
+									sub={`P50: ${summary.p50_td}% | P95: ${summary.p95_td}% | Пик: ${summary.max_td}% | Спайки: ${summary.spike_count}`}
+									color={summary.p95_td > 35 || summary.max_td > 50 ? 'bad' : summary.avg_td > 15 ? 'average' : 'good'}
 								/>
 								<KpiCard
 									label="Логика (MC)"
-									value={`${summary.avg_mc_ms} ms`}
-									sub={`Сеть: ${summary.avg_sendmaps_ms} ms | Атмос: ${summary.avg_air_ms} ms`}
+									value={`${summary.avg_mc_ms} ms/t`}
+									sub={`Сеть: ${summary.avg_sendmaps_ms} ms/t | Атмос: ${summary.avg_air_ms} ms/t`}
 								/>
 								<KpiCard
 									label="Скрытая нагрузка"
-									value={`${summary.avg_unaccounted_ms} ms`}
+									value={`${summary.avg_unaccounted_ms} ms/t`}
 									sub={`Запуск (Init): ${summary.init_total_ms} ms`}
 								/>
 								<KpiCard

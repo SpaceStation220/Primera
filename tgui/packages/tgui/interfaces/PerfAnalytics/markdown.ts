@@ -62,12 +62,12 @@ export function buildTrendsMarkdown(
 		'### Performance Trends Report',
 		`Фильтры: \`${formatFilterSummary(filters)}\` (раундов: ${trends.length})`,
 		'',
-		'| Round | Map | Commit | Players (avg/peak) | TD (avg/max) | MC ms | SendMaps ms | Init ms | Spikes |',
+		'| Round | Map | Commit | Players (avg/peak) | TD (avg/P95/max) | MC ms/t | SendMaps ms/t | Init ms | Spikes |',
 		'| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |',
 	];
 	for (const r of trends.slice(-20)) {
 		lines.push(
-			`| #${r.round_id} | ${escapeMdCell(r.map_name, 'n/a')} | \`${shortSha(r.master_commit)}\` | ${r.avg_players}/${r.peak_players} | ${r.avg_td}%/${r.max_td}% | ${r.avg_mc_ms} | ${r.avg_sendmaps_ms} | ${r.init_total_ms} | ${r.spike_count} |`,
+			`| #${r.round_id} | ${escapeMdCell(r.map_name, 'n/a')} | \`${shortSha(r.master_commit)}\` | ${r.avg_players}/${r.peak_players} | ${r.avg_td}%/${r.p95_td ?? 0}%/${r.max_td}% | ${r.avg_mc_ms} | ${r.avg_sendmaps_ms} | ${r.init_total_ms} | ${r.spike_count} |`,
 		);
 	}
 	return lines.join('\n');
@@ -84,8 +84,8 @@ export function buildRoundMarkdown(
 	const lines: string[] = [
 		`### Round #${s.round_id} Performance Report`,
 		`- **Карта:** ${s.map_name || 'n/a'} | **Master:** \`${shortSha(s.master_commit)}\` | **Длительность:** ${Math.round(s.duration_sec / 60)}m`,
-		`- **Онлайн:** avg ${s.avg_players} / peak ${s.peak_players} | **TD:** avg ${s.avg_td}% / max ${s.max_td}% | **Спайки:** ${s.spike_count}`,
-		`- **MC:** ${s.avg_mc_ms} ms | **SendMaps:** ${s.avg_sendmaps_ms} ms | **Air:** ${s.avg_air_ms} ms | **Unaccounted:** ${s.avg_unaccounted_ms} ms | **Init:** ${s.init_total_ms} ms`,
+		`- **Онлайн:** avg ${s.avg_players} / peak ${s.peak_players} | **TD:** avg ${s.avg_td}% / P50 ${s.p50_td ?? 0}% / P95 ${s.p95_td ?? 0}% / max ${s.max_td}% | **Спайки:** ${s.spike_count}`,
+		`- **MC:** ${s.avg_mc_ms} ms/t | **SendMaps:** ${s.avg_sendmaps_ms} ms/t | **Air:** ${s.avg_air_ms} ms/t | **Unaccounted:** ${s.avg_unaccounted_ms} ms/t | **Init:** ${s.init_total_ms} ms`,
 		`- **HardDeletes:** ${s.hard_deletes_total} | **Runtimes:** ${s.runtimes_total} (skipped: ${s.runtimes_skipped_total})`,
 	];
 
@@ -272,22 +272,23 @@ function computeDiagnosisFlags(
 	const flags: string[] = [];
 	const summary = roundDetail?.summary;
 	const refTdAvg = summary?.avg_td ?? trends[trends.length - 1]?.avg_td ?? 0;
+	const refTdP95 = summary?.p95_td ?? trends[trends.length - 1]?.p95_td ?? 0;
 	const refTdMax = Math.max(summary?.max_td ?? 0, snapshotDetail?.td ?? 0);
 	const refMc = Math.max(summary?.avg_mc_ms ?? 0, snapshotDetail?.mc_total_ms ?? 0);
 	const refSendmaps = Math.max(summary?.avg_sendmaps_ms ?? 0, snapshotDetail?.sendmaps_ms ?? 0);
 	const refUnaccounted = Math.max(summary?.avg_unaccounted_ms ?? 0, snapshotDetail?.unaccounted_ms ?? 0);
 
-	if (refTdAvg >= 15 || refTdMax >= 40) {
-		flags.push(`HIGH_TD (avg=${refTdAvg}%, max=${refTdMax}%)`);
+	if (refTdAvg >= 15 || refTdP95 >= 35 || refTdMax >= 50) {
+		flags.push(`HIGH_TD (avg=${refTdAvg}%, p95=${refTdP95}%, max=${refTdMax}%)`);
 	}
 	if (refMc >= 35) {
-		flags.push(`HIGH_MC (${refMc} ms)`);
+		flags.push(`HIGH_MC (${refMc} ms/tick)`);
 	}
 	if (refSendmaps >= 20) {
-		flags.push(`HIGH_SENDMAPS (${refSendmaps} ms)`);
+		flags.push(`HIGH_SENDMAPS (${refSendmaps} ms/tick)`);
 	}
 	if (refUnaccounted >= 10) {
-		flags.push(`HIGH_UNACCOUNTED (${refUnaccounted} ms; check BYOND/native/C-side/sleep overhead)`);
+		flags.push(`HIGH_UNACCOUNTED (${refUnaccounted} ms/tick; check BYOND/native/C-side/sleep overhead)`);
 	}
 	if ((summary?.spike_count ?? 0) >= 3) {
 		flags.push(`SPIKE_BURST (${summary?.spike_count} spikes)`);
@@ -337,7 +338,7 @@ export function buildAiDiagnosticPack(input: AiDiagnosticPackInput): string {
 			'',
 			`## Active Round #${s.round_id}`,
 			`- Meta: map=${s.map_name || 'n/a'} | commit=${shortSha(s.master_commit)} | byond=${s.byond_version || 'n/a'} | end_state=${s.end_state || 'n/a'} | duration=${Math.round(s.duration_sec / 60)}m`,
-			`- Load: players=${s.avg_players}/${s.peak_players} | TD=${s.avg_td}%/${s.max_td}% | spikes=${s.spike_count} | MC=${s.avg_mc_ms}ms | SendMaps=${s.avg_sendmaps_ms}ms | Air=${s.avg_air_ms}ms | Unaccounted=${s.avg_unaccounted_ms}ms | Init=${s.init_total_ms}ms`,
+			`- Load: players=${s.avg_players}/${s.peak_players} | TD=avg:${s.avg_td}% p50:${s.p50_td ?? 0}% p95:${s.p95_td ?? 0}% max:${s.max_td}% | spikes=${s.spike_count} | MC=${s.avg_mc_ms}ms/t | SendMaps=${s.avg_sendmaps_ms}ms/t | Air=${s.avg_air_ms}ms/t | Unaccounted=${s.avg_unaccounted_ms}ms/t | Init=${s.init_total_ms}ms`,
 			`- Health: hard_deletes=${s.hard_deletes_total} | runtimes=${s.runtimes_total} (skipped=${s.runtimes_skipped_total})`,
 		);
 		if (roundDetail.testmerges.length) {
@@ -448,10 +449,10 @@ export function buildAiDiagnosticPack(input: AiDiagnosticPackInput): string {
 	}
 
 	if (trends.length) {
-		lines.push('', '## Recent Trends (last 12)', 'round | map | commit | players | TD_avg/max | MC_ms | SendMaps_ms | Init_ms | spikes');
+		lines.push('', '## Recent Trends (last 12)', 'round | map | commit | players | TD_avg/p95/max | MC_ms/t | SendMaps_ms/t | Init_ms | spikes');
 		for (const r of trends.slice(-12)) {
 			lines.push(
-				`#${r.round_id} | ${r.map_name || 'n/a'} | ${shortSha(r.master_commit)} | ${r.avg_players}/${r.peak_players} | ${r.avg_td}%/${r.max_td}% | ${r.avg_mc_ms} | ${r.avg_sendmaps_ms} | ${r.init_total_ms} | ${r.spike_count}`,
+				`#${r.round_id} | ${r.map_name || 'n/a'} | ${shortSha(r.master_commit)} | ${r.avg_players}/${r.peak_players} | ${r.avg_td}%/${r.p95_td ?? 0}%/${r.max_td}% | ${r.avg_mc_ms} | ${r.avg_sendmaps_ms} | ${r.init_total_ms} | ${r.spike_count}`,
 			);
 		}
 	}
