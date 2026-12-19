@@ -1,33 +1,23 @@
-.Diner {
+.Diner,
+.DinerSodaOperator {
   --diner-lock: url('tgui/assets/diner-lock.svg');
+}
 
+.Diner {
   &__order {
     flex: 1 0 27.5rem;
     display: flex;
     flex-direction: column;
     padding: 1rem 1.167rem 1.167rem;
-    border-radius: 0.25rem 0.25rem 0 0;
-    background: var(--diner-paper);
     color: hsl(from var(--diner-ink) 352 8% 20%);
-    mask: linear-gradient(var(--color-base) 0 0) top / 100% calc(100% - 0.38rem) no-repeat,
-      conic-gradient(from 135deg at top, transparent 90deg, var(--color-base) 0)
-      bottom / 1.04rem 0.42rem repeat-x;
     .Diner__serve {
       display: flex;
-      border-radius: 0.58rem;
-      background: hsl(from var(--diner-line) 32 55% 78%);
-      padding: 0.25rem;
-      margin-bottom: 0.5rem;
       .Button {
         --button-background-disabled: transparent;
         flex: 1;
-        background: transparent;
-        color: var(--diner-ink);
         text-align: center;
-        border-radius: 0.42rem;
         line-height: 2rem;
-        font-size: 1.167rem;
-        &.Button--selected:not(.Button--disabled) { background: var(--diner-teal); color: var(--diner-enamel); }
+        font-size: 1.08rem;
       }
     }
     .Button { margin: 0; }
@@ -35,16 +25,20 @@
   &__ticketTitle {
     display: flex;
     align-items: center;
-    gap: 0.67rem;
     text-transform: uppercase;
-    font: 900 1.75rem/1.2 var(--diner-type);
-    letter-spacing: 0.054rem;
+    font: 700 1.49rem/1.3 Consolas, monospace;
+    letter-spacing: 0.075em;
+    color: var(--brick);
+    gap: 0.65rem;
     &::after {
       content: '';
-      height: 0.42rem;
-      flex: 1;
-      border: solid var(--diner-red);
-      border-width: 0.17rem 0 0.08rem;
+      border: none;
+      height: 1rem;
+      background:
+        repeating-linear-gradient(90deg, #8c5345 0 2px, transparent 2px 4px, #8c5345 4px 5px, transparent 5px 8px, #8c5345 8px 11px, transparent 11px 13px, #8c5345 13px 15px, transparent 15px 19px);
+      flex: 0 0 3.9rem;
+      margin-left: auto;
+      opacity: 0.73;
     }
   }
   &__cartLines {
@@ -52,38 +46,38 @@
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: var(--diner-line) transparent;
-    padding-block: 0.25rem;
+    padding-block: 2px;
+    scrollbar-color: #a3947b #dbd3c0;
   }
   &__cartLine {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
-    gap: 0.25rem 0.5rem;
+    gap: 0.2rem 0.5rem;
     align-items: start;
     justify-items: start;
-    padding: 0.294rem 0.17rem 0.294rem 0;
-    font-size: 1.083rem;
+    padding: 0.18rem 0.12rem;
+    border-top: 1px dashed #bcb29c;
+    font: 1.08rem/1.18 'Trebuchet MS', Arial, sans-serif;
     .Button {
       width: 2rem;
       line-height: 1.65rem;
       text-align: center;
       padding: 0;
       font-size: 0.86rem;
-      border-radius: 0.33rem;
+      border-radius: 2px;
+      background: #d6d3c2;
+      color: #264452;
+      border: 1px solid #83877d;
+      box-shadow: inset 0 1px #fffae9, inset 0 -2px #a29f91;
     }
   }
   &__quantity {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
     font: bold 1.167rem/1 Consolas, monospace;
+    gap: 0.38rem;
   }
-  &__cartLine .Button, &__clear.Button, &__guest .Button {
-    color: var(--diner-ink);
-    --button-background-disabled: hsl(from var(--diner-line) 34 55% 81%);
-    background: hsl(from var(--diner-line) 34 56% 82%);
-    border: var(--border-thickness-tiny) solid var(--diner-edge);
-  }
+
   &__remove.Button {
     justify-self: end;
     background: transparent;
@@ -92,16 +86,14 @@
   &__clear.Button {
     text-align: center;
     font: 1rem/2rem 'Trebuchet MS', Arial, sans-serif;
-    color: var(--diner-faded);
-    border-radius: 0.33rem;
-    margin-top: 0.5rem;
-    background: hsl(from var(--diner-amber) 34 88% 86%);
   }
   &__total {
-    border-block-start: 0.167rem dashed var(--diner-line);
     padding-block: 0.5rem;
     font: bold 1.42rem/1.1 Consolas, monospace;
     text-transform: uppercase;
+    padding-top: 0.35rem;
+    border-top: 2px dashed #837767;
+    color: var(--carbon);
   }
   &__guest {
     display: grid;
@@ -109,24 +101,35 @@
     gap: 0.42rem;
     margin-bottom: 0.42rem;
     input {
-      color: var(--diner-ink);
-      border-radius: 0.33rem;
-      border: var(--border-thickness-tiny) solid var(--diner-line);
-      background: hsl(from var(--diner-paper) h s 96%);
       padding-inline: 0.58rem;
-      font: inherit;
       height: 2.25rem;
-      &::placeholder { color: var(--diner-faded); font-style: normal; }
+      border-radius: 1px;
+      border: 1px solid #0a161c;
+      background: repeating-linear-gradient(#112929 0 2px, #142e2d 2px 3px);
+      box-shadow: inset 0 2px #0b181e, 0 1px #637571;
+      color: #bbf6d5;
+      font: 700 1.14rem/1.1 Consolas, monospace;
+      &::placeholder { font-style: normal; color: #b6cac1; font-weight: normal; }
     }
     .Button {
-      border-radius: 0.33rem;
       display: grid;
       place-items: center;
       padding: 0;
       height: 2.25rem;
+      background: #c5bdac;
+      color: #efefdb;
+      border: 1px solid #11232d;
+      border-radius: 2px;
+      box-shadow: inset 0 1px #eee6d0, inset 0 -3px #8e887a;
       .Button__content { display: contents; }
     }
-    img { width: 2.5rem; position: absolute; max-height: 100%; object-fit: contain; }
+    img {
+      width: 2.5rem;
+      position: absolute;
+      max-height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
   }
   &__emptyCart { text-align: center; padding-top: 1.5rem; color: var(--diner-faded); }
   &__primary.Button {
@@ -176,25 +179,8 @@
     }
 
     .Diner__sign {
-      position: relative;
       isolation: isolate;
       overflow: hidden;
-
-      &::after {
-        content: '';
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 36%;
-        pointer-events: none;
-        background: linear-gradient(
-          111deg,
-          transparent 18%,
-          hsl(from var(--diner-cyan) h s l / 0.13) 37%,
-          hsl(from var(--diner-enamel) h s l / 0.35) 48%,
-          transparent 63%
-        );
-        animation: diner-sign-glint 780ms 80ms ease-out both;
-      }
     }
 
     .Diner__dishFooter .Button:not(.Button--disabled),
@@ -207,15 +193,10 @@
       }
     }
 
-    .Diner__clear.Button--disabled {
-      background: var(--diner-paper);
-      border-color: var(--diner-line);
-      color: var(--diner-faded);
-      box-shadow: none;
-    }
-
-    .Diner__cartLine {
-      animation: diner-cart-ink 280ms ease-out both;
+    @media (prefers-reduced-motion: no-preference) {
+      .Diner__counterPaper:not(.Diner__counterPaper--printed) .Diner__cartLine {
+        animation: diner-cart-ink 280ms ease-out both;
+      }
     }
   }
 
@@ -225,39 +206,31 @@
     align-self: center;
     width: min(100%, 20.833rem);
     container-type: size;
-    background: url('tgui/assets/diner-printer.svg') center / 100% 100% no-repeat;
+    --edge-left:
+      linear-gradient(90deg, #121f27 0 2px, #a0ada6 2px 4px, #596c74 4px 8px, #32414b 8px 10px, #101a21 10px 12px, transparent 12px);
+    --edge-right:
+      linear-gradient(-90deg, #121f27 0 2px, #758687 2px 4px, #51636b 4px 8px, #32414b 8px 10px, #101a21 10px 12px, transparent 12px);
+    background:
+      var(--diner-printer) top center / 100% 2.333rem no-repeat,
+      linear-gradient(#e9e3ce 0 2px, #b5b3a5 2px 4px, #798288 4px 6px, #13202a 6px 8px) left bottom / 100% 8px no-repeat, var(--edge-left), var(--edge-right),
+      linear-gradient(#111e26, #192831);
+    border-radius: 2px;
+    image-rendering: pixelated;
+    box-shadow: 0 1px #566772;
   }
 
   &__counterPaper {
     position: absolute;
-    inset: 5.65% 6.4% 42%;
     display: flex;
     flex-direction: column;
-    padding: min(1.05rem, 3.8cqh) 0.9rem 0.68rem;
-    color: hsl(from var(--diner-ink) 352 8% 20%);
+    inset: 1.9rem 6.4% calc(10.75rem + 14px);
+    padding: 0.66rem 0.76rem 0.64rem;
+    color: var(--carbon);
     background:
-      linear-gradient(
-        180deg,
-        hsl(from var(--diner-line) 23 38% 29% / 0.60),
-        hsl(from var(--diner-line) 32 41% 54% / 0.25) 0.36rem,
-        transparent 1.3rem
-      ),
-      repeating-linear-gradient(
-        hsl(from var(--diner-line) 29 34% 49% / 0.04) 0 0.08rem,
-        transparent 0.08rem 0.25rem
-      ),
-      linear-gradient(
-        96deg,
-        hsl(from var(--diner-paper) 38 73% 76%),
-        var(--diner-paper) 5%,
-        hsl(from var(--diner-paper) 43 100% 92%) 75%,
-        hsl(from var(--diner-paper) 37 80% 80%)
-      );
-    mask: linear-gradient(var(--diner-ink) 0 0) top / 100% calc(100% - 0.38rem) no-repeat,
-      conic-gradient(from 135deg at top, transparent 90deg, var(--diner-ink) 0)
-      bottom / 1.04rem 0.42rem repeat-x;
-
-    .Diner__ticketTitle { font-size: min(1.75rem, 7.8cqh); }
+      linear-gradient(#b8a790 0 2px, #d9ccb2 2px 4px, transparent 4px),
+      linear-gradient(90deg, #d9d2bd 0 2px, transparent 2px calc(100% - 2px), #d9d2bd calc(100% - 2px)), var(--thermal);
+    mask:
+      linear-gradient(black 0 0) top / 100% calc(100% - 4px) no-repeat, conic-gradient(from 135deg at top, transparent 90deg, black 0) bottom / 8px 4px repeat-x;
     .Diner__total { padding-bottom: 0.1rem; }
   }
 
@@ -273,86 +246,61 @@
 
   &__counterStamp {
     padding: 0.36rem 0.76rem;
-    transform: rotate(-10deg);
-    color: var(--diner-red);
     font: 900 min(2.07rem, 6.72cqh)/1.07 var(--diner-type);
     letter-spacing: 0.03em;
     text-transform: uppercase;
     text-align: center;
     border: 0.26rem solid currentColor;
-    border-radius: 0.4rem;
     outline: 0.12rem solid currentColor;
     outline-offset: -0.5rem;
-    mask:
-      radial-gradient(
-        ellipse at 30% 60%,
-        hsl(from var(--diner-ink) h s l / 0.20) 3%,
-        hsl(from var(--diner-ink) h s l / 0.93) 8%
-      ) 0 0 / 0.73rem 0.49rem,
-      radial-gradient(
-        ellipse at 50% 30%,
-        hsl(from var(--diner-ink) h s l / 0.27) 6%,
-        var(--diner-ink) 15%
-      ) 0 0 / 0.41rem 0.59rem;
     mask-composite: intersect;
+    transform: rotate(-6deg);
+    border-radius: 1px;
+    mask: none;
+    border-color: #ad4439;
+    color: var(--brick);
   }
 
   &__counterGuard {
     position: absolute;
-    inset: 60% 5.6% 5.8%;
     display: grid;
     grid-template-rows: 1fr 3.1rem;
-    gap: 0.45rem;
-    padding: 0.88rem 0.78rem 0.78rem;
     color: var(--diner-light);
-    background: linear-gradient(hsl(from var(--diner-shadow) 201 54% 9%), var(--diner-hull));
-    border-radius: 0.66rem;
-    border: 0.17rem solid hsl(from var(--diner-metal) 173 12% 56%);
-    box-shadow: 0 0.2rem var(--diner-shadow), inset 0 0 0.4rem var(--diner-shadow);
+    inset: auto 5.6% 1.15rem;
+    height: 9.75rem;
+    border: 0;
+    padding: 0.75rem 0.52rem 0.55rem;
+    border-radius: 2px;
+    background: #344650;
+    box-shadow: inset 0 2px #5f7275, inset 0 -2px #22323c, 0 0 0 2px #101a22;
+    gap: 0.4rem;
 
     &::before, &::after {
       content: '';
       position: absolute;
-      inset: -0.25rem;
       border-radius: inherit;
       pointer-events: none;
     }
 
     &::before {
       z-index: 1;
-      background: linear-gradient(
-        112deg,
-        hsl(from var(--diner-light) h s l / 0.07) 9%,
-        hsl(from var(--diner-light) 171 100% 92% / 0.22) 9% 18%,
-        hsl(from var(--diner-light) h s l / 0.07) 18% 20%,
-        hsl(from var(--diner-light) 180 100% 97% / 0.19) 20% 22%,
-        hsl(from var(--diner-metal) 186 69% 66% / 0.05) 22% 68%,
-        hsl(from var(--diner-light) 172 100% 88% / 0.07) 68% 87%,
-        hsl(from var(--diner-shadow) 198 36% 24% / 0.15) 87%
-      );
-      border: 0.1rem solid var(--diner-light);
-      box-shadow:
-        inset 0 0.17rem hsl(from var(--diner-light) h s 95% / 0.4),
-        inset 0 -0.25rem hsl(from var(--diner-shadow) 194 33% 29%),
-        0 0.12rem 0.25rem var(--diner-shadow);
+      inset: 0;
+      border: 1px solid #69777a;
+      box-shadow: none;
+      background:
+        linear-gradient(118deg, transparent 0 17%, #efffff10 17% 23%, transparent 23% 25%, #eeffff10 25% 27%, transparent 27%);
     }
 
     &::after {
-      --knurls: repeating-linear-gradient(90deg, transparent 0 0.39rem, var(--diner-shadow) 0.39rem 0.49rem);
-      --hinge: linear-gradient(
-        var(--diner-shadow),
-        var(--diner-enamel) 15%,
-        hsl(from var(--diner-metal) 172 22% 65%) 25%,
-        hsl(from var(--diner-shadow) 199 20% 32%) 46%,
-        hsl(from var(--diner-metal) 174 13% 49%) 64%,
-        hsl(from var(--diner-shadow) 203 41% 16%) 84%
-      );
       z-index: 2;
       background:
         var(--knurls) 12% top / 18% 0.66rem no-repeat,
         var(--knurls) 88% top / 18% 0.66rem no-repeat,
         var(--hinge) 12% top / 18% 0.72rem no-repeat,
         var(--hinge) 88% top / 18% 0.72rem no-repeat;
+      inset: 0;
+      --hinge: linear-gradient(#b1b8ad 0 2px, #677678 2px 4px, #1b2b35 4px 6px);
+      --knurls: repeating-linear-gradient(90deg, transparent 0 4px, #14202a 4px 6px);
     }
   }
 
@@ -366,9 +314,9 @@
     span {
       display: grid;
       place-items: center;
-      border-radius: 0.38rem;
-      background: hsl(from var(--diner-shadow) 193 26% 28%);
-      box-shadow: inset 0 0.08rem var(--diner-metal), 0 0.13rem var(--diner-shadow);
+      background: #40555f;
+      box-shadow: inset 0 -2px #263841;
+      border-radius: 1px;
     }
 
     img {
@@ -383,10 +331,10 @@
       position: relative;
       justify-items: start;
       padding-inline: 0.55rem;
-      background: var(--diner-shadow);
       font-weight: normal;
       border: 0.08rem solid hsl(from var(--diner-shadow) 191 17% 30%);
-      box-shadow: inset 0 0.25rem 0.25rem hsl(from var(--diner-shadow) 194 78% 7%);
+      background: #1b2c33;
+      box-shadow: inset 0 2px #152029;
     }
   }
 
@@ -395,41 +343,35 @@
     align-items: center;
     justify-content: center;
     gap: 0.58rem;
-    background: linear-gradient(hsl(from var(--diner-red) 354 23% 43%), hsl(from var(--diner-red) 351 25% 33%));
-    border-radius: 0.45rem;
-    color: hsl(from var(--diner-paper) 26 40% 84%);
-    box-shadow:
-      inset 0 0.1rem hsl(from var(--diner-red) h 30% 62%),
-      inset 0 -0.26rem hsl(from var(--diner-red) 339 35% 19%),
-      0 0.15rem var(--diner-shadow);
     padding-inline: 0.55rem;
     font: bold 1.08rem/1.05 var(--diner-type);
     text-transform: uppercase;
     text-align: center;
     text-wrap: balance;
+    background: #6b4646;
+    color: #f8eaca;
+    box-shadow: inset 0 2px #8c5850, inset 0 -2px #3b2b30;
+    border-radius: 2px;
 
     &::before {
       content: '';
       flex: 0 0 2rem;
-      height: 2rem;
+      flex-basis: 20px;
+      height: 20px;
       background: var(--diner-lock) center / contain no-repeat;
+      image-rendering: pixelated;
     }
   }
 
   @container (max-height: 26rem) {
     &__counterKeys span:first-child { display: none; }
     &__counterGuard {
-      padding-block: 0.6rem;
       grid-template-rows: 1fr 2.85rem;
     }
   }
 
   @container (max-height: 21rem) {
-    &__counterPaper { bottom: 36%; }
-
     &__counterGuard {
-      top: 66%;
-      padding-block: 0.4rem;
       grid-template-rows: 1fr;
     }
 
@@ -443,6 +385,7 @@
     flex: none;
     aspect-ratio: 250 / 84;
     container-type: inline-size;
+    border-radius: 5px;
   }
 
   &__pagerBay &__pagerRelease.Button {
@@ -453,10 +396,10 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 0.92rem;
     background: transparent;
     text-align: left;
     white-space: nowrap;
+    border-radius: 2px;
 
     &:is(:hover, :focus-visible) .Diner__pagerSwitch {
       filter: brightness(1.16);
@@ -481,75 +424,58 @@
     position: absolute;
     inset: 0.1em;
     overflow: hidden;
-    border-radius: 1.04em;
     font: bold 4cqi/1 var(--diner-type);
     color: #fff1d2;
-    background: linear-gradient(#07151e, #112934 60%, #255059);
-    box-shadow:
-      0 0.14em 0.1em #081821,
-      inset 0 0 0 0.11em #92b3af,
-      inset 0 0.25em 0.11em #bfd1c8,
-      inset 0 -0.28em 0.1em #0d212b,
-      inset 0 0.35em 0.75em 0.25em #040f16;
+    border-radius: 2px;
+    background:
+      linear-gradient(#a0aca6 0 2px, #536570 2px 6px, transparent 6px),
+      linear-gradient(0deg, #17232c 0 2px, #465862 2px 4px, transparent 4px), #293c47;
+    box-shadow: inset 0 0 0 2px #101a21, 0 1px #617075;
   }
 
   &__pagerWell {
     position: absolute;
     inset: 0.4em 0.4em 0.4em auto;
-    width: 8.45em;
     overflow: hidden;
-    background: radial-gradient(ellipse at 50% 80%, #427580, #0e2830 73%, #10263100);
-
-    &::before, &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-    }
-
-    &::before {
-      background: repeating-linear-gradient(90deg, #06192335 0 0.17em, transparent 0.17em 0.46em);
-      mask-image: linear-gradient(90deg, transparent, black 38%);
-    }
-
-    &::after {
-      border-radius: 0 0.7em 0.7em 0;
-      background: linear-gradient(116deg,
-        transparent 11%, #cafefe21 11.6% 23%,
-        transparent 23.6% 28%, #ddffff17 28.5% 31%, transparent 31.7%);
-    }
+    width: 8.8em;
+    right: 0.35em;
+    background: url('tgui/assets/diner-pager-bay.svg') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
   }
 
   &__pagerSprite {
     position: absolute;
     bottom: var(--pager-shelf-bottom);
     left: 50%;
-    width: 9.6em;
-    height: 9.6em;
+    filter: none;
+    image-rendering: pixelated;
+    width: 12.8em;
+    height: 12.8em;
+    max-width: none;
     // The 32px pager frame has nine transparent rows below the base.
     transform: translate(-50%, 28.125%);
-    filter: drop-shadow(0 0.21em 0.05em #061524bd);
   }
 
   &__pagerShelf {
     position: absolute;
-    right: 1.12em;
     bottom: var(--pager-shelf-bottom);
-    width: 7em;
-    height: 0.45em;
-    border-radius: 0.3em;
-    background: linear-gradient(#fbfff2, #b4cecb 14%, #829b9b 33%, #324b56 50%, #132930 53%, #82a099 93%, #daf3d9);
-    box-shadow: 0 0.16em 0.1em 0.07em #071923;
+    right: 1.1em;
+    width: 7.3em;
+    height: 0.51em;
+    background: linear-gradient(#d2d3bf 0 2px, #747f80 2px 4px, #344854 4px);
+    border-radius: 0;
+    box-shadow: 0 2px #101a20;
 
     &::before {
       content: '';
       position: absolute;
       bottom: 5.09em;
-      left: 1.4em;
-      width: 4.2em;
-      height: 0.23em;
-      border-radius: 0.2em;
-      background: #6c8c8f;
-      box-shadow: 0 -0.06em 0.1em 0.12em #0009;
+      left: 1.45em;
+      width: 4.4em;
+      height: 0.4em;
+      border-radius: 0;
+      box-shadow: none;
+      background: #42565d;
     }
   }
 
@@ -557,43 +483,55 @@
     position: absolute;
     inset: 0.31em auto 0.28em 1.58em;
     display: grid;
-    gap: 0.88em;
     align-content: center;
-    text-shadow: 0 0.13em #07161f;
+    left: 1.13em;
+    width: 13.9em;
+    gap: 0.61em;
+    text-shadow: none;
   }
 
   &__pagerLabel {
-    font-size: 1.78em;
     font-weight: 800;
     line-height: 1.16;
+    font-size: 1.58em;
+    color: #eee7d6;
   }
 
   &__pagerControls {
     display: flex;
     align-items: center;
     height: 2.4em;
-    gap: 1.32em;
     color: #c3dad5;
+    gap: 0.7em;
   }
 
-  &__pagerStatus { font-size: 1.42em; }
-
-  &__pagerRelease.Button--disabled &__pagerStatus {
-    color: #ffbe72;
-    font-size: 1.45em;
-  }
-
-  &__pagerRelease--locked.Button--disabled &__pagerStatus {
+  &__pagerStatus {
     display: flex;
     align-items: center;
+    justify-content: center;
+    min-width: 0;
+    flex: 1;
+    background: #14272c;
+    border-radius: 1px;
+    color: #bacdc7;
+    height: 2.45em;
+    box-shadow: var(--recess);
+    font: bold 1.32em/1.04 'Trebuchet MS', Arial, sans-serif;
+    white-space: normal;
+    max-height: 2.1rem;
+  }
+
+  &__pagerRelease.Button--disabled &__pagerStatus { color: #ffc479; font-size: 1.3em; padding-inline: 3px; }
+
+  &__pagerRelease--locked.Button--disabled &__pagerStatus {
     gap: 0.56em;
-    font-size: 1.5em;
 
     &::before {
       content: '';
-      width: 1.54em;
-      height: 1.54em;
+      width: 20px;
+      height: 20px;
       background: var(--diner-lock) center / contain no-repeat;
+      image-rendering: pixelated;
     }
   }
 
@@ -601,10 +539,11 @@
     position: relative;
     width: 4.65em;
     height: 2.38em;
-    border: 0.14em solid #172730;
-    border-radius: 0.55em;
-    background: linear-gradient(#09131c, #45535b);
-    box-shadow: 0 0.09em #769592, 0 0 0 0.14em #071720;
+    flex: none;
+    border-radius: 1px;
+    border: 2px solid #111d26;
+    background: #19272f;
+    box-shadow: 0 1px #677c80;
 
     &::before, &::after {
       content: '';
@@ -613,55 +552,36 @@
 
     &::before {
       right: 0.7em;
-      top: 0.62em;
-      height: 0.84em;
-      width: 0.3em;
-      border-radius: 0.2em;
-      background: #7d9092;
+      height: 1em;
+      width: 0.4em;
+      border-radius: 0;
+      top: 0.5em;
+      background: #62767a;
+      box-shadow: none;
     }
 
     &::after {
       inset: 0 auto 0.03em 0.04em;
       width: 2.38em;
-      border-radius: 0.4em;
-      border-bottom: 0.16em solid #8e633c;
+      border-radius: 1px;
+      border: 0;
+      box-shadow: inset 0 2px #f4ebd0, inset 0 -3px #8c8173;
       background:
-        repeating-linear-gradient(90deg, #98745a 0 0.13em, #fff4ce 0.13em 0.25em, transparent 0.25em 0.5em)
-          center 0.48em / 1.14em 1.15em no-repeat,
-        linear-gradient(#ffffe8, #efd5ae 50%, #d89f70);
-      box-shadow: 0 0.06em 0.23em #0008, inset 0 0.15em #fff7da;
+        repeating-linear-gradient(90deg, #867f72 0 2px, transparent 2px 5px) center / 12px 10px no-repeat, #d2ccbb;
     }
-  }
-
-  &__pagerRelease:not(&__pagerRelease--locked)[aria-pressed='false'] &__pagerSprite {
-    filter: saturate(0.6) brightness(0.84) drop-shadow(0 0.2em 0.05em #061524bd);
   }
 
   &__pagerRelease[aria-pressed='true'] {
-    .Diner__pagerWell {
-      background: radial-gradient(ellipse at 50% 80%, #10877f, #0e363f 69%, #06202b00 87%);
-    }
-
-    .Diner__pagerShelf::before {
-      background: #9affe8;
-      box-shadow: 0 0.15em 0.85em 0.2em #14ffdd;
-    }
+    .Diner__pagerShelf::before { background: linear-gradient(#a6edcd 0 50%, #64b693 50%); box-shadow: 0 2px #285756; }
 
     .Diner__pagerSwitch {
-      background: linear-gradient(#074546, #118d88);
-
-      &::before {
-        left: 0.7em;
-        background: #98ffef;
-        box-shadow: 0 0 0.6em 0.14em #03ffd5;
-      }
-
+      &::before { left: 0.7em; background: #85d4ac; }
       &::after { left: auto; right: 0.04em; }
     }
 
     .Diner__pagerStatus {
-      color: #66fff4;
-      font: bold 1.84em/1 Consolas, monospace;
+      font: bold 1.92em/1 Consolas, monospace;
+      color: #8de5b7;
     }
   }
 
@@ -673,41 +593,17 @@
   @container order-column (max-height: 35.4rem) {
     &__pagerBay { aspect-ratio: 250 / 60; }
     &__pagerFace { --pager-shelf-bottom: 0.76em; }
-    &__pagerShelf::before { bottom: 3.71em; }
-    &__pagerSprite {
-      width: 6.4em;
-      height: 6.4em;
-    }
-    &__pagerPanel { gap: 0.36em; top: 0.22em; }
-    &__pagerLabel { font-size: 1.56em; }
+    &__pagerPanel { top: 0.22em; }
     &__pagerControls { height: 2em; }
     &__pagerSwitch { font-size: 0.87em; }
-    &__pagerRelease--locked.Button--disabled &__pagerStatus { font-size: 1.39em; }
   }
 
   &__order.Diner__counterSign {
     flex-basis: 27.5rem;
     padding: 0;
     mask: none;
-    .Diner__counterPaper { bottom: calc(5.8% + 10.35rem); }
-    .Diner__cartLine { padding-block: 0.19rem; }
+    overflow: hidden;
     .Diner__guest, .Diner__serve, .Diner__clear { margin: 0; }
-
-    .Diner__serve {
-      padding: 0.12rem;
-      background: var(--diner-shadow);
-      box-shadow: inset 0 0.1rem 0.17rem hsl(from var(--diner-shadow) h s 5%);
-
-      .Button {
-        color: var(--diner-light);
-        font-size: 1.08rem;
-      }
-
-      .Button--selected:not(.Button--disabled) {
-        background: hsl(from var(--diner-teal) h s 28%);
-        box-shadow: inset 0 0.1rem hsl(from var(--diner-light) h s l / 0.48);
-      }
-    }
 
     .Diner__primary.Button {
       padding-inline: 0.3rem;
@@ -724,33 +620,27 @@
 
     .Diner__clear.Button {
       width: 100%;
-      padding: 0;
       line-height: 2.6rem;
-      background: hsl(from var(--diner-hull) h 26% 30%);
-      border-color: var(--diner-metal);
-      color: var(--diner-enamel);
-
-      &.Button--color--bad, &:hover:not(.Button--disabled) { background: var(--diner-red); }
+      padding: 0;
     }
   }
 
   @container (min-height: 27rem) {
-    &__counterPaper { bottom: calc(5.8% + 12.35rem); }
-    &__counterGuard { top: auto; height: 11.75rem; }
     &__counterStamp { font-size: min(2.07rem, 6.12cqh); }
   }
 
   &__counterPanel {
     position: absolute;
-    inset: auto 5.6% 5.8%;
-    height: 9.75rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 0.56rem 0.68rem;
-    border-radius: 0.65rem;
-    background: linear-gradient(var(--diner-shadow), var(--diner-hull));
-    box-shadow: 0 0 0 0.1rem var(--diner-metal), inset 0 0.22rem 0.33rem hsl(from var(--diner-shadow) h s 6%);
+    inset: auto 5.6% 1.15rem;
+    height: 9.75rem;
+    border: 0;
+    padding: 0.54rem 0.52rem 0.68rem;
+    border-radius: 2px;
+    background: #344650;
+    box-shadow: inset 0 2px #5f7275, inset 0 -2px #22323c, 0 0 0 2px #101a22;
   }
 
   &__counterTools {
@@ -761,14 +651,15 @@
 
   &__dishFooter .Diner__addLocked.Button--disabled {
     --button-background-disabled: hsl(from var(--diner-hull) h 23% 29%);
+    border-radius: 2px;
+    box-shadow: var(--cap);
     opacity: 1;
     color: hsl(from var(--diner-light) h 15% 82%);
-    background-image: linear-gradient(112deg, transparent 20%, hsl(from var(--diner-light) h s l / 0.16) 20% 30%, transparent 30%);
-    box-shadow: inset 0 0.1rem var(--diner-metal), inset 0 -0.22rem var(--diner-shadow);
 
     .Icon {
-      color: transparent;
-      background: var(--diner-lock) center / contain no-repeat;
+      image-rendering: pixelated;
+      width: 14px;
+      height: 14px;
     }
   }
 
@@ -784,7 +675,6 @@
     .Button {
       margin: 0;
       padding: 0;
-      border-radius: 0.33rem;
       line-height: 2rem;
       text-align: center;
     }
@@ -795,6 +685,8 @@
     isolation: isolate;
     min-width: 1.64rem;
     text-align: center;
+    color: #233b46;
+    font-size: 1.22rem;
   }
 
   &__quantityInk {
@@ -804,13 +696,6 @@
     border-radius: 0.33rem;
     background: var(--diner-amber);
     animation: diner-quantity-stamp 320ms ease-out both;
-  }
-
-  @keyframes diner-sign-glint {
-    from { opacity: 0; transform: translateX(-105%); }
-    18% { opacity: 1; }
-    75% { opacity: 0.6; }
-    to { opacity: 0; transform: translateX(310%); }
   }
 
   @keyframes diner-cart-ink {
@@ -826,13 +711,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     &:is(.Diner--menu, .Diner--flyer) {
-      .Diner__sign::after,
-      .Diner__cartLine,
-      .Diner__quantityInk {
-        animation: none;
-      }
-
-      .Diner__sign::after,
       .Diner__quantityInk {
         display: none;
       }
@@ -845,5 +723,132 @@
         &:active { transform: none; }
       }
     }
+  }
+
+  &__counterPaper--printed {
+    display: flex;
+    z-index: 3;
+    pointer-events: none;
+    animation: diner-tear 570ms cubic-bezier(0.47, 0, 0.33, 0.98) forwards;
+    transform-origin: 50% 0;
+  }
+  &__counterPaper--printed .Diner__quantityInk { display: none; }
+  &__cartLine .Diner__price { font: 700 1.16rem/1.08 Consolas, monospace; }
+  &__cartLine .Button:not(.Button--disabled):hover { background: #ffc475; color: #272321; border-color: #795836; }
+  &__cartLine .Button.Button--disabled {
+    background: #dcd8c8;
+    box-shadow: none;
+    border-color: #b9b19e;
+    color: #756e61;
+    opacity: 0.72;
+    --button-background-disabled: #dfdaca;
+  }
+  &__cartLine .Diner__remove.Button {
+    color: #98352e;
+    background: #ede1c9;
+    border-color: #c3a996;
+    box-shadow: inset 0 -2px #d4b8a1;
+  }
+  &__cartLine .Diner__remove.Button:not(.Button--disabled):hover { background: #a43b38; color: #fff1d2; }
+  &__guest input:focus { border-color: #a6dac2; }
+  &__counterTools .Diner__clear.Button {
+    background: var(--keys);
+    color: #efefdb;
+    border: 1px solid #11232d;
+    border-radius: 2px;
+    box-shadow: var(--cap);
+  }
+  &__counterPanel .Diner__serve {
+    background: #0f1d25;
+    border-radius: 2px;
+    padding: 1px;
+    gap: 2px;
+    box-shadow: 0 1px #60757b;
+  }
+  &__counterPanel .Diner__serve .Button {
+    background: var(--keys);
+    color: #e4e6d9;
+    border-radius: 1px;
+    box-shadow: var(--cap);
+  }
+  &__counterPanel .Diner__serve .Button.Button--selected { background: #efb864; color: #342719; box-shadow: var(--yellow-cap); }
+  &__counterPanel .Diner__serve .Button:not(.Button--selected):hover,
+  &__counterPanel .Diner__guest .Button:not(.Button--disabled):hover { filter: brightness(1.16); }
+  &__counterPanel .Diner__counterTools .Diner__primary:not(.Button--disabled) {
+    background: #b44640;
+    color: #fff2d6;
+    box-shadow: var(--red-cap);
+    border: 1px solid #341c24;
+    border-radius: 2px;
+  }
+  &__counterTools .Diner__primary.Button--disabled {
+    border-radius: 2px;
+    background: #485158;
+    color: #cccdc5;
+    box-shadow: inset 0 -2px #343c42;
+  }
+  &__counterTools .Diner__clear.Button--color--bad,
+  &__counterTools .Diner__clear.Button:hover { background: #954345; box-shadow: var(--red-cap); }
+  &__counterSign:not(.Diner__order) .Diner__counterPaper { bottom: calc(10.75rem + 13px); }
+  &__guest .Input {
+    border-radius: 1px;
+    background: repeating-linear-gradient(#112929 0 2px, #142e2d 2px 3px);
+    border: 1px solid #0a161c;
+    box-shadow: inset 0 2px #0b181e, 0 1px #637571;
+    color: #bbf6d5;
+    font: 700 1.14rem/1.1 Consolas, monospace;
+  }
+  &__pagerRelease.Button--disabled:not(.Diner__pagerRelease--locked) .Diner__pagerStatus {
+    max-height: none;
+    height: 2.68em;
+    padding: 0.12em 0.36em;
+    line-height: 1.13;
+    text-align: center;
+    text-wrap: balance;
+  }
+  &__pagerRelease.Button--disabled:not(.Diner__pagerRelease--locked) .Diner__pagerControls { height: 3.47em; }
+
+  @container diner (max-height: 34rem) {
+    &__cartLine { column-gap: 0.15rem; }
+    &__order .Diner__counterPanel { height: 8.25rem; padding-block: 0.35rem; bottom: 0.85rem; }
+    &__order.Diner__counterSign .Diner__primary.Button { height: 2.34rem; line-height: 1.05; font-size: 1.04rem; }
+    &__order.Diner__counterSign .Diner__clear.Button { height: 2.34rem; line-height: 2.15rem; }
+    &__counterSign:not(.Diner__order) .Diner__counterPaper { bottom: calc(8.65rem + 1.15rem); }
+    &__counterGuard { height: 8.25rem; bottom: 0.85rem; }
+    &__counterPaper { bottom: 9.52rem; }
+  }
+
+  @container order-column (max-height: 35.4rem) {
+    &__pagerPanel { gap: 0.31em; }
+    &__pagerShelf::before { bottom: 3.71em; }
+    &__pagerRelease.Button--disabled:not(.Diner__pagerRelease--locked) .Diner__pagerPanel { gap: 0.15em; }
+    &__pagerRelease.Button--disabled:not(.Diner__pagerRelease--locked) .Diner__pagerControls { height: 2.94em; }
+    &__pagerRelease.Button--disabled:not(.Diner__pagerRelease--locked) .Diner__pagerStatus { font-size: 1.21em; height: 2.44em; }
+    &__pagerSprite { width: 9.6em; height: 9.6em; }
+  }
+
+  @container (height < 22rem) {
+    &__counterPaper { padding: 0.34rem 0.65rem 0.4rem; }
+    &__cartLines { padding: 0; scroll-snap-type: y proximity; }
+    &__cartLine {
+      min-height: 100%;
+      scroll-snap-align: start;
+      align-content: center;
+      row-gap: 2px;
+      padding: 1px;
+    }
+    &__total { font-size: 1.26rem; padding-top: 0.15rem; }
+    &__ticketTitle { font-size: 1.15rem; }
+    &__ticketTitle::after { height: 0.8rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__counterPaper--printed { display: none; }
+  }
+
+  @keyframes diner-tear {
+    0%, 15% { translate: 0; }
+    42% { translate: 0 14%; rotate: -2deg; }
+    100% { translate: 0 200%; rotate: 4deg; }
   }
 }

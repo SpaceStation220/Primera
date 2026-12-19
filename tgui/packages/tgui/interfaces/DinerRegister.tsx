@@ -300,10 +300,32 @@ export function Register(props: { data: RegisterData; act: Act }) {
     <>
       <Box className="DinerTill">
         <RegisterBalance balance={data.balance} />
+        <div
+          className="DinerTill__keypad"
+          role="group"
+          aria-label="Снять одну купюру"
+        >
+          {bills.map((amount) => (
+            <button
+              type="button"
+              key={amount}
+              disabled={!opened || data.balance < amount}
+              aria-label={`Снять одну купюру в ${amount} кр.`}
+              onClick={() => act('bill', { amount })}
+            >
+              {amount}
+            </button>
+          ))}
+        </div>
         <Box
           className={`DinerTill__indicator${opened ? ' DinerTill__indicator--open' : ''}`}
+          data-broken={!!data.lock_broken}
         >
-          {!!data.lock_broken && <span>Замок сломан</span>}
+          {data.lock_broken
+            ? 'Замок сломан'
+            : opened
+              ? 'Ящик открыт'
+              : 'Ящик закрыт'}
         </Box>
         <Button
           className="DinerTill__key"
