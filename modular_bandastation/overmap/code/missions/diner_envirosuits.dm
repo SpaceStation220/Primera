@@ -1,6 +1,6 @@
 /// Staff envirohelm with a welding visor and a torch built into the striped housing.
 /obj/item/clothing/head/helmet/space/plasmaman/diner
-	name = "гермошлем закусочной «Хряк Форсаж»"
+	name = "diner envirohelm"
 	desc = "На тёмно-бирюзовом корпусе тянется гоночная полоса. В лобовую часть встроен фонарь, а под ним закреплено откидное сварочное забрало."
 	icon = 'modular_bandastation/overmap/icons/diner_enviro_items.dmi'
 	worn_icon = 'modular_bandastation/overmap/icons/diner_enviro_worn.dmi'
@@ -11,7 +11,7 @@
 
 /// Fire-suppressing diner uniform with the running pig embroidered on the back.
 /obj/item/clothing/under/plasmaman/diner
-	name = "гермокомбинезон закусочной «Хряк Форсаж»"
+	name = "diner envirosuit"
 	desc = "Защитный комбинезон для работы в кислородной атмосфере. На спине вышит розовый хряк, за которым тянется облачко пыли."
 	icon = 'modular_bandastation/overmap/icons/diner_enviro_items.dmi'
 	worn_icon = 'modular_bandastation/overmap/icons/diner_enviro_worn.dmi'
@@ -21,21 +21,21 @@
 	inhand_icon_state = "diner_envirosuit"
 
 /obj/item/clothing/under/plasmaman/diner/manager
-	name = "гермокомбинезон управляющего «Хряк Форсаж»"
+	name = "diner manager envirosuit"
 
 /obj/item/clothing/under/plasmaman/diner/chef
-	name = "гермокомбинезон шеф-повара «Хряк Форсаж»"
+	name = "diner chef envirosuit"
 	icon_state = "diner_enviro_chef"
 
 /obj/item/clothing/under/plasmaman/diner/waiter
-	name = "гермокомбинезон официанта «Хряк Форсаж»"
+	name = "diner waiter envirosuit"
 	icon_state = "diner_enviro_waiter"
 
 /obj/item/clothing/under/plasmaman/diner/guard
-	name = "гермокомбинезон охранника «Хряк Форсаж»"
+	name = "diner guard envirosuit"
 
 /obj/item/clothing/under/plasmaman/diner/janitor
-	name = "гермокомбинезон уборщика «Хряк Форсаж»"
+	name = "diner janitor envirosuit"
 	icon_state = "diner_enviro_janitor"
 
 /// Protective gear goes on before the job outfit so its helmet and seals stay in place.
