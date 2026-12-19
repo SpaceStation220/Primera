@@ -36,7 +36,7 @@ export const DnaConsole = (props) => {
   return (
     <Window title="Консоль ДНК" width={550} height={710}>
       {!!data.activeTransformation && (
-        <TransformationProgress key={data.activeTransformation.subject_ref} />
+        <TransformationProgress key={data.activeTransformation.cycle_id} />
       )}
       {!!isPulsing && (
         <Dimmer fontSize="14px" textAlign="center">

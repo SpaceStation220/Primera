@@ -21,6 +21,8 @@
 	var/datum/species/transformation_target
 	/// Weak reference to the original species instance. A different body or species invalidates the cycle.
 	var/datum/weakref/transformation_source
+	/// Distinguishes retries on the same patient, even after the console reconnects to another scanner.
+	var/transformation_id
 	/// Absolute end and duration in deciseconds, fixed when the scanner starts.
 	var/transformation_end
 	var/transformation_duration
@@ -195,6 +197,8 @@
 	if(!target)
 		return FALSE
 	var/mob/living/carbon/human/patient = occupant
+	var/static/next_cycle_id = 0
+	transformation_id = ++next_cycle_id
 	transformation_source = WEAKREF(patient.dna.species)
 	transformation_target = target
 	transformation_duration = get_transformation_duration()
@@ -226,6 +230,7 @@
 	var/progress = clamp(1 - (transformation_end - world.time) / transformation_duration, 0, 1)
 	transformation_target = null
 	transformation_source = null
+	transformation_id = null
 	transformation_end = null
 	transformation_duration = null
 	locked = FALSE

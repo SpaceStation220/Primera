@@ -717,6 +717,7 @@
 	data["transformation"] = null
 	if(connected_scanner?.transformation_target)
 		data["activeTransformation"] = list(
+			"cycle_id" = connected_scanner.transformation_id,
 			"name" = genotype_species_name(connected_scanner.transformation_target),
 			"duration" = connected_scanner.transformation_duration / (1 SECONDS),
 			"remaining" = max(0, CEILING((connected_scanner.transformation_end - world.time) / (1 SECONDS), 1)),
@@ -803,7 +804,9 @@
 	add_fingerprint(usr)
 
 	if(connected_scanner?.transformation_target)
-		if(action != "stop_transformation" || params["subject_ref"] != REF(connected_scanner.occupant) || connected_scanner.linked_console != src)
+		if(action != "stop_transformation" || connected_scanner.linked_console != src)
+			return FALSE
+		if(params["cycle_id"] != connected_scanner.transformation_id || params["subject_ref"] != REF(connected_scanner.occupant))
 			return FALSE
 		log_combat(ui.user, connected_scanner.occupant, "interrupted species change of", connected_scanner)
 		connected_scanner.finish_transformation(interrupted = TRUE)

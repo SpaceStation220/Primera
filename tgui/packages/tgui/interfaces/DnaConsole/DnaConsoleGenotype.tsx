@@ -38,6 +38,7 @@ type GenotypeData = {
     species: { id: string; name: string }[];
   } | null;
   activeTransformation: {
+    cycle_id: number;
     name: string;
     duration: number;
     remaining: number;
@@ -204,7 +205,8 @@ export function TransformationProgress() {
   if (!data.activeTransformation) {
     return null;
   }
-  const { name, duration, remaining, subject_ref } = data.activeTransformation;
+  const { name, duration, remaining, subject_ref, cycle_id } =
+    data.activeTransformation;
   return (
     <Modal textAlign="center">
       <Section title="Идёт преобразование" width="330px">
@@ -219,7 +221,7 @@ export function TransformationProgress() {
           color="bad"
           icon="stop"
           confirmContent="Прервать преобразование?"
-          onClick={() => act('stop_transformation', { subject_ref })}
+          onClick={() => act('stop_transformation', { subject_ref, cycle_id })}
         >
           Аварийная остановка
         </Button.Confirm>

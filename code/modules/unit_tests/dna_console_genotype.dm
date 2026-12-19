@@ -107,9 +107,17 @@
 	TEST_ASSERT(console.ui_act("start_transformation", start, editor), "The original species should now be available.")
 	var/list/data = console.ui_data(operator)
 	TEST_ASSERT_EQUAL(data["activeTransformation"]["subject_ref"], REF(patient), "Progress must refer to the current patient.")
-	TEST_ASSERT(!console.ui_act("stop_transformation", list("subject_ref" = REF(operator)), editor), "A stale stop request must be refused.")
-	TEST_ASSERT(console.ui_act("stop_transformation", list("subject_ref" = REF(patient)), editor), "The emergency control must interrupt the cycle.")
+	var/list/stop = list("subject_ref" = REF(operator), "cycle_id" = data["activeTransformation"]["cycle_id"])
+	TEST_ASSERT(!console.ui_act("stop_transformation", stop, editor), "A different patient's stop request must be refused.")
+	stop["subject_ref"] = REF(patient)
+	TEST_ASSERT(console.ui_act("stop_transformation", stop, editor), "The emergency control must interrupt the cycle.")
 	TEST_ASSERT(!scanner.locked && !scanner.transformation_target, "An emergency stop must release the patient.")
+	TEST_ASSERT(console.ui_act("start_transformation", start, editor), "The same patient must be able to retry.")
+	TEST_ASSERT(!console.ui_act("stop_transformation", stop, editor), "A late stop from the previous cycle must not interrupt a retry.")
+	TEST_ASSERT(scanner.locked && scanner.transformation_target, "The new cycle must still be running.")
+	data = console.ui_data(operator)
+	stop["cycle_id"] = data["activeTransformation"]["cycle_id"]
+	TEST_ASSERT(console.ui_act("stop_transformation", stop, editor), "The current cycle must still respond to an emergency stop.")
 
 /// Plasmamen need a heart on becoming human. Deliberately removed organs must still be missing.
 /datum/unit_test/dna_console_genotype/plasmaman/Run()
