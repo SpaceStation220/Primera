@@ -203,9 +203,10 @@
 
 	if (replacement)
 		var/atom/replacement_parent = new replacement(atom_parent.drop_location())
-		ingredient.forceMove(replacement_parent)
 		replacement = null
+		// Stop listening to the old holder before the first ingredient exits it. Its materials haven't been added yet.
 		replacement_parent.TakeComponent(src)
+		ingredient.forceMove(replacement_parent)
 		handle_reagents(parent)
 		qdel(atom_parent)
 		atom_parent = parent
@@ -237,6 +238,8 @@
 	var/list/new_materials = atom_parent.custom_materials?.Copy() || list()
 	for(var/mat in ingredient.custom_materials)
 		new_materials[mat] += ingredient.custom_materials[mat] * (remove ? -1 : 1)
+		if(new_materials[mat] <= 0)
+			new_materials -= mat
 	atom_parent.set_custom_materials(new_materials)
 
 ///Gives an adjective to describe the size of the custom food.
