@@ -15,6 +15,9 @@
 	var/max_height_offset = 5
 	///Offset of where the click is calculated from, due to how food is positioned in their DMIs.
 	var/placement_offset = -15
+	/// Placement failures are independent of the actual item.
+	var/oversize_message = "too big!"
+	var/full_message = "can't fit!"
 	/// If the plate will shatter when thrown
 	var/fragile = TRUE
 	/// The largest weight class we can carry, inclusive.
@@ -27,14 +30,18 @@
 	if(fragile)
 		AddElement(/datum/element/can_shatter)
 
+/// Localized plates can inflect the two item names.
+/obj/item/plate/proc/placement_text(obj/item/food_item)
+	return "You place [food_item] on [src]."
+
 /obj/item/plate/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(!IS_EDIBLE(tool))
 		return NONE
 	if(tool.w_class > biggest_w_class)
-		balloon_alert(user, "too big!")
+		balloon_alert(user, oversize_message)
 		return ITEM_INTERACT_BLOCKING
 	if(contents.len >= max_items)
-		balloon_alert(user, "can't fit!")
+		balloon_alert(user, full_message)
 		return ITEM_INTERACT_BLOCKING
 	//Center the icon where the user clicked.
 	if(!LAZYACCESS(modifiers, ICON_X) || !LAZYACCESS(modifiers, ICON_Y))
@@ -43,7 +50,7 @@
 		return ITEM_INTERACT_BLOCKING
 	tool.pixel_x = clamp(text2num(LAZYACCESS(modifiers, ICON_X)) - 16, -max_x_offset, max_x_offset)
 	tool.pixel_y = min(text2num(LAZYACCESS(modifiers, ICON_Y)) + placement_offset, max_height_offset)
-	to_chat(user, span_notice("You place [tool] on [src]."))
+	to_chat(user, span_notice(placement_text(tool)))
 	AddToPlate(tool, user)
 	return ITEM_INTERACT_SUCCESS
 
