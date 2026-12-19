@@ -6,6 +6,8 @@
 	throwforce = 0
 	/// The mob that owns this organ.
 	var/mob/living/carbon/owner = null
+	/// An interrupted DNA scan can change an organ without changing its host species.
+	var/datum/weakref/transformed_from
 	/// Reference to the limb we're inside of
 	var/obj/item/bodypart/bodypart_owner
 	/// The cached info about the blood this organ belongs to
@@ -464,7 +466,7 @@ INITIALIZE_IMMEDIATE(/obj/item/organ)
 		return FALSE
 
 	// we dont want to remove organs that were not from the old species (such as from freak surgery or prosthetics)
-	if(replace_current || type == expected_organ_type)
+	if(replace_current || type == expected_organ_type || (old_species && transformed_from?.resolve() == old_species))
 		return TRUE
 
 	return FALSE

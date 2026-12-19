@@ -301,6 +301,8 @@ GLOBAL_LIST_EMPTY(features_by_species)
 		var/obj/item/organ/new_organ = get_mutant_organ_type_for_slot(slot)
 		var/old_organ_type = old_species?.get_mutant_organ_type_for_slot(slot)
 
+		if(replace_missing == GROW_NEW_SPECIES_ORGANS_ONLY && !existing_organ && old_organ_type)
+			continue
 		if(existing_organ && !existing_organ.get_replaceability(new_organ, old_organ_type, old_species, replace_current))
 			continue
 		// if we have an extra organ that before changing that the species didnt have, remove it

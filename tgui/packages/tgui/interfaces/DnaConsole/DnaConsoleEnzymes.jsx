@@ -31,6 +31,7 @@ const GeneticMakeupBufferInfo = (props) => {
   if (!makeup) {
     return <Box color="average">Образец ДНК не сохранён.</Box>;
   }
+  const hasIdentity = !!(makeup.UE && makeup.name && makeup.blood_type);
   return (
     <>
       <GeneticMakeupInfo makeup={makeup} />
@@ -42,7 +43,7 @@ const GeneticMakeupBufferInfo = (props) => {
         <LabeledList.Item label="Отпечаток ДНК">
           <Button
             icon="syringe"
-            disabled={!isInjectorReady}
+            disabled={!hasIdentity || !isInjectorReady}
             content="Инъектор"
             onClick={() =>
               act('makeup_injector', {
@@ -53,6 +54,7 @@ const GeneticMakeupBufferInfo = (props) => {
           />
           <Button
             icon="exchange-alt"
+            disabled={!hasIdentity}
             tooltip={
               isViableSubject
                 ? 'Применить образец к подопытному'
@@ -129,7 +131,7 @@ const GeneticMakeupBufferInfo = (props) => {
         <LabeledList.Item label="Полный образец">
           <Button
             icon="syringe"
-            disabled={!isInjectorReady}
+            disabled={!hasIdentity || !isInjectorReady}
             content="Инъектор"
             onClick={() =>
               act('makeup_injector', {
@@ -140,6 +142,7 @@ const GeneticMakeupBufferInfo = (props) => {
           />
           <Button
             icon="exchange-alt"
+            disabled={!hasIdentity}
             tooltip={
               isViableSubject
                 ? 'Применить образец к подопытному'
@@ -393,6 +396,9 @@ export const DnaConsoleEnzymes = (props) => {
   const { subjectBlock, targetBlock, type, name } = props;
   if (!isScannerConnected) {
     return <Section color="bad">Сканер ДНК не подключён.</Section>;
+  }
+  if (data.isBrain) {
+    return <GeneticMakeupBuffers />;
   }
   return (
     <>
