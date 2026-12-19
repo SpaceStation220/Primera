@@ -64,6 +64,9 @@ GLOBAL_REAL(Master, /datum/controller/master)
 	/// Used to avoid spamming profile reads since they can be expensive (string memes)
 	var/last_profiled = 0
 
+	/// Total initialization duration across all subsystems in milliseconds.
+	var/total_init_time_ms = 0
+
 	var/static/restart_clear = 0
 	var/static/restart_timeout = 0
 	var/static/restart_count = 0
@@ -453,6 +456,7 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 			Master.StartProcessing(0)
 
 	var/time = (REALTIMEOFDAY - start_timeofday) / 10
+	total_init_time_ms = round((REALTIMEOFDAY - start_timeofday) * 100)
 
 
 
@@ -506,6 +510,7 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 
 	// Capture end time
 	var/time = rustg_time_milliseconds(SS_INIT_TIMER_KEY)
+	subsystem.init_time_ms = time
 	var/seconds = round(time / 1000, 0.01)
 
 	// Always update the blackbox tally regardless.
@@ -669,7 +674,7 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 		expected_wake_time = null
 
 		if(newdrift - olddrift >= CONFIG_GET(number/drift_dump_threshold))
-			AttemptProfileDump(CONFIG_GET(number/drift_profile_delay))
+			AttemptProfileDump(CONFIG_GET(number/drift_profile_delay), newdrift - olddrift)
 		olddrift = newdrift
 
 		if (init_stage != init_stage_completed)
@@ -1050,8 +1055,12 @@ ADMIN_VERB(cmd_controller_view_ui, R_SERVER|R_DEBUG, "Controller Overview", "Vie
 
 /// Attempts to dump our current profile info into a file, triggered if the MC thinks shit is going down
 /// Accepts a delay in deciseconds of how long ago our last dump can be, this saves causing performance problems ourselves
-/datum/controller/master/proc/AttemptProfileDump(delay)
+/datum/controller/master/proc/AttemptProfileDump(delay, drift_delta = 0)
+	if(init_stage_completed < INITSTAGE_MAX)
+		return FALSE
 	if(REALTIMEOFDAY - last_profiled <= delay)
 		return FALSE
 	last_profiled = REALTIMEOFDAY
-	SSprofiler.DumpFile(allow_yield = FALSE)
+	var/profile_file = SSprofiler.profiling_active ? SSprofiler.DumpFile(allow_yield = FALSE, trigger = "spike") : null
+	SSperf_analytics?.record_spike(drift_delta, profile_file)
+	return TRUE

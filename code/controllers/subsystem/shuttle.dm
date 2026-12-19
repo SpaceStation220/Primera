@@ -416,6 +416,7 @@ SUBSYSTEM_DEF(shuttle)
 		reason = html_decode(emergency_reason),
 		red_alert = (SSsecurity_level.get_current_level_as_number() >= SEC_LEVEL_RED)
 	)
+	SSperf_analytics?.record_event("shuttle", "evac_called", signal_origin ? "[signal_origin]" : null)
 
 	var/datum/radio_frequency/frequency = SSradio.return_frequency(FREQ_STATUS_DISPLAYS)
 
