@@ -83,12 +83,19 @@
 	if(!return_amount_of_controllers_with_flag(VEHICLE_CONTROL_MELEE))
 		golden_gardren_release_fist(src)
 
-/// A shielded shot hits the frame first. Only the damage that reached the hull can damage an arm.
-/obj/vehicle/sealed/mecha/golden_gardren_base/projectile_hit(obj/projectile/hitting_projectile, def_zone, piercing_hit, blocked)
+/obj/vehicle/sealed/mecha/golden_gardren_base/proc/shields_projectile(obj/projectile/shot)
 	var/datum/component/golden_gardren_shield/shield = GetComponent(/datum/component/golden_gardren_shield)
-	if(!shield?.active || hitting_projectile.damage <= 0 || (hitting_projectile.damage_type != BRUTE && hitting_projectile.damage_type != BURN))
+	return shield?.active && shot.damage > 0 && (shot.damage_type == BRUTE || shot.damage_type == BURN)
+
+/obj/vehicle/sealed/mecha/golden_gardren_base/projectile_hit(obj/projectile/hitting_projectile, def_zone, piercing_hit, blocked)
+	if((def_zone == BODY_ZONE_HEAD || def_zone == BODY_ZONE_CHEST) && shields_projectile(hitting_projectile))
+		return ..(hitting_projectile, null, piercing_hit, blocked)
+	return ..()
+
+/// Handle arm hits here so direct bullet_act calls and routed projectiles consume the shield only once.
+/obj/vehicle/sealed/mecha/golden_gardren_base/bullet_act(obj/projectile/hitting_projectile, def_zone, piercing_hit, blocked = null)
+	if((def_zone != BODY_ZONE_L_ARM && def_zone != BODY_ZONE_R_ARM) || !shields_projectile(hitting_projectile))
 		return ..()
-	// A direct zone hit would bypass the shield for the pilot or apply the original shot to the weapon.
 	var/integrity_before = get_integrity()
 	. = ..(hitting_projectile, null, piercing_hit, blocked)
 	if(. == BULLET_ACT_HIT && !QDELETED(src))

@@ -138,6 +138,7 @@
 	TEST_ASSERT_EQUAL(frame.return_air(), frame.cabin_air, "Docking exposed the crew to the outside atmosphere")
 	TEST_ASSERT_EQUAL(frame.cabin_air.return_volume(), golden.cabin_volume + gardren.cabin_volume, "Docking changed the pressurized volume")
 	TEST_ASSERT_EQUAL(frame.cabin_air.total_moles(), 16, "Docking lost cabin air")
+	TEST_ASSERT_EQUAL(golden.cabin_air.total_moles() + gardren.cabin_air.total_moles(), 0, "Air was duplicated in docked halves")
 	frame.cabin_air.set_gas(/datum/gas/oxygen, 2)
 	TEST_ASSERT(frame.disassemble(), "The pressurized frame could not separate")
 	for(var/obj/vehicle/sealed/mecha/half as anything in list(golden, gardren))
@@ -284,6 +285,9 @@
 	TEST_ASSERT(combined.disassemble(), "Separation failed after depleting the combined gun")
 	TEST_ASSERT_EQUAL(golden_gun.projectiles + golden_gun.projectiles_cache, 450, "Golden did not get half the unused reserve")
 	TEST_ASSERT_EQUAL(gardren_gun.projectiles + gardren_gun.projectiles_cache, 450, "Gardren kept more than half the unused reserve")
+	for(var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/gun as anything in list(golden_gun, gardren_gun))
+		TEST_ASSERT_EQUAL(gun.projectiles, 300, "The remaining ammunition did not fill both magazines")
+		TEST_ASSERT_EQUAL(gun.projectiles_cache, 150, "The unused reserve was not distributed evenly")
 
 	qdel(gardren_gun)
 	combined = allocate(/obj/vehicle/sealed/mecha/golden_gardren, null, TRUE)
@@ -386,6 +390,31 @@
 	TEST_ASSERT(!shield.toggle(operator), "The shield was raised again right after collapsing")
 
 /// A projectile must spend the shield before reaching the crew or damaging mounted equipment.
+/datum/unit_test/golden_gardren_shield_projectile
+
+/datum/unit_test/golden_gardren_shield_projectile/Run()
+	var/mob/living/carbon/human/consistent/operator = allocate(/mob/living/carbon/human/consistent)
+	for(var/mech_type in list(/obj/vehicle/sealed/mecha/golden, /obj/vehicle/sealed/mecha/golden_gardren))
+		var/obj/vehicle/sealed/mecha/golden_gardren_base/mech = allocate(mech_type)
+		var/datum/component/golden_gardren_shield/shield = mech.GetComponent(/datum/component/golden_gardren_shield)
+		var/obj/item/mecha_parts/mecha_equipment/gun = mech.get_machine_gun()
+		var/start_health = gun.get_integrity()
+		var/obj/projectile/bullet/lmg/shot = allocate(/obj/projectile/bullet/lmg)
+		shot.damage = 60
+		shot.armour_penetration = 100
+		shot.setDir(NORTH)
+		TEST_ASSERT(shield.toggle(operator), "Shield activation failed")
+		mech.bullet_act(shot, BODY_ZONE_R_ARM)
+		TEST_ASSERT_EQUAL(gun.get_integrity(), start_health, "A fully absorbed hit damaged the gun")
+		TEST_ASSERT_EQUAL(mech.get_integrity(), mech.max_integrity, "A fully absorbed hit damaged the hull")
+		TEST_ASSERT(shield.charge < shield.max_charge, "The shield absorbed nothing")
+		shield.charge = shot.damage * shot.get_demolition_modifier(mech) - 1
+		mech.bullet_act(shot, BODY_ZONE_R_ARM)
+		TEST_ASSERT(!shield.active && mech.get_integrity() < mech.max_integrity, "The remaining damage did not reach the hull")
+		TEST_ASSERT_EQUAL(gun.get_integrity(), start_health, "The gun took the full hit through a partially depleted shield")
+		mech.bullet_act(shot, BODY_ZONE_R_ARM)
+		TEST_ASSERT(gun.get_integrity() < start_health, "An unshielded hit failed to damage the gun")
+
 /datum/unit_test/golden_gardren_shield_hits/Run()
 	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren)
 	var/mob/living/carbon/human/consistent/pilot = allocate(/mob/living/carbon/human/consistent)
@@ -785,6 +814,10 @@
 	var/turf/landing = implant.find_landing(summoner)
 	TEST_ASSERT_NOTNULL(landing, "The summon did not look beyond the occupied first ring")
 	TEST_ASSERT_EQUAL(get_dist(summoner, landing), 2, "The landing zone included a prone occupant")
+	for(var/turf/open/tile in orange(2, summoner))
+		if(get_dist(summoner, tile) == 2)
+			allocate(/obj/structure/barricade/wooden, tile)
+	TEST_ASSERT_NULL(implant.find_landing(summoner), "A blocked outer ring forced a landing on a prone occupant")
 
 /datum/unit_test/golden_gardren_summon_drop
 	priority = TEST_LONGER
@@ -1124,9 +1157,10 @@
 	/// Angle measured on the actual projectile before it leaves the gun.
 	var/shot_angle
 
-/datum/unit_test/golden_gardren_pai_handover/proc/record_shot(datum/source, obj/projectile/shot)
+/datum/unit_test/golden_gardren_pai_handover/proc/record_shot(obj/item/source, obj/projectile/shot)
 	SIGNAL_HANDLER
 	shot_angle = shot.angle
+	TEST_ASSERT_EQUAL(shot.starting, get_turf(source), "The pAI shot did not originate on the controlled tile")
 
 /datum/unit_test/golden_gardren_pai_handover/Run()
 	var/obj/vehicle/sealed/mecha/golden_gardren/frame = allocate(/obj/vehicle/sealed/mecha/golden_gardren)
