@@ -265,10 +265,12 @@ GAME_VERB_SRC(/obj/item/paper, rename, usr, "Rename paper", null)
 
 /obj/item/paper/examine(mob/user)
 	. = ..()
-	. += span_notice("Alt-click [src] to fold it into a paper plane.")
 	if(!in_range(user, src) && !isobserver(user))
-		. += span_warning("You're too far away to read it!")
+		. += span_warning("Вы слишком далеко, чтобы разобрать текст.")
 		return
+
+	if(can_fold_into_plane() && ISADVANCEDTOOLUSER(user) && user.can_hold_items(src) && !HAS_TRAIT(user, TRAIT_HANDS_BLOCKED))
+		. += span_notice("Нажмите <b>Alt + ЛКМ</b>, чтобы сложить [declent_ru(ACCUSATIVE)] в самолётик.")
 
 	if(user.is_blind())
 		to_chat(user, span_warning("You are blind and can't read anything!"))
@@ -307,7 +309,13 @@ GAME_VERB_SRC(/obj/item/paper, rename, usr, "Rename paper", null)
 		return TRUE
 	return ..()
 
+/// Whether this sheet can currently be folded into a paper plane.
+/obj/item/paper/proc/can_fold_into_plane()
+	return TRUE
+
 /obj/item/paper/click_alt(mob/living/user)
+	if(!can_fold_into_plane())
+		return CLICK_ACTION_BLOCKING
 	if(HAS_TRAIT(user, TRAIT_PAPER_MASTER))
 		make_plane(user, /obj/item/paperplane/syndicate)
 		return CLICK_ACTION_SUCCESS
@@ -325,7 +333,7 @@ GAME_VERB_SRC(/obj/item/paper, rename, usr, "Rename paper", null)
  * * plane_type - what it will be folded into (path)
  */
 /obj/item/paper/proc/make_plane(mob/living/user, plane_type = /obj/item/paperplane)
-	loc.balloon_alert(user, "folded into a plane")
+	loc.balloon_alert(user, "самолётик сложен")
 	user.temporarilyRemoveItemFromInventory(src)
 	var/obj/item/paperplane/new_plane = new plane_type(loc, src)
 	if(user.Adjacent(new_plane))

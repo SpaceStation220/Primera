@@ -69,7 +69,7 @@
 		. += "[base_icon_state]_[stamp]"
 
 /obj/item/paperplane/attack_self(mob/user)
-	balloon_alert(user, "unfolded")
+	balloon_alert(user, "самолётик развёрнут")
 
 	var/atom/location = drop_location()
 	// Need to keep a reference to the internal paper
