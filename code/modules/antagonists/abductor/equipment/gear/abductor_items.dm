@@ -317,8 +317,8 @@ Addendum for more exotic biomechanical specimens:<br>
 10.Use screwdriver to resecure specimen's shell.<br>
 Return to step 11 of normal process."}
 
-/obj/item/paper/guides/antag/abductor/click_alt()
-	return CLICK_ACTION_BLOCKING //otherwise it would fold into a paperplane.
+/obj/item/paper/guides/antag/abductor/can_fold_into_plane()
+	return FALSE
 
 /obj/item/melee/baton/abductor
 	name = "advanced baton"
