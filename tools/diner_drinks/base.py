@@ -1,4 +1,5 @@
 from PIL import Image
+from tools.diner_drinks import cups
 
 # Glass is deliberately close to the station's periwinkle glass, with reflected
 # cool aqua on the front and a little rose-gold maker's mark low on the bowl.
@@ -187,7 +188,7 @@ def normal(n,t):
         if n==1:
             grid(12,8,'gtttttb/itttttb/gtttttb/glsssab/.lmmma.',t=(172,204,217,104))
             if 4<=t<11:paint(13+(t-4)//2,11,'c5e1e9')
-            stamp(15,16,'a9665c','dfaa97',True)
+            cups.badge(im)
         elif n==2:
             dots(t,n,9,18);stamp(15,17,'579593','a7d6cb')
         elif n==3:
@@ -243,24 +244,19 @@ def normal(n,t):
     if n in (7,9,10,11,12,13,14,15,20):carbonation(n,t)
 
 
-def base(mask=False):
+def base():
+    # The canned air recipe uses the slim glass and adds its own mark.
     global juice
     juice={name:(161,200,215,80) for name in 'amlsh'}
     slim()
     grid(12,8,'gtttttb/itttttb/gtttttb/glgggbb',t=(161,200,215,80))
-    stamp(15,16,'a9665c','dfaa97',True)
-    if mask:
-        for x in range(32):
-            for y in range(32):
-                v=255 if y==11 or x==13 else 178 if x>=17 or y==20 else 222
-                im.putpixel((x,y),(v,v,v,235) if y>=11 and 0<im.getpixel((x,y))[3]<200 else (0,0,0,0))
 
 
 def render(n,t=0):
     global im,juice
+    if n > 21:
+        return cups.fill() if n == 23 else cups.glass()
     im=Image.new('RGBA',(32,32))
-    if n<=21:
-        juice=dict(zip('amlsh',flavours[n-1].split()))
-        normal(n,t)
-    else:base(n==23)
+    juice=dict(zip('amlsh',flavours[n-1].split()))
+    normal(n,t)
     return im
