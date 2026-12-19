@@ -6,8 +6,13 @@ export type Entry = {
 };
 
 export const cargoSupplier = { id: 'CAR', name: 'Снабжение' };
+export const personalAccount = 'personal';
 
-export type OrderSource = Entry & { supplierRole?: string };
+export type OrderSource = Entry & {
+  supplierRole?: string;
+  needsReview?: BooleanLike;
+  canOrderCargo?: BooleanLike;
+};
 
 export type Budget = OrderSource & {
   balance: number;
@@ -19,7 +24,6 @@ export type Budget = OrderSource & {
 export type CrewMember = Entry & {
   rank: string;
   canTask?: BooleanLike;
-  canPickup?: BooleanLike;
 };
 
 export type Role = Entry & {
@@ -36,6 +40,7 @@ export type Device = Entry & {
 
 export type Task = {
   id: string;
+  summary?: BooleanLike;
   title: string;
   description: string;
   status: string;
@@ -48,10 +53,58 @@ export type Task = {
   history?: HistoryEntry[];
   canReport: BooleanLike;
   canClose: BooleanLike;
+  reward?: number;
+  rewardAccount?: string;
+  revision?: number;
+  ownPosting?: BooleanLike;
+  canClaim?: BooleanLike;
+  canRelease?: BooleanLike;
+  unitLimit?: number;
+  unitsPaid?: number;
+  unitsPending?: number;
+  contributors?: {
+    name: string;
+    paid: number;
+    pending: number;
+    rejected: BooleanLike;
+  }[];
+  reports?: (Entry & {
+    workerId: string;
+    count: number;
+    comment: string;
+  })[];
 };
+
+/** Group the filtered list by the status visible to this viewer. */
+export function groupTasks(rows: Task[]) {
+  const assignments: Task[] = [];
+  const review: Task[] = [];
+  const working: Task[] = [];
+  const open: Task[] = [];
+  const finished: Task[] = [];
+  for (const row of rows) {
+    if (!row.reward) assignments.push(row);
+    else if (row.status === 'review') review.push(row);
+    else if (row.status === 'open') open.push(row);
+    else if (row.status === 'closed' || row.status === 'canceled')
+      finished.push(row);
+    else working.push(row);
+  }
+  return [
+    {
+      title: assignments.length === rows.length ? '' : 'Поручения без награды',
+      items: assignments,
+    },
+    { title: 'На проверке', items: review },
+    { title: 'В работе', items: working },
+    { title: 'Свободные', items: open },
+    { title: 'Завершённые', items: finished },
+  ].filter((group) => group.items.length);
+}
 
 export type Order = {
   id: string;
+  summary?: BooleanLike;
   groupId?: string;
   title: string;
   count: number;
@@ -67,28 +120,42 @@ export type Order = {
   destination: string;
   recipientName?: string;
   requesterName?: string;
+  isRequester?: BooleanLike;
+  requestedPack?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  hubOptions?: (Entry & { price: number; stock: number })[];
+  offerRevision?: number;
   rejectionComment?: string;
   reason?: string;
   hub?: string;
-  pack?: string;
-  unitPrice?: number;
+  offerItems?: {
+    id: string;
+    pack: string;
+    count: number;
+    remaining: number;
+    unitPrice?: number;
+  }[];
+  autoApproveLimit?: number;
   total?: number;
   expires?: string;
   pickups?: OrderPickup[];
-  pickupAssignment?: { offerRevision: number; assignees: Entry[] };
+  collectors?: { name: string; count: number }[];
+  canApproveHub?: BooleanLike;
   canReview?: BooleanLike;
   canAccept?: BooleanLike;
   canDecline?: BooleanLike;
   canFulfill?: BooleanLike;
-  canPropose: BooleanLike;
-  canApprove: BooleanLike;
-  canCancel: BooleanLike;
-  canDispatch: BooleanLike;
-  canReceive: BooleanLike;
+  canPropose?: BooleanLike;
+  canApprove?: BooleanLike;
+  canCancel?: BooleanLike;
+  canDispatch?: BooleanLike;
+  canReceive?: BooleanLike;
 };
 
 export type OrderPickup = {
   id: string;
+  collector: string;
   hub: string;
   pack: string;
   remaining: number;
@@ -101,6 +168,7 @@ export function needsNewQuote(status: string) {
 
 export function orderActionLabel(order: Order) {
   if (order.canReview) return 'Согласовать заявку';
+  if (order.canApproveHub) return 'Одобрить закупку';
   if (order.canPropose && needsNewQuote(order.status))
     return 'Выставить новую цену';
   if (order.canAccept && order.canPropose) return 'Выбрать способ снабжения';
@@ -124,6 +192,83 @@ export function groupOrders(rows: Order[]): OrderGroup[] {
     else groups.set(id, { id, items: [row] });
   }
   return [...groups.values()];
+}
+
+// Canceling an unpurchased remainder does not cancel delivery of earlier pickups.
+function orderStage(row: Order) {
+  if (row.canReceive || row.status === 'ready') return 'receipt';
+  if (row.purchased > row.delivered || row.status === 'purchased')
+    return 'delivery';
+  switch (row.status) {
+    case 'department_review':
+    case 'proposed':
+    case 'revision_requested':
+    case 'offer_expired':
+      return 'review';
+    case 'approved':
+      return 'purchase';
+    case 'received':
+    case 'rejected':
+    case 'supplier_declined':
+    case 'canceled':
+      return 'finished';
+    default:
+      return 'supplier';
+  }
+}
+
+export function orderSections(
+  groups: OrderGroup[],
+  search: string,
+  filter: string,
+) {
+  type Match = { group: OrderGroup; match: Order };
+  const section = (title: string) => ({ title, items: [] as Match[] });
+  const sections = {
+    review: section('На согласовании'),
+    supplier: section('У исполнителя'),
+    purchase: section('К закупке'),
+    delivery: section('К доставке'),
+    receipt: section('К выдаче'),
+    finished: section('Завершённые'),
+  };
+  const query = search.trim().toLowerCase();
+  for (const group of groups) {
+    const matches = group.items.filter((row) => {
+      if (
+        query &&
+        ![
+          `№${group.id}`,
+          row.title,
+          row.department,
+          row.supplierName || cargoSupplier.name,
+        ].some((value) => value.toLowerCase().includes(query))
+      )
+        return false;
+      switch (filter) {
+        case 'to_buy':
+          return row.status === 'approved' && row.purchased < row.count;
+        case 'to_deliver':
+          return row.purchased > row.delivered;
+        default:
+          return !filter || row.status === filter;
+      }
+    });
+    if (!matches.length) continue;
+    const match =
+      matches.find(orderActionLabel) ??
+      matches.find((item) => orderStage(item) !== 'finished') ??
+      matches[0];
+    // A partial purchase can be in both cargo queues. Honor the selected filter.
+    const stage =
+      filter === 'to_buy'
+        ? 'purchase'
+        : filter === 'to_deliver'
+          ? 'delivery'
+          : orderStage(match);
+    sections[stage].items.push({ group, match });
+  }
+  return Object.values(sections).filter(({ items }) => items.length);
 }
 
 export function orderGroupTitle({ items }: OrderGroup) {
@@ -175,7 +320,12 @@ export type CommandData = {
   noticeKind?: 'bad' | 'good';
   budgets: Budget[];
   transferBudgets?: Entry[];
+  rewardBudgets?: (Entry & { available: number })[];
+  taskReply?: { requestId: string; taskId?: string | null };
   requestDepartments?: OrderSource[];
+  catalogAccount?: 'personal' | 'department';
+  personalAvailable?: number;
+  preferredDepartment?: string;
   suppliers?: Entry[];
   orderReply?: { requestId: string; orderId?: string | null };
   crew: CrewMember[];
@@ -190,30 +340,45 @@ export type CommandData = {
   historyTypes?: Record<string, string> | [];
   historyAccounts?: BooleanLike;
   historyMoney?: BooleanLike;
-  catalog?: Entry[];
+  catalog?: (Entry & {
+    price: number;
+    maxPrice?: number;
+    group: string;
+    description?: string | null;
+    contents: { name: string; amount: number }[];
+    icon?: string | null;
+    iconState?: string | null;
+  })[];
   catalogHub?: string;
   hubs?: Entry[];
 };
 
 export const taskStates: Record<string, [string, string?]> = {
+  open: ['Свободно', 'good'],
   new: ['Назначено', 'label'],
   working: ['В работе', 'primary'],
   blocked: ['Есть препятствие', 'bad'],
   review: ['На проверке', 'average'],
-  closed: ['Закрыто', 'good'],
+  closed: ['Закрыто', 'yellow'],
   canceled: ['Отменено', 'label'],
 };
 
+export const taskEventStates: Record<string, [string, string?]> = {
+  ...taskStates,
+  paid: ['Награда выплачена', taskStates.closed[1]],
+  rejected: ['Сдача отклонена', 'bad'],
+};
+
 export const orderStates: Record<string, [string, string?]> = {
-  department_review: ['На согласовании у главы', 'average'],
+  department_review: ['На согласовании в отделе', 'average'],
   awaiting_supplier: ['Ожидает исполнителя', 'average'],
   in_progress: ['В работе', 'primary'],
   submitted: ['Отправлена', 'label'],
   proposed: ['На согласовании цены', 'average'],
   revision_requested: ['На пересмотре', 'average'],
-  offer_expired: ['Срок предложения истёк', 'average'],
+  offer_expired: ['Срок истёк', 'average'],
   approved: ['Согласована', 'good'],
-  purchased: ['Закупается', 'primary'],
+  purchased: ['Ожидает доставки', 'primary'],
   ready: ['Готова к выдаче', 'primary'],
   received: ['Выдана', 'good'],
   rejected: ['Отклонена', 'bad'],

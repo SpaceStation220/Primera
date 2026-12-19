@@ -9,6 +9,7 @@ import {
 
 import { useBackend } from '../../backend';
 import {
+  CONSOLE_MODE_GENOTYPE,
   SUBJECT_CONCIOUS,
   SUBJECT_DEAD,
   SUBJECT_HARD_CRIT,
@@ -132,6 +133,23 @@ const DnaScannerContent = (props) => {
   } = data;
   if (!isScannerConnected) {
     return <Box color="bad">Сканер ДНК не подключён.</Box>;
+  }
+  if (data.isBrain || (!isViableSubject && data.transformation)) {
+    return (
+      <Box>
+        {data.isBrain ? 'Извлечённый мозг' : data.transformation.current}
+        <Button
+          ml={1}
+          icon="dna"
+          selected={data.view.consoleMode === CONSOLE_MODE_GENOTYPE}
+          onClick={() =>
+            act('set_view', { consoleMode: CONSOLE_MODE_GENOTYPE })
+          }
+        >
+          Генотип
+        </Button>
+      </Box>
+    );
   }
   if (!isViableSubject) {
     return <Box color="average">В сканере нет подходящего подопытного.</Box>;

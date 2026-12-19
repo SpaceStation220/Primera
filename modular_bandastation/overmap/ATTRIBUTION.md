@@ -6,6 +6,23 @@
 [overmap_ships/ATTRIBUTION.md](../overmap_ships/ATTRIBUTION.md), руины — в
 [overmap_ruins/ATTRIBUTION.md](../overmap_ruins/ATTRIBUTION.md).
 
+## Корабельные пульты
+
+[Навигация](docs/ship-navigation.png), [обзор бортовых пультов](docs/ship-consoles.png)
+и [терминал вызова кораблей](docs/ship-dispatch.png) сняты в предпросмотре TGUI на тестовых данных.
+На втором снимке показаны планетарная разведка, распределитель питания, маршевые двигатели
+и контроллер причала. На третьем — заказ грузового челнока за счёт отдела снабжения.
+Авторы интерфейсов — участники BandaStation и TGUI. [Лицензия снимков CC BY-SA 3.0](LICENSE-ASSETS-CC-BY-SA-3.0.txt).
+
+## Такси «Комета»
+
+Для BandaStation с нуля нарисованы пиксельные спрайты 32×32. В атласы DMI их упаковал скрипт на JavaScript. [Лицензия CC BY-SA 3.0](LICENSE-ASSETS-CC-BY-SA-3.0.txt)
+
+- Китель и фуражка водителя, комбинезон бортинженера. [Предметы](icons/comet_clothing.dmi) · [На персонаже](icons/comet_clothing_worn.dmi) · [В левой руке](icons/comet_clothing_lefthand.dmi) · [В правой руке](icons/comet_clothing_righthand.dmi). Для посадки одежды и положения рук сверены координаты [штатной формы](../../icons/mob/clothing/under) и [экипировки закусочной](icons/diner_clothing_lefthand.dmi).
+- [Служебные ID-карты](icons/comet_id.dmi). Два корпуса, подпись, маски цвета и значки руля и гаечного ключа. Размещение слоёв совместимо со [штатными ID](../../icons/obj/card.dmi).
+
+[Снимок корабля](docs/comet-ship.png) сделан игровой камерой при полном освещении. [Планировка и оформление корпуса](../overmap_ships/ATTRIBUTION.md#оформление-такси-комета) основаны на Pocket Rocket. Для [превью формы и карт](docs/comet-crew.png) использованы игровые облики двух персонажей со штатным снаряжением. [Экраны пассажира и экипажа](docs/comet-pda.png) сняты в TGUI-preview на тестовых данных. Векторная эмблема в [приложении](../../tgui/packages/tgui/interfaces/NtosCometTaxi.tsx) повторяет мотив звезды с хвостом на борту такси.
+
 ## Командный планшет
 
 [`icons/command_tablet.dmi`](icons/command_tablet.dmi) — оригинальные спрайты
@@ -281,3 +298,7 @@ float32 сведена в моно PCM16; частота 48 кГц и длите
 `icons/tanya_grasp.dmi` — пиксельная иконка манипулятора с бирюзовым кубиком по выбранному эскизу. Подготовлена с помощью ImageGen и приведена к 32×32.
 
 `icons/tanya_normandy.dmi` — синее лицо на экране передатчика «Дельта», подготовленное с помощью ImageGen для штатного спрайта синего пинпоинтера.
+
+## Речь дронов Тани
+
+`icons/tanya_droid_speech.dmi` — пузырь речи с тремя бирюзовыми полосами и молнией, созданный с помощью ImageGen и выбранный пользователем для отдельной способности Тани. Изображение приведено к 32×32 и сохранено в DMI с состоянием `tanya_droid_speech`. [Лицензия CC BY-SA 3.0](LICENSE-ASSETS-CC-BY-SA-3.0.txt)

@@ -468,7 +468,8 @@
 	var/datum/overmap/navigation/space/map
 	if(istype(ship) && ship.engines_running)
 		map = ship.get_navigation()
-		map?.advance()
+		// Meter the latest published thrust every atmos cycle, even during sector catch-up.
+		map?.advance(budgeted = TRUE)
 	delivered_fraction = 0
 	if(!istype(ship) || !ship.engines_running || seconds_per_tick <= 0)
 		return
@@ -607,6 +608,7 @@
 			"thrust" = thrust,
 		))
 	return list(
+		"missing" = FALSE,
 		"engines_running" = ship.engines_running,
 		"total" = round(ship.get_navigation().engine_fraction() * 100),
 		"engines" = engines,

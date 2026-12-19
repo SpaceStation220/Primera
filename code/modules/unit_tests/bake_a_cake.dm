@@ -87,6 +87,10 @@
 	cake_slice.attack_hand(human) // Pick it up
 	var/datum/component/edible/edible_comp = cake_slice.GetComponent(/datum/component/edible)
 	edible_comp.eat_time = 0
+	var/move_delay_before = human.cached_multiplicative_slowdown
+	var/action_delay_before = human.cached_multiplicative_actions_slowdown
 	cake_slice.attack(human, human) // Eat it
 	var/datum/status_effect/food/effect = locate(/datum/status_effect/food) in human.status_effects
 	TEST_ASSERT_NOTNULL(effect, "Eating the cake had no effect!")
+	TEST_ASSERT(human.cached_multiplicative_slowdown < move_delay_before, "Eating the cake did not speed up movement.")
+	TEST_ASSERT(human.cached_multiplicative_actions_slowdown < action_delay_before, "Eating the cake did not speed up actions.")

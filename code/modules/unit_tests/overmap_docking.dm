@@ -72,6 +72,8 @@
 	var/obj/docking_port/stationary/overmap_berth/bay
 	/// Native evacuation home port on the same turf as the bay.
 	var/obj/docking_port/stationary/home
+	/// A specialized fixture may provide a headless pilot instead of a connected client.
+	var/navigation_type = /datum/overmap/navigation/space
 	/// Overmap navigation of the fixture ship, registered in its own sector.
 	var/datum/overmap/navigation/space/navigation
 	/// Docking site backed by the bay.
@@ -115,7 +117,7 @@
 	engine.engine_state = initial(engine.engine_state)
 	engine.connect_to_shuttle(TRUE, ship)
 	var/datum/overmap/ship/entity = allocate(/datum/overmap/ship, ship)
-	entity.navigation = allocate(/datum/overmap/navigation/space, ship)
+	entity.navigation = allocate(navigation_type, ship)
 	navigation = entity.navigation
 	navigation.exterior = exterior
 	navigation.preparing = FALSE
@@ -1612,13 +1614,13 @@
 	navigation.manual_forward_at = start
 	var/datum/overmap/sector/chart = navigation.sector
 	TEST_ASSERT(chart.start_motion_interval(navigation, start + 0.2 SECONDS), "Align the pose with the first powered interval")
-	var/list/partial = navigation.propulsion_step(0.2, 0)
+	var/list/partial = navigation.propulsion_step(0.2)
 	var/first_thrust = navigation.forward_thrust
 	TEST_ASSERT(navigation.engine_sound.manual_burn, "The first applied manual main impulse must activate the sound")
 	TEST_ASSERT_EQUAL(length(navigation.predict_trajectory()), 0, "A held command at rest must not jump to a future full-thrust position")
 	chart.place_ship_at_boundary(navigation, navigation.motion.sector_x, navigation.motion.sector_y, navigation.motion.heading, partial[3], partial[4], start + 0.2 SECONDS)
 	TEST_ASSERT(chart.start_motion_interval(navigation, start + 1.2 SECONDS), "Align the pose with an interval of sustained thrust")
-	var/list/full = navigation.propulsion_step(0.2, 0)
+	var/list/full = navigation.propulsion_step(0.2)
 	TEST_ASSERT(first_thrust > 0 && first_thrust < navigation.forward_thrust, "A short hold must apply less thrust than a sustained hold")
 	TEST_ASSERT(abs(partial[3]) + abs(partial[4]) < abs(full[3]) + abs(full[4]), "The ramp must change the physical impulse")
 	chart.place_ship_at_boundary(navigation, navigation.motion.sector_x, navigation.motion.sector_y, navigation.motion.heading, full[3], full[4], start + 1.2 SECONDS)
@@ -1631,6 +1633,13 @@
 		var/list/drift_point = drift_forecast[index]
 		TEST_ASSERT(abs(held_point["x"] - drift_point["x"]) < 0.01 && abs(held_point["y"] - drift_point["y"]) < 0.01, "Releasing a manual command must not jump the markers")
 	TEST_ASSERT(!navigation.engine_sound.manual_burn, "Releasing the order must end the manual burn sound state")
+
+/// A viewer with a movable camera and the client-side image list used by landing views.
+/datum/client_interface/landing_view
+	/// Position followed by the landing scene.
+	var/turf/eye
+	/// World images currently attached to this viewer.
+	var/list/images = list()
 
 /// Exercise one landing and launch at a cardinally rotated berth through native movement.
 /datum/unit_test/overmap_docking/planet_flight_picture
@@ -1746,8 +1755,36 @@
 	deadline = world.time + picture_wait
 	UNTIL(!descent.inside_view.ground_jobs || world.time >= deadline)
 	TEST_ASSERT(!descent.inside_view.ground_jobs, "Atmospheric entry must have its complete view ready")
+	var/datum/landing_view/descent/scene = descent.inside_view
+	var/list/crew = list()
+	for(var/i in 1 to 10)
+		var/datum/client_interface/landing_view/passenger = allocate(__IMPLIED_TYPE__)
+		passenger.eye = get_turf(ship)
+		scene.add_viewer(passenger, passenger.eye)
+		crew += passenger
 	approach.started -= 14 SECONDS
 	TEST_ASSERT(!approach.planet_flight.update() && descent.touchdown_time > world.time, "Readiness must start the atmospheric sequence before allowing the move")
+	// Both cloud layers must be shared, while moving one camera must only shift that passenger's anchors.
+	var/datum/client_interface/landing_view/pilot = crew[1]
+	pilot.eye = get_step(pilot.eye, NORTH)
+	scene.move_viewer(scene.viewers[pilot], pilot.eye)
+	var/list/veils = list()
+	var/atom/movable/landing_view_part/shared
+	for(var/datum/landing_view_piece/piece as anything in scene.pieces)
+		if(piece.sky || piece == scene.ground || piece == scene.close || piece == scene.light || piece == scene.shadow)
+			continue
+		veils += piece
+		shared = null
+		for(var/datum/client_interface/landing_view/passenger as anything in crew)
+			var/datum/landing_view_viewer/viewer = scene.viewers[passenger]
+			var/image/anchor = viewer.images[piece]
+			TEST_ASSERT((anchor in passenger.images) && anchor.loc == passenger.eye, "Each passenger needs their own camera anchor")
+			TEST_ASSERT(length(anchor.vis_contents) && length(anchor.vis_contents) < length(piece.parts), "Invisible clouds must arrive in batches")
+			shared ||= anchor.vis_contents[1]
+			TEST_ASSERT_EQUAL(anchor.vis_contents[1], shared, "The same moving cloud must serve all ten viewers")
+	TEST_ASSERT_EQUAL(length(veils), 2, "Both the visible cloud and its light must reach the crew")
+	scene.drop_viewer(pilot)
+	TEST_ASSERT(!length(pilot.images) && !QDELETED(shared), "Leaving during handover must not destroy another viewer's cloud")
 	TEST_ASSERT(!navigation.entry_heat(), "The hull must stay calm before the entry sparks")
 	var/touchdown = descent.touchdown_time
 	descent.touchdown_time = world.time + 12 SECONDS
@@ -1755,11 +1792,24 @@
 	descent.touchdown_time = touchdown
 	descent.show_proxies()
 	TEST_ASSERT(!navigation.dock(instant = TRUE), "A second order cannot take over an active planetary approach")
+	// Rejoin while the first viewer's callbacks are still pending. Both layers must arrive before they fade in.
+	scene.add_viewer(pilot, pilot.eye)
+	var/datum/landing_view_viewer/rejoined = scene.viewers[pilot]
+	for(var/datum/landing_view_piece/veil as anything in veils)
+		var/image/anchor = rejoined.images[veil]
+		deadline = veil.alpha.times[1]
+		UNTIL(length(anchor.vis_contents) == length(veil.parts) || world.time >= deadline)
+		TEST_ASSERT_EQUAL(length(anchor.vis_contents), length(veil.parts), "A returning viewer must receive the entire cloud layer")
+	var/image/rejoined_light = rejoined.images[veils[2]]
+	TEST_ASSERT(shared in rejoined_light.vis_contents, "Rejoining must reuse the animation already in flight")
 	deadline = touchdown + 15 SECONDS
 	UNTIL(landing_finished || world.time >= deadline)
 	TEST_ASSERT(landed, "The pictured approach must complete its own native landing")
 	TEST_ASSERT_EQUAL(ship.get_docked(), bay, "The real hull must land at the photographed berth")
 	TEST_ASSERT(descent.frozen && descent.landed && QDELETED(descent.inside_view), "Touchdown must hand the view over to the real world")
+	TEST_ASSERT(QDELETED(shared), "The shared animation must be released with its scene")
+	for(var/datum/client_interface/landing_view/passenger as anything in crew)
+		TEST_ASSERT(!length(passenger.images) && !length(passenger.screen), "Touchdown must remove every passenger's sky and world images")
 	deadline = world.time + 4 SECONDS
 	UNTIL(QDELETED(descent) || world.time >= deadline)
 	TEST_ASSERT(QDELETED(descent), "The landing proxy must finish fading after touchdown")
