@@ -5,10 +5,7 @@
     --s-led: #80ffe0;
     --s-gold: #ffda88;
     --s-mono: Consolas, monospace;
-    --s-hull: linear-gradient(170deg, #577e7e, #2c515b 30%, #162f3b 86%);
-    --s-edge: inset 0 2px #acc6b4, inset 0 -3px #122b35, inset 0 0 0 1px #638785, 0 0 0 2px #0e222c, 0 3px #668684;
     --s-glass: repeating-linear-gradient(0deg, #081f2730 0 1px, transparent 1px 3px), linear-gradient(110deg, #183d3b 32%, #204842 33%, #14342f 63%, #0a2427);
-    --s-paper: repeating-linear-gradient(0deg, #a8744210 0 1px, transparent 1px 4px), linear-gradient(100deg, #f8e0b3, #fff5d8 22%, #ffe9be);
     --s-vent: repeating-linear-gradient(#729491 0 1px, #0c202a 1px 4px, #305461 4px 6px);
     --s-screw: radial-gradient(circle at center, transparent 0 4px, #132d37 4px 5px, #a7bca9 5px 5.5px, transparent 6px), linear-gradient(-38deg, #193747, #87a7a5 40%, #1b3338 44% 54%, #b4cbc1 58%, #456467);
     height: 100%;
@@ -16,6 +13,9 @@
     grid-template-rows: 5.1rem minmax(0, 1fr);
     gap: 0.84rem;
     color: var(--s-light);
+    --s-paper: var(--thermal);
+    --s-hull: var(--cabinet-face);
+    --s-edge: var(--cabinet-case);
 
     button {
       appearance: none;
@@ -51,14 +51,12 @@
 
   &.Diner--supply .Diner__work {
     padding: 0.8rem;
-    background: linear-gradient(#547e80, #17323c 14%, #102734);
   }
 
   &__supplyConsole, &__supplyStock, &__supplySpool, &__supplyDispatch,
   &__supplyFolders {
     min-height: 0;
     min-width: 0;
-    border-radius: 0.75rem;
     background: var(--s-hull);
     box-shadow: var(--s-edge);
   }
@@ -68,8 +66,9 @@
     align-items: stretch;
     padding: 5px 0.48rem 14px;
     gap: 0.73rem;
-    background: linear-gradient(to top, #cbac84 4px, #ba3732 4px 6px, #fff1bd 6px 8px, #c64337 8px 11px, #ebd3a9 11px, #fff6dc 91%, #fff4d8);
-    box-shadow: inset 0 2px #fffde2, inset 0 -3px #77584a, 0 0 0 2px #112734, 0 3px #49656d;
+    background: var(--cabinet-rail);
+    border-radius: 2px;
+    box-shadow: inset 0 1px #fff5d5, 0 0 0 2px #0d1a21, 0 2px 0 1px #43525a;
 
     &::before, &::after {
       content: '';
@@ -87,7 +86,6 @@
     gap: 0.5rem;
     padding: 0.31rem;
     background: #102731;
-    border-radius: 0.52rem;
     box-shadow: 0 -1px #81745d, 0 1px #fffbd4, inset 0 -1px #718c88;
   }
 
@@ -96,16 +94,22 @@
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr) minmax(0, 1fr);
+    border-radius: 2px;
 
     button {
       padding-inline: 0.79rem;
       font-size: 1.24rem;
+      background: linear-gradient(#49616c, #354953);
+      box-shadow: var(--key-shadow);
+      border-radius: 2px;
+      text-shadow: 0 1px #101f27;
 
       &[aria-current] {
-        color: #431e14;
-        text-shadow: 0 1px #ffd597;
-        background: linear-gradient(#ffe49e, #ffb456 42%, #ff9a3e 43%, #ffb64f);
-        box-shadow: inset 0 1px #fffce0, inset 0 -2px #ab491b, 0 0 9px #ffa34c91;
+        background: #f0ba67;
+        color: #372717;
+        text-shadow: none;
+        box-shadow: var(--yellow-cap);
+        border-radius: 2px;
       }
 
       > b {
@@ -126,8 +130,15 @@
   &__supplyAccount {
     flex: 0 0 21.3rem;
     min-width: 0;
+    border-radius: 2px;
   }
-  &__supplyId { flex: 0 0 9.85rem; }
+  &__supplies &__supplyId {
+    flex: 0 0 9.85rem;
+    background: linear-gradient(#49616c, #354953);
+    box-shadow: var(--key-shadow);
+    border-radius: 2px;
+    text-shadow: 0 1px #101f27;
+  }
 
   &__supplyMeter {
     display: flex;
@@ -139,15 +150,15 @@
     padding-inline: 0.82rem;
     color: #b6e2ce;
     font: 700 0.97rem/1 var(--diner-type);
-    background: var(--s-glass);
-    border-radius: 0.38rem;
-    box-shadow: inset 0 2px 6px #030e13, 0 0 0 1px #638583;
+    background: repeating-linear-gradient(#14302a 0 2px, #18372f 2px 3px);
+    border-radius: 2px;
+    box-shadow: inset 0 2px 4px #071416, 0 1px #abaf9e;
 
     strong {
-      color: var(--s-gold);
       font: 800 1.72rem/1.89rem var(--s-mono);
+      color: var(--readout);
+      text-shadow: none;
       &[data-compact='true'] { font-size: 1.31rem; margin-inline: -0.3rem; }
-      text-shadow: 0 0 6px #ffb94266;
       animation: diner-supply-read 400ms ease-out;
     }
   }
@@ -169,7 +180,8 @@
     grid-template-rows: auto minmax(0, 1fr);
     padding: 0.72rem;
     gap: 0.7rem;
-    background: linear-gradient(110deg, #274957, #112832 78%);
+    border-radius: 2px;
+    background: var(--cabinet-face);
   }
 
   &__supplySearch {
@@ -239,10 +251,10 @@
     min-height: 0;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
-    border-radius: 0.44rem;
     background: linear-gradient(95deg, #f8e6bf 0%, #fff5dc 12%, #ffefd0 100%);
     color: #172f39;
     box-shadow: inset 0 2px #fffbea, 0 2px #b58b5c, 0 3px #081e29;
+    border-radius: 2px;
   }
 
   &__supplyLegend, &__supplyGood {
@@ -307,7 +319,6 @@
       background: radial-gradient(ellipse 52% 12% at 50% 83%, #6f483d42, transparent);
       box-shadow: none;
       color: #405456;
-      > * { filter: drop-shadow(0 1px 1px #5c3a2f55); }
     }
     .Diner__supplyRate {
       color: #76352a;
@@ -351,23 +362,23 @@
     border-radius: 0.43rem;
     color: var(--s-light);
 
-    > * { image-rendering: pixelated; filter: drop-shadow(0 3px 1px #071b288c); }
+    > * { image-rendering: pixelated; filter: drop-shadow(0 2px #0b182777); }
   }
 
   &__supplyQuantity {
     display: inline-grid;
     grid-template-columns: 2.6rem 2.88rem 2.6rem;
     align-items: center;
-    border-radius: 0.38rem;
     background: #081e25;
     color: var(--s-led);
     box-shadow: 0 0 0 2px #1c3b42, 0 3px #fff8d9;
+    border-radius: 2px;
 
     button {
       padding: 0;
       height: 2.32rem;
-      border-radius: 0.26rem;
       background: linear-gradient(#347f78, #165755 60%, #134842);
+      border-radius: 2px;
       &:disabled { color: #a2b3ad; background: #33464b; }
     }
 
@@ -404,14 +415,17 @@
   &__supplySpool {
     grid-template-rows: 1rem minmax(0, 1fr) 3.25rem;
     grid-template-columns: minmax(0, 1fr);
-    background: linear-gradient(110deg, transparent 66%, #caebe409 66% 78%, transparent 78%), var(--s-hull);
+    border-radius: 2px;
+    background: var(--cabinet-face);
   }
 
   &__supplySlot {
     z-index: 2;
-    border-radius: 0.32rem;
-    background: linear-gradient(#89a6a6, #314957 33%, #09121c 42% 77%, #54717a 83%, #1b3239);
-    box-shadow: 0 -1px #102834, 0 1px #7f9991, 0 4px 5px #0e1e28bb;
+    align-self: center;
+    height: 24px;
+    background: var(--diner-printer) center / 100% auto no-repeat;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   &__supplyTicket {
@@ -423,12 +437,13 @@
     align-self: start;
     max-height: calc(100% + 1.02rem);
     margin: -1.02rem 0.5rem 0;
-    padding: 1.2rem 0.8rem 1.46rem;
-    background: var(--s-paper);
-    color: #432d29;
+    padding: 1.75rem 0.8rem 1.46rem;
     mask: linear-gradient(white 0 0) 0 0 / 100% calc(100% - 5px) no-repeat,
       conic-gradient(from 135deg at top, transparent 0 90deg, white 90deg) bottom / 10px 5px repeat-x;
     animation: diner-supply-feed 360ms ease-out;
+    color: var(--carbon);
+    background: linear-gradient(#c0b59d 0 1.15rem, #d1cab6 1.15rem 1.43rem, transparent 1.43rem), var(--thermal);
+    box-shadow: inset 2px 0 #c6bda8, inset -2px 0 #c6bda8;
 
     > strong, > .Diner__supplyTotal { flex: none; }
 
@@ -445,11 +460,10 @@
 
   &__supplyContract {
     .Diner__supplyTicket {
-      padding: 1rem 0.6rem 1.3rem;
-      margin-inline: 0.12rem;
-      background: linear-gradient(110deg, #ffdab1, #ffefce 35%, #ffd1ab);
+      padding: 1.75rem 0.6rem 1.3rem;
       overflow: auto;
       scrollbar-width: thin;
+      margin-inline: 0.48rem;
       > strong { font-size: 1.17rem; }
       > * { flex: none; }
     }
@@ -531,11 +545,8 @@
   &__supplySpool &__supplyPrimary, &__supplyDispatch &__supplyPrimary {
     min-height: 3.25rem;
     color: #4a2118;
-    background: linear-gradient(#ffe69e, #ffae57 46%, #f48c39 49%, #ffb551);
     text-shadow: 0 1px #ffdca1;
     font-size: 1.32rem;
-    box-shadow: inset 0 2px #fff1bb, 0 3px #934725, 0 0 0 2px #10202e, 0 4px 0 2px #10202e;
-    &:disabled { color: #412925; }
   }
 
   &__supplyManifest, &__supplyLedger {
@@ -597,84 +608,78 @@
   }
 
   &__supplyDispatch {
-    grid-template-rows: minmax(0, 1fr) auto auto;
-    .Diner__supplyTotal { margin: 0 0 0.4rem; color: var(--s-gold); font-size: 1.62rem; }
+    border-radius: 2px;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--cabinet-face);
+    isolation: isolate;
+    .Diner__supplyTotal {
+      grid-area: 1 / 1;
+      align-self: center;
+      width: 82%;
+      margin: 0 auto;
+      translate: 0 -80%;
+      z-index: 1;
+      display: grid;
+      justify-content: stretch;
+      justify-items: center;
+      gap: 0.25rem;
+      padding: 0.42rem 0.25rem;
+      border: 4px solid #d3c9b3;
+      color: #cee7d4;
+      text-shadow: none;
+      font: 700 1.15rem/1.1 Consolas, monospace;
+      background: repeating-linear-gradient(#142e26 0 2px, #18372f 2px 3px);
+      border-radius: 1px;
+      box-shadow: inset 0 2px #101e24, 0 -2px #fff3d4, 0 3px #8a8172, 0 0 0 4px #192226;
+    }
   }
 
   &__supplyHatch {
     container-type: size;
     position: relative;
     overflow: hidden;
-    border-radius: 0.5rem;
-    border: 0.41rem solid #10232c;
+    grid-area: 1 / 1;
     background:
-      linear-gradient(90deg, #102634 2%, #547878 2% 4%, #223d49 4% 6%, transparent 6% 94%, #223d49 94% 96%, #547878 96% 98%, #102634 98%),
-      repeating-linear-gradient(#1023308c 0 2px, transparent 2px 24px),
-      radial-gradient(ellipse at 50% 90%, #4f9790, #183b43 62%, #091522);
-    box-shadow: inset 0 0 0 2px #70968f, 0 1px #719289;
+      linear-gradient(90deg, #101e2711 0 5px, #5b737b 5px 7px, #152933 7px 10px, transparent 10px calc(100% - 10px), #152933 calc(100% - 10px) calc(100% - 7px), #5b737b calc(100% - 7px) calc(100% - 5px), transparent calc(100% - 5px)),
+      repeating-linear-gradient(#182831 0 2px, #314752 2px 4px, #243940 4px 13px, #20343f 13px 15px);
+    box-shadow: inset 0 3px #14232b, inset 0 -3px #13222b, 0 1px #7f9093;
+    border-radius: 1px;
+    border: 3px solid #142129;
 
     &::before {
       content: '';
       position: absolute;
-      inset: 4% 0 auto;
-      height: clamp(7%, 78% - 64cqw, 36%);
-      background: url('tgui/assets/diner-supply-lift.svg') top center / auto max(36px, 100%) no-repeat;
-    }
-  }
-
-  &__supplyShutter {
-    position: absolute;
-    inset: 0 0 14%;
-    background:
-      var(--diner-wings) center / min(77%, 116cqh) auto no-repeat,
-      linear-gradient(#0000 40%, #913229 40% 42%, #f4ddb1 42% 59%, #913229 59% 61%, #0000 61%),
-      repeating-linear-gradient(#9bb7ad 0 2px, #567979 2px 13px, #3a5a61 13px 15px, #182f3a 15px 18px);
-    box-shadow: inset 0 0 24px #102634a1, 0 3px #08202a;
-    transition: transform 280ms cubic-bezier(0.35, 0, 0.3, 1);
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: auto 0 0;
-      height: min(1.2rem, 9cqh);
-      background: repeating-linear-gradient(-55deg, #102634 0 9px, #ffc359 9px 18px);
-      border-block: 2px solid #142b34;
+      inset: 0 0 auto;
+      height: max(0px, 50% - 105px);
+      background: var(--diner-wings) center / min(65%, 38cqh) auto no-repeat;
+      opacity: 0.89;
     }
   }
 
   &__supplyConveyor {
     position: absolute;
-    inset: 86% 0 0;
-    background:
-      linear-gradient(#091725 0 10%, transparent 10% 66%, #18323e 66% 74%, #83a395 74% 81%, #385862 81%),
-      repeating-linear-gradient(90deg, #0b1f26 0 4px, #45636d 4px 6px, #8ea99e 6px 10px, #527477 10px 14px, #2c515d 14px 18px);
+    inset: 49% auto auto 50%;
+    translate: -50% 0;
+    width: min(102cqw, 73cqh);
+    height: min(50cqh, 71.4cqw);
+    background: url('tgui/assets/diner-supply-platform.svg') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+    box-shadow: none;
+    transition: none;
   }
 
   &__supplyCrate {
     position: absolute;
-    inset: auto 0 14%;
     margin-inline: auto;
-    width: min(91%, 105cqh);
-    aspect-ratio: 60 / 42;
-    background: url('tgui/assets/diner-supply-cargo.svg') center / contain no-repeat;
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: auto 13% 98%;
-      height: 100cqh;
-      border-inline: 3px solid #c9c19a;
-      box-shadow: 2px 0 #0c212f, -2px 0 #0c212f;
-    }
-  }
-
-  &__supplyDispatch[data-busy='true'] {
-    .Diner__supplyShutter { transform: translateY(-100%); }
-    .Diner__supplyCrate { animation: diner-supply-cargo 580ms both; }
-    .Diner__supplyConveyor {
-      box-shadow: inset 0 3px #a0ffcd;
-      transition: box-shadow 60ms 420ms;
-    }
+    display: block;
+    z-index: 1;
+    width: min(92cqw, 67cqh);
+    height: min(41cqh, 58cqw);
+    inset: 43% 0 auto;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 3px 1px #06182699);
+    animation: none;
   }
 
   &__supplyPermits {
@@ -683,7 +688,7 @@
     padding: 0.62rem;
     background: linear-gradient(90deg, #6c231f, #a53d30 20%, #5b221b 25%, #c84e32 28%, #853022);
     box-shadow: inset 0 0 0 2px #e3875c, inset 0 -4px 5px #461b1b, 0 0 0 2px #102431;
-    border-radius: 0.62rem;
+    border-radius: 2px;
   }
 
   &__supplyFolders {
@@ -693,19 +698,25 @@
     flex-direction: column;
     padding: 0.72rem;
     gap: 0.6rem;
+    border-radius: 2px;
 
     button {
       justify-content: flex-start;
       min-height: 3.7rem;
       padding-inline: 0.63rem;
       font-size: 1.15rem;
+      background: linear-gradient(#49616c, #354953);
+      box-shadow: var(--key-shadow);
+      border-radius: 2px;
+      text-shadow: 0 1px #101f27;
       .Icon { width: 1.42rem; color: var(--s-gold); text-align: center; }
 
       &[aria-current] {
-        color: #4a2118;
-        text-shadow: 0 1px #fff3bd;
-        background: linear-gradient(#fff0bd, #ffcb74);
-        box-shadow: inset 0 2px #fffee3, 0 3px #a86539, 0 0 7px #ffc95677;
+        background: #f0ba67;
+        color: #372717;
+        text-shadow: none;
+        box-shadow: var(--yellow-cap);
+        border-radius: 2px;
         .Icon { color: #932f21; }
       }
     }
@@ -755,11 +766,6 @@
         left: 0.15rem;
         width: 2rem;
         height: 0.56rem;
-        border-radius: 0.41rem;
-        background:
-          linear-gradient(90deg, #152e3b82, transparent 26% 62%, #1b2c3ca8),
-          linear-gradient(#36515a, #f8ffe9 18%, #dce5d2 36%, #7a9da0 57%, #354e57 79%, #172730);
-        box-shadow: 0 0 0 1px #19242c, 0.09rem 0.19rem 0.16rem #713c2380;
       }
       &::before { top: 0.31rem; }
       &::after { bottom: 0.31rem; }
@@ -767,9 +773,9 @@
   }
 
   &__supplyBinding {
-    background:
-      linear-gradient(90deg, #1d2c32, #8ca09b 12%, #d7ddc9 20%, #7d9696 32%, #445f64 64%, #293842 85%, #101e26);
-    box-shadow: 0 0 0 1px #351d16, 0.22rem 0.11rem 0.26rem #61362086;
+    border-radius: 1px;
+    background: linear-gradient(90deg, #25343a 0 2px, #b8c5bb 2px 4px, #839698 4px 7px, #495c66 7px 11px, #243542 11px);
+    box-shadow: 0 0 0 2px #17232c, 4px 2px #54423960;
 
     &::before, &::after {
       content: '';
@@ -796,9 +802,8 @@
     grid-template-rows: auto minmax(0, 1fr);
     padding: 1rem 1.14rem 1rem 3.18rem;
     background:
-      linear-gradient(90deg, #7a4c30a8, #e7ae7138 1.68rem, transparent 2.6rem, transparent 96%, #c6985342),
-      linear-gradient(90deg, transparent 2.64rem, #b757434d 2.64rem 2.73rem, transparent 2.73rem),
-      var(--s-paper);
+      linear-gradient(90deg, #c7b99f 0 6px, #e6dcc3 6px 12px, transparent 12px 2.64rem, #c58b74 2.64rem 2.73rem, transparent 2.73rem), var(--thermal);
+    box-shadow: inset -2px -2px #b19d80;
   }
 
   // The axis is the inside edge of the rail. Each leaf carries its own holes
@@ -818,7 +823,6 @@
     .Diner__supplyPaper {
       backface-visibility: hidden;
       clip-path: inset(-2rem -3rem -2rem var(--s-hinge));
-      box-shadow: 0.8rem 0 1.6rem #6b3f2863;
 
       &::after {
         content: '';
@@ -848,6 +852,7 @@
   &__supplyLedgerHead {
     padding-bottom: 0.62rem;
     gap: 0.56rem;
+    border-color: #b95044;
     > strong { font-size: 1.48rem; }
   }
 
@@ -905,17 +910,17 @@
     width: 10.1rem;
     height: 5.3rem;
     overflow: hidden;
-    background: radial-gradient(ellipse at 50% 85%, #517e70, transparent 74%),
-      repeating-linear-gradient(124deg, #25595c 0 5px, #2a6061 5px 9px);
-    border-radius: 0.42rem;
-    box-shadow: inset 0 2px 6px #0e222c, 0 1px #fffed3, 0 -1px #9f7553;
+    background: var(--tray);
+    box-shadow: inset 0 2px #13232b, inset 0 -2px #587076, 0 0 0 1px #14242c;
+    border-color: #182a32;
+    border-radius: 1px;
 
     &:has(img:nth-child(3)) { width: 14.78rem; }
 
     img {
       width: 4.68rem;
       image-rendering: pixelated;
-      filter: drop-shadow(0 3px 1px #071b288c);
+      filter: drop-shadow(0 2px #0b182777);
     }
 
     canvas { position: absolute; width: 19rem; image-rendering: pixelated; }
@@ -967,7 +972,6 @@
     &__supplySearch { padding-inline: 0.35rem; }
     &__supplyLegend { display: none; }
     &__supplyTicket .Diner__supplyTotal { font-size: 1.33rem; }
-    &__supplyDispatch .Diner__supplyTotal { font-size: 1.38rem; }
     &__supplyPriceBook { grid-template-rows: minmax(0, 1fr); }
     &__supplyGood {
       grid-template-columns: 3rem minmax(0, 1fr) 10.75rem;
@@ -1017,7 +1021,7 @@
       min-width: calc(3ch + 0.48rem);
     }
     &__supplyAccount { flex-basis: 20.55rem; }
-    &__supplyId { flex-basis: 9rem; }
+    &__supplies &__supplyId { flex-basis: 9rem; }
     &__supplyLedgerHead {
       display: grid;
       grid-template-columns: auto 1fr;
@@ -1034,7 +1038,7 @@
       .Diner__supplyTicket {
         max-height: calc(100% + 1rem);
         margin-inline: 0.12rem;
-        padding: 0.64rem 0.45rem 0.72rem;
+        padding: 1.75rem 0.45rem 0.72rem;
       }
       .Diner__supplyTicketLine { padding-block: 0.17rem; }
       .Diner__supplyBuyLicense { margin-top: 0.34rem; min-height: 2.5rem; }
@@ -1140,16 +1144,106 @@
     67% { transform: rotate(-3deg) scale(1.09); }
   }
 
-  @keyframes diner-supply-cargo {
-    0%, 20% { transform: translateY(-86cqh); animation-timing-function: cubic-bezier(0.35, 0.1, 0.75, 0.65); }
-    76%, 100% { transform: translateY(0); }
-    87% { transform: translateY(-5%); }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     &__supplies *, &__supplies *::after {
       animation: none !important;
       transition: none !important;
     }
+  }
+
+  &__supplyPrimary:not(:disabled) {
+    background: #f0ba67;
+    color: #372717;
+    text-shadow: none;
+    box-shadow: var(--yellow-cap);
+    border-radius: 2px;
+  }
+  &__supplySwitch button:enabled:active,
+  &__supplyFolders button:enabled:active,
+  &__supplyPrimary:enabled:active { translate: 0 1px; }
+  &__supplyStock .Diner__supplyShelves { background: #1b2c35; }
+  &__supplyManifestHead { border-color: #b95044; }
+  &__supplyDispatch .Diner__supplyTotal strong { color: var(--readout); font-size: 1.75rem; white-space: nowrap; }
+  &__supplyConveyor::before {
+    content: '';
+    position: absolute;
+    bottom: 92%;
+    left: 42%;
+    width: 16%;
+    height: 25%;
+    background:
+      linear-gradient(90deg, #161f27 0 12%, #747b7c 12% 23%, #a7b3b0 23% 41%, #7e8485 41% 71%, #54575c 71% 88%, #1a242e 88%);
+  }
+  &__supplyDispatch[data-busy='true'] .Diner__supplyConveyor::after {
+    content: '';
+    position: absolute;
+    inset: 5% 7% 26%;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 14px, #c3fcff7a 14px 18px, transparent 18px 23px),
+      radial-gradient(ellipse, #efffff 0 17%, #82ebffbb 39%, transparent 73%);
+    box-shadow: inset 4px -4px 0 #92e4ff, inset -4px -4px 0 #d9fffa, 0 0 17px #76c9eaab;
+    border-radius: 13px;
+  }
+  &__supplyManifestLine .Diner__supplySprite,
+  &__supplyContractItem .Diner__supplySprite { border-radius: 1px; background: var(--tray); box-shadow: inset 0 2px #13232b, inset 0 -2px #587076, 0 0 0 1px #14242c; }
+  &__supplyContract .Diner__supplyBuyLicense:not(:disabled) {
+    background: #b4453f;
+    color: #fff9e6;
+    box-shadow: var(--red-cap);
+    border-radius: 2px;
+  }
+  &__supplyBinding > span::before,
+  &__supplyBinding > span::after,
+  &__supplyEyelets > span::before,
+  &__supplyEyelets > span::after {
+    background: linear-gradient(90deg, #14212d66 0 3px, transparent 3px 80%, #20323e7a 80%), var(--roll);
+    box-shadow: 0 0 0 2px #21303a, 2px 3px #7c6449;
+    border-radius: 1px;
+  }
+  &__supplySpool .Diner__supplyPrimary:disabled,
+  &__supplyDispatch .Diner__supplyPrimary:disabled {
+    border-radius: 2px;
+    color: #e7e4d7;
+    background: #485761;
+    box-shadow: var(--cap);
+  }
+  &__supplyCrate > * {
+    position: absolute;
+    left: 50%;
+    top: 80%;
+    translate: -50% -80%;
+  }
+  &__supplyCrate > :first-child:nth-last-child(2) { left: 33%; top: 78%; translate: -33% -78%; }
+  &__supplyCrate > :nth-child(2):last-child { left: 67%; top: 78%; translate: -67% -78%; }
+  &__supplyCrate > :first-child:nth-last-child(3) { left: 22%; top: 76%; translate: -22% -76%; }
+  &__supplyCrate > :nth-child(2):nth-last-child(2) { left: 78%; top: 79%; translate: -78% -79%; }
+  &__supplyCrate > :nth-child(3) { top: 85%; translate: -50% -85%; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &__supplyDispatch[data-busy='true'] .Diner__supplyCrate { animation: diner-shipment 485ms steps(6) both; }
+    &__supplyDispatch[data-busy='true'] .Diner__supplyConveyor::after { animation: diner-energise 740ms steps(5) both; }
+  }
+
+  @container supply (max-height: 28rem) {
+    &__supplyDispatch .Diner__supplyTotal {
+      width: 92%;
+      padding: 0.22rem;
+      gap: 0.1rem;
+      border-width: 3px;
+    }
+    &__supplyDispatch .Diner__supplyTotal strong { font-size: 1.32rem; }
+    &__supplyHatch::before { display: none; }
+  }
+
+  @keyframes diner-shipment {
+    0%, 19% { translate: 0 -9px; opacity: 0; filter: brightness(6); }
+    57% { translate: 0 -5px; opacity: 1; filter: brightness(2); }
+    100% { translate: 0; }
+  }
+
+  @keyframes diner-energise {
+    0% { opacity: 0; }
+    25% { opacity: 1; filter: brightness(1.7); }
+    100% { opacity: 0.72; }
   }
 }
