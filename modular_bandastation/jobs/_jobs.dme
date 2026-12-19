@@ -19,6 +19,7 @@
 #include "code/job_types/blueshield/landmarks.dm"
 #include "code/job_types/blueshield/pda.dm"
 #include "code/job_types/blueshield/trim.dm"
+#include "code/job_types/srt_escort.dm"
 
 // Detective job
 #include "code/job_types/detective/detective.dm"
@@ -53,11 +54,6 @@
 // Scientist
 #include "code/job_types/scientist/trim.dm"
 
-// Explorer
-#include "code/job_types/explorer/job.dm"
-#include "code/job_types/explorer/landmarks.dm"
-#include "code/job_types/explorer/pda.dm"
-#include "code/job_types/explorer/trim.dm"
 
 #include "code/job_types/job_staffing_priority.dm"
 

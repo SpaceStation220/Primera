@@ -16,6 +16,7 @@ GLOBAL_LIST_INIT(freqtospan, list(
 	"[FREQ_AI_PRIVATE]" = "aiprivradio",
 	"[FREQ_ENTERTAINMENT]" = "enteradio",
 	"[FREQ_SYNDICATE]" = "syndradio",
+	"[FREQ_SPIDER_CLAN]" = "greenteamradio",
 	"[FREQ_UPLINK]" = "syndradio",  // this probably shouldnt appear ingame
 	"[FREQ_CENTCOM]" = "centcomradio",
 	"[FREQ_CTF_RED]" = "redteamradio",
@@ -471,6 +472,11 @@ INITIALIZE_IMMEDIATE(/atom/movable/virtualspeaker)
 		job = "Machine"
 	else  // Unidentifiable mob
 		job = "Unknown"
+
+/atom/movable/virtualspeaker/Destroy()
+	source = null
+	radio = null
+	return ..()
 
 /atom/movable/virtualspeaker/GetJob()
 	return job

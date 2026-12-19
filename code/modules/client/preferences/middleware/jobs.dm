@@ -23,6 +23,7 @@
 		return FALSE
 	return TRUE
 
+/// Always allow clearing a preference after a profile change makes it unavailable.
 /datum/preference_middleware/jobs/proc/set_job_preference(list/params, mob/user)
 	var/job_title = params["job"]
 	var/level = params["level"]
@@ -37,8 +38,15 @@
 
 	if (job.faction != FACTION_STATION)
 		return FALSE
-	if (!isnull(level) && !job.can_access_donor_job(user.client))
-		return FALSE
+	if (!isnull(level))
+		if (!job.can_access_donor_job(user.client))
+			return FALSE
+		if (isnum(job.get_required_character_age()))
+			var/datum/job_character_selection/selection = preferences.select_job_character(job)
+			var/eligibility = selection.get_eligibility(job)
+			qdel(selection)
+			if (eligibility == JOB_UNAVAILABLE_AGE)
+				return FALSE
 
 	if (!preferences.set_job_preference_level(job, level))
 		return FALSE
@@ -50,9 +58,15 @@
 /datum/preference_middleware/jobs/proc/set_job_to_profile(list/params, mob/user)
 	var/job_title = params["job"]
 	var/profile_slot = params["profile"]
-	var/datum/job/job = SSjob.get_job(job_title)
-	if (!job || job.faction != FACTION_STATION || !isnum(profile_slot))
+	if (!istext(job_title) || !isnum(profile_slot))
 		return FALSE
+	var/datum/job/job = SSjob.get_job(job_title)
+	if (!job)
+		return FALSE
+	if (job.faction != FACTION_STATION)
+		var/datum/job/away_mission/away_job = job
+		if (!istype(away_job) || !SSmapping.current_map?.overmap || !away_job.get_away_mission())
+			return FALSE
 	if (profile_slot == -1)
 		LAZYREMOVE(preferences.job_assigned_profiles, job_title)
 		LAZYREMOVE(preferences.pref_job_slots, job_title)
@@ -141,16 +155,25 @@
 /datum/preference_middleware/jobs/get_ui_data(mob/user)
 	var/list/data = list()
 	var/list/locked_donor_jobs = list()
+	var/list/job_age_restrictions = list()
 	var/list/donor_job_titles = list()
 	for(var/datum/job/job as anything in SSjob.joinable_occupations)
 		if(!job.can_access_donor_job(user.client))
 			locked_donor_jobs[job.title] = job.required_donator_level
-		if(istype(job, /datum/job/donor))
-			var/datum/job_character_selection/selection = preferences.select_job_character(job)
-			if(!selection.error)
-				donor_job_titles[job.title] = preferences.get_donor_job_title(job, selection.slot)
-			qdel(selection)
+		var/minimum_age = job.get_required_character_age()
+		if(!isnum(minimum_age) && !istype(job, /datum/job/donor))
+			continue
+		var/datum/job_character_selection/selection = preferences.select_job_character(job)
+		if(isnum(minimum_age) && selection.get_eligibility(job) == JOB_UNAVAILABLE_AGE)
+			job_age_restrictions[job.title] = list(
+				"minimum" = minimum_age,
+				"reason" = get_job_unavailable_error_message(JOB_UNAVAILABLE_AGE, job.title, selection.age),
+			)
+		if(istype(job, /datum/job/donor) && !selection.error)
+			donor_job_titles[job.title] = preferences.get_donor_job_title(job, selection.slot)
+		qdel(selection)
 	data["locked_donor_jobs"] = locked_donor_jobs
+	data["job_age_restrictions"] = job_age_restrictions
 	data["donor_job_titles"] = donor_job_titles
 	data["alt_job_titles"] = preferences.alt_job_titles
 

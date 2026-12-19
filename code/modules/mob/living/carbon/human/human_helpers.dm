@@ -251,7 +251,7 @@
 
 
 /// Fully randomizes everything according to the given flags.
-/mob/living/carbon/human/proc/randomize_human_appearance(randomize_flags = ALL)
+/mob/living/carbon/human/proc/randomize_human_appearance(randomize_flags = ALL, datum/job/spawn_job)
 	var/datum/preferences/preferences = new(new /datum/client_interface)
 
 	for (var/datum/preference/preference as anything in get_preferences_in_priority_order())
@@ -259,7 +259,7 @@
 			continue
 
 		if (preference.is_randomizable())
-			preference.apply_to_human(src, preference.create_random_value(preferences), preferences)
+			preference.apply_to_human(src, preference.create_random_value(preferences, spawn_job), preferences)
 
 	fully_replace_character_name(real_name, generate_random_mob_name())
 
@@ -368,6 +368,10 @@
 
 	var/brute_damaged = affecting.brute_dam > 0
 	var/burn_damaged = affecting.burn_dam > 0
+	if(required_bodytype == BODYTYPE_ROBOTIC)
+		var/datum/ipc_manufacturer/manufacturer = get_ipc_manufacturer()
+		brute_heal *= manufacturer?.repair_efficiency || 1
+		burn_heal *= manufacturer?.repair_efficiency || 1
 
 	var/nothing_to_heal = ((brute_heal <= 0 || !brute_damaged) && (burn_heal <= 0 || !burn_damaged))
 	if (nothing_to_heal)

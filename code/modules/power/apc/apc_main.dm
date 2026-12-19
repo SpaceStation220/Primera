@@ -199,7 +199,7 @@
 	if(!req_access)
 		req_access = list(ACCESS_ENGINE_EQUIP)
 	if(auto_name)
-		name = "[declent_ru(NOMINATIVE)] [area.declent_ru(GENITIVE)]"
+		update_name()
 
 	//Initialize its electronics
 	set_wires(new /datum/wires/apc(src))
@@ -297,7 +297,7 @@
 /obj/machinery/power/apc/update_name(updates)
 	. = ..()
 	if(auto_name)
-		name = "[declent_ru(NOMINATIVE)] [area.declent_ru(GENITIVE)]"
+		name = "[declent_ru_initial(src::name, NOMINATIVE, src::name)] [area.declent_ru(GENITIVE)]"
 
 /obj/machinery/power/apc/proc/assign_to_area(area/target_area = get_area(src))
 	if(area == target_area)
