@@ -5,6 +5,12 @@
 	should_generate_icons = TRUE
 	should_update_preview = FALSE
 
+/// Bilingual stores the displayed language name in existing character slots.
+/datum/preference/choiced/language/deserialize(input, datum/preferences/preferences)
+	if(input == "Draconic")
+		input = /datum/language/draconic::name
+	return ..(input, preferences)
+
 /datum/preference/choiced/language/create_default_value()
 	return "Random"
 

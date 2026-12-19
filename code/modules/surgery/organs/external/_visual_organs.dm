@@ -101,7 +101,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 ///The horns of a lizard!
 /obj/item/organ/horns
 	name = "horns"
-	desc = "Why do lizards even have horns? Well, this one obviously doesn't."
+	desc = "Why do Unathi even have horns? Well, this one obviously doesn't."
 	icon_state = "horns"
 
 	zone = BODY_ZONE_HEAD
@@ -120,9 +120,15 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 		EXTERNAL_ADJACENT = BODY_ADJ_LAYER,
 		)
 	feature_key = FEATURE_HORNS
+	color_source = ORGAN_COLOR_OVERRIDE
 	dyable = TRUE
 	draw_on_husks = HUSK_OVERLAY_NORMAL
 	offset_location = UPPER_BODY
+
+/datum/bodypart_overlay/mutant/horns/override_color(obj/item/bodypart/bodypart_owner)
+	if(bodypart_owner.owner?.dna?.species?.type == /datum/species/lizard)
+		return bodypart_owner.owner.dna.features[FEATURE_UNATHI_HORNS_COLOR] || bodypart_owner.draw_color
+	return bodypart_owner.draw_color
 
 /datum/bodypart_overlay/mutant/horns/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
 	return ..() && !(bodypart_owner.owner?.obscured_slots & HIDEHAIR) && !bodypart_owner.wearing_expedition_helmet(SPECIES_LIZARD)
@@ -158,6 +164,8 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 /datum/bodypart_overlay/mutant/frills/override_color(obj/item/bodypart/bodypart_owner)
 	if(bodypart_owner.owner?.get_organ_by_type(/obj/item/organ/tail/fish/cerulean)) //if we are fish frills
 		return bodypart_owner.owner.dna.features[FEATURE_TAIL_FISH_COLOR]
+	if(bodypart_owner.owner?.dna?.species?.type == /datum/species/lizard)
+		return bodypart_owner.owner.dna.features[FEATURE_UNATHI_FRILLS_COLOR] || bodypart_owner.draw_color
 	return bodypart_owner.draw_color
 
 /datum/bodypart_overlay/mutant/frills/icon_render_key(obj/item/bodypart/limb)
@@ -187,7 +195,7 @@ Unlike normal organs, we're actually inside a persons limbs at all times
 
 ///Guess what part of the lizard this is?
 /obj/item/organ/snout
-	name = "lizard snout"
+	name = "Unathi snout"
 	desc = "Take a closer look at that snout!"
 	icon_state = "snout"
 

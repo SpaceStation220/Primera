@@ -90,7 +90,7 @@
 
 // Grows a fake lizard tail - not usable in lizard wine and other similar recipes.
 /datum/design/lizard_tail
-	name = "Lizard Tail"
+	name = "Unathi Tail"
 	build_type = LIMBGROWER
 	reagents_list = list(/datum/reagent/medicine/c2/synthflesh = 20)
 	build_path = /obj/item/organ/tail/lizard/fake
@@ -265,7 +265,7 @@
 
 /datum/design/limb_disk/lizard
 	name = "Lizard Organ Design Disk"
-	desc = "Contains designs for lizard organs for the limbgrower - Lizard tongue, and tail"
+	desc = "Contains designs for an Unathi tongue and tail for the limbgrower."
 	build_path = /obj/item/disk/design_disk/limbs/lizard
 
 /obj/item/disk/design_disk/limbs/plasmaman

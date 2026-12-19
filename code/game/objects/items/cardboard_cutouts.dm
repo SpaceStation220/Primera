@@ -318,7 +318,7 @@
 
 /datum/cardboard_cutout/ash_walker
 	name = "Ash Walker"
-	applied_name = "lizard"
+	applied_name = "Unathi"
 	applied_desc = "A cardboard cutout of an ash walker."
 	species = /datum/species/lizard/ashwalker
 	outfit = /datum/outfit/ashwalker/spear

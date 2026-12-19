@@ -1,8 +1,9 @@
 /datum/species/lizard
 	primitive_form = /datum/species/monkey/stok
 	// Reptilian humanoids with scaled skin and tails.
-	name = "\improper Lizardperson"
-	plural_form = "Lizardfolk"
+	name = "\improper Unathi"
+	plural_form = "Unathi"
+	// Character slots, backgrounds and job restrictions use the original species ID.
 	id = SPECIES_LIZARD
 	inherent_traits = list(
 		TRAIT_COLD_BLOODED,
@@ -11,6 +12,11 @@
 	inherent_biotypes = MOB_ORGANIC|MOB_HUMANOID|MOB_REPTILE
 	body_markings = list(
 		/datum/bodypart_overlay/simple/body_marking/lizard = SPRITE_ACCESSORY_NONE,
+		/datum/bodypart_overlay/simple/body_marking/unathi/markings = SPRITE_ACCESSORY_NONE,
+		/datum/bodypart_overlay/simple/body_marking/unathi/crest = SPRITE_ACCESSORY_NONE,
+		/datum/bodypart_overlay/simple/body_marking/unathi/crest/detail = SPRITE_ACCESSORY_NONE,
+		/datum/bodypart_overlay/simple/body_marking/unathi/facial = SPRITE_ACCESSORY_NONE,
+		/datum/bodypart_overlay/simple/body_marking/unathi/facial/detail = SPRITE_ACCESSORY_NONE,
 	)
 	mutant_organs = list(
 		/obj/item/organ/horns = SPRITE_ACCESSORY_NONE,

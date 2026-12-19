@@ -63,4 +63,29 @@
 
 /datum/bodypart_overlay/simple/body_marking/lizard
 	dna_feature_key = FEATURE_LIZARD_MARKINGS
-	applies_to = list(/obj/item/bodypart/chest)
+	dna_color_feature_key = FEATURE_UNATHI_BODY_COLOR
+	applies_to = list(
+		/obj/item/bodypart/chest,
+		/obj/item/bodypart/arm/left,
+		/obj/item/bodypart/arm/right,
+		/obj/item/bodypart/leg/left,
+		/obj/item/bodypart/leg/right,
+	)
+
+/// The same leg switches sprites when footwear compresses digitigrade feet.
+/datum/bodypart_overlay/simple/body_marking/lizard/proc/marking_state(obj/item/bodypart/limb)
+	if(limb.body_zone == BODY_ZONE_CHEST)
+		var/prefix = limb.limb_gender == "m" ? MALE : FEMALE
+		return "[prefix]_[icon_state]_chest"
+	if(limb.limb_id == BODYPART_ID_DIGITIGRADE)
+		return "[icon_state]_digi_[limb.body_zone]"
+	return "[icon_state]_[limb.body_zone]"
+
+/datum/bodypart_overlay/simple/body_marking/lizard/can_draw_on_bodypart(obj/item/bodypart/bodypart_owner, mob/living/carbon/owner)
+	return ..() && icon_exists(icon, marking_state(bodypart_owner))
+
+/datum/bodypart_overlay/simple/body_marking/lizard/get_image(obj/item/bodypart/limb, layer_index, layer_real)
+	return mutable_appearance(icon, marking_state(limb), layer = layer_real)
+
+/datum/bodypart_overlay/simple/body_marking/lizard/color_image(image/overlay, obj/item/bodypart/limb, layer_index)
+	overlay.color = draw_color || limb.draw_color

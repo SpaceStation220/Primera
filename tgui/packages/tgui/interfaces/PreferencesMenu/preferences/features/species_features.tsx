@@ -104,6 +104,46 @@ export const feature_lizard_tail: FeatureChoiced = {
   },
 };
 
+export const unathi_crest_color: Feature<string> = {
+  name: 'Отростки головы - цвет',
+  component: FeatureColorInput,
+};
+
+export const unathi_facial_color: Feature<string> = {
+  name: 'Отростки морды - цвет',
+  component: FeatureColorInput,
+};
+
+export const unathi_markings_color: Feature<string> = {
+  name: 'Метки на голове - цвет',
+  component: FeatureColorInput,
+};
+
+export const unathi_body_color: Feature<string> = {
+  name: 'Метки на теле - цвет',
+  component: FeatureColorInput,
+};
+
+export const unathi_horns_color: Feature<string> = {
+  name: 'Рога - цвет',
+  component: FeatureColorInput,
+};
+
+export const unathi_frills_color: Feature<string> = {
+  name: 'Воротник - цвет',
+  component: FeatureColorInput,
+};
+
+export const unathi_crest_detail_color: Feature<string> = {
+  name: 'Перепонки головы или бусины - цвет',
+  component: FeatureColorInput,
+};
+
+export const unathi_facial_detail_color: Feature<string> = {
+  name: 'Перепонки морды - цвет',
+  component: FeatureColorInput,
+};
+
 export const feature_mcolor: Feature<string> = {
   name: 'Цвет мутанта',
   component: FeatureColorInput,

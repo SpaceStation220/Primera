@@ -1,4 +1,4 @@
-/proc/generate_lizard_side_shot(datum/sprite_accessory/sprite_accessory, key, include_snout = TRUE)
+/proc/generate_lizard_side_shot(datum/sprite_accessory/sprite_accessory, key, include_snout = TRUE, is_marking = FALSE)
 	var/static/datum/universal_icon/lizard
 	var/static/datum/universal_icon/lizard_with_snout
 
@@ -14,8 +14,11 @@
 	var/datum/universal_icon/final_icon = include_snout ? lizard_with_snout.copy() : lizard.copy()
 
 	if (!isnull(sprite_accessory) && sprite_accessory.icon_state != SPRITE_ACCESSORY_NONE)
-		var/datum/universal_icon/accessory_icon_base = uni_icon(sprite_accessory.icon, "m_[key]_[sprite_accessory.icon_state]_ADJ", EAST)
-		if(icon_exists(sprite_accessory.icon, "m_[key]_[sprite_accessory.icon_state]_FRONT"))
+		var/base_state = is_marking ? "[sprite_accessory.icon_state]_head" : "m_[key]_[sprite_accessory.icon_state]_ADJ"
+		var/datum/universal_icon/accessory_icon_base = uni_icon(sprite_accessory.icon, base_state, EAST)
+		if(is_marking && icon_exists(sprite_accessory.icon, "[sprite_accessory.icon_state]_detail_head"))
+			accessory_icon_base.blend_icon(uni_icon(sprite_accessory.icon, "[sprite_accessory.icon_state]_detail_head", EAST), ICON_OVERLAY)
+		if(!is_marking && icon_exists(sprite_accessory.icon, "m_[key]_[sprite_accessory.icon_state]_FRONT"))
 			var/datum/universal_icon/accessory_icon_front = uni_icon(sprite_accessory.icon, "m_[key]_[sprite_accessory.icon_state]_FRONT", EAST)
 			accessory_icon_base.blend_icon(accessory_icon_front, ICON_OVERLAY)
 		final_icon.blend_icon(accessory_icon_base, ICON_OVERLAY)
@@ -37,14 +40,11 @@
 /datum/preference/choiced/species_feature/lizard_body_markings/icon_for(value)
 	var/datum/sprite_accessory/sprite_accessory = get_accessory_for_value(value)
 
-	var/datum/universal_icon/final_icon = uni_icon('icons/mob/human/species/lizard/bodyparts.dmi', "lizard_chest_m")
+	var/direction = value == /datum/sprite_accessory/lizard_markings/unathi_stripe::name ? NORTH : SOUTH
+	var/datum/universal_icon/final_icon = uni_icon('icons/mob/human/species/lizard/bodyparts.dmi', "lizard_chest_m", direction)
 
 	if (sprite_accessory.icon_state != SPRITE_ACCESSORY_NONE)
-		var/datum/universal_icon/body_markings_icon = uni_icon(
-			sprite_accessory.icon,
-			"male_[sprite_accessory.icon_state]_chest",
-		)
-
+		var/datum/universal_icon/body_markings_icon = uni_icon(sprite_accessory.icon, "male_[sprite_accessory.icon_state]_chest", direction)
 		final_icon.blend_icon(body_markings_icon, ICON_OVERLAY)
 
 	final_icon.blend_color(COLOR_VIBRANT_LIME, ICON_MULTIPLY)
@@ -58,7 +58,7 @@
 	savefile_key = "feature_lizard_frills"
 	savefile_identifier = PREFERENCE_CHARACTER
 	category = PREFERENCE_CATEGORY_FEATURES
-	main_feature_name = "Frills"
+	main_feature_name = "Воротник"
 	should_generate_icons = TRUE
 	relevant_organ = /obj/item/organ/frills
 

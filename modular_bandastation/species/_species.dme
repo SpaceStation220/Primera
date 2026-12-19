@@ -142,6 +142,11 @@
 #include "code/human/sprite_accessories/vulpkanin/hair_masks.dm"
 #include "code/species_helpers.dm"
 
+// Unathi
+#include "code/human/sprite_accessories/unathi/accessories.dm"
+#include "code/human/sprite_accessories/unathi/overlays.dm"
+#include "code/preferences/species_features/unathi.dm"
+
 // VOX
 #include "code/human/species_type/vox.dm"
 #include "code/human/sprite_accessories/vox/vox_misc.dm"
