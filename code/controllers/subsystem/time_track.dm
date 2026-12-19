@@ -14,7 +14,7 @@ SUBSYSTEM_DEF(time_track)
 	var/last_tick_realtime = 0
 	var/last_tick_byond_time = 0
 	var/last_tick_tickcount = 0
-	/// Latest 10-second SendMaps total duration in milliseconds.
+	/// Latest 10-second average SendMaps duration per tick in milliseconds.
 	var/last_sendmaps_ms = 0
 	/// Accumulated sendmaps packet values and calls between profiler dumps.
 	var/list/sendmaps_window_totals = list()
@@ -94,6 +94,7 @@ SUBSYSTEM_DEF(time_track)
 		var/tick_drift = max(0, (((current_realtime - last_tick_realtime) - (current_byondtime - last_tick_byond_time)) / world.tick_lag))
 
 		time_dilation_current = tick_drift / (current_tickcount - last_tick_tickcount) * 100
+		SSperf_analytics?.record_td_sample(time_dilation_current)
 
 		time_dilation_avg_fast = MC_AVERAGE_FAST(time_dilation_avg_fast, time_dilation_current)
 		time_dilation_avg = MC_AVERAGE(time_dilation_avg, time_dilation_avg_fast)
@@ -137,7 +138,7 @@ SUBSYSTEM_DEF(time_track)
 			prev["value"] = cur_val
 			prev["calls"] = cur_calls
 		if(entry_name == "SendMaps")
-			last_sendmaps_ms = max(0, delta_val * 1000)
+			last_sendmaps_ms = delta_calls > 0 ? max(0, (delta_val * 1000) / delta_calls) : 0
 		var/list/accum = sendmaps_window_totals[entry_name]
 		if(!accum)
 			accum = list("value" = 0, "calls" = 0)

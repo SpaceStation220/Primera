@@ -59,6 +59,18 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/sum_mc_ms = 0
 	var/sum_unaccounted_ms = 0
 
+	/// Fixed logarithmic TD (%) upper bounds for O(1)-memory 10-second percentile estimation.
+	var/static/list/td_hist_bounds = list(
+		0, 1, 2, 3, 5, 7, 10, 13, 17, 22, 28, 35, 45, 60, 80, 100,
+		130, 170, 220, 300, 400, 600, 1000,
+	)
+	/// Per-bucket sample counts for 10-second TD readings (24 buckets including overflow).
+	var/list/td_hist_counts = null
+	/// Total number of 10-second TD samples recorded this round.
+	var/td_hist_total = 0
+	/// Running sum of 10-second TD samples for aliasing-free round average TD.
+	var/td_10s_sum = 0
+
 	/// Per-subsystem round accumulators keyed by subsystem symbol name.
 	var/list/ss_cost_sum = list()
 	var/list/ss_cost_max = list()
@@ -118,6 +130,46 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/maptick = MAPTICK_LAST_INTERNAL_TICK_USAGE
 	if(maptick > max_maptick)
 		max_maptick = maptick
+
+/// Records a 10-second TD (%) sample from SStime_track into the O(1)-memory histogram.
+/datum/controller/subsystem/perf_analytics/proc/record_td_sample(td_val)
+	if(!CONFIG_GET(flag/perf_analytics_enabled))
+		return
+	var/val = max(0, td_val)
+	if(!td_hist_counts)
+		td_hist_counts = new /list(length(td_hist_bounds) + 1)
+	var/bucket = length(td_hist_bounds) + 1
+	for(var/i in 1 to length(td_hist_bounds))
+		if(val <= td_hist_bounds[i])
+			bucket = i
+			break
+	td_hist_counts[bucket] = (td_hist_counts[bucket] || 0) + 1
+	td_hist_total++
+	td_10s_sum += val
+	if(val > max_td)
+		max_td = val
+
+/// Estimates a TD (%) percentile (0..1) from the logarithmic histogram via linear bucket interpolation.
+/datum/controller/subsystem/perf_analytics/proc/compute_td_percentile(quantile)
+	if(!td_hist_total || !td_hist_counts)
+		return SStime_track ? SStime_track.time_dilation_avg : 0
+	var/target = td_hist_total * quantile
+	var/cum = 0
+	var/num_bounds = length(td_hist_bounds)
+	for(var/i in 1 to num_bounds)
+		var/count = td_hist_counts[i] || 0
+		if(!count)
+			continue
+		var/prev_cum = cum
+		cum += count
+		if(cum >= target)
+			if(i == 1)
+				return 0
+			var/low = td_hist_bounds[i - 1]
+			var/high = td_hist_bounds[i]
+			var/frac = clamp((target - prev_cum) / count, 0, 1)
+			return min(max_td, low + frac * (high - low))
+	return max_td
 
 /datum/controller/subsystem/perf_analytics/Initialize()
 	if(!CONFIG_GET(flag/perf_analytics_enabled))
@@ -427,7 +479,7 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/maptick = MAPTICK_LAST_INTERNAL_TICK_USAGE
 	var/world_cpu = world.cpu
 	var/sendmaps_ms = SStime_track ? SStime_track.last_sendmaps_ms : 0
-	var/air_ms = SSair ? SSair.cost : 0
+	var/air_ms = (SSair && SSair.can_fire) ? (SSair.cost * (world.tick_lag / max(SSair.wait, world.tick_lag))) : 0
 	var/timers_count = SStimer ? length(SStimer.timer_id_dict) : 0
 	var/machines_processing = SSmachines ? (length(SSmachines.processing) + length(SSmachines.processing_early) + length(SSmachines.processing_late)) : 0
 	var/air_active_turfs = SSair ? length(SSair.active_turfs) : 0
@@ -456,7 +508,6 @@ SUBSYSTEM_DEF(perf_analytics)
 	var/runtimes_skipped_delta = max(0, cur_runtimes_skipped - last_runtimes_skipped)
 	last_runtimes_skipped = cur_runtimes_skipped
 
-	var/mc_total_ms = 0
 	var/mc_per_tick_ms = 0
 	var/list/ss_entries = list()
 	var/list/ss_names = list()
@@ -475,9 +526,9 @@ SUBSYSTEM_DEF(perf_analytics)
 		if(subsystem.ss_flags & SS_NO_FIRE)
 			continue
 
-		mc_total_ms += subsystem.cost
-		var/ss_wait = max(subsystem.wait, world.tick_lag)
-		mc_per_tick_ms += subsystem.cost * (world.tick_lag / ss_wait)
+		if(subsystem.can_fire)
+			var/ss_wait = max(subsystem.wait, world.tick_lag)
+			mc_per_tick_ms += subsystem.cost * (world.tick_lag / ss_wait)
 
 		if(track_round_ss)
 			ss_cost_sum[ss_name] += subsystem.cost
@@ -501,6 +552,7 @@ SUBSYSTEM_DEF(perf_analytics)
 				"fires_delta" = fires_delta,
 			))
 
+	var/mc_total_ms = mc_per_tick_ms
 	var/unaccounted_ms = max(0, TICK_DELTA_TO_MS(world_cpu) - TICK_DELTA_TO_MS(maptick) - mc_per_tick_ms)
 
 	if(track_round_ss)
@@ -769,11 +821,13 @@ SUBSYSTEM_DEF(perf_analytics)
 	if(async && SSdbcore.shutting_down)
 		return
 	var/avg_players = snapshot_count > 0 ? (sum_players / snapshot_count) : length(GLOB.clients)
-	var/avg_td = snapshot_count > 0 ? (sum_td / snapshot_count) : (SStime_track ? SStime_track.time_dilation_avg : 0)
+	var/avg_td = td_hist_total > 0 ? (td_10s_sum / td_hist_total) : (snapshot_count > 0 ? (sum_td / snapshot_count) : (SStime_track ? SStime_track.time_dilation_avg : 0))
+	var/p50_td = compute_td_percentile(0.50)
+	var/p95_td = compute_td_percentile(0.95)
 	var/avg_maptick = snapshot_count > 0 ? (sum_maptick / snapshot_count) : MAPTICK_LAST_INTERNAL_TICK_USAGE
 	var/avg_cpu = snapshot_count > 0 ? (sum_cpu / snapshot_count) : world.cpu
 	var/avg_sendmaps_ms = snapshot_count > 0 ? (sum_sendmaps_ms / snapshot_count) : (SStime_track ? SStime_track.last_sendmaps_ms : 0)
-	var/avg_air_ms = snapshot_count > 0 ? (sum_air_ms / snapshot_count) : (SSair ? SSair.cost : 0)
+	var/avg_air_ms = snapshot_count > 0 ? (sum_air_ms / snapshot_count) : ((SSair && SSair.can_fire) ? (SSair.cost * (world.tick_lag / max(SSair.wait, world.tick_lag))) : 0)
 	var/avg_mc_ms = snapshot_count > 0 ? (sum_mc_ms / snapshot_count) : 0
 	var/avg_unaccounted_ms = snapshot_count > 0 ? (sum_unaccounted_ms / snapshot_count) : 0
 
@@ -786,6 +840,8 @@ SUBSYSTEM_DEF(perf_analytics)
 		"avg_players" = avg_players,
 		"peak_players" = peak_players,
 		"avg_td" = avg_td,
+		"p50_td" = p50_td,
+		"p95_td" = p95_td,
 		"max_td" = max_td,
 		"avg_maptick" = avg_maptick,
 		"max_maptick" = max_maptick,
@@ -814,6 +870,8 @@ SUBSYSTEM_DEF(perf_analytics)
 			avg_players = :avg_players,
 			peak_players = :peak_players,
 			avg_td = :avg_td,
+			p50_td = :p50_td,
+			p95_td = :p95_td,
 			max_td = :max_td,
 			avg_maptick = :avg_maptick,
 			max_maptick = :max_maptick,
