@@ -54,7 +54,7 @@ SUBSYSTEM_DEF(dynamic)
 	/// Station crew from the preliminary job assignment.
 	var/roundstart_crew = 0
 	/// Fraction of initial points available before latejoin.
-	var/roundstart_share = 0.8
+	var/roundstart_share = 0.7
 	/// Points per living crew member per minute before tier scaling.
 	var/midround_rate = 0.01
 	/// Fraction of midround income retained when all finite Security slots are vacant.

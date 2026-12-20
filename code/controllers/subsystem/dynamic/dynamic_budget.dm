@@ -241,21 +241,28 @@
 	var/pool = purchase.pool
 	if(pool == DYNAMIC_BUDGET_MIDROUND && !purchase.resolved_ruleset.can_run_midround(purchase.forced, purchase.admin_requested))
 		return FALSE
+
 	if(!purchase.strategy.can_purchase(purchase.resolved_ruleset, pool))
 		return FALSE
+
 	if(purchase.forced)
 		return purchase.selected_ruleset == purchase.resolved_ruleset || source_available(purchase.selected_ruleset, purchase)
+
 	if(!current_tier || budget_disabled)
 		return FALSE
+
 	if(pool == DYNAMIC_BUDGET_MIDROUND && (!EMERGENCY_IDLE_OR_RECALLED || !COOLDOWN_FINISHED(src, midround_cooldown)))
 		return FALSE
+
 	if(pool == DYNAMIC_BUDGET_LATEJOIN && (EMERGENCY_PAST_POINT_OF_NO_RETURN || !COOLDOWN_FINISHED(src, latejoin_cooldown)))
 		return FALSE
+
 	var/population = pool == DYNAMIC_BUDGET_ROUNDSTART ? roundstart_crew : get_active_player_count(afk_check = TRUE)
 	var/points = (purchase in active_purchases) ? null : available_points(pool)
 	if(purchase.selected_ruleset != purchase.resolved_ruleset)
 		if(!get_ruleset_weight(purchase.selected_ruleset, population, current_tier.tier, points, purchase))
 			return FALSE
+			
 	return get_ruleset_weight(purchase.resolved_ruleset, population, current_tier.tier, points, purchase) > 0
 
 /**

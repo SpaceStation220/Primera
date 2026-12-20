@@ -1,6 +1,6 @@
 [budget]
 # Remaining share goes to latejoin.
-roundstart_share = 0.8
+roundstart_share = 0.7
 midround_rate = 0.01
 # Income scales linearly from this fraction at zero living Security to 1 at full staffing.
 # Set to 1 to disable staffing adjustments. Only jobs with finite, positive slot counts participate.
