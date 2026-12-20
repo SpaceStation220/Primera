@@ -81,8 +81,8 @@ SUBSYSTEM_DEF(dynamic)
 	var/adjacent_advisory_chance = 15
 	/// World time at the last crew sample.
 	var/last_income
-	/// Effective points per minute used for the last income payment.
-	var/last_income_rate
+	/// Points credited by the last Dynamic tick, excluding payments triggered by admin edits.
+	var/last_tick_income
 	/// Extended and Nations stop income and automatic purchases.
 	var/budget_disabled = FALSE
 	/// Cooldown for when we are allowed to spawn light rulesets

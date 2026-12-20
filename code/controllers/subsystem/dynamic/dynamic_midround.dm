@@ -11,7 +11,8 @@
 	if(!current_tier || budget_disabled || isnull(last_income) || !current_tier.budget_multiplier)
 		return
 
-	var/income = accrue_midround_income()
+	var/income = current_midround_income()
+	last_tick_income = accrue_midround_income(income)
 	if(midround_selection_in_progress())
 		return
 

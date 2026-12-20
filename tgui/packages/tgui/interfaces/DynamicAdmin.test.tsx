@@ -16,6 +16,7 @@ function openBudget(phase: 'opening' | 'live') {
     },
     midround_rate: 0.01,
     target_antag_ratio: 0.1,
+    last_tick_income: phase === 'live' ? 1.25 : null,
     saving_for:
       phase === 'live'
         ? { name: 'Terror Spiders', cost: 40, available: 12, ref: 'plan' }
@@ -24,6 +25,12 @@ function openBudget(phase: 'opening' | 'live') {
   render(<DynamicAdmin />);
   fireEvent.click(screen.getByText('Budget'));
 }
+
+it('shows the last tick payment separately from the per-minute base rate', () => {
+  openBudget('live');
+  expect(screen.getByText('1.250 pts / tick')).toBeDefined();
+  expect(screen.getByText('0.01 pts / crew / min')).toBeDefined();
+});
 
 it('allows a roundstart deduction before the tier has been chosen', () => {
   const send = spyOn(actions, 'sendAct').mockImplementation(() => {});

@@ -85,7 +85,7 @@
 	original = list()
 	for(var/field in list(
 		"budget", "spent", "active_purchases", "budget_disabled", "current_tier", "midround_cooldown",
-		"budget_contributors", "wait", "next_fire", "opening_adjustments", "admin_income_settings", "last_income_rate",
+		"budget_contributors", "wait", "next_fire", "opening_adjustments", "admin_income_settings", "last_tick_income",
 		"completed_purchases", "admin_disabled_rulesets", "queued_purchases", "roundstart_crew",
 		"last_income", "roundstart_share", "midround_rate", "antag_tokens_enabled", "latejoin_cooldown",
 		"min_security_multiplier", "target_antag_ratio", "standard_antag_cost", "max_antag_loss_bonus",
@@ -99,7 +99,7 @@
 	SSdynamic.budget_contributors = list()
 	SSdynamic.opening_adjustments = list()
 	SSdynamic.admin_income_settings = list()
-	SSdynamic.last_income_rate = null
+	SSdynamic.last_tick_income = null
 	SSdynamic.antag_tokens_enabled = TRUE
 	SSdynamic.completed_purchases = list()
 	SSdynamic.admin_disabled_rulesets = list()
@@ -310,9 +310,15 @@
 	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], 0, "Rejected edits paid income")
 	TEST_ASSERT(SSdynamic.set_income_setting("target_antag_ratio", 0), "Could not disable the deficit bonus")
 	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], 1, "Target change repriced elapsed time")
+	TEST_ASSERT_NULL(SSdynamic.last_tick_income, "An admin edit counted as a Dynamic tick")
+	COOLDOWN_START(SSdynamic, midround_cooldown, 1 MINUTES)
+	SSdynamic.last_income = world.time - 5 MINUTES
+	SSdynamic.fire(FALSE)
+	TEST_ASSERT_EQUAL(SSdynamic.last_tick_income, 1.25, "The panel should report the entire five-minute payment")
 	SSdynamic.last_income = world.time - 1 MINUTES
 	TEST_ASSERT(SSdynamic.set_income_setting("midround_rate", 0), "Could not pause income")
-	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], 1.25, "Rate change lost earned income")
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], 2.5, "Rate change lost earned income")
+	TEST_ASSERT_EQUAL(SSdynamic.last_tick_income, 1.25, "A rate change overwrote the last tick's payment")
 	TEST_ASSERT_EQUAL(SSdynamic.last_income, world.time, "Income clock was not advanced")
 	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, 1.25, 0), 0, "Income continued at a zero rate")
 

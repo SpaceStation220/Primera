@@ -62,7 +62,7 @@ type Data = {
   budget_phase: 'opening' | 'live' | null;
   midround_rate: number;
   target_antag_ratio: number;
-  last_income_rate: number | null;
+  last_tick_income: number | null;
   saving_for?: { ref: string; name: string; available: number; cost: number };
   full_config?: DynamicConfig;
   queued_purchases: PurchaseReport[];
@@ -263,7 +263,7 @@ const IncomeSetting = (props: {
 
 const BudgetPanel = () => {
   const { data } = useBackend<Data>();
-  const { budgets, budget_phase, last_income_rate } = data;
+  const { budgets, budget_phase, last_tick_income } = data;
   const opening = budget_phase === 'opening';
   return (
     <>
@@ -300,9 +300,9 @@ const BudgetPanel = () => {
         <LabeledList>
           <IncomeSetting setting="midround_rate" />
           <IncomeSetting setting="target_antag_ratio" />
-          {last_income_rate != null && (
+          {last_tick_income != null && (
             <LabeledList.Item label="Last effective income">
-              {last_income_rate.toFixed(3)} pts / min
+              {last_tick_income.toFixed(3)} pts / tick
             </LabeledList.Item>
           )}
         </LabeledList>

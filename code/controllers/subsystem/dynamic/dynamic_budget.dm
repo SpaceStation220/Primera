@@ -125,13 +125,18 @@
 	balances[pool] = adjusted
 	return TRUE
 
-/// Credit elapsed time once, at the rate in effect before any change to income settings.
-/datum/controller/subsystem/dynamic/proc/accrue_midround_income()
+/**
+ * Credit elapsed time once and return the number of points added.
+ *
+ * Arguments:
+ * * rate - Effective points per minute for the elapsed interval.
+ */
+/datum/controller/subsystem/dynamic/proc/accrue_midround_income(rate)
 	PRIVATE_PROC(TRUE)
-	last_income_rate = current_midround_income()
-	budget[DYNAMIC_BUDGET_MIDROUND] += last_income_rate * ((world.time - last_income) / (1 MINUTES))
+	var/earned = rate * ((world.time - last_income) / (1 MINUTES))
+	budget[DYNAMIC_BUDGET_MIDROUND] += earned
 	last_income = world.time
-	return last_income_rate
+	return earned
 
 /**
  * Change one income parameter for this round, including across the lobby configuration reload.
@@ -153,7 +158,7 @@
 		else
 			return FALSE
 	if(!isnull(last_income) && current_tier?.budget_multiplier && world.time > last_income)
-		accrue_midround_income()
+		accrue_midround_income(current_midround_income())
 	admin_income_settings |= setting
 	if(setting == "midround_rate")
 		midround_rate = value

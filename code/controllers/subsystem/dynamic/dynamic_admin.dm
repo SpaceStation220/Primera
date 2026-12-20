@@ -90,7 +90,7 @@ ADMIN_VERB(dynamic_panel, R_ADMIN, "Dynamic Panel", "Mess with dynamic.", ADMIN_
 	data["budget_phase"] = budget_phase()
 	data["midround_rate"] = SSdynamic.midround_rate
 	data["target_antag_ratio"] = SSdynamic.target_antag_ratio
-	data["last_income_rate"] = SSdynamic.last_income_rate
+	data["last_tick_income"] = SSdynamic.last_tick_income
 	data["budgets"] = list()
 	for(var/pool in SSdynamic.budget)
 		data["budgets"][pool] = list(
