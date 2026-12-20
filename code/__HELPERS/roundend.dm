@@ -341,6 +341,14 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 
 	return parts.Join()
 
+/**
+ * Build the station survival and evacuation summary.
+ *
+ * Includes the selected Dynamic tier and completed purchases that administrators have left visible.
+ *
+ * Arguments:
+ * * popcount - Round-end counts and station integrity values.
+ */
 /datum/controller/subsystem/ticker/proc/survivor_report(popcount)
 	var/list/parts = list()
 	var/station_evacuated = EMERGENCY_ESCAPED_OR_ENDGAMED
@@ -368,7 +376,10 @@ GLOBAL_LIST_INIT(achievements_unlocked, list())
 				parts += "[FOURSPACES]<i>Никто не умер на этой смене!</i>"
 
 	parts += "[FOURSPACES]Раунд: [SSdynamic.current_tier.name]"
-	for(var/datum/dynamic_ruleset/rule as anything in SSdynamic.executed_rulesets - SSdynamic.unreported_rulesets)
+	for(var/datum/dynamic_purchase/purchase as anything in SSdynamic.completed_purchases)
+		if(purchase.hidden)
+			continue
+		var/datum/dynamic_ruleset/rule = purchase.resolved_ruleset
 		parts += "[FOURSPACES][FOURSPACES]- <b>[rule.name]</b> ([rule.config_tag])"
 
 	return parts.Join("<br>")

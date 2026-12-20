@@ -1,243 +1,190 @@
+[budget]
+# Remaining share goes to latejoin.
+roundstart_share = 0.8
+midround_rate = 0.01
+# Income scales linearly from this fraction at zero living Security to 1 at full staffing.
+# Set to 1 to disable staffing adjustments. Only jobs with finite, positive slot counts participate.
+min_security_multiplier = 0.5
+# Target one 10-point antagonist per ten living station crew. Teams split their price across members.
+target_antag_ratio = 0.1
+# Roles outside Dynamic count as one standard antagonist.
+standard_antag_cost = 10
+# Income bonus scales with the fraction missing from the price-weighted target.
+# 1.0 doubles income when none remain. Set to 0 to disable.
+max_antag_loss_bonus = 1.0
+# Maximum minutes to save for a  midround ruleset. Set to 0 to require immediate funding.
+max_saving_time = 30
+
+[scheduling]
+# Processing cadence in seconds. Income still accrues by elapsed time.
+processing_interval_seconds = 300
+# Each reroll restarts this window. Zero skips the admin veto period.
+admin_veto_seconds = 30
+# Subtract this many percentage points times the dead player fraction.
+death_penalty = 200
+# Add percentage points per failed purchase before applying the early multiplier.
+latejoin_failure_bonus = 15
+early_latejoin_multiplier = 0.2
+# Advisory percentages affect the report only. The second roll follows a failed first roll.
+random_advisory_chance = 10
+adjacent_advisory_chance = 15
+
+["Mass Purchase"]
+# One weighted entry shared by eligible roles. Each delivered member costs the chosen role's price.
+weight = 1
+min_pop = 30
+
 ["Greenshift"]
+budget_multiplier = 0
 name = "Greenshift"
 min_pop = 0
 weight = 2
 advisory_report = "Advisory Level: <b>Green Star</b></center><BR>Your sector's advisory level is Green Star. Surveillance information shows no credible threats to Nanotrasen assets within the Spinward Sector at this time. As always, the Department advises maintaining vigilance against potential threats, regardless of a lack of known threats."
-ruleset_type_settings.roundstart.low = 0
-ruleset_type_settings.roundstart.high = 0
-ruleset_type_settings.roundstart.half_range_pop_threshold = 25
-ruleset_type_settings.roundstart.full_range_pop_threshold = 50
-ruleset_type_settings.light_midround.low = 0
-ruleset_type_settings.light_midround.high = 0
-ruleset_type_settings.light_midround.half_range_pop_threshold = 25
-ruleset_type_settings.light_midround.full_range_pop_threshold = 40
 ruleset_type_settings.light_midround.time_threshold = 30
 ruleset_type_settings.light_midround.execution_cooldown_low = 10
 ruleset_type_settings.light_midround.execution_cooldown_high = 20
-ruleset_type_settings.heavy_midround.low = 0
-ruleset_type_settings.heavy_midround.high = 0
-ruleset_type_settings.heavy_midround.half_range_pop_threshold = 25
-ruleset_type_settings.heavy_midround.full_range_pop_threshold = 40
 ruleset_type_settings.heavy_midround.time_threshold = 60
 ruleset_type_settings.heavy_midround.execution_cooldown_low = 10
 ruleset_type_settings.heavy_midround.execution_cooldown_high = 20
-ruleset_type_settings.latejoin.low = 0
-ruleset_type_settings.latejoin.high = 0
-ruleset_type_settings.latejoin.half_range_pop_threshold = 25
-ruleset_type_settings.latejoin.full_range_pop_threshold = 40
 ruleset_type_settings.latejoin.time_threshold = 0
 ruleset_type_settings.latejoin.execution_cooldown_low = 10
 ruleset_type_settings.latejoin.execution_cooldown_high = 20
 
 ["Low Chaos"]
+budget_multiplier = 1
 name = "Low Chaos"
 min_pop = 0
 weight = 8
 advisory_report = "Advisory Level: <b>Yellow Star</b></center><BR>Your sector's advisory level is Yellow Star. Surveillance shows a credible risk of enemy attack against our assets in the Spinward Sector. We advise a heightened level of security alongside maintaining vigilance against potential threats."
-ruleset_type_settings.roundstart.low = 1
-ruleset_type_settings.roundstart.high = 1
-ruleset_type_settings.roundstart.half_range_pop_threshold = 25
-ruleset_type_settings.roundstart.full_range_pop_threshold = 40
-ruleset_type_settings.light_midround.low = 0
-ruleset_type_settings.light_midround.high = 2
-ruleset_type_settings.light_midround.half_range_pop_threshold = 25
-ruleset_type_settings.light_midround.full_range_pop_threshold = 40
 ruleset_type_settings.light_midround.time_threshold = 30
 ruleset_type_settings.light_midround.execution_cooldown_low = 10
 ruleset_type_settings.light_midround.execution_cooldown_high = 20
-ruleset_type_settings.heavy_midround.low = 0
-ruleset_type_settings.heavy_midround.high = 1
-ruleset_type_settings.heavy_midround.half_range_pop_threshold = 25
-ruleset_type_settings.heavy_midround.full_range_pop_threshold = 40
 ruleset_type_settings.heavy_midround.time_threshold = 60
 ruleset_type_settings.heavy_midround.execution_cooldown_low = 10
 ruleset_type_settings.heavy_midround.execution_cooldown_high = 20
-ruleset_type_settings.latejoin.low = 0
-ruleset_type_settings.latejoin.high = 1
-ruleset_type_settings.latejoin.half_range_pop_threshold = 25
-ruleset_type_settings.latejoin.full_range_pop_threshold = 40
 ruleset_type_settings.latejoin.time_threshold = 5
 ruleset_type_settings.latejoin.execution_cooldown_low = 10
 ruleset_type_settings.latejoin.execution_cooldown_high = 20
 
 ["Low-Medium Chaos"]
+budget_multiplier = 1.25
 name = "Low-Medium Chaos"
 min_pop = 0
 weight = 46
 advisory_report = "Advisory Level: <b>Red Star</b></center><BR>Your sector's advisory level is Red Star. The Department of Intelligence has decrypted Cybersun communications suggesting a high likelihood of attacks on Nanotrasen assets within the Spinward Sector. Stations in the region are advised to remain highly vigilant for signs of enemy activity and to be on high alert."
-ruleset_type_settings.roundstart.low = 1
-ruleset_type_settings.roundstart.high = 2
-ruleset_type_settings.roundstart.half_range_pop_threshold = 25
-ruleset_type_settings.roundstart.full_range_pop_threshold = 40
-ruleset_type_settings.light_midround.low = 0
-ruleset_type_settings.light_midround.high = 2
-ruleset_type_settings.light_midround.half_range_pop_threshold = 25
-ruleset_type_settings.light_midround.full_range_pop_threshold = 40
 ruleset_type_settings.light_midround.time_threshold = 30
 ruleset_type_settings.light_midround.execution_cooldown_low = 10
 ruleset_type_settings.light_midround.execution_cooldown_high = 20
-ruleset_type_settings.heavy_midround.low = 0
-ruleset_type_settings.heavy_midround.high = 1
-ruleset_type_settings.heavy_midround.half_range_pop_threshold = 25
-ruleset_type_settings.heavy_midround.full_range_pop_threshold = 40
 ruleset_type_settings.heavy_midround.time_threshold = 60
 ruleset_type_settings.heavy_midround.execution_cooldown_low = 10
 ruleset_type_settings.heavy_midround.execution_cooldown_high = 20
-ruleset_type_settings.latejoin.low = 1
-ruleset_type_settings.latejoin.high = 2
-ruleset_type_settings.latejoin.half_range_pop_threshold = 25
-ruleset_type_settings.latejoin.full_range_pop_threshold = 40
 ruleset_type_settings.latejoin.time_threshold = 5
 ruleset_type_settings.latejoin.execution_cooldown_low = 10
 ruleset_type_settings.latejoin.execution_cooldown_high = 20
 
 ["Medium-High Chaos"]
+budget_multiplier = 1.5
 name = "Medium-High Chaos"
 min_pop = 0
 weight = 36
 advisory_report = "Advisory Level: <b>Black Orbit</b></center><BR>Your sector's advisory level is Black Orbit. Your sector's local communications network is currently undergoing a blackout, and we are therefore unable to accurately judge enemy movements within the region. However, information passed to us by GDI suggests a high amount of enemy activity in the sector, indicative of an impending attack. Remain on high alert and vigilant against any other potential threats."
-ruleset_type_settings.roundstart.low = 2
-ruleset_type_settings.roundstart.high = 3
-ruleset_type_settings.roundstart.half_range_pop_threshold = 25
-ruleset_type_settings.roundstart.full_range_pop_threshold = 40
-ruleset_type_settings.light_midround.low = 1
-ruleset_type_settings.light_midround.high = 2
-ruleset_type_settings.light_midround.half_range_pop_threshold = 25
-ruleset_type_settings.light_midround.full_range_pop_threshold = 40
 ruleset_type_settings.light_midround.time_threshold = 30
 ruleset_type_settings.light_midround.execution_cooldown_low = 10
 ruleset_type_settings.light_midround.execution_cooldown_high = 20
-ruleset_type_settings.heavy_midround.low = 1
-ruleset_type_settings.heavy_midround.high = 2
-ruleset_type_settings.heavy_midround.half_range_pop_threshold = 25
-ruleset_type_settings.heavy_midround.full_range_pop_threshold = 40
 ruleset_type_settings.heavy_midround.time_threshold = 60
 ruleset_type_settings.heavy_midround.execution_cooldown_low = 10
 ruleset_type_settings.heavy_midround.execution_cooldown_high = 20
-ruleset_type_settings.latejoin.low = 1
-ruleset_type_settings.latejoin.high = 3
-ruleset_type_settings.latejoin.half_range_pop_threshold = 25
-ruleset_type_settings.latejoin.full_range_pop_threshold = 40
 ruleset_type_settings.latejoin.time_threshold = 5
 ruleset_type_settings.latejoin.execution_cooldown_low = 10
 ruleset_type_settings.latejoin.execution_cooldown_high = 20
 
 ["High Chaos"]
+budget_multiplier = 1.75
 name = "High Chaos"
 min_pop = 25
 weight = 10
 advisory_report = "Advisory Level: <b>Midnight Sun</b></center><BR>Your sector's advisory level is Midnight Sun. Credible information passed to us by GDI suggests that the Syndicate is preparing to mount a major concerted offensive on Nanotrasen assets in the Spinward Sector to cripple our foothold there. All stations should remain on high alert and prepared to defend themselves."
-ruleset_type_settings.roundstart.low = 3
-ruleset_type_settings.roundstart.high = 4
-ruleset_type_settings.roundstart.half_range_pop_threshold = 25
-ruleset_type_settings.roundstart.full_range_pop_threshold = 40
-ruleset_type_settings.light_midround.low = 1
-ruleset_type_settings.light_midround.high = 2
-ruleset_type_settings.light_midround.half_range_pop_threshold = 25
-ruleset_type_settings.light_midround.full_range_pop_threshold = 40
 ruleset_type_settings.light_midround.time_threshold = 20
 ruleset_type_settings.light_midround.execution_cooldown_low = 10
 ruleset_type_settings.light_midround.execution_cooldown_high = 20
-ruleset_type_settings.heavy_midround.low = 2
-ruleset_type_settings.heavy_midround.high = 4
-ruleset_type_settings.heavy_midround.half_range_pop_threshold = 25
-ruleset_type_settings.heavy_midround.full_range_pop_threshold = 40
 ruleset_type_settings.heavy_midround.time_threshold = 30
 ruleset_type_settings.heavy_midround.execution_cooldown_low = 10
 ruleset_type_settings.heavy_midround.execution_cooldown_high = 20
-ruleset_type_settings.latejoin.low = 2
-ruleset_type_settings.latejoin.high = 3
-ruleset_type_settings.latejoin.half_range_pop_threshold = 25
-ruleset_type_settings.latejoin.full_range_pop_threshold = 40
 ruleset_type_settings.latejoin.time_threshold = 5
 ruleset_type_settings.latejoin.execution_cooldown_low = 10
 ruleset_type_settings.latejoin.execution_cooldown_high = 20
 
 ["Latejoin Traitor"]
+cost = 10
 weight = 10
 min_pop = 3
 blacklisted_roles = [
-	"Head of Personnel",
+  "Head of Personnel",
 ]
 repeatable_weight_decrease = 2
-repeatable = 1
-minimum_required_age = 0
-
-["Latejoin Heretic"]
-weight = 3
-min_pop = 30
-blacklisted_roles = [
-	"Head of Personnel",
-]
-repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Latejoin Changeling"]
+cost = 15
 weight = 3
 min_pop = 15
 blacklisted_roles = [
-	"Head of Personnel",
+  "Head of Personnel",
 ]
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
-["Latejoin Revolution"]
-weight = 1
-min_pop = 30
-blacklisted_roles = []
-repeatable_weight_decrease = 2
-repeatable = 0
-minimum_required_age = 0
+["Latejoin Vampire"]
+cost = 15
+weight = 3
+min_pop = 3
+
+["Roundstart Space Ninja"]
+cost = 35
+
+["Shadow Demon"]
+cost = 25
 
 ["Spiders"]
+cost = 40
 weight.1 = 0
 weight.2 = 0
 weight.3 = 1
 weight.4 = 2
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 0
-# max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Light Pirates"]
+cost = 20
 weight = 3
 min_pop = 15
 blacklisted_roles = []
-min_antag_cap = 0
-# max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Heavy Pirates"]
+cost = 30
 weight = 3
 min_pop = 25
 blacklisted_roles = []
-min_antag_cap = 0
-# max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Midround Wizard"]
+cost = 50
 weight.1 = 0
 weight.2 = 0
 weight.3 = 1
 weight.4 = 2
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Midround Nukeops"]
+cost = 60
 weight.1 = 0
 weight.2 = 1
 weight.3 = 3
@@ -248,10 +195,10 @@ min_antag_cap.denominator = 18
 min_antag_cap.offset = 1
 # max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Midround Clownops"]
+cost = 60
 weight = 0
 min_pop = 30
 blacklisted_roles = []
@@ -259,198 +206,148 @@ min_antag_cap.denominator = 18
 min_antag_cap.offset = 1
 # max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Blob"]
+cost = 40
 weight.1 = 0
 weight.2 = 1
 weight.3 = 3
 weight.4 = 3
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 3
-repeatable = 1
 minimum_required_age = 0
 
 ["Xenomorph"]
+cost = 40
 weight.1 = 0
 weight.2 = 1
 weight.3 = 5
 weight.4 = 5
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 2
 repeatable_weight_decrease = 3
-repeatable = 1
 minimum_required_age = 0
 
 ["Midround Blood Worm"]
+cost = 12
 weight = 2
 min_pop = 20
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 2
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Nightmare"]
+cost = 15
 weight = 5
 min_pop = 15
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Space Dragon"]
+cost = 30
 weight.1 = 0
 weight.2 = 3
 weight.3 = 5
 weight.4 = 5
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 3
-repeatable = 1
 minimum_required_age = 0
 
 ["Abductors"]
+cost = 20
 weight = 5
 min_pop = 20
 blacklisted_roles = []
 min_antag_cap = 2
 # max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 3
-repeatable = 1
 minimum_required_age = 0
 
 ["Space Ninja"]
+cost = 35
 weight.1 = 0
 weight.2 = 0
 weight.3 = 1
 weight.4 = 2
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Revenant"]
+cost = 8
 weight = 5
 min_pop = 10
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Midround Changeling"]
+cost = 15
 weight = 5
 min_pop = 15
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
-
-["Mass Changelings"]
-weight.1 = 0
-weight.2 = 3
-weight.3 = 4
-weight.4 = 5
-min_pop = 25
-blacklisted_roles = []
-repeatable_weight_decrease = 4
-repeatable = 1
-minimum_required_age = 0
-min_antag_cap = 2
-max_antag_cap = 3
 
 ["Paradox Clone"]
+cost = 5
 weight = 5
 min_pop = 10
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Voidwalker"]
+cost = 15
 weight = 5
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Fugitives"]
+cost = 20
 weight = 3
 min_pop = 20
 blacklisted_roles = []
 min_antag_cap = 3
 max_antag_cap = 4
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Morph"]
+cost = 15
 weight = 0
 min_pop = 0
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Slaughter Demon"]
+cost = 25
 weight = 0
 min_pop = 20
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Midround Traitor"]
+cost = 10
 weight = 10
 min_pop = 3
 blacklisted_roles = [
-	"Head of Personnel",
+  "Head of Personnel",
 ]
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
-
-["Mass Traitors"]
-weight.1 = 0
-weight.2 = 3
-weight.3 = 8
-weight.4 = 10
-min_pop = 15
-blacklisted_roles = []
-repeatable_weight_decrease = 7
-repeatable = 1
-minimum_required_age = 0
-min_antag_cap = 2
-max_antag_cap = 4
 
 ["Midround Malfunctioning AI"]
+cost = 30
 weight.1 = 0
 weight.2 = 1
 weight.3 = 3
@@ -458,10 +355,10 @@ weight.4 = 3
 min_pop = 30
 blacklisted_roles = []
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Blob Infection"]
+cost = 40
 weight.1 = 0
 weight.2 = 1
 weight.3 = 3
@@ -469,10 +366,10 @@ weight.4 = 3
 min_pop = 30
 blacklisted_roles = []
 repeatable_weight_decrease = 3
-repeatable = 1
 minimum_required_age = 0
 
 ["Midround Obsessed"]
+cost = 5
 weight.1 = 5
 weight.2 = 5
 weight.3 = 3
@@ -480,112 +377,96 @@ weight.4 = 1
 min_pop = 5
 blacklisted_roles = []
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Roundstart Traitor"]
+cost = 10
 weight = 10
 min_pop = 3
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap.denominator = 24
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Roundstart Vampire"]
+cost = 15
 weight = 10
 min_pop = 3
 blacklisted_roles = ["Chaplain", "Head of Personnel"]
-min_antag_cap = 1
-max_antag_cap.denominator = 24
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Roundstart Malfunctioning AI"]
+cost = 30
 weight.1 = 0
 weight.2 = 1
 weight.3 = 3
 weight.4 = 3
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Roundstart Blood Brothers"]
+cost = 20
 weight = 5
 min_pop = 10
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap.denominator = 29
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Roundstart Changeling"]
+cost = 15
 weight = 3
 min_pop = 15
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap.denominator = 29
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Roundstart Blood Worm"]
+cost = 12
 weight = 1
 min_pop = 10
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap.denominator = 29
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Roundstart Heretics"]
+cost = 25
 weight = 3
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap.denominator = 24
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Roundstart Wizard"]
+cost = 50
 weight.1 = 0
 weight.2 = 0
 weight.3 = 1
 weight.4 = 2
 min_pop = 30
 blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 1
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Roundstart Blood Cult"]
+cost = 45
 weight.1 = 0
 weight.2 = 1
 weight.3 = 3
 weight.4 = 3
 min_pop = 30
 blacklisted_roles = [
-	"Head of Personnel",
+  "Head of Personnel",
 ]
 min_antag_cap.denominator = 20
 min_antag_cap.offset = 1
 # max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Roundstart Nukeops"]
+cost = 60
 weight.1 = 0
 weight.2 = 1
 weight.3 = 3
@@ -596,10 +477,10 @@ min_antag_cap.denominator = 18
 min_antag_cap.offset = 1
 # max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Roundstart Clownops"]
+cost = 60
 weight = 0
 min_pop = 30
 blacklisted_roles = []
@@ -607,62 +488,36 @@ min_antag_cap.denominator = 18
 min_antag_cap.offset = 1
 # max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 0
-minimum_required_age = 0
-
-["Roundstart Revolution"]
-weight.1 = 0
-weight.2 = 1
-weight.3 = 3
-weight.4 = 3
-min_pop = 30
-blacklisted_roles = []
-min_antag_cap = 1
-max_antag_cap = 3
-repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Roundstart Spies"]
+cost = 8
 weight.1 = 0
 weight.2 = 1
 weight.3 = 3
 weight.4 = 3
 min_pop = 10
 blacklisted_roles = []
-min_antag_cap.denominator = 20
-min_antag_cap.offset = 1
-# max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 1
 minimum_required_age = 0
 
 ["Extended"]
 weight = 0
 min_pop = 0
 blacklisted_roles = []
-min_antag_cap = 0
-# max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Meteor"]
 weight = 0
 min_pop = 0
 blacklisted_roles = []
-min_antag_cap = 0
-# max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0
 
 ["Nations"]
 weight = 0
 min_pop = 0
 blacklisted_roles = []
-min_antag_cap = 0
-# max_antag_cap = min_antag_cap
 repeatable_weight_decrease = 2
-repeatable = 0
 minimum_required_age = 0

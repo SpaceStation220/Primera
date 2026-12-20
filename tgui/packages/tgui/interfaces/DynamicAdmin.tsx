@@ -10,6 +10,7 @@ import {
   NoticeBox,
   Section,
   Stack,
+  Table,
   Tabs,
   Tooltip,
 } from 'tgui-core/components';
@@ -19,7 +20,12 @@ import { createSearch } from 'tgui-core/string';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
-type RulesetCount = Record<string, number>;
+type Budget = {
+  adjustment: number;
+  available: number;
+  reserved: number;
+  spent: number;
+};
 
 type DynamicConfig = Record<string, any>;
 
@@ -29,8 +35,11 @@ type Player = {
   key: string;
 };
 
-type RulesetReport = RulesetType & {
-  index: number;
+type PurchaseReport = RulesetType & {
+  ref: string;
+  state: string;
+  charged: number;
+  degraded: BooleanLike;
   selected_players: Player[];
   hidden: BooleanLike;
 };
@@ -39,6 +48,8 @@ type RulesetType = {
   name: string;
   id: string;
   typepath: typePath;
+  cost: number | null;
+  forced: BooleanLike;
   admin_disabled: BooleanLike;
 };
 
@@ -47,10 +58,16 @@ type Data = {
     number: number;
     name: string;
   };
-  ruleset_count?: RulesetCount;
+  budgets: Record<string, Budget>;
+  budget_phase: 'opening' | 'live' | null;
+  midround_rate: number;
+  target_antag_ratio: number;
+  last_income_rate: number | null;
+  saving_for?: { ref: string; name: string; available: number; cost: number };
   full_config?: DynamicConfig;
-  queued_rulesets: RulesetReport[];
-  active_rulesets: RulesetReport[];
+  queued_purchases: PurchaseReport[];
+  active_purchases: PurchaseReport[];
+  completed_purchases: PurchaseReport[];
   all_rulesets: Record<string, RulesetType[]>;
   time_until_lights: number;
   time_until_heavies: number;
@@ -113,11 +130,198 @@ function readableRulesesetCategory(ruleset_category: string): string {
     .join(' ');
 }
 
+const SavingPlan = () => {
+  const { act, data } = useBackend<Data>();
+  const { budget_phase, saving_for } = data;
+  if (!saving_for) {
+    return null;
+  }
+  return (
+    <LabeledList.Item label="Saving for">
+      {saving_for.name} ({saving_for.available.toFixed(2)} / {saving_for.cost}{' '}
+      including latejoin)
+      <Button.Confirm
+        ml={1}
+        color="bad"
+        disabled={budget_phase !== 'live'}
+        onClick={() =>
+          act('cancel_saving', { phase: budget_phase, ref: saving_for.ref })
+        }
+      >
+        Cancel plan
+      </Button.Confirm>
+    </LabeledList.Item>
+  );
+};
+
+const BudgetRow = (props: { pool: string; points: Budget }) => {
+  const { pool, points } = props;
+  const { act, data } = useBackend<Data>();
+  const phase = data.budget_phase;
+  const opening = phase === 'opening';
+  const closed = !phase || (!opening && pool === 'roundstart');
+  const [amount, setAmount] = useState('');
+  const value = Number(amount);
+  const valid = Number.isFinite(value) && value > 0;
+  const balance = opening ? points.adjustment : points.available;
+  const canSubtract = (opening && pool !== 'midround') || value <= balance;
+  const adjust = (delta: number) => {
+    act('adjust_budget', { pool, phase, delta });
+    setAmount('');
+  };
+
+  return (
+    <Table.Row>
+      <Table.Cell bold>{readableRulesesetCategory(pool)}</Table.Cell>
+      <Table.Cell textAlign="right">
+        {opening && balance > 0 && '+'}
+        {balance.toFixed(2)}
+      </Table.Cell>
+      {!opening && (
+        <>
+          <Table.Cell textAlign="right">{points.reserved.toFixed(2)}</Table.Cell>
+          <Table.Cell textAlign="right">{points.spent.toFixed(2)}</Table.Cell>
+        </>
+      )}
+      <Table.Cell textAlign="right" py={0.5}>
+        {closed ? (
+          <Box color="label">Closed</Box>
+        ) : (
+          <>
+            <Input
+              width="6em"
+              placeholder="Points"
+              value={amount}
+              onChange={setAmount}
+            />
+            <Button ml={0.5} disabled={!valid} onClick={() => adjust(value)}>
+              Add
+            </Button>
+            <Button
+              disabled={!valid || !canSubtract}
+              onClick={() => adjust(-value)}
+            >
+              Subtract
+            </Button>
+          </>
+        )}
+      </Table.Cell>
+    </Table.Row>
+  );
+};
+
+const IncomeSetting = (props: {
+  setting: 'midround_rate' | 'target_antag_ratio';
+}) => {
+  const { setting } = props;
+  const { data, act } = useBackend<Data>();
+  const ratio = setting === 'target_antag_ratio';
+  const [input, setInput] = useState('');
+  const current = data[setting] * (ratio ? 100 : 1);
+  const value = Number(input);
+  const valid =
+    input.trim() !== '' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    (!ratio || value <= 100) &&
+    value !== current;
+
+  return (
+    <LabeledList.Item
+      label={ratio ? 'Target antagonist ratio' : 'Midround income rate'}
+      buttons={
+        <>
+          <Input
+            width="6em"
+            value={input}
+            placeholder={ratio ? '0–100%' : 'Rate'}
+            disabled={!data.budget_phase}
+            onChange={setInput}
+          />
+          <Button
+            ml={0.5}
+            disabled={!data.budget_phase || !valid}
+            onClick={() => {
+              act('set_income_setting', {
+                phase: data.budget_phase,
+                setting,
+                value: ratio ? value / 100 : value,
+              });
+              setInput('');
+            }}
+          >
+            Apply
+          </Button>
+        </>
+      }
+    >
+      {Number(current.toPrecision(6))}
+      {ratio ? '%' : ' pts / crew / min'}
+    </LabeledList.Item>
+  );
+};
+
+const BudgetPanel = () => {
+  const { data } = useBackend<Data>();
+  const { budgets, budget_phase, last_income_rate } = data;
+  const opening = budget_phase === 'opening';
+  return (
+    <>
+      <Section title={opening ? 'Opening adjustments' : 'Budget pools'}>
+        {!budget_phase && <NoticeBox>Budget changes are unavailable.</NoticeBox>}
+        <Table>
+          <Table.Row header>
+            <Table.Cell>Pool</Table.Cell>
+            <Table.Cell textAlign="right">
+              {opening ? 'Adjustment' : 'Available'}
+            </Table.Cell>
+            {!opening && (
+              <>
+                <Table.Cell textAlign="right">Reserved</Table.Cell>
+                <Table.Cell textAlign="right">Spent</Table.Cell>
+              </>
+            )}
+            <Table.Cell textAlign="right">Adjust points</Table.Cell>
+          </Table.Row>
+          {Object.entries(budgets).map(([pool, points]) => (
+            <BudgetRow key={pool} pool={pool} points={points} />
+          ))}
+        </Table>
+        <Box color="label" my={1}>
+          {opening
+            ? 'Changes apply after the opening split. No pool can start below zero.'
+            : 'Only available points can be removed. Reserved points stay committed.'}
+        </Box>
+        <LabeledList>
+          <SavingPlan key={data.saving_for?.ref} />
+        </LabeledList>
+      </Section>
+      <Section title="Midround income">
+        <LabeledList>
+          <IncomeSetting setting="midround_rate" />
+          <IncomeSetting setting="target_antag_ratio" />
+          {last_income_rate != null && (
+            <LabeledList.Item label="Last effective income">
+              {last_income_rate.toFixed(3)} pts / min
+            </LabeledList.Item>
+          )}
+        </LabeledList>
+        <Box color="label" mt={1}>
+          The rate is scaled by tier and Security staffing. Income rises when
+          living antagonist strength falls below the target. Changes last this
+          round only.
+        </Box>
+      </Section>
+    </>
+  );
+};
+
 const StatusPanel = () => {
   const { data, act } = useBackend<Data>();
   const {
     current_tier,
-    ruleset_count,
+    budgets,
+    saving_for,
     time_until_lights,
     time_until_heavies,
     time_until_latejoins,
@@ -156,47 +360,13 @@ const StatusPanel = () => {
           </Button>
         )}
       </LabeledList.Item>
-      {ruleset_count &&
-        Object.entries(ruleset_count).map(([name, count]) => (
-          <LabeledList.Item
-            key={name}
-            label={`${readableRulesesetCategory(name)} Ruleset Count`}
-          >
-            <Flex>
-              <Flex.Item>{count}</Flex.Item>
-              {(name !== 'roundstart' || !roundstarted) && (
-                <Flex.Item ml={1}>
-                  <Button
-                    icon="plus"
-                    tooltip="Add one max ruleset of this type"
-                    tooltipPosition="right"
-                    onClick={() =>
-                      act('add_ruleset_category_count', {
-                        ruleset_category: name,
-                      })
-                    }
-                  />
-                </Flex.Item>
-              )}
-              {(name !== 'roundstart' || !roundstarted) && (
-                <Flex.Item ml={0.5}>
-                  <Button
-                    icon="times"
-                    disabled={count === 0}
-                    tooltip="Set max ruleset of this type to 0"
-                    tooltipPosition="right"
-                    onClick={() =>
-                      act('set_ruleset_category_count', {
-                        ruleset_category: name,
-                        ruleset_count: 0,
-                      })
-                    }
-                  />
-                </Flex.Item>
-              )}
-            </Flex>
-          </LabeledList.Item>
-        ))}
+      {Object.entries(budgets).map(([name, points]) => (
+        <LabeledList.Item key={name} label={readableRulesesetCategory(name)}>
+          {points.available.toFixed(2)} available / {points.reserved.toFixed(2)}{' '}
+          reserved / {points.spent.toFixed(2)} spent
+        </LabeledList.Item>
+      ))}
+      <SavingPlan key={saving_for?.ref} />
       {time_until_lights > 0 ? (
         <LabeledList.Item label="Light Midround Start">
           <Flex>
@@ -401,10 +571,9 @@ const ConfigPanel = () => {
     <Stack vertical fill>
       <Stack.Item>
         <NoticeBox>
-          This is the current config read by the dynamic system when running
-          rulesets. If you want to edit these values temporarily, you can do so
-          via View Variables. (Note: Editing tier configs has no effect after
-          roundstart)
+          This shows the loaded configuration. The Budget tab shows this
+          round’s adjustments and active income settings. Changes to tier
+          configuration after roundstart have no effect.
         </NoticeBox>
       </Stack.Item>
       <Stack.Item>
@@ -441,7 +610,13 @@ const ConfigPanel = () => {
 // This is where you can see queued rulesets, active rulesets, and trigger new ones
 const RulesetsPanel = () => {
   const { data, act } = useBackend<Data>();
-  const { all_rulesets, queued_rulesets, active_rulesets, roundstarted } = data;
+  const {
+    all_rulesets,
+    queued_purchases,
+    active_purchases,
+    completed_purchases,
+    roundstarted,
+  } = data;
 
   const any_admin_disabled = Object.values(all_rulesets).some((ruleset_list) =>
     ruleset_list.some((ruleset) => ruleset.admin_disabled),
@@ -461,24 +636,25 @@ const RulesetsPanel = () => {
       <Stack.Item>
         <Section title="Queued Rulesets">
           <Stack vertical>
-            {queued_rulesets.length === 0 ? (
+            {queued_purchases.length === 0 ? (
               <Stack.Item grow>
                 <NoticeBox align="center">No rulesets queued.</NoticeBox>
               </Stack.Item>
             ) : (
-              queued_rulesets.map((ruleset) => (
-                <Stack.Item key={ruleset.id}>
+              queued_purchases.map((ruleset) => (
+                <Stack.Item key={ruleset.ref}>
                   <Button
                     mr={0.5}
                     icon="times"
                     tooltip="Remove from queue"
                     onClick={() =>
                       act('remove_queued_ruleset', {
-                        ruleset_index: ruleset.index,
+                        ref: ruleset.ref,
                       })
                     }
                   />
-                  {ruleset.name} ({ruleset.id})
+                  {ruleset.forced ? 'Force' : 'Plan'} · {ruleset.name} (
+                  {ruleset.id})
                 </Stack.Item>
               ))
             )}
@@ -486,16 +662,30 @@ const RulesetsPanel = () => {
         </Section>
       </Stack.Item>
       <Stack.Divider />
+      {active_purchases.length > 0 && (
+        <Stack.Item>
+          <Section title="Purchases in Progress">
+            {active_purchases.map((purchase) => (
+              <Box key={purchase.ref}>
+                {purchase.id} · {purchase.state}
+                <BlockQuote>
+                  Selected: {getPlayerString(purchase.selected_players)}
+                </BlockQuote>
+              </Box>
+            ))}
+          </Section>
+        </Stack.Item>
+      )}
       <Stack.Item>
-        <Section title="Active Rulesets">
+        <Section title="Completed Purchases">
           <Stack vertical>
-            {active_rulesets.length === 0 ? (
+            {completed_purchases.length === 0 ? (
               <Stack.Item grow>
-                <NoticeBox align="center">No rulesets active.</NoticeBox>
+                <NoticeBox align="center">No completed purchases.</NoticeBox>
               </Stack.Item>
             ) : (
-              active_rulesets.map((ruleset) => (
-                <Stack.Item key={ruleset.id}>
+              completed_purchases.map((ruleset) => (
+                <Stack.Item key={ruleset.ref}>
                   <Flex>
                     <Flex.Item
                       style={
@@ -504,7 +694,12 @@ const RulesetsPanel = () => {
                           : undefined
                       }
                     >
-                      {ruleset.name} ({ruleset.id})
+                      {ruleset.name} ({ruleset.id}) · {ruleset.charged} pts
+                      {!!ruleset.degraded && (
+                        <Box inline ml={1} color="bad">
+                          Below team minimum
+                        </Box>
+                      )}
                     </Flex.Item>
                     <Flex.Item ml={1}>
                       <Button.Checkbox
@@ -514,7 +709,7 @@ const RulesetsPanel = () => {
                           will not show in the roundend report."
                         onClick={() =>
                           act('hide_ruleset', {
-                            ruleset_index: ruleset.index,
+                            ref: ruleset.ref,
                           })
                         }
                       />
@@ -572,43 +767,39 @@ const RulesetsPanel = () => {
                       .map((ruleset, index) => (
                         <Stack.Item key={ruleset.id}>
                           <Flex>
-                            {ruleset_category === 'roundstart' ||
-                            ruleset_category === 'latejoin' ? (
-                              <Flex.Item>
+                            {['Plan', 'Force'].map((mode) => (
+                              <Flex.Item key={mode}>
                                 <Button
-                                  icon="plus"
-                                  tooltip={
-                                    ruleset_category === 'roundstart' &&
-                                    roundstarted
-                                      ? 'Round already started!'
-                                      : 'Add to queue'
-                                  }
-                                  tooltipPosition="right"
+                                  color={mode === 'Force' ? 'bad' : undefined}
                                   disabled={
-                                    ruleset_category === 'roundstart' &&
-                                    roundstarted
+                                    (mode === 'Plan' && ruleset.cost === 0) ||
+                                    (ruleset_category === 'roundstart'
+                                      ? !!roundstarted
+                                      : ruleset_category !== 'latejoin' &&
+                                        !roundstarted)
                                   }
-                                  onClick={() =>
-                                    act('add_queued_ruleset', {
-                                      ruleset_type: ruleset.typepath,
-                                    })
+                                  tooltip={
+                                    mode === 'Force'
+                                      ? 'Bypass budget and scheduling'
+                                      : 'Respect budget, eligibility and cooldowns'
                                   }
-                                />
+                                  onClick={() => {
+                                    act(
+                                      ruleset_category === 'roundstart' ||
+                                        ruleset_category === 'latejoin'
+                                        ? 'add_queued_ruleset'
+                                        : 'execute_ruleset',
+                                      {
+                                        ruleset_type: ruleset.typepath,
+                                        mode,
+                                      },
+                                    );
+                                  }}
+                                >
+                                  {mode}
+                                </Button>
                               </Flex.Item>
-                            ) : (
-                              <Flex.Item>
-                                <Button
-                                  icon="play"
-                                  tooltip="Execute this ruleset"
-                                  tooltipPosition="right"
-                                  onClick={() =>
-                                    act('execute_ruleset', {
-                                      ruleset_type: ruleset.typepath,
-                                    })
-                                  }
-                                />
-                              </Flex.Item>
-                            )}
+                            ))}
                             {(ruleset_category !== 'roundstart' ||
                               !roundstarted) && (
                               <Flex.Item>
@@ -641,7 +832,11 @@ const RulesetsPanel = () => {
                               ml={1}
                             >
                               <Tooltip content={`ID: ${ruleset.id}`}>
-                                {ruleset.name}
+                                {ruleset.name} (
+                                {ruleset.cost === null
+                                  ? 'Per role'
+                                  : ruleset.cost || 'Force only'}
+                                )
                               </Tooltip>
                             </Flex.Item>
                           </Flex>
@@ -660,6 +855,7 @@ const RulesetsPanel = () => {
 
 enum TABS {
   Status = 'Status',
+  Budget = 'Budget',
   Rulesets = 'Rulesets',
   Config = 'Config',
 }
@@ -682,6 +878,9 @@ export const DynamicAdmin = () => {
     case TABS.Status:
       componentShown = <StatusPanel />;
       break;
+    case TABS.Budget:
+      componentShown = <BudgetPanel key={data.budget_phase} />;
+      break;
     case TABS.Config:
       componentShown = <ConfigPanel />;
       break;
@@ -695,11 +894,12 @@ export const DynamicAdmin = () => {
   return (
     <Window
       title="Dynamic Admin Panel"
-      width={currentTab === TABS.Rulesets ? 800 : 500}
-      height={currentTab === TABS.Rulesets ? 600 : 400}
+      width={currentTab === TABS.Rulesets ? 800 : 600}
+      height={currentTab === TABS.Rulesets ? 600 : 480}
     >
       <Window.Content>
         <Section
+          scrollable
           title="&nbsp;"
           height="100%"
           width="100%"
@@ -707,7 +907,7 @@ export const DynamicAdmin = () => {
             <>
               <Button.Checkbox
                 checked={antag_tokens_enabled}
-                tooltip="Выдавать дополнительные роли за токены. При выключении заявки отменяются, токены сохраняются."
+                tooltip="Учитывать роли за токены в стартовом бюджете. При выключении заявки отменяются, токены сохраняются."
                 onClick={() => act('toggle_antag_tokens')}
               >
                 Антагонисты за антаг токены

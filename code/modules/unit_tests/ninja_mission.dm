@@ -16,8 +16,11 @@
 	for(var/atom/movable/obstacle in landing)
 		TEST_ASSERT(obstacle == operative || !obstacle.density, "The ninja arrived inside [obstacle].")
 	operative.mind_initialize()
-	ruleset.selected_minds += operative.mind
-	ruleset.execute()
+	var/datum/dynamic_purchase/purchase = allocate(/datum/dynamic_purchase, ruleset, DYNAMIC_BUDGET_MIDROUND)
+	purchase.selected_minds += operative.mind
+	TEST_ASSERT(ruleset.execute(purchase), "Midround Ninja delivery failed")
+	TEST_ASSERT(operative.mind in purchase.successful_minds, "Delivery did not record the operative")
+	purchase.selected_minds.Cut()
 	var/deadline = world.time + 30 SECONDS
 	UNTIL(operative.back || world.time >= deadline)
 	TEST_ASSERT(IS_SPACE_NINJA(operative), "Dynamic did not assign the ninja role.")
@@ -192,13 +195,83 @@
 	operative.assign_client_to_rivals(protection, list(rival), FALSE)
 	TEST_ASSERT_EQUAL(ambush.target, protection.target, "The existing maroon contract was not redirected to the client.")
 
-/datum/client_interface/ninja_lobby/proc/get_remaining_days(days_needed)
-	return 0
+/// Exercise the global cryo handler with exactly one possible replacement client.
+/datum/unit_test/ninja_contract_cryo
+	/// Manifest entries from the running round.
+	var/list/original_records
+
+/datum/unit_test/ninja_contract_cryo/Destroy()
+	if(!isnull(original_records))
+		GLOB.manifest.locked = original_records
+	return ..()
+
+/datum/unit_test/ninja_contract_cryo/Run()
+	var/mob/living/carbon/human/operative = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/hunter = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/departing = allocate(/mob/living/carbon/human/consistent)
+	var/mob/living/carbon/human/replacement = allocate(/mob/living/carbon/human/consistent)
+	for(var/mob/living/carbon/human/person in allocated)
+		person.mind_initialize()
+		person.mind.set_assigned_role(SSjob.get_job_type(/datum/job/chemist))
+	original_records = GLOB.manifest.locked
+	GLOB.manifest.locked = list()
+	var/datum/record/locked/record = new(locked_dna = replacement.dna, mind_ref = replacement.mind)
+	allocated += record
+
+	var/datum/antagonist/ninja/ninja = allocate(__IMPLIED_TYPE__)
+	ninja.owner = operative.mind
+	LAZYADD(operative.mind.antag_datums, ninja)
+	var/datum/antagonist/changeling/rival = allocate(__IMPLIED_TYPE__)
+	rival.owner = hunter.mind
+	LAZYADD(hunter.mind.antag_datums, rival)
+
+	// A protection objective created first must update the hunter's later contract.
+	var/datum/objective/protect/ninja/protection = allocate(__IMPLIED_TYPE__)
+	protection.owner = operative.mind
+	ninja.objectives += protection
+	var/datum/objective/assassinate/contract = allocate(__IMPLIED_TYPE__)
+	contract.owner = hunter.mind
+	contract.target = departing.mind
+	rival.objectives += contract
+	protection.link_hunter(contract)
+	replace_unavailable_objectives(departing.mind)
+	TEST_ASSERT_EQUAL(contract.target, replacement.mind, "The assassination contract lost its replacement")
+	TEST_ASSERT_EQUAL(protection.target, contract.target, "The Ninja and assassin received different targets")
+
+	// The Changeling chooses a copyable identity before the Ninja follows its paired maroon order.
+	var/datum/objective/escape/escape_with_identity/identity = allocate(__IMPLIED_TYPE__)
+	var/datum/objective/maroon/maroon = allocate(__IMPLIED_TYPE__)
+	identity.owner = hunter.mind
+	maroon.owner = hunter.mind
+	identity.target = departing.mind
+	maroon.target = departing.mind
+	rival.objectives += list(identity, maroon)
+	var/datum/objective/protect/ninja/paired = allocate(__IMPLIED_TYPE__)
+	paired.owner = operative.mind
+	ninja.objectives += paired
+	paired.link_hunter(maroon)
+	replace_unavailable_objectives(departing.mind)
+	TEST_ASSERT_EQUAL(identity.target, replacement.mind, "The identity picker discarded its replacement")
+	TEST_ASSERT_EQUAL(identity.target_real_name, replacement.real_name, "The identity objective retained the departing name")
+	TEST_ASSERT_EQUAL(maroon.target, identity.target, "The maroon task lost its identity target")
+	TEST_ASSERT_EQUAL(paired.target, identity.target, "The Ninja overrode the Changeling's identity selection")
+
+	replace_unavailable_objectives(replacement.mind)
+	TEST_ASSERT(QDELETED(protection) && QDELETED(contract), "An assassination pair survived without a valid client")
+	TEST_ASSERT(QDELETED(identity) && QDELETED(maroon) && QDELETED(paired), "Part of a linked identity contract survived cancellation")
+
+/datum/unit_test/ninja_roundstart_deployment
+	parent_type = /datum/unit_test/dynamic_fixture
 
 /datum/unit_test/ninja_roundstart_deployment/Run()
+	setup_budget()
+	SSdynamic.current_tier.tier = DYNAMIC_TIER_HIGH
+	SSdynamic.roundstart_crew = 25
 	var/datum/dynamic_ruleset/roundstart/space_ninja/ruleset = allocate(__IMPLIED_TYPE__)
 	var/mob/dead/new_player/lobby = allocate(/mob/dead/new_player)
 	lobby.mind_initialize()
+	lobby.ready = PLAYER_READY_TO_PLAY
+	SSdynamic.budget[DYNAMIC_BUDGET_ROUNDSTART] = ruleset.cost * 2
 	var/list/menu = SScentral.ui_static_data(lobby)
 	var/ninja_role_type
 	for(var/list/role as anything in menu["roles"])
@@ -212,9 +285,10 @@
 	var/area/original_area
 	var/original_type
 	if(!landing && SSmapping.current_map.map_name == "Minimal Runtime Station")
+		var/datum/dynamic_purchase/unavailable = allocate(/datum/dynamic_purchase, ruleset, DYNAMIC_BUDGET_ROUNDSTART)
 		var/list/candidates = list(lobby)
-		TEST_ASSERT(!ruleset.can_be_selected() && !ruleset.prepare_execution(25, candidates), "Dynamic offered the roundstart role when the station was entirely vacuum.")
-		TEST_ASSERT(ruleset.log_data == "Reason: Ruleset cannot be selected." && (lobby in candidates) && !LAZYACCESS(SSjob.forced_occupations, lobby.mind), "Dynamic consumed a lobby candidate or reserved a job before finding a safe station turf.")
+		TEST_ASSERT(!ruleset.can_be_selected() && !unavailable.prepare(25, candidates), "Dynamic offered the roundstart role when the station was entirely vacuum.")
+		TEST_ASSERT(unavailable.state == PURCHASE_CANCELLED && (lobby in candidates) && !LAZYACCESS(SSjob.forced_occupations, lobby.mind), "Dynamic consumed a lobby candidate or reserved a job before finding a safe station turf.")
 		var/turf/site = locate(36, 36, SSmapping.levels_by_trait(ZTRAIT_STATION)[1])
 		original_type = site.type
 		original_area = get_area(site)
@@ -229,7 +303,7 @@
 	TEST_ASSERT_NOTNULL(landing, "The ninja job did not supply a roundstart location.")
 	TEST_ASSERT(ruleset.can_be_selected(), "Dynamic did not offer the role with a valid destination.")
 	// A token buyer may opt out of ordinary rolls and still request this role explicitly.
-	var/datum/client_interface/ninja_lobby/client = allocate(/datum/client_interface/ninja_lobby)
+	var/datum/client_interface/client = allocate(/datum/client_interface)
 	var/datum/preferences/preferences = allocate(/datum/preferences, client)
 	client.prefs = preferences
 	preferences.be_special = list()
@@ -238,16 +312,17 @@
 	lobby.key = client.key
 	lobby.mock_client = client
 	client.mob = lobby
-	var/datum/dynamic_ruleset/roundstart/purchased_ninja = allocate(ninja_role_type)
-	purchased_ninja.antag_token_ckey = client.ckey
-	var/token_prepared = purchased_ninja.prepare_execution(25, list(lobby))
+	var/datum/dynamic_purchase/purchased_ninja = allocate(/datum/dynamic_purchase, ruleset, DYNAMIC_BUDGET_ROUNDSTART)
+	purchased_ninja.token_buyer = client.ckey
+	purchased_ninja.assigned_candidates = list(lobby)
+	var/token_prepared = purchased_ninja.prepare(25, list(lobby)) && (lobby.mind in purchased_ninja.selected_minds)
 	var/token_forced_job = LAZYACCESS(SSjob.forced_occupations, lobby.mind)
-	SSdynamic.antag_token_rulesets += purchased_ninja
-	var/ordinary_ninja_available = ruleset.can_be_selected()
-	SSdynamic.antag_token_rulesets -= purchased_ninja
+	var/ordinary_ninja_available = SSdynamic.get_ruleset_weight(ruleset, 25, DYNAMIC_TIER_HIGH)
+	purchased_ninja.cancel("Release token reservation before the ordinary roll.")
 	preferences.be_special = list(ROLE_NINJA)
 	preferences.value_cache[/datum/preference/toggle/antag_roll] = TRUE
-	var/prepared = ruleset.prepare_execution(25, list(lobby))
+	var/datum/dynamic_purchase/purchase = allocate(/datum/dynamic_purchase, ruleset, DYNAMIC_BUDGET_ROUNDSTART)
+	var/prepared = purchase.prepare(25, list(lobby))
 	var/datum/job/forced_job = SSjob.get_job_type(LAZYACCESS(SSjob.forced_occupations, lobby.mind))
 	LAZYREMOVE(SSjob.forced_occupations, lobby.mind)
 	var/assigned = prepared && SSjob.assign_role(lobby, forced_job)
@@ -255,12 +330,10 @@
 	lobby.key = null
 	lobby.mock_client = null
 	client.mob = null
-	client.prefs = null
-	preferences.parent = null
 	if(assigned)
 		job.current_positions--
-	TEST_ASSERT(token_prepared && (lobby.mind in purchased_ninja.selected_minds), "An explicit token purchase did not reserve the buyer with ordinary antagonist rolls disabled.")
-	TEST_ASSERT_NULL(token_forced_job, "The token reservation forced a ninja job before payment.")
+	TEST_ASSERT(token_prepared, "An explicit token purchase did not reserve the buyer with ordinary antagonist rolls disabled.")
+	TEST_ASSERT_EQUAL(token_forced_job, job.type, "Token Ninja did not reserve the ordinary Ninja job.")
 	TEST_ASSERT(!ordinary_ninja_available, "Dynamic offered an ordinary ninja while a buyer held the only slot.")
 	TEST_ASSERT(prepared && forced_job == job, "Dynamic did not reserve the ninja job for an eligible volunteer.")
 	TEST_ASSERT(assigned && lobby.mind.assigned_role == job, "The job controller could not give the lobby player the ninja job.")
@@ -272,7 +345,17 @@
 	operative.equip_to_slot_or_del(crew_bag, ITEM_SLOT_BACK)
 	TEST_ASSERT(!(job.job_flags & (JOB_EQUIP_RANK | JOB_CREW_MEMBER)), "The ticker would apply a crew loadout or add the ninja to the crew manifest.")
 	job.after_roundstart_spawn(operative)
-	ruleset.execute()
+	operative.key = client.key
+	operative.mock_client = client
+	client.mob = operative
+	var/delivered = purchase.execute()
+	operative.mock_client = null
+	operative.key = null
+	client.mob = null
+	client.prefs = null
+	preferences.parent = null
+	TEST_ASSERT(delivered && (operative.mind in purchase.successful_minds), "Roundstart Ninja delivery did not commit")
+	TEST_ASSERT_EQUAL(purchase.charged, ruleset.cost, "Roundstart Ninja charged the wrong price")
 	var/deadline = world.time + 30 SECONDS
 	UNTIL(operative.back || world.time >= deadline)
 	var/correct_location = get_turf(operative) == landing

@@ -552,11 +552,11 @@
 	TEST_ASSERT(!whisper.send_whisper(demon, victim, "removed action"), "An action removed from its owner could still send a whisper.")
 	TEST_ASSERT_EQUAL(demon.whisper_log_count, 2, "A rejected whisper reached the delivery log.")
 
-/// Keep the native candidate filter, supplying only the account-age method absent from its client mock.
+/// Let the candidate filter exercise both sides of the account age restriction.
 /datum/client_interface/shadow_demon_candidate
 	var/days_remaining = 0
 
-/datum/client_interface/shadow_demon_candidate/proc/get_remaining_days(days_needed)
+/datum/client_interface/shadow_demon_candidate/get_remaining_days(days_needed)
 	return days_remaining
 
 /datum/client_interface/shadow_demon_candidate/Destroy()
@@ -597,6 +597,7 @@
 
 /// Use the real ruleset with an isolated maintenance pool and native lighting/atmosphere checks.
 /datum/unit_test/shadow_demon_dynamic
+	parent_type = /datum/unit_test/dynamic_fixture
 	abstract_type = /datum/unit_test/shadow_demon_dynamic
 	normal_floor_required = TRUE
 	var/turf/test_turf
@@ -604,19 +605,12 @@
 	var/list/old_corners
 	var/created_lighting = FALSE
 	var/list/old_maintenance_landmarks
-	var/old_ghost_role_flags
-	var/list/old_executed_rulesets
-	var/list/old_disabled_rulesets
 	var/fixture_ready = FALSE
 
 /datum/unit_test/shadow_demon_dynamic/proc/set_up_spawn()
+	setup_budget()
 	old_maintenance_landmarks = GLOB.generic_maintenance_landmarks
-	old_ghost_role_flags = GLOB.ghost_role_flags
-	old_executed_rulesets = SSdynamic.executed_rulesets
-	old_disabled_rulesets = SSdynamic.admin_disabled_rulesets
 	fixture_ready = TRUE
-	SSdynamic.executed_rulesets = list()
-	SSdynamic.admin_disabled_rulesets = list()
 	GLOB.ghost_role_flags |= GHOSTROLE_MIDROUND_EVENT
 	test_turf = run_loc_floor_bottom_left
 	GLOB.generic_maintenance_landmarks = list(test_turf)
@@ -644,9 +638,6 @@
 /datum/unit_test/shadow_demon_dynamic/Destroy()
 	if(fixture_ready)
 		GLOB.generic_maintenance_landmarks = old_maintenance_landmarks
-		GLOB.ghost_role_flags = old_ghost_role_flags
-		SSdynamic.executed_rulesets = old_executed_rulesets
-		SSdynamic.admin_disabled_rulesets = old_disabled_rulesets
 		if(test_turf && old_corners)
 			test_turf.lighting_corner_NE = old_corners[1]
 			test_turf.lighting_corner_SE = old_corners[2]
@@ -659,8 +650,6 @@
 	test_corner = null
 	old_corners = null
 	old_maintenance_landmarks = null
-	old_executed_rulesets = null
-	old_disabled_rulesets = null
 	return ..()
 
 /// Natural selection must respect population, the ghost-role switch and a safe dark spawn.
@@ -669,15 +658,16 @@
 	TEST_ASSERT(is_safe_turf(test_turf), "The maintenance fixture is not safe for native ghost-role spawning.")
 	var/datum/dynamic_ruleset/midround/from_ghosts/shadow_demon/ruleset = allocate(/datum/dynamic_ruleset/midround/from_ghosts/shadow_demon)
 	TEST_ASSERT_EQUAL(ruleset.midround_type, HEAVY_MIDROUND, "The shadow demon is outside the heavy midround pool.")
-	TEST_ASSERT_EQUAL(ruleset.get_antag_cap(100, ruleset.min_antag_cap), 1, "The ruleset requires more than one volunteer.")
-	TEST_ASSERT_EQUAL(ruleset.get_antag_cap(100, ruleset.max_antag_cap), 1, "The ruleset can create more than one shadow demon.")
-	TEST_ASSERT_EQUAL(ruleset.get_weight(19), 0, "The ruleset can roll below its population threshold.")
-	TEST_ASSERT_EQUAL(ruleset.get_weight(20), 1, "The eligible shadow demon has no natural selection weight.")
+	var/datum/dynamic_purchase_strategy/strategy = SSdynamic.get_purchase_strategy(ruleset.purchase_strategy)
+	TEST_ASSERT_EQUAL(strategy.get_minimum(ruleset, 100), 1, "The ruleset requires more than one volunteer.")
+	TEST_ASSERT_EQUAL(strategy.get_maximum(ruleset, 100, 100), 1, "The ruleset can create more than one shadow demon.")
+	TEST_ASSERT_EQUAL(SSdynamic.get_ruleset_weight(ruleset, 19, DYNAMIC_TIER_LOW), 0, "The ruleset can roll below its population threshold.")
+	TEST_ASSERT_EQUAL(SSdynamic.get_ruleset_weight(ruleset, 20, DYNAMIC_TIER_LOW), 1, "The eligible shadow demon has no natural selection weight.")
 	GLOB.ghost_role_flags &= ~GHOSTROLE_MIDROUND_EVENT
-	TEST_ASSERT_EQUAL(ruleset.get_weight(20), 0, "Disabling midround ghost roles did not exclude the shadow demon.")
+	TEST_ASSERT_EQUAL(SSdynamic.get_ruleset_weight(ruleset, 20, DYNAMIC_TIER_LOW), 0, "Disabling midround ghost roles did not exclude the shadow demon.")
 	GLOB.ghost_role_flags |= GHOSTROLE_MIDROUND_EVENT
 	set_spawn_lumcount(0.21)
-	TEST_ASSERT_EQUAL(ruleset.get_weight(20), 0, "The ruleset can roll with only a lit maintenance spawn.")
+	TEST_ASSERT_EQUAL(SSdynamic.get_ruleset_weight(ruleset, 20, DYNAMIC_TIER_LOW), 0, "The ruleset can roll with only a lit maintenance spawn.")
 	TEST_ASSERT_NULL(ruleset.create_ruleset_body(), "A lit maintenance spawn still created a shadow demon.")
 	set_spawn_lumcount(0)
 	var/turf/open/spawn_turf = test_turf
@@ -691,9 +681,10 @@
 	TEST_ASSERT(!ruleset.can_be_selected(), "The ruleset can run without any maintenance spawns.")
 	TEST_ASSERT_NULL(ruleset.create_ruleset_body(), "An empty maintenance pool created a body in nullspace.")
 	GLOB.generic_maintenance_landmarks = list(test_turf)
-	var/datum/dynamic_ruleset/midround/from_ghosts/shadow_demon/previous = allocate(/datum/dynamic_ruleset/midround/from_ghosts/shadow_demon)
-	SSdynamic.executed_rulesets += previous
-	TEST_ASSERT_EQUAL(ruleset.get_weight(20), 0, "The non-repeatable shadow demon can roll twice in one round.")
+	var/datum/dynamic_purchase/previous = allocate(/datum/dynamic_purchase, ruleset, DYNAMIC_BUDGET_MIDROUND)
+	previous.state = PURCHASE_COMPLETED
+	SSdynamic.completed_purchases += previous
+	TEST_ASSERT_EQUAL(SSdynamic.get_ruleset_weight(ruleset, 20, DYNAMIC_TIER_LOW), 0, "The non-repeatable shadow demon can roll twice in one round.")
 
 /// Use native preference and ban filtering, rather than opting every sentience volunteer into this role.
 /datum/unit_test/shadow_demon_candidates/Run()
@@ -765,12 +756,16 @@
 	var/datum/mind/candidate = allocate(/datum/mind)
 	candidate.transfer_to(body)
 	TEST_ASSERT(!candidate.has_antag_datum(/datum/antagonist/shadow_demon), "The transfer fixture unexpectedly initialized through Login.")
-	ruleset.selected_minds += candidate
-	ruleset.execute()
+	var/datum/dynamic_purchase/purchase = allocate(/datum/dynamic_purchase, ruleset, DYNAMIC_BUDGET_MIDROUND)
+	purchase.selected_minds += candidate
+	TEST_ASSERT(ruleset.execute(purchase), "The Shadow Demon was not delivered")
+	TEST_ASSERT(candidate in purchase.successful_minds, "The purchase did not record the volunteer")
 	TEST_ASSERT(istype(candidate.assigned_role, /datum/job/shadow_demon), "Dynamic execution did not assign the shadow demon job.")
 	TEST_ASSERT(candidate.has_antag_datum(/datum/antagonist/shadow_demon), "Dynamic execution without Login did not assign the antagonist.")
 	body.mind_initialize()
-	ruleset.execute()
+	var/datum/dynamic_purchase/repeat_purchase = allocate(/datum/dynamic_purchase, ruleset, DYNAMIC_BUDGET_MIDROUND)
+	repeat_purchase.selected_minds += candidate
+	TEST_ASSERT(ruleset.execute(repeat_purchase), "Repeated execution failed after shadow demon login.")
 	var/antag_count = 0
 	for(var/datum/antagonist/shadow_demon/antagonist in candidate.antag_datums)
 		antag_count++
@@ -779,10 +774,13 @@
 	wrong_body.mind_initialize()
 	var/datum/job/old_job = wrong_body.mind.assigned_role
 	var/datum/mind/bodyless_candidate = allocate(/datum/mind)
-	ruleset.selected_minds.Cut()
-	ruleset.selected_minds += wrong_body.mind
-	ruleset.selected_minds += bodyless_candidate
-	ruleset.execute()
+	purchase.selected_minds.Cut()
+	repeat_purchase.selected_minds.Cut()
+	var/datum/dynamic_purchase/stale = allocate(/datum/dynamic_purchase, ruleset, DYNAMIC_BUDGET_MIDROUND)
+	stale.selected_minds += wrong_body.mind
+	stale.selected_minds += bodyless_candidate
+	TEST_ASSERT(!ruleset.execute(stale), "Stale candidates counted as successful deliveries")
+	stale.selected_minds.Cut()
 	TEST_ASSERT(!wrong_body.mind.has_antag_datum(/datum/antagonist/shadow_demon), "A stale non-demon body received the antagonist.")
 	TEST_ASSERT_EQUAL(wrong_body.mind.assigned_role, old_job, "A stale non-demon body received the shadow demon job.")
 	TEST_ASSERT(!bodyless_candidate.has_antag_datum(/datum/antagonist/shadow_demon), "A candidate without a spawned body received the antagonist.")

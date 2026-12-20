@@ -15,6 +15,7 @@ import { Window } from '../layouts';
 type RulesetReport = {
   name: string;
   weight: number;
+  cost: number | null;
   max_candidates: number;
   min_candidates: number;
   comment: string | null;
@@ -22,6 +23,9 @@ type RulesetReport = {
 
 type Data = {
   tier: number;
+  roundstart: number;
+  latejoin: number;
+  income: number;
   num_players: number;
   roundstart_ruleset_report: RulesetReport[];
   light_midround_ruleset_report: RulesetReport[];
@@ -76,7 +80,7 @@ export const DynamicTester = () => {
               <NumberInput
                 ml={0.5}
                 value={tier}
-                minValue={1}
+                minValue={0}
                 maxValue={4}
                 step={1}
                 onChange={(e) => act('set_tier', { tier: e })}
@@ -95,6 +99,9 @@ export const DynamicTester = () => {
             </Stack.Item>
             <Stack.Divider />
             <Stack.Item>
+              Roundstart {data.roundstart.toFixed(2)} · Latejoin{' '}
+              {data.latejoin.toFixed(2)} · Base midround{' '}
+              {data.income.toFixed(2)}/min
               <Tabs>
                 {Object.keys(TABS).map((tabName) => (
                   <Tabs.Tab
@@ -111,6 +118,7 @@ export const DynamicTester = () => {
               <Table>
                 <Table.Row header>
                   <Table.Cell>Ruleset</Table.Cell>
+                  <Table.Cell>Cost</Table.Cell>
                   <Table.Cell>Weight</Table.Cell>
                   <Table.Cell>Odds</Table.Cell>
                   <Table.Cell>Max Antags</Table.Cell>
@@ -137,6 +145,11 @@ export const DynamicTester = () => {
                       ) : (
                         <Table.Cell>{report.name}</Table.Cell>
                       )}
+                      <Table.Cell>
+                        {report.cost === null
+                          ? 'Per role'
+                          : report.cost || 'Force'}
+                      </Table.Cell>
                       <Table.Cell>{report.weight}</Table.Cell>
                       <Table.Cell>{report.percentage}%</Table.Cell>
                       <Table.Cell>{report.max_candidates}</Table.Cell>

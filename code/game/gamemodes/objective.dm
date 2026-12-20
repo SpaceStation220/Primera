@@ -516,10 +516,6 @@ GLOBAL_LIST(admin_objective_list) //Prefilled admin assignable objective list
 	var/target_real_name // Has to be stored because the target's real_name can change over the course of the round
 	var/target_missing_id
 
-/datum/objective/escape/escape_with_identity/find_target(dupe_search_range, list/blacklist)
-	target = ..()
-	update_explanation_text()
-
 /datum/objective/escape/escape_with_identity/is_valid_target(datum/mind/possible_target)
 	if(HAS_TRAIT(possible_target.current, TRAIT_NO_DNA_COPY))
 		return FALSE

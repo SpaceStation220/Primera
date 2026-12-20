@@ -1796,11 +1796,12 @@
 	)
 	for(var/ruleset_type in operative_rulesets)
 		var/datum/dynamic_ruleset/live_ruleset = allocate(ruleset_type, list())
-		TEST_ASSERT_EQUAL(live_ruleset.get_antag_cap(60, live_ruleset.max_antag_cap || live_ruleset.min_antag_cap), 10, "Cyberiad Overmap must offer ten slots for [live_ruleset.config_tag]")
-		TEST_ASSERT_EQUAL(live_ruleset.get_antag_cap(60, live_ruleset.min_antag_cap), 5, "The larger team must still start with the existing minimum")
-		TEST_ASSERT_EQUAL(live_ruleset.get_antag_cap(200, live_ruleset.min_antag_cap), 10, "High population must not make the minimum exceed the ten available slots")
+		var/datum/dynamic_purchase_strategy/strategy = SSdynamic.get_purchase_strategy(live_ruleset.purchase_strategy)
+		TEST_ASSERT_EQUAL(strategy.get_maximum(live_ruleset, 60), 10, "Cyberiad Overmap must offer ten slots for [live_ruleset.config_tag]")
+		TEST_ASSERT_EQUAL(strategy.get_minimum(live_ruleset, 60), 5, "The larger team must still start with the existing minimum")
+		TEST_ASSERT_EQUAL(strategy.get_minimum(live_ruleset, 200), 10, "High population must not make the minimum exceed the ten available slots")
 		var/datum/dynamic_ruleset/exported_ruleset = allocate(ruleset_type)
-		TEST_ASSERT_EQUAL(exported_ruleset.get_antag_cap(60, exported_ruleset.max_antag_cap || exported_ruleset.min_antag_cap), 5, "Exported defaults must keep the original maximum")
+		TEST_ASSERT_EQUAL(strategy.get_maximum(exported_ruleset, 60), 5, "Exported defaults must keep the original maximum")
 
 	var/list/clown_rulesets = list(
 		/datum/dynamic_ruleset/roundstart/nukies/clown,
@@ -1808,7 +1809,8 @@
 	)
 	for(var/ruleset_type in clown_rulesets)
 		var/datum/dynamic_ruleset/ruleset = allocate(ruleset_type, list())
-		TEST_ASSERT_EQUAL(ruleset.get_antag_cap(60, ruleset.max_antag_cap || ruleset.min_antag_cap), 5, "The clown variant must retain its original maximum")
+		var/datum/dynamic_purchase_strategy/strategy = SSdynamic.get_purchase_strategy(ruleset.purchase_strategy)
+		TEST_ASSERT_EQUAL(strategy.get_maximum(ruleset, 60), 5, "The clown variant must retain its original maximum")
 
 	var/list/operative_starts = list()
 	for(var/turf/start as anything in GLOB.nukeop_base_start)

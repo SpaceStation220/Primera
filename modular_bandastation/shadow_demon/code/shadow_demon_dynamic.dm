@@ -1,4 +1,8 @@
-/// A single ghost-controlled predator, selected by the normal heavy-midround pool.
+/**
+ * Recruits a single Shadow Demon through the heavy midround pool.
+ *
+ * The volunteer needs a dark spawn and must also pass the sentience ban check.
+ */
 /datum/dynamic_ruleset/midround/from_ghosts/shadow_demon
 	name = "Shadow Demon"
 	config_tag = "Shadow Demon"
@@ -9,8 +13,6 @@
 	ruleset_flags = RULESET_INVADER
 	weight = 1
 	min_pop = 20
-	min_antag_cap = 1
-	max_antag_cap = 1
 	repeatable = FALSE
 	signup_atom_appearance = /mob/living/basic/demon/shadow
 

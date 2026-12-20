@@ -17,6 +17,7 @@
 #define ROLE_OPERATIVE "Operative"
 #define ROLE_REV_HEAD "Head Revolutionary"
 #define ROLE_TRAITOR "Traitor"
+#define ROLE_VAMPIRE "Vampire"
 #define ROLE_WIZARD "Wizard"
 #define ROLE_SPY "Spy"
 
@@ -43,9 +44,10 @@
 #define ROLE_VOIDWALKER "Voidwalker"
 #define ROLE_SUNWALKER "Sunwalker"
 
-#define ROLE_PROVOCATEUR "Provocateur"
+// Latejoin roles
 #define ROLE_STOWAWAY_CHANGELING "Stowaway Changeling"
 #define ROLE_SYNDICATE_INFILTRATOR "Syndicate Infiltrator"
+#define ROLE_VAMPIRE_LATEJOIN "Vampire (Latejoin)"
 
 // Other roles
 #define ROLE_ANOMALY_GHOST "Ectoplasmic Anomaly Ghost"
