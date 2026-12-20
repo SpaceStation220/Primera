@@ -23,9 +23,11 @@
 
 <b>Рекомендации: [input_field]<br>Общая оценка миссии (успешная / частично успешная / провальная): [input_field]<br>Примечания: [input_field] </b>
 
+---
+
 === ! Подписи и штампы ===
 
-<b>Подпись ответственного за заполнение документа: [input_field autofill_type=sign]<br>Подпись главы экспедиции: [input_field autofill_type=sign]<br>Дата и время заполнения: [input_field autofill_type=datetime] </b>
+<b>Подпись ответственного за заполнение документа: [input_field autofill_type=sign]<br>Подпись главы экспедиции: [input_field autofill_type=sign]<br>Дата и время заполнения: [input_field autofill_type=datetime]</b>
 
 </br>
 

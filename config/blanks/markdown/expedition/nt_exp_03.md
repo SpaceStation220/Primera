@@ -23,9 +23,11 @@
 
 <b>Специальная характеристика(и): [input_field]<br>Классификация: [input_field] </b>
 
+---
+
 === ! Подписи и штампы ===
 
-<b>Подпись ответственного за заполнение документа: [input_field autofill_type=sign]<br>Подпись главы экспедиции: [input_field autofill_type=sign]<br>Дата и время заполнения: [input_field autofill_type=datetime] </b>
+<b>Подпись ответственного за заполнение документа: [input_field autofill_type=sign]<br>Подпись главы экспедиции: [input_field autofill_type=sign]<br>Дата и время заполнения: [input_field autofill_type=datetime]</b>
 
 </br>
 

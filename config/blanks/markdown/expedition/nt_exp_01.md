@@ -18,14 +18,13 @@
 <b> Дата и время отправления: [input_field] </b>
 <br><b> Дата и время предполагаемого возвращения: [input_field] </b>
 
-[blank_footer content = <b>Манифест составляется для единоразового
+[blank_footer content = Манифест составляется для единоразового
 использования на одной миссии.
+Если строчка пустая — ставить N/A. ]
 
-Если строчка пустая — ставить N/A. </b> ]
+=== ! Подписи и штампы ===
 
-=== Подписи и штампы ===
-
-! Подпись составителя манифеста: [input_field autofill_type=sign]<br>! Подпись лидера экспедиции: [input_field autofill_type=sign]<br>! Дата и время составления: [input_field autofill_type=datetime]
+<b>Подпись составителя манифеста: [input_field autofill_type=sign]<br>Подпись лидера экспедиции: [input_field autofill_type=sign]<br>Дата и время составления: [input_field autofill_type=datetime]</b>
 
 </br>
 
