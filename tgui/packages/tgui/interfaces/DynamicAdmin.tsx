@@ -179,7 +179,9 @@ const BudgetRow = (props: { pool: string; points: Budget }) => {
       </Table.Cell>
       {!opening && (
         <>
-          <Table.Cell textAlign="right">{points.reserved.toFixed(2)}</Table.Cell>
+          <Table.Cell textAlign="right">
+            {points.reserved.toFixed(2)}
+          </Table.Cell>
           <Table.Cell textAlign="right">{points.spent.toFixed(2)}</Table.Cell>
         </>
       )}
@@ -268,7 +270,9 @@ const BudgetPanel = () => {
   return (
     <>
       <Section title={opening ? 'Opening adjustments' : 'Budget pools'}>
-        {!budget_phase && <NoticeBox>Budget changes are unavailable.</NoticeBox>}
+        {!budget_phase && (
+          <NoticeBox>Budget changes are unavailable.</NoticeBox>
+        )}
         <Table>
           <Table.Row header>
             <Table.Cell>Pool</Table.Cell>
@@ -340,212 +344,217 @@ const StatusPanel = () => {
 
   if (!current_tier) {
     return (
-      <LabeledList>
-        <LabeledList.Item label="Current Tier">
-          <Button onClick={() => act('set_tier')}>(Click to set)</Button>
-        </LabeledList.Item>
-      </LabeledList>
+      <Section fill>
+        <LabeledList>
+          <LabeledList.Item label="Current Tier">
+            <Button onClick={() => act('set_tier')}>(Click to set)</Button>
+          </LabeledList.Item>
+        </LabeledList>
+      </Section>
     );
   }
 
   return (
-    <LabeledList>
-      <LabeledList.Item label="Current Tier">
-        <Box>
-          <b>{current_tier.number}</b> ({current_tier.name})
-        </Box>
-        {!roundstarted && (
-          <Button ml={1} onClick={() => act('set_tier')}>
-            (Change)
-          </Button>
+    <Section fill>
+      <LabeledList>
+        <LabeledList.Item label="Current Tier">
+          <Box>
+            <b>{current_tier.number}</b> ({current_tier.name})
+          </Box>
+          {!roundstarted && (
+            <Button ml={1} onClick={() => act('set_tier')}>
+              (Change)
+            </Button>
+          )}
+        </LabeledList.Item>
+        {Object.entries(budgets).map(([name, points]) => (
+          <LabeledList.Item key={name} label={readableRulesesetCategory(name)}>
+            {points.available.toFixed(2)} available /{' '}
+            {points.reserved.toFixed(2)} reserved / {points.spent.toFixed(2)}{' '}
+            spent
+          </LabeledList.Item>
+        ))}
+        <SavingPlan key={saving_for?.ref} />
+        {time_until_lights > 0 ? (
+          <LabeledList.Item label="Light Midround Start">
+            <Flex>
+              <Flex.Item>
+                <Box>{formatTime(time_until_lights)}</Box>
+              </Flex.Item>
+              <Flex.Item>
+                <Button ml={1} onClick={() => act('light_start_now')}>
+                  Start Now
+                </Button>
+              </Flex.Item>
+            </Flex>
+          </LabeledList.Item>
+        ) : (
+          <>
+            <LabeledList.Item label="Light Midround Cooldown">
+              <Flex>
+                <Flex.Item>
+                  <Box>
+                    {time_until_next_midround > 0
+                      ? formatTime(time_until_next_midround)
+                      : `Next dynamic tick (${formatTime(next_dynamic_tick)})`}
+                  </Box>
+                </Flex.Item>
+                <Flex.Item>
+                  <Button
+                    ml={1}
+                    disabled={time_until_next_midround <= 0}
+                    onClick={() => act('reset_midround_cooldown')}
+                  >
+                    Reset Cooldown
+                  </Button>
+                </Flex.Item>
+              </Flex>
+            </LabeledList.Item>
+            <LabeledList.Item label="Light Midround Chance">
+              <Flex>
+                <Flex.Item>
+                  <Box
+                    inline
+                    style={{
+                      borderBottom: '2px dotted rgba(255, 255, 255, 0.8)',
+                    }}
+                  >
+                    <Tooltip content="Chance of a light midround ruleset being selected on next dynamic tick">
+                      {light_midround_chance}%
+                    </Tooltip>
+                  </Box>
+                </Flex.Item>
+                <Flex.Item>
+                  <Button ml={1} onClick={() => act('max_light_chance')}>
+                    {light_chance_maxxed ? 'Reset' : 'Set to 100%'}
+                  </Button>
+                </Flex.Item>
+              </Flex>
+            </LabeledList.Item>
+          </>
         )}
-      </LabeledList.Item>
-      {Object.entries(budgets).map(([name, points]) => (
-        <LabeledList.Item key={name} label={readableRulesesetCategory(name)}>
-          {points.available.toFixed(2)} available / {points.reserved.toFixed(2)}{' '}
-          reserved / {points.spent.toFixed(2)} spent
-        </LabeledList.Item>
-      ))}
-      <SavingPlan key={saving_for?.ref} />
-      {time_until_lights > 0 ? (
-        <LabeledList.Item label="Light Midround Start">
-          <Flex>
-            <Flex.Item>
-              <Box>{formatTime(time_until_lights)}</Box>
-            </Flex.Item>
-            <Flex.Item>
-              <Button ml={1} onClick={() => act('light_start_now')}>
-                Start Now
-              </Button>
-            </Flex.Item>
-          </Flex>
-        </LabeledList.Item>
-      ) : (
-        <>
-          <LabeledList.Item label="Light Midround Cooldown">
+        {time_until_heavies > 0 ? (
+          <LabeledList.Item label="Heavy Midround Start">
             <Flex>
               <Flex.Item>
-                <Box>
-                  {time_until_next_midround > 0
-                    ? formatTime(time_until_next_midround)
-                    : `Next dynamic tick (${formatTime(next_dynamic_tick)})`}
-                </Box>
+                <Box>{formatTime(time_until_heavies)}</Box>
               </Flex.Item>
               <Flex.Item>
-                <Button
-                  ml={1}
-                  disabled={time_until_next_midround <= 0}
-                  onClick={() => act('reset_midround_cooldown')}
-                >
-                  Reset Cooldown
+                <Button ml={1} onClick={() => act('heavy_start_now')}>
+                  Start Now
                 </Button>
               </Flex.Item>
             </Flex>
           </LabeledList.Item>
-          <LabeledList.Item label="Light Midround Chance">
+        ) : (
+          <>
+            <LabeledList.Item label="Heavy Midround Cooldown">
+              <Flex>
+                <Flex.Item>
+                  <Box>
+                    {time_until_next_midround > 0
+                      ? formatTime(time_until_next_midround)
+                      : `Next dynamic tick (${formatTime(next_dynamic_tick)})`}
+                  </Box>
+                </Flex.Item>
+                <Flex.Item>
+                  <Button
+                    ml={1}
+                    disabled={time_until_next_midround <= 0}
+                    onClick={() => act('reset_midround_cooldown')}
+                  >
+                    Reset Cooldown
+                  </Button>
+                </Flex.Item>
+              </Flex>
+            </LabeledList.Item>
+            <LabeledList.Item label="Heavy Midround Chance">
+              <Flex>
+                <Flex.Item>
+                  <Box
+                    inline
+                    style={{
+                      borderBottom: '2px dotted rgba(255, 255, 255, 0.8)',
+                    }}
+                  >
+                    <Tooltip content="Chance of a heavy midround ruleset being selected on next dynamic tick">
+                      {heavy_midround_chance}%
+                    </Tooltip>
+                  </Box>
+                </Flex.Item>
+                <Flex.Item>
+                  <Button ml={1} onClick={() => act('max_heavy_chance')}>
+                    {heavy_chance_maxxed ? 'Reset' : 'Set to 100%'}
+                  </Button>
+                </Flex.Item>
+              </Flex>
+            </LabeledList.Item>
+          </>
+        )}
+        {time_until_latejoins > 0 ? (
+          <LabeledList.Item label="Latejoin Start">
             <Flex>
               <Flex.Item>
-                <Box
-                  inline
-                  style={{
-                    borderBottom: '2px dotted rgba(255, 255, 255, 0.8)',
-                  }}
-                >
-                  <Tooltip content="Chance of a light midround ruleset being selected on next dynamic tick">
-                    {light_midround_chance}%
-                  </Tooltip>
-                </Box>
+                <Box>{formatTime(time_until_latejoins)}</Box>
               </Flex.Item>
               <Flex.Item>
-                <Button ml={1} onClick={() => act('max_light_chance')}>
-                  {light_chance_maxxed ? 'Reset' : 'Set to 100%'}
+                <Button ml={1} onClick={() => act('latejoin_start_now')}>
+                  Start Now
                 </Button>
               </Flex.Item>
             </Flex>
           </LabeledList.Item>
-        </>
-      )}
-      {time_until_heavies > 0 ? (
-        <LabeledList.Item label="Heavy Midround Start">
-          <Flex>
-            <Flex.Item>
-              <Box>{formatTime(time_until_heavies)}</Box>
-            </Flex.Item>
-            <Flex.Item>
-              <Button ml={1} onClick={() => act('heavy_start_now')}>
-                Start Now
-              </Button>
-            </Flex.Item>
-          </Flex>
-        </LabeledList.Item>
-      ) : (
-        <>
-          <LabeledList.Item label="Heavy Midround Cooldown">
-            <Flex>
-              <Flex.Item>
-                <Box>
-                  {time_until_next_midround > 0
-                    ? formatTime(time_until_next_midround)
-                    : `Next dynamic tick (${formatTime(next_dynamic_tick)})`}
-                </Box>
-              </Flex.Item>
-              <Flex.Item>
-                <Button
-                  ml={1}
-                  disabled={time_until_next_midround <= 0}
-                  onClick={() => act('reset_midround_cooldown')}
-                >
-                  Reset Cooldown
-                </Button>
-              </Flex.Item>
-            </Flex>
-          </LabeledList.Item>
-          <LabeledList.Item label="Heavy Midround Chance">
-            <Flex>
-              <Flex.Item>
-                <Box
-                  inline
-                  style={{
-                    borderBottom: '2px dotted rgba(255, 255, 255, 0.8)',
-                  }}
-                >
-                  <Tooltip content="Chance of a heavy midround ruleset being selected on next dynamic tick">
-                    {heavy_midround_chance}%
-                  </Tooltip>
-                </Box>
-              </Flex.Item>
-              <Flex.Item>
-                <Button ml={1} onClick={() => act('max_heavy_chance')}>
-                  {heavy_chance_maxxed ? 'Reset' : 'Set to 100%'}
-                </Button>
-              </Flex.Item>
-            </Flex>
-          </LabeledList.Item>
-        </>
-      )}
-      {time_until_latejoins > 0 ? (
-        <LabeledList.Item label="Latejoin Start">
-          <Flex>
-            <Flex.Item>
-              <Box>{formatTime(time_until_latejoins)}</Box>
-            </Flex.Item>
-            <Flex.Item>
-              <Button ml={1} onClick={() => act('latejoin_start_now')}>
-                Start Now
-              </Button>
-            </Flex.Item>
-          </Flex>
-        </LabeledList.Item>
-      ) : (
-        <>
-          <LabeledList.Item label="Latejoin Cooldown">
-            <Flex>
-              <Flex.Item>
-                <Box>
-                  {time_until_next_latejoin
-                    ? formatTime(time_until_next_latejoin)
-                    : 'Next latejoin'}
-                </Box>
-              </Flex.Item>
-              <Flex.Item>
-                <Button
-                  ml={1}
-                  disabled={time_until_next_latejoin <= 0}
-                  onClick={() => act('reset_latejoin_cooldown')}
-                >
-                  Reset Cooldown
-                </Button>
-              </Flex.Item>
-            </Flex>
-          </LabeledList.Item>
-          <LabeledList.Item label="Latejoin Chance">
-            <Flex>
-              <Flex.Item>
-                <Box
-                  inline
-                  style={{
-                    borderBottom: '2px dotted rgba(255, 255, 255, 0.8)',
-                  }}
-                >
-                  <Tooltip
-                    content="Chance the next person who joins the game will selected for a latejoin ruleset.
+        ) : (
+          <>
+            <LabeledList.Item label="Latejoin Cooldown">
+              <Flex>
+                <Flex.Item>
+                  <Box>
+                    {time_until_next_latejoin
+                      ? formatTime(time_until_next_latejoin)
+                      : 'Next latejoin'}
+                  </Box>
+                </Flex.Item>
+                <Flex.Item>
+                  <Button
+                    ml={1}
+                    disabled={time_until_next_latejoin <= 0}
+                    onClick={() => act('reset_latejoin_cooldown')}
+                  >
+                    Reset Cooldown
+                  </Button>
+                </Flex.Item>
+              </Flex>
+            </LabeledList.Item>
+            <LabeledList.Item label="Latejoin Chance">
+              <Flex>
+                <Flex.Item>
+                  <Box
+                    inline
+                    style={{
+                      borderBottom: '2px dotted rgba(255, 255, 255, 0.8)',
+                    }}
+                  >
+                    <Tooltip
+                      content="Chance the next person who joins the game will selected for a latejoin ruleset.
               Note this does not GUARANTEE a latejoin ruleset is ran - if it fails,
               the chance will increase for the next player who joins."
-                  >
-                    {latejoin_chance}% ({failed_latejoins} failed attempts)
-                  </Tooltip>
-                </Box>
-              </Flex.Item>
-              <Flex.Item>
-                <Button ml={1} onClick={() => act('max_latejoin_chance')}>
-                  {latejoin_chance_maxxed ? 'Reset' : 'Set to 100%'}
-                </Button>
-              </Flex.Item>
-            </Flex>
-          </LabeledList.Item>
-        </>
-      )}
-    </LabeledList>
+                    >
+                      {latejoin_chance}% ({failed_latejoins} failed attempts)
+                    </Tooltip>
+                  </Box>
+                </Flex.Item>
+                <Flex.Item>
+                  <Button ml={1} onClick={() => act('max_latejoin_chance')}>
+                    {latejoin_chance_maxxed ? 'Reset' : 'Set to 100%'}
+                  </Button>
+                </Flex.Item>
+              </Flex>
+            </LabeledList.Item>
+          </>
+        )}
+      </LabeledList>
+    </Section>
   );
 };
 
@@ -571,9 +580,9 @@ const ConfigPanel = () => {
     <Stack vertical fill>
       <Stack.Item>
         <NoticeBox>
-          This shows the loaded configuration. The Budget tab shows this
-          round’s adjustments and active income settings. Changes to tier
-          configuration after roundstart have no effect.
+          This shows the loaded configuration. The Budget tab shows this round’s
+          adjustments and active income settings. Changes to tier configuration
+          after roundstart have no effect.
         </NoticeBox>
       </Stack.Item>
       <Stack.Item>
@@ -632,100 +641,108 @@ const RulesetsPanel = () => {
   );
 
   return (
-    <Stack vertical fill>
-      <Stack.Item>
-        <Section title="Queued Rulesets">
-          <Stack vertical>
-            {queued_purchases.length === 0 ? (
-              <Stack.Item grow>
-                <NoticeBox align="center">No rulesets queued.</NoticeBox>
-              </Stack.Item>
-            ) : (
-              queued_purchases.map((ruleset) => (
-                <Stack.Item key={ruleset.ref}>
-                  <Button
-                    mr={0.5}
-                    icon="times"
-                    tooltip="Remove from queue"
-                    onClick={() =>
-                      act('remove_queued_ruleset', {
-                        ref: ruleset.ref,
-                      })
-                    }
-                  />
-                  {ruleset.forced ? 'Force' : 'Plan'} · {ruleset.name} (
-                  {ruleset.id})
+    <>
+      <Stack fill height="33%">
+        <Stack.Item grow>
+          <Section fill scrollable title="Queued Rulesets">
+            <Stack fill vertical>
+              {queued_purchases.length === 0 ? (
+                <Stack.Item grow>
+                  <NoticeBox align="center">No rulesets queued.</NoticeBox>
                 </Stack.Item>
-              ))
-            )}
-          </Stack>
-        </Section>
-      </Stack.Item>
-      <Stack.Divider />
-      {active_purchases.length > 0 && (
-        <Stack.Item>
-          <Section title="Purchases in Progress">
-            {active_purchases.map((purchase) => (
-              <Box key={purchase.ref}>
-                {purchase.id} · {purchase.state}
-                <BlockQuote>
-                  Selected: {getPlayerString(purchase.selected_players)}
-                </BlockQuote>
-              </Box>
-            ))}
+              ) : (
+                queued_purchases.map((ruleset) => (
+                  <Stack.Item key={ruleset.ref}>
+                    <Button
+                      mr={0.5}
+                      icon="times"
+                      tooltip="Remove from queue"
+                      onClick={() =>
+                        act('remove_queued_ruleset', {
+                          ref: ruleset.ref,
+                        })
+                      }
+                    />
+                    {ruleset.forced ? 'Force' : 'Plan'} · {ruleset.name} (
+                    {ruleset.id})
+                  </Stack.Item>
+                ))
+              )}
+            </Stack>
           </Section>
         </Stack.Item>
-      )}
-      <Stack.Item>
-        <Section title="Completed Purchases">
-          <Stack vertical>
-            {completed_purchases.length === 0 ? (
-              <Stack.Item grow>
-                <NoticeBox align="center">No completed purchases.</NoticeBox>
-              </Stack.Item>
-            ) : (
-              completed_purchases.map((ruleset) => (
-                <Stack.Item key={ruleset.ref}>
-                  <Flex>
-                    <Flex.Item
-                      style={
-                        ruleset.hidden
-                          ? { textDecoration: 'line-through' }
-                          : undefined
-                      }
-                    >
-                      {ruleset.name} ({ruleset.id}) · {ruleset.charged} pts
-                      {!!ruleset.degraded && (
-                        <Box inline ml={1} color="bad">
-                          Below team minimum
-                        </Box>
-                      )}
-                    </Flex.Item>
-                    <Flex.Item ml={1}>
-                      <Button.Checkbox
-                        checked={ruleset.hidden}
-                        icon="times"
-                        tooltip="If checked, this ruleset
-                          will not show in the roundend report."
-                        onClick={() =>
-                          act('hide_ruleset', {
-                            ref: ruleset.ref,
-                          })
-                        }
-                      />
-                    </Flex.Item>
-                  </Flex>
-                  <BlockQuote>
-                    Selected: {getPlayerString(ruleset.selected_players)}
-                  </BlockQuote>
+        <Stack.Item grow>
+          <Section fill scrollable title="Purchases in Progress">
+            <Stack fill vertical>
+              {active_purchases.length === 0 ? (
+                <Stack.Item grow>
+                  <NoticeBox align="center">
+                    No purchases in progress.
+                  </NoticeBox>
                 </Stack.Item>
-              ))
-            )}
-          </Stack>
-        </Section>
-      </Stack.Item>
-      <Stack.Divider />
-      <Stack.Item height="330px">
+              ) : (
+                active_purchases.map((purchase) => (
+                  <Stack.Item key={purchase.ref}>
+                    {purchase.id} · {purchase.state}
+                    <BlockQuote>
+                      Selected: {getPlayerString(purchase.selected_players)}
+                    </BlockQuote>
+                  </Stack.Item>
+                ))
+              )}
+            </Stack>
+          </Section>
+        </Stack.Item>
+        <Stack.Item grow>
+          <Section fill scrollable title="Completed Purchases">
+            <Stack fill vertical>
+              {completed_purchases.length === 0 ? (
+                <Stack.Item grow>
+                  <NoticeBox align="center">No completed purchases.</NoticeBox>
+                </Stack.Item>
+              ) : (
+                completed_purchases.map((ruleset) => (
+                  <Stack.Item key={ruleset.ref}>
+                    <Flex>
+                      <Flex.Item
+                        style={
+                          ruleset.hidden
+                            ? { textDecoration: 'line-through' }
+                            : undefined
+                        }
+                      >
+                        {ruleset.name} ({ruleset.id}) · {ruleset.charged} pts
+                        {!!ruleset.degraded && (
+                          <Box inline ml={1} color="bad">
+                            Below team minimum
+                          </Box>
+                        )}
+                      </Flex.Item>
+                      <Flex.Item ml={1}>
+                        <Button.Checkbox
+                          checked={ruleset.hidden}
+                          icon="times"
+                          tooltip="If checked, this ruleset
+                          will not show in the roundend report."
+                          onClick={() =>
+                            act('hide_ruleset', {
+                              ref: ruleset.ref,
+                            })
+                          }
+                        />
+                      </Flex.Item>
+                    </Flex>
+                    <BlockQuote>
+                      Selected: {getPlayerString(ruleset.selected_players)}
+                    </BlockQuote>
+                  </Stack.Item>
+                ))
+              )}
+            </Stack>
+          </Section>
+        </Stack.Item>
+      </Stack>
+      <Stack.Item grow>
         <Section
           fill
           title="Available Rulesets"
@@ -753,7 +770,7 @@ const RulesetsPanel = () => {
             </>
           }
         >
-          <Stack>
+          <Stack fill>
             {Object.entries(all_rulesets).map(
               ([ruleset_category, ruleset_list]) => (
                 <Stack.Item key={ruleset_category} grow>
@@ -849,7 +866,7 @@ const RulesetsPanel = () => {
           </Stack>
         </Section>
       </Stack.Item>
-    </Stack>
+    </>
   );
 };
 
@@ -894,54 +911,51 @@ export const DynamicAdmin = () => {
   return (
     <Window
       title="Dynamic Admin Panel"
+      buttons={
+        <>
+          <Button.Checkbox
+            checked={antag_tokens_enabled}
+            tooltip="Учитывать роли за токены в стартовом бюджете. При выключении заявки отменяются, токены сохраняются."
+            onClick={() => act('toggle_antag_tokens')}
+          >
+            Антагонисты за антаг токены
+          </Button.Checkbox>
+          <Button.Checkbox
+            checked={antag_events_enabled}
+            tooltip="If checked, random events that spawn antags
+                  or dynamic rulesets can trigger."
+            onClick={() => act('toggle_antag_events')}
+          >
+            Antag Events
+          </Button.Checkbox>
+          <Button
+            tooltip="Opens the Dynamic subsystem VV panel."
+            onClick={() => act('dynamic_vv')}
+          >
+            VV
+          </Button>
+        </>
+      }
       width={currentTab === TABS.Rulesets ? 800 : 600}
       height={currentTab === TABS.Rulesets ? 600 : 480}
     >
       <Window.Content>
-        <Section
-          scrollable
-          title="&nbsp;"
-          height="100%"
-          width="100%"
-          buttons={
-            <>
-              <Button.Checkbox
-                checked={antag_tokens_enabled}
-                tooltip="Учитывать роли за токены в стартовом бюджете. При выключении заявки отменяются, токены сохраняются."
-                onClick={() => act('toggle_antag_tokens')}
-              >
-                Антагонисты за антаг токены
-              </Button.Checkbox>
-              <Button.Checkbox
-                checked={antag_events_enabled}
-                tooltip="If checked, random events that spawn antags
-                  or dynamic rulesets can trigger."
-                onClick={() => act('toggle_antag_events')}
-              >
-                Antag Events
-              </Button.Checkbox>
-              <Button
-                tooltip="Opens the Dynamic subsystem VV panel."
-                onClick={() => act('dynamic_vv')}
-              >
-                VV
-              </Button>
-            </>
-          }
-        >
-          <Tabs>
-            {tabs_filtered.map((tab) => (
-              <Tabs.Tab
-                key={tab}
-                selected={currentTab === tab}
-                onClick={() => setCurrentTab(tab)}
-              >
-                {tab}
-              </Tabs.Tab>
-            ))}
-          </Tabs>
+        <Stack fill vertical>
+          <Stack.Item>
+            <Tabs>
+              {tabs_filtered.map((tab) => (
+                <Tabs.Tab
+                  key={tab}
+                  selected={currentTab === tab}
+                  onClick={() => setCurrentTab(tab)}
+                >
+                  {tab}
+                </Tabs.Tab>
+              ))}
+            </Tabs>
+          </Stack.Item>
           {componentShown}
-        </Section>
+        </Stack>
       </Window.Content>
     </Window>
   );
