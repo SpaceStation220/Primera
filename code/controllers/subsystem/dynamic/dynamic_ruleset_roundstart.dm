@@ -472,7 +472,8 @@
 	name = "Heretics"
 	config_tag = "Roundstart Heretics"
 	cost = 25
-	ruleset_flags = RULESET_HIGH_IMPACT|RULESET_LIVE_RECRUITMENT
+	repeatable = FALSE
+	ruleset_flags = RULESET_LIVE_RECRUITMENT
 	preview_antag_datum = /datum/antagonist/heretic
 	pref_flag = ROLE_HERETIC
 	weight = 3
