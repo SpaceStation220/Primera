@@ -242,6 +242,7 @@
 #include "explosion_action.dm"
 #include "firedoor_regions.dm"
 #include "fish_unit_tests.dm"
+#include "flat_icon.dm"
 #include "flyperson.dm"
 #include "focus_only_tests.dm"
 #include "font_awesome_icons.dm"
