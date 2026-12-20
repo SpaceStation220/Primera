@@ -667,6 +667,25 @@
 	SSdynamic.finish_purchase(partial, partial.price(partial.minimum))
 	TEST_ASSERT_EQUAL(partial.charged, role.cost, "A team was charged per member")
 
+/// Pirates and Clown Operatives require an explicit Force request, even with a funded budget.
+/datum/unit_test/dynamic_budget/force_only/Run()
+	setup_borrowing()
+	var/list/roles = list(
+		/datum/dynamic_ruleset/midround/pirates = DYNAMIC_BUDGET_MIDROUND,
+		/datum/dynamic_ruleset/midround/pirates/heavy = DYNAMIC_BUDGET_MIDROUND,
+		/datum/dynamic_ruleset/roundstart/nukies/clown = DYNAMIC_BUDGET_ROUNDSTART,
+		/datum/dynamic_ruleset/midround/from_ghosts/nukies/clown = DYNAMIC_BUDGET_MIDROUND,
+	)
+	for(var/role_type in roles)
+		var/datum/dynamic_ruleset/role = allocate(role_type)
+		var/pool = roles[role_type]
+		SSdynamic.budget[pool] = 100
+		TEST_ASSERT_EQUAL(role.cost, 0, "[role_type] must be Force-only in the admin panel")
+		var/datum/dynamic_purchase/plan = preparing_purchase(role, pool)
+		TEST_ASSERT(!SSdynamic.purchase_eligible(plan), "[role_type] accepted a planned purchase")
+		var/datum/dynamic_purchase/forced = allocate(/datum/dynamic_purchase, role, pool, TRUE)
+		TEST_ASSERT(SSdynamic.purchase_eligible(forced), "[role_type] rejected an explicit Force request")
+
 /// Event configuration is local to each attempt, even when both use the same definition.
 /datum/unit_test/dynamic_budget/event_context/Run()
 	setup_budget()

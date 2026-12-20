@@ -819,7 +819,7 @@
 	name = "Clown Operatives"
 	forced_job_type = /datum/job/nuclear_operative/clown_operative
 	config_tag = "Roundstart Clownops"
-	cost = 60
+	cost = 0
 	repeatable = FALSE
 	preview_antag_datum = /datum/antagonist/nukeop/clownop
 	delivery_type = /datum/antagonist/nukeop

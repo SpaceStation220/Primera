@@ -157,16 +157,14 @@ repeatable_weight_decrease = 2
 minimum_required_age = 0
 
 ["Light Pirates"]
-cost = 20
-weight = 3
+weight = 0
 min_pop = 15
 blacklisted_roles = []
 repeatable_weight_decrease = 2
 minimum_required_age = 0
 
 ["Heavy Pirates"]
-cost = 30
-weight = 3
+weight = 0
 min_pop = 25
 blacklisted_roles = []
 repeatable_weight_decrease = 2
@@ -198,7 +196,6 @@ repeatable_weight_decrease = 2
 minimum_required_age = 0
 
 ["Midround Clownops"]
-cost = 60
 weight = 0
 min_pop = 30
 blacklisted_roles = []
@@ -480,7 +477,6 @@ repeatable_weight_decrease = 2
 minimum_required_age = 0
 
 ["Roundstart Clownops"]
-cost = 60
 weight = 0
 min_pop = 30
 blacklisted_roles = []

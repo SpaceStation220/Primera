@@ -118,11 +118,11 @@
 	name = "Pirates"
 	config_tag = "Light Pirates"
 	purchase_strategy = /datum/dynamic_purchase_strategy/event
-	cost = 20
+	cost = 0
 	midround_type = LIGHT_MIDROUND
 	jobban_flag = ROLE_TRAITOR
 	ruleset_flags = RULESET_INVADER|RULESET_ADMIN_CONFIGURABLE
-	weight = 3
+	weight = 0
 	min_pop = 15
 
 	context_type = /datum/dynamic_context/pirates
@@ -160,11 +160,11 @@
 	name = "Pirates"
 	config_tag = "Heavy Pirates"
 	purchase_strategy = /datum/dynamic_purchase_strategy/event
-	cost = 30
+	cost = 0
 	midround_type = HEAVY_MIDROUND
 	jobban_flag = ROLE_TRAITOR
 	ruleset_flags = RULESET_INVADER|RULESET_ADMIN_CONFIGURABLE
-	weight = 3
+	weight = 0
 	min_pop = 25
 
 /**
@@ -586,7 +586,7 @@
 /datum/dynamic_ruleset/midround/from_ghosts/nukies/clown
 	name = "Clown Operatives"
 	config_tag = "Midround Clownops"
-	cost = 60
+	cost = 0
 	repeatable = FALSE
 	preview_antag_datum = /datum/antagonist/nukeop/clownop
 	delivery_type = /datum/antagonist/nukeop
