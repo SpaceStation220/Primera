@@ -1,5 +1,10 @@
 name: Discord Discussions
 
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
 on:
   pull_request_target:
     types:
@@ -12,7 +17,7 @@ on:
       - master
 
 concurrency:
-  group: "discord-discussions-${{ github.head_ref }}"
+  group: "discord-discussions-${{ github.event.pull_request.number }}"
   cancel-in-progress: true
 
 jobs:
@@ -23,8 +28,10 @@ jobs:
     steps:
       - name: Fail if vars.DISCORD_DISCUSSIONS_CHANNEL_ID is unset
         if: ${{ vars.DISCORD_DISCUSSIONS_CHANNEL_ID == '' }}
+        env:
+          CHANNEL_ID: ${{ vars.DISCORD_DISCUSSIONS_CHANNEL_ID }}
         run: |
-          echo "vars.DISCORD_DISCUSSIONS_CHANNEL_ID (${{ vars.DISCORD_DISCUSSIONS_CHANNEL_ID }}) must be set to use this label!"
+          echo "vars.DISCORD_DISCUSSIONS_CHANNEL_ID ($CHANNEL_ID) must be set to use this label!"
           exit 1
 
       - name: Setup dotnet
@@ -35,6 +42,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Build Tgstation.DiscordDiscussions
         run: dotnet publish -c Release -o discord_discussions_bins tools/Tgstation.DiscordDiscussions/Tgstation.DiscordDiscussions.csproj
@@ -44,13 +53,29 @@ jobs:
         uses: actions/create-github-app-token@v3.3.0
         if: env.APP_PRIVATE_KEY != '' && env.APP_ID != ''
         with:
-            client-id: ${{ secrets.APP_ID }}
-            private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          client-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: write
         env:
-            APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
-            APP_ID: ${{ secrets.APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          APP_ID: ${{ secrets.APP_ID }}
 
       - name: Run Tgstation.DiscordDiscussions
-        run: dotnet discord_discussions_bins/Tgstation.DiscordDiscussions.dll ${{ steps.app-token-generation.outputs.token || secrets.GITHUB_TOKEN }} ${{ github.repository_owner }} ${{ github.event.repository.name }} ${{ github.event.pull_request.number }} ${{ github.event.pull_request.merged && 'merged' || github.event.pull_request.state }} ${{ secrets.DISCORD_DISCUSSIONS_TOKEN }} ${{ vars.DISCORD_DISCUSSIONS_CHANNEL_ID }} ${{ github.event.action == 'reopened' && 'true' || 'false' }} ${{ vars.DISCORD_JOIN_LINK }}
         env:
+          GITHUB_TOKEN: ${{ steps.app-token-generation.outputs.token || secrets.GITHUB_TOKEN }}
+          DISCORD_DISCUSSIONS_TOKEN: ${{ secrets.DISCORD_DISCUSSIONS_TOKEN }}
           GITHUB_PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_STATE: ${{ github.event.pull_request.merged && 'merged' || github.event.pull_request.state }}
+          CHANNEL_ID: ${{ vars.DISCORD_DISCUSSIONS_CHANNEL_ID }}
+          IS_REOPEN: ${{ github.event.action == 'reopened' && 'true' || 'false' }}
+          JOIN_LINK: ${{ vars.DISCORD_JOIN_LINK }}
+        run: |
+          if [ -n "$JOIN_LINK" ]; then
+            dotnet discord_discussions_bins/Tgstation.DiscordDiscussions.dll "$REPO_OWNER" "$REPO_NAME" "$PR_NUMBER" "$PR_STATE" "$CHANNEL_ID" "$IS_REOPEN" "$JOIN_LINK"
+          else
+            dotnet discord_discussions_bins/Tgstation.DiscordDiscussions.dll "$REPO_OWNER" "$REPO_NAME" "$PR_NUMBER" "$PR_STATE" "$CHANNEL_ID" "$IS_REOPEN"
+          fi

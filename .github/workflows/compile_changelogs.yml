@@ -57,16 +57,25 @@ jobs:
       - name: Generate App Token
         id: app-token-generation
         uses: actions/create-github-app-token@v3.3.0
-        if: env.APP_PRIVATE_KEY != '' && env.APP_ID != ''
+        if: steps.value_holder.outputs.ACTIONS_ENABLED && env.APP_PRIVATE_KEY != '' && env.APP_ID != ''
         with:
           client-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
         env:
           APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
           APP_ID: ${{ secrets.APP_ID }}
 
       - name: "Push"
         if: steps.value_holder.outputs.ACTIONS_ENABLED
-        uses: ad-m/github-push-action@master
-        with:
-          github_token: ${{ steps.app-token-generation.outputs.token || secrets.GITHUB_TOKEN }}
+        env:
+          PUSH_TOKEN: ${{ steps.app-token-generation.outputs.token || secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git log origin/master..HEAD --oneline)" ]; then
+            exit 0
+          fi
+          auth_header=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth_header}" \
+            git push origin HEAD:master
