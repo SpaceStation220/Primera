@@ -810,7 +810,18 @@ def publish_github_comment(
 	return "created"
 
 
+def validate_output_json_path(raw_path: str) -> Path:
+	if not raw_path.strip() or raw_path.endswith(("/", "\\")):
+		raise ValueError(f"--output-json must be a file path, not a directory: {raw_path!r}")
+	out_path = Path(raw_path)
+	if out_path.is_dir():
+		raise ValueError(f"--output-json must be a file path, not an existing directory: {out_path}")
+	return out_path
+
+
 def write_json_atomic(out_path: Path, payload: Any) -> None:
+	if out_path.is_dir():
+		raise IsADirectoryError(f"Output JSON path is a directory, expected a file path: {out_path}")
 	out_path.parent.mkdir(parents=True, exist_ok=True)
 	target_mode = 0o644
 	if os.name != "nt" and out_path.exists():
@@ -869,6 +880,13 @@ def main(argv: list[str] | None = None) -> int:
 		if not args.repo or not args.github_token:
 			parser.error("--publish-github requires --repo and --github-token (or GITHUB_TOKEN).")
 
+	out_path: Path | None = None
+	if args.output_json is not None:
+		try:
+			out_path = validate_output_json_path(args.output_json)
+		except ValueError as exc:
+			parser.error(str(exc))
+
 	db = MySQLTMReportAdapter(
 		host=args.host,
 		port=args.port,
@@ -896,8 +914,7 @@ def main(argv: list[str] | None = None) -> int:
 		for r in reports
 	]
 
-	if args.output_json:
-		out_path = Path(args.output_json)
+	if out_path is not None:
 		write_json_atomic(out_path, rendered)
 		LOGGER.info("Wrote %d PR report(s) to %s", len(rendered), out_path)
 

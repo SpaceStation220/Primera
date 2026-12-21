@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from datetime import datetime, timedelta, timezone
 import io
 import json
@@ -448,6 +449,22 @@ class TMPRReportTests(unittest.TestCase):
 		with mock.patch.object(tm_pr_report, "_github_request", return_value={"data": {"repository": None}}):
 			with self.assertRaises(RuntimeError):
 				tm_pr_report.publish_github_comment("org/repo", 777, body, "tok")
+
+	def test_output_json_rejects_directory_before_connecting(self) -> None:
+		with tempfile.TemporaryDirectory() as tmp:
+			target_dir = Path(tmp) / "target_dir"
+			target_dir.mkdir()
+			bad_paths = [str(target_dir), f"{tmp}/subdir/", ""]
+			with patch.object(tm_pr_report.ingest.MySQLAdapter, "_connect") as connect:
+				for bad in bad_paths:
+					with contextlib.redirect_stderr(io.StringIO()):
+						with self.assertRaises(SystemExit) as ctx:
+							tm_pr_report.main(["--user", "reader", "--database", "test", "--output-json", bad])
+					self.assertNotEqual(ctx.exception.code, 0)
+				connect.assert_not_called()
+			with self.assertRaises(IsADirectoryError):
+				tm_pr_report.write_json_atomic(target_dir, [])
+			self.assertEqual([p.name for p in Path(tmp).iterdir()], ["target_dir"])
 
 
 if __name__ == "__main__":
