@@ -136,9 +136,10 @@ ADMIN_VERB(dynamic_tester, R_DEBUG, "Dynamic Tester", "See dynamic probabilities
 /datum/dynamic_tester/proc/update_reports()
 	for(var/datum/dynamic_tier/level as anything in subtypesof(/datum/dynamic_tier))
 		if(level::tier == tier)
-			var/multiplier = GET_DYNAMIC_CONFIG(level, budget_multiplier)
-			points = SSdynamic.initial_budget(num_players, multiplier)
-			income = SSdynamic.midround_income(num_players, multiplier)
+			var/datum/dynamic_tier/preview = new level(SSdynamic.get_config())
+			points = SSdynamic.initial_budget(num_players, preview)
+			income = SSdynamic.midround_income(num_players, preview)
+			qdel(preview)
 			break
 
 	roundstart_ruleset_report.Cut()

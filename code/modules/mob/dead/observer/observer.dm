@@ -469,7 +469,9 @@ GAME_VERB(/mob/dead/observer, do_not_resuscitate, "Do Not Resuscitate", null)
 		return FALSE
 
 	can_reenter_corpse = FALSE
-	var/mob/living/current_mob = mind.current
+	var/mob/living/current_mob = mind?.current
+	if(mind)
+		SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MIND_DNR, mind)
 	if(istype(current_mob))
 		// Update med huds
 		current_mob.med_hud_set_status()

@@ -60,7 +60,7 @@ type Data = {
   };
   budgets: Record<string, Budget>;
   budget_phase: 'opening' | 'live' | null;
-  midround_rate: number;
+  midround_rate: number | null;
   target_antag_ratio: number;
   last_tick_income: number | null;
   saving_for?: { ref: string; name: string; available: number; cost: number };
@@ -219,7 +219,7 @@ const IncomeSetting = (props: {
   const { data, act } = useBackend<Data>();
   const ratio = setting === 'target_antag_ratio';
   const [input, setInput] = useState('');
-  const current = data[setting] * (ratio ? 100 : 1);
+  const current = ratio ? data.target_antag_ratio * 100 : data.midround_rate;
   const value = Number(input);
   const valid =
     input.trim() !== '' &&
@@ -257,8 +257,9 @@ const IncomeSetting = (props: {
         </>
       }
     >
-      {Number(current.toPrecision(6))}
-      {ratio ? '%' : ' pts / crew / min'}
+      {current == null
+        ? 'Determined by tier'
+        : `${Number(current.toPrecision(6))}${ratio ? '%' : ' pts / crew / min'}`}
     </LabeledList.Item>
   );
 };
@@ -267,6 +268,7 @@ const BudgetPanel = () => {
   const { data } = useBackend<Data>();
   const { budgets, budget_phase, last_tick_income } = data;
   const opening = budget_phase === 'opening';
+  const inDebt = !opening && budgets.midround.available < 0;
   return (
     <>
       <Section title={opening ? 'Opening adjustments' : 'Budget pools'}>
@@ -294,7 +296,9 @@ const BudgetPanel = () => {
         <Box color="label" my={1}>
           {opening
             ? 'Changes apply after the opening split. No pool can start below zero.'
-            : 'Only available points can be removed. Reserved points stay committed.'}
+            : inDebt
+              ? 'New latejoin and midround points repay the negative midround balance first.'
+              : 'Only available points can be removed. Reserved points stay committed.'}
         </Box>
         <LabeledList>
           <SavingPlan key={data.saving_for?.ref} />
@@ -311,9 +315,9 @@ const BudgetPanel = () => {
           )}
         </LabeledList>
         <Box color="label" mt={1}>
-          The rate is scaled by tier and Security staffing. Income rises when
-          living antagonist strength falls below the target. Changes last this
-          round only.
+          The tier sets the base rate and budget multiplier. Security staffing
+          scales income, which rises when living antagonist strength falls below
+          the target. Overrides last this round only.
         </Box>
       </Section>
     </>

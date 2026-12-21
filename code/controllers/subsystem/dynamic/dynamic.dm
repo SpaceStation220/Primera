@@ -7,7 +7,6 @@
  */
 SUBSYSTEM_DEF(dynamic)
 	name = "Dynamic"
-	ss_flags = SS_NO_INIT
 	wait = 5 MINUTES
 
 	// These vars just exist for admins interfacing with dynamic
@@ -35,7 +34,7 @@ SUBSYSTEM_DEF(dynamic)
 	var/list/budget = list(DYNAMIC_BUDGET_ROUNDSTART = 0, DYNAMIC_BUDGET_MIDROUND = 0, DYNAMIC_BUDGET_LATEJOIN = 0)
 	/// Signed lobby adjustments applied after splitting the opening budget.
 	var/list/opening_adjustments = list()
-	/// Income settings edited by admins take precedence over the roundstart config reload.
+	/// Round-only overrides keyed by setting, retained across tier selection and config reloads.
 	var/list/admin_income_settings = list()
 	/// Points committed to successful purchases by funding source.
 	var/list/spent = list(DYNAMIC_BUDGET_ROUNDSTART = 0, DYNAMIC_BUDGET_MIDROUND = 0, DYNAMIC_BUDGET_LATEJOIN = 0)
@@ -49,14 +48,10 @@ SUBSYSTEM_DEF(dynamic)
 	var/list/datum/dynamic_purchase/active_purchases = list()
 	/// Committed purchases in delivery order for weighting and round-end reporting.
 	var/list/datum/dynamic_purchase/completed_purchases = list()
-	/// Ckeys already counted toward opening or latejoin funds, including ready players who returned to the lobby.
-	var/list/budget_contributors = list()
+	/// One active contribution per ckey, mapped to a weak reference to its current mind.
+	var/list/datum/weakref/budget_contributors = list()
 	/// Station crew from the preliminary job assignment.
 	var/roundstart_crew = 0
-	/// Fraction of initial points available before latejoin.
-	var/roundstart_share = 0.7
-	/// Points per living crew member per minute before tier scaling.
-	var/midround_rate = 0.01
 	/// Fraction of midround income retained when all finite Security slots are vacant.
 	var/min_security_multiplier = 0.5
 	/// Target antagonist equivalents per living station crew member.
@@ -103,6 +98,12 @@ SUBSYSTEM_DEF(dynamic)
 	var/datum/dynamic_purchase/awaiting_veto
 	/// Whether random events that spawn antagonists or modify dynamic are enabled
 	var/antag_events_enabled = TRUE
+
+/// Track actual character entries and permanent departures independently of client connections.
+/datum/controller/subsystem/dynamic/Initialize()
+	RegisterSignal(SSdcs, COMSIG_GLOB_CREWMEMBER_JOINED, PROC_REF(on_character_entered))
+	RegisterSignals(SSdcs, list(COMSIG_GLOB_MIND_DNR, COMSIG_GLOB_MIND_ENTERED_CRYO), PROC_REF(on_character_departed))
+	return SS_INIT_SUCCESS
 
 /**
  * Return the shared ruleset definition for a type.
@@ -288,17 +289,11 @@ SUBSYSTEM_DEF(dynamic)
 		return
 
 	dynamic_config = json_decode(result["content"])
-	var/opening_share = dynamic_config["budget"]?["roundstart_share"]
-	var/income_rate = dynamic_config["budget"]?["midround_rate"]
 	var/security_floor = dynamic_config["budget"]?["min_security_multiplier"]
 	var/target_ratio = dynamic_config["budget"]?["target_antag_ratio"]
 	var/standard_cost = dynamic_config["budget"]?["standard_antag_cost"]
 	var/loss_bonus = dynamic_config["budget"]?["max_antag_loss_bonus"]
 	var/saving_minutes = dynamic_config["budget"]?["max_saving_time"]
-	if(isnum(opening_share) && opening_share >= 0 && opening_share <= 1)
-		roundstart_share = opening_share
-	if(isnum(income_rate) && income_rate >= 0 && !("midround_rate" in admin_income_settings))
-		midround_rate = income_rate
 	if(isnum(security_floor) && security_floor >= 0 && security_floor <= 1)
 		min_security_multiplier = security_floor
 	if(isnum(target_ratio) && target_ratio >= 0 && !("target_antag_ratio" in admin_income_settings))
@@ -582,8 +577,6 @@ SUBSYSTEM_DEF(dynamic)
  */
 /datum/controller/subsystem/dynamic/proc/build_dynamic_toml()
 	var/data = "\[budget\]\n"
-	data += "roundstart_share = [initial(roundstart_share)]\n"
-	data += "midround_rate = [initial(midround_rate)]\n"
 	data += "min_security_multiplier = [initial(min_security_multiplier)]\n"
 	data += "target_antag_ratio = [initial(target_antag_ratio)]\n"
 	data += "standard_antag_cost = [initial(standard_antag_cost)]\n"
@@ -609,6 +602,10 @@ SUBSYSTEM_DEF(dynamic)
 		data += "weight = [tier.weight]\n"
 		data += "advisory_report = \"[tier.advisory_report]\"\n"
 		data += "budget_multiplier = [tier.budget_multiplier]\n"
+		data += "population_soft_cap = [tier.population_soft_cap]\n"
+		data += "population_soft_cap_multiplier = [tier.population_soft_cap_multiplier]\n"
+		data += "roundstart_share = [tier.roundstart_share]\n"
+		data += "midround_rate = [tier.midround_rate]\n"
 		for(var/range in tier.ruleset_type_settings)
 			for(var/setting in list(TIME_THRESHOLD, EXECUTION_COOLDOWN_LOW, EXECUTION_COOLDOWN_HIGH))
 				var/duration = tier.ruleset_type_settings[range]?[setting] || 0

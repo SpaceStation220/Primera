@@ -5,7 +5,9 @@
  * station roster determines tier and population checks. Selection may sleep during lookups and template loading.
  */
 /datum/controller/subsystem/dynamic/proc/select_roundstart_antagonists()
-	refresh_roundstart_config()
+	load_config()
+	SEND_SIGNAL(src, COMSIG_DYNAMIC_PRE_ROUNDSTART, dynamic_config)
+	apply_roundstart_config()
 	prepare_roundstart_purchases(collect_roundstart_candidates())
 	start_dynamic_cooldowns()
 	return TRUE
@@ -30,11 +32,11 @@
 	if(!exclusive && !budget_disabled)
 		pick_roundstart_rulesets(options, antag_candidates)
 
-/// Refresh cached definitions after station traits have adjusted the round configuration.
-/datum/controller/subsystem/dynamic/proc/refresh_roundstart_config()
-	PRIVATE_PROC(TRUE)
-	load_config()
-	SEND_SIGNAL(src, COMSIG_DYNAMIC_PRE_ROUNDSTART, dynamic_config)
+/// Rebuild the selected lobby tier and refresh cached rulesets after station traits adjust the configuration.
+/datum/controller/subsystem/dynamic/proc/apply_roundstart_config()
+	if(current_tier)
+		set_tier(current_tier.type)
+
 	// Pregame queue and preview consumers may have looked up definitions before station traits ran.
 	for(var/path in rulesets)
 		var/datum/dynamic_ruleset/definition = rulesets[path]
@@ -43,8 +45,7 @@
 /**
  * Snapshot the accounts funding this round before any jobs are assigned.
  *
- * Rebuild the set on every setup attempt. A failed spawn can remove a player from the joined list
- * without undoing their contribution to the opening budget.
+ * Each ready account funds the opening once, even if character creation replaces its lobby mind.
  *
  * Arguments:
  * * lobby - Players present at the start of the job draw.
@@ -52,8 +53,9 @@
 /datum/controller/subsystem/dynamic/proc/record_roundstart_players(list/lobby)
 	budget_contributors.Cut()
 	for(var/mob/dead/new_player/player as anything in lobby)
-		if(player.ready == PLAYER_READY_TO_PLAY && player.ckey)
-			budget_contributors[player.ckey] = TRUE
+		if(player.ready == PLAYER_READY_TO_PLAY && player.ckey && !QDELETED(player.mind))
+			budget_contributors[player.ckey] = WEAKREF(player.mind)
+
 	return length(budget_contributors)
 
 /**
@@ -117,7 +119,7 @@
 	if(!current_tier)
 		pick_tier(roundstart_crew)
 
-	budget = initial_budget(ready_players, current_tier.budget_multiplier, opening_adjustments)
+	budget = initial_budget(ready_players, current_tier, opening_adjustments)
 	var/population_summary = "[ready_players] ready players, [roundstart_crew] preliminary crew"
 	var/budget_summary = "[budget[DYNAMIC_BUDGET_ROUNDSTART]] roundstart, [budget[DYNAMIC_BUDGET_LATEJOIN]] latejoin"
 	log_dynamic("Tier [current_tier.name], [population_summary]: [budget_summary].")

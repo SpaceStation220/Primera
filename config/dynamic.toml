@@ -1,7 +1,4 @@
 [budget]
-# Remaining share goes to latejoin.
-roundstart_share = 0.7
-midround_rate = 0.01
 # Income scales linearly from this fraction at zero living Security to 1 at full staffing.
 # Set to 1 to disable staffing adjustments. Only jobs with finite, positive slot counts participate.
 min_security_multiplier = 0.5
@@ -34,8 +31,18 @@ adjacent_advisory_chance = 15
 weight = 1
 min_pop = 30
 
+# Set population_soft_cap to 0 to disable it. Players above the cap contribute
+# population_soft_cap_multiplier of their usual points (0 = none, 1 = full).
+# Opening and latejoin count each account once until its current character chooses DNR or enters cryo.
+# Midround income counts living station crew.
+# Each tier splits its opening points by roundstart_share. Latejoin receives the remainder.
+# Base midround points per minute = crew after the soft cap * budget_multiplier * midround_rate.
 ["Greenshift"]
 budget_multiplier = 0
+population_soft_cap = 60
+population_soft_cap_multiplier = 0.5
+roundstart_share = 0
+midround_rate = 0
 name = "Greenshift"
 min_pop = 0
 weight = 2
@@ -52,6 +59,10 @@ ruleset_type_settings.latejoin.execution_cooldown_high = 20
 
 ["Low Chaos"]
 budget_multiplier = 1
+population_soft_cap = 60
+population_soft_cap_multiplier = 0.5
+roundstart_share = 0.6
+midround_rate = 0.009
 name = "Low Chaos"
 min_pop = 0
 weight = 8
@@ -68,6 +79,10 @@ ruleset_type_settings.latejoin.execution_cooldown_high = 20
 
 ["Low-Medium Chaos"]
 budget_multiplier = 1.25
+population_soft_cap = 60
+population_soft_cap_multiplier = 0.5
+roundstart_share = 0.7
+midround_rate = 0.01
 name = "Low-Medium Chaos"
 min_pop = 0
 weight = 46
@@ -84,6 +99,10 @@ ruleset_type_settings.latejoin.execution_cooldown_high = 20
 
 ["Medium-High Chaos"]
 budget_multiplier = 1.5
+population_soft_cap = 60
+population_soft_cap_multiplier = 0.5
+roundstart_share = 0.8
+midround_rate = 0.011
 name = "Medium-High Chaos"
 min_pop = 0
 weight = 36
@@ -100,6 +119,10 @@ ruleset_type_settings.latejoin.execution_cooldown_high = 20
 
 ["High Chaos"]
 budget_multiplier = 1.75
+population_soft_cap = 60
+population_soft_cap_multiplier = 0.5
+roundstart_share = 1
+midround_rate = 0.012
 name = "High Chaos"
 min_pop = 25
 weight = 10

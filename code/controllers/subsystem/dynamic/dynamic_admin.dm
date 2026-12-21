@@ -88,7 +88,7 @@ ADMIN_VERB(dynamic_panel, R_ADMIN, "Dynamic Panel", "Mess with dynamic.", ADMIN_
 	data["full_config"] = SSdynamic.get_config()
 	data["config_even_enabled"] = CONFIG_GET(flag/dynamic_config_enabled) && length(data["full_config"])
 	data["budget_phase"] = budget_phase()
-	data["midround_rate"] = SSdynamic.midround_rate
+	data["midround_rate"] = SSdynamic.get_midround_rate()
 	data["target_antag_ratio"] = SSdynamic.target_antag_ratio
 	data["last_tick_income"] = SSdynamic.last_tick_income
 	data["budgets"] = list()

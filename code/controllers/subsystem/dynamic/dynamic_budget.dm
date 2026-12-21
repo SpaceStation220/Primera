@@ -1,4 +1,78 @@
 /**
+ * Bind an existing account contribution to the entering mind or fund a new station entry.
+ *
+ * A replacement mind takes over the contribution until DNR or cryo releases it.
+ *
+ * Arguments:
+ * * source - Global signal dispatcher.
+ * * character - Character that has just entered the round.
+ */
+/datum/controller/subsystem/dynamic/proc/on_character_entered(datum/source, mob/living/character)
+	SIGNAL_HANDLER
+	if(!current_tier || budget_disabled || QDELETED(character.mind))
+		return
+
+	var/player_ckey = character.ckey || ckey(character.mind.key)
+	if(!player_ckey)
+		return
+
+	var/already_funded = (player_ckey in budget_contributors)
+	if(!already_funded && !is_station_crew(character.mind.assigned_role))
+		return
+
+	budget_contributors[player_ckey] = WEAKREF(character.mind)
+	if(!already_funded)
+		change_latejoin_budget(current_tier.contribution_points(length(budget_contributors)))
+
+/**
+ * Remove a contribution on DNR or cryo only if the departing mind still owns it.
+ *
+ * Arguments:
+ * * source - Global signal dispatcher.
+ * * departing_mind - Character leaving the round.
+ */
+/datum/controller/subsystem/dynamic/proc/on_character_departed(datum/source, datum/mind/departing_mind)
+	SIGNAL_HANDLER
+	if(!current_tier || budget_disabled || QDELETED(departing_mind))
+		return
+
+	var/datum/weakref/departing_ref = WEAKREF(departing_mind)
+	var/player_ckey = ckey(departing_mind.key) || departing_mind.current?.ckey
+	if(!player_ckey || budget_contributors[player_ckey] != departing_ref)
+		// Direct control can change the mind's key without another character entry.
+		player_ckey = null
+		for(var/contributor in budget_contributors)
+			if(budget_contributors[contributor] == departing_ref)
+				player_ckey = contributor
+				break
+
+		if(!player_ckey)
+			return
+
+	change_latejoin_budget(-current_tier.contribution_points(length(budget_contributors)))
+	budget_contributors -= player_ckey
+
+/**
+ * Debit available latejoin points first, carrying any shortfall as a negative midround balance.
+ *
+ * Latejoin credits repay that debt before becoming spendable. Reserved points remain untouched.
+ *
+ * Arguments:
+ * * delta - Signed change to the latejoin pool.
+ */
+/datum/controller/subsystem/dynamic/proc/change_latejoin_budget(delta)
+	PRIVATE_PROC(TRUE)
+
+	budget[DYNAMIC_BUDGET_LATEJOIN] += delta
+	if(budget[DYNAMIC_BUDGET_LATEJOIN] < 0)
+		budget[DYNAMIC_BUDGET_MIDROUND] += budget[DYNAMIC_BUDGET_LATEJOIN]
+		budget[DYNAMIC_BUDGET_LATEJOIN] = 0
+	else if(budget[DYNAMIC_BUDGET_MIDROUND] < 0)
+		var/repayment = min(budget[DYNAMIC_BUDGET_LATEJOIN], -budget[DYNAMIC_BUDGET_MIDROUND])
+		budget[DYNAMIC_BUDGET_LATEJOIN] -= repayment
+		budget[DYNAMIC_BUDGET_MIDROUND] += repayment
+
+/**
  * Sample living crew, Security staffing and antagonists to calculate current points per minute.
  *
  * Both live accrual and midround purchase forecasts use this calculation.
@@ -22,7 +96,7 @@
 		if(job.total_positions > 0 && (job in security_jobs))
 			living_security++
 	var/security_ratio = security_slots ? min(living_security / security_slots, 1) : 1
-	return midround_income(crew, current_tier.budget_multiplier, living_antag_points(), security_ratio)
+	return midround_income(crew, current_tier, living_antag_points(), security_ratio)
 
 /**
  * Sum the purchase value of living antagonists, counting each mind's most expensive active role once.
@@ -64,20 +138,33 @@
 	return points
 
 /**
+ * Return the base rate for a tier, or null while the lobby is waiting for a tier.
+ *
+ * Arguments:
+ * * tier - Defaults to the live tier. Preview tiers use their configured rates without admin overrides.
+ */
+/datum/controller/subsystem/dynamic/proc/get_midround_rate(datum/dynamic_tier/tier = current_tier)
+	if(tier == current_tier && ("midround_rate" in admin_income_settings))
+		return admin_income_settings["midround_rate"]
+
+	return tier?.midround_rate
+
+/**
  * Calculate points per minute at a fixed station population.
  *
  * Security staffing scales the base rate before applying the bonus for missing antagonist points.
+ * The target uses the actual crew count even when the soft cap reduces base income.
  * Previews without a roster use the base rate.
  *
  * Arguments:
  * * crew - Station crew count.
- * * multiplier - Budget multiplier of the selected tier.
+ * * tier - Selected tier supplying the multiplier and base income rate.
  * * antag_points - Combined value of living antagonists, or null for a base rate preview.
  * * security_ratio - Fraction of finite Security slots filled by living crew. Defaults to full staffing.
  */
-/datum/controller/subsystem/dynamic/proc/midround_income(crew, multiplier, antag_points = null, security_ratio = 1)
+/datum/controller/subsystem/dynamic/proc/midround_income(crew, datum/dynamic_tier/tier, antag_points = null, security_ratio = 1)
 	var/security_multiplier = min_security_multiplier + (1 - min_security_multiplier) * security_ratio
-	var/base_income = crew * multiplier * midround_rate * security_multiplier
+	var/base_income = tier.budget_population(crew) * tier.budget_multiplier * get_midround_rate(tier) * security_multiplier
 	var/target_points = crew * target_antag_ratio * standard_antag_cost
 	if(isnull(antag_points) || target_points <= 0 || antag_points >= target_points)
 		return base_income
@@ -92,19 +179,21 @@
  *
  * Arguments:
  * * ready_players - Number of ready players before the preliminary job draw.
- * * multiplier - Budget multiplier of the selected tier.
+ * * tier - Selected tier supplying the multiplier and opening split.
  * * adjustments - Optional signed adjustments for this round, omitted for simulations.
  */
-/datum/controller/subsystem/dynamic/proc/initial_budget(ready_players, multiplier, list/adjustments)
-	var/total = ready_players * multiplier
-	var/start = total * roundstart_share
+/datum/controller/subsystem/dynamic/proc/initial_budget(ready_players, datum/dynamic_tier/tier, list/adjustments)
+	var/total = tier.budget_population(ready_players) * tier.budget_multiplier
+	var/start = total * tier.roundstart_share
 	var/list/points = list(DYNAMIC_BUDGET_ROUNDSTART = start, DYNAMIC_BUDGET_LATEJOIN = total - start, DYNAMIC_BUDGET_MIDROUND = 0)
 	for(var/pool in adjustments)
 		points[pool] = max(0, points[pool] + adjustments[pool])
 	return points
 
 /**
- * Apply an admin adjustment to one pool without touching reservations, loans or spending history.
+ * Apply an admin adjustment without touching reservations or spending history.
+ *
+ * Additions can repay a negative midround balance. Manual deductions cannot create or increase debt.
  *
  * Arguments:
  * * pool - Funding source to adjust.
@@ -120,9 +209,12 @@
 	var/adjusted = balances[pool] + delta
 	if(!IS_FINITE(adjusted) || abs(adjusted) >= SHORT_REAL_LIMIT || adjusted == balances[pool])
 		return FALSE
-	if(adjusted < 0 && (!pregame || pool == DYNAMIC_BUDGET_MIDROUND))
+	if(delta < 0 && adjusted < 0 && (!pregame || pool == DYNAMIC_BUDGET_MIDROUND))
 		return FALSE
-	balances[pool] = adjusted
+	if(!pregame && pool == DYNAMIC_BUDGET_LATEJOIN)
+		change_latejoin_budget(delta)
+	else
+		balances[pool] = adjusted
 	return TRUE
 
 /**
@@ -150,7 +242,8 @@
 		return FALSE
 	switch(setting)
 		if("midround_rate")
-			if(value == midround_rate)
+			var/current_rate = get_midround_rate()
+			if(!isnull(current_rate) && value == current_rate)
 				return FALSE
 		if("target_antag_ratio")
 			if(value > 1 || value == target_antag_ratio)
@@ -159,10 +252,8 @@
 			return FALSE
 	if(!isnull(last_income) && current_tier?.budget_multiplier && world.time > last_income)
 		accrue_midround_income(current_midround_income())
-	admin_income_settings |= setting
-	if(setting == "midround_rate")
-		midround_rate = value
-	else
+	admin_income_settings[setting] = value
+	if(setting == "target_antag_ratio")
 		target_antag_ratio = value
 	return TRUE
 
@@ -173,7 +264,7 @@
  */
 /datum/controller/subsystem/dynamic/proc/finish_roundstart()
 	opening_adjustments.Cut()
-	budget[DYNAMIC_BUDGET_LATEJOIN] += budget[DYNAMIC_BUDGET_ROUNDSTART]
+	change_latejoin_budget(budget[DYNAMIC_BUDGET_ROUNDSTART])
 	budget[DYNAMIC_BUDGET_ROUNDSTART] = 0
 	last_income = world.time
 	var/roundstart_spent = spent[DYNAMIC_BUDGET_ROUNDSTART]
@@ -206,7 +297,7 @@
 	return total
 
 /**
- * Return the total currently spendable by a purchase.
+ * Return the net balance for a purchase, including any outstanding midround debt.
  *
  * Midround purchases can draw on the unreserved latejoin balance after exhausting their primary pool.
  *
@@ -262,7 +353,7 @@
 	if(purchase.selected_ruleset != purchase.resolved_ruleset)
 		if(!get_ruleset_weight(purchase.selected_ruleset, population, current_tier.tier, points, purchase))
 			return FALSE
-			
+
 	return get_ruleset_weight(purchase.resolved_ruleset, population, current_tier.tier, points, purchase) > 0
 
 /**
@@ -287,7 +378,7 @@
 
 	purchase.unit_cost = purchase.resolved_ruleset.cost
 	active_purchases += purchase
-	var/primary = min(budget[pool], price)
+	var/primary = clamp(budget[pool], 0, price)
 	if(primary > 0)
 		purchase.reservations[pool] = primary
 		budget[pool] -= primary
@@ -320,6 +411,9 @@
 		purchase.charged += paid
 		charge -= paid
 		var/destination = pool == DYNAMIC_BUDGET_ROUNDSTART && !isnull(last_income) ? DYNAMIC_BUDGET_LATEJOIN : pool
-		budget[destination] += held - paid
+		if(destination == DYNAMIC_BUDGET_LATEJOIN)
+			change_latejoin_budget(held - paid)
+		else
+			budget[destination] += held - paid
 		log_dynamic("[purchase.resolved_ruleset.config_tag] spent [paid] from [pool], returned [held - paid] to [destination].")
 	purchase.reservations.Cut()

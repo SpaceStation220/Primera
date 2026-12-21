@@ -87,7 +87,8 @@
 		"budget", "spent", "active_purchases", "budget_disabled", "current_tier", "midround_cooldown",
 		"budget_contributors", "wait", "next_fire", "opening_adjustments", "admin_income_settings", "last_tick_income",
 		"completed_purchases", "admin_disabled_rulesets", "queued_purchases", "roundstart_crew",
-		"last_income", "roundstart_share", "midround_rate", "antag_tokens_enabled", "latejoin_cooldown",
+		"last_income", "antag_tokens_enabled", "latejoin_cooldown",
+		"latejoin_ruleset_start", "failed_latejoins", "admin_forcing_next_latejoin", "dynamic_config",
 		"min_security_multiplier", "target_antag_ratio", "standard_antag_cost", "max_antag_loss_bonus",
 		"death_penalty", "planned_midround", "awaiting_veto", "admin_forcing_next_heavy",
 		"heavy_ruleset_start", "light_ruleset_start", "admin_forcing_next_light", "max_saving_minutes",
@@ -174,9 +175,14 @@
 /datum/unit_test/dynamic_budget/preview_history/Run()
 	setup_budget()
 	GLOB.ghost_role_flags |= GHOSTROLE_MIDROUND_EVENT
-	original["dynamic_config"] = SSdynamic.dynamic_config
-	SSdynamic.dynamic_config = list("High Chaos" = list("budget_multiplier" = 1))
-	SSdynamic.roundstart_share = 0.8
+	SSdynamic.dynamic_config = list("High Chaos" = list(
+		"budget_multiplier" = 1,
+		"population_soft_cap" = 80,
+		"population_soft_cap_multiplier" = 0.25,
+		"roundstart_share" = 0.8,
+		"midround_rate" = 0.02,
+	))
+	SSdynamic.set_income_setting("midround_rate", 0)
 	SSdynamic.rulesets = list()
 	var/datum/dynamic_ruleset/roundstart/wizard/wizard = allocate(__IMPLIED_TYPE__)
 	var/datum/dynamic_ruleset/midround/from_ghosts/wizard/midround_wizard = allocate(__IMPLIED_TYPE__)
@@ -194,6 +200,9 @@
 	preview.roundstart_rulesets = list(wizard, traitor, mass)
 	preview.midround_rulesets = list(midround_wizard)
 	preview.update_reports()
+	TEST_ASSERT_EQUAL(preview.points[DYNAMIC_BUDGET_ROUNDSTART], 68, "Preview ignored the selected tier's cap, multiplier or split")
+	TEST_ASSERT_EQUAL(preview.points[DYNAMIC_BUDGET_LATEJOIN], 17, "Preview lost the complementary share")
+	TEST_ASSERT(abs(preview.income - 1.7) < 0.0001, "Preview ignored the selected tier's income settings")
 	var/list/opening = preview.roundstart_ruleset_report
 	TEST_ASSERT_EQUAL(opening[wizard]["weight"], wizard.get_weight(100, preview.tier), "A completed Wizard affected the opening preview")
 	TEST_ASSERT_EQUAL(opening[traitor]["weight"], traitor.weight, "An active purchase reduced the preview weight")
@@ -226,49 +235,129 @@
 	TEST_ASSERT(SSdynamic.reserve_purchase(ordinary_slot, 1), "Failed checkout blocked the ordinary replacement")
 	ordinary_slot.cancel("Replacement released.")
 
-/// Initial funding retains fractional points and midround starts empty under either split.
+/// Check the opening accounts and per-minute income for forty ready and living crew.
+/datum/unit_test/dynamic_budget/distribution/proc/check_tier(tier_type, opening, latejoin, income)
+	var/datum/dynamic_tier/tier = allocate(tier_type)
+	var/list/points = SSdynamic.initial_budget(40, tier)
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART], opening, "Unexpected opening budget for [tier.name]")
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_LATEJOIN], latejoin, "Unexpected latejoin budget for [tier.name]")
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_MIDROUND], 0, "Midround received initial funds for [tier.name]")
+	TEST_ASSERT(abs(SSdynamic.midround_income(40, tier) - income) < 0.0001, "Unexpected income for [tier.name]")
+
+/// Each tier determines its own funding split and base income before staffing and antagonist adjustments.
 /datum/unit_test/dynamic_budget/distribution/Run()
 	setup_budget()
-	SSdynamic.roundstart_share = 0.8
-	var/list/tier_multipliers = list(
-		/datum/dynamic_tier/greenshift = 0,
-		/datum/dynamic_tier/low = 1,
-		/datum/dynamic_tier/lowmedium = 1.25,
-		/datum/dynamic_tier/mediumhigh = 1.5,
-		/datum/dynamic_tier/high = 1.75,
-	)
-	for(var/datum/dynamic_tier/tier as anything in tier_multipliers)
-		TEST_ASSERT_EQUAL(initial(tier.budget_multiplier), tier_multipliers[tier], "Unexpected budget multiplier for [tier]")
-	var/list/points = SSdynamic.initial_budget(37, SSdynamic.current_tier.budget_multiplier)
-	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART], 37, "Incorrect 80% allocation at elevated tier")
-	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_LATEJOIN], 9.25, "Fractional latejoin points were lost")
-	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_MIDROUND], 0, "Midround received initial funds")
-	SSdynamic.roundstart_share = 0.5
-	points = SSdynamic.initial_budget(33, 0.75)
-	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART], 12.375, "Custom allocation rounded the roundstart balance")
-	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_LATEJOIN], 12.375, "Custom allocation lost the complementary share")
-	SSdynamic.midround_rate = 0.01
-	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, 1.25), 0.5, "Income ignored the population or tier")
+	check_tier(/datum/dynamic_tier/greenshift, 0, 0, 0)
+	check_tier(/datum/dynamic_tier/low, 24, 16, 0.36)
+	check_tier(/datum/dynamic_tier/lowmedium, 35, 15, 0.5)
+	check_tier(/datum/dynamic_tier/mediumhigh, 48, 12, 0.66)
+	check_tier(/datum/dynamic_tier/high, 70, 0, 0.84)
+
+	var/datum/dynamic_tier/tier = SSdynamic.current_tier
 	SSdynamic.min_security_multiplier = 0.5
 	SSdynamic.standard_antag_cost = 10
 	SSdynamic.target_antag_ratio = 0.1
 	SSdynamic.max_antag_loss_bonus = 1
-	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, 1.25, 40, 0), 0.25, "No security should apply the configured floor")
-	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, 1.25, 20, 0.5), 0.5625, "Half security and half antagonist strength scaled incorrectly")
-	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, 1.25, 0), 1, "Losing all antagonists should apply the full bonus")
-	points = SSdynamic.initial_budget(100, 0)
-	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART] + points[DYNAMIC_BUDGET_LATEJOIN], 0, "Greenshift funded antagonists")
-	TEST_ASSERT_EQUAL(SSdynamic.midround_income(100, 0), 0, "Greenshift generated income")
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, tier, 40, 0), 0.25, "No security should apply the configured floor")
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, tier, 20, 0.5), 0.5625, "Half security and half antagonist strength scaled incorrectly")
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, tier, 0), 1, "Losing all antagonists should apply the full bonus")
+
+/// The tier discounts only the excess population, before the budget split and income modifiers.
+/datum/unit_test/dynamic_budget/population_soft_cap/Run()
+	setup_budget()
+	var/datum/dynamic_tier/tier = SSdynamic.current_tier
+	var/list/points = SSdynamic.initial_budget(60, tier)
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART] + points[DYNAMIC_BUDGET_LATEJOIN], 75, "The last full-value player was discounted")
+	points = SSdynamic.initial_budget(61, tier)
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART] + points[DYNAMIC_BUDGET_LATEJOIN], 75.625, "The first player over the cap should contribute half points")
+	points = SSdynamic.initial_budget(120, tier)
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART], 78.75, "The soft cap changed the opening split")
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_LATEJOIN], 33.75, "The soft cap changed the latejoin split")
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(120, tier), 1.125, "Base income should count 90 full-value crew")
+	SSdynamic.target_antag_ratio = 0.1
+	SSdynamic.standard_antag_cost = 10
+	SSdynamic.max_antag_loss_bonus = 1
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(120, tier, 60), 1.6875, "The antagonist target must still count all 120 crew")
+
+	TEST_ASSERT(!tier.set_config_value("population_soft_cap", -1), "Accepted a negative cap")
+	TEST_ASSERT(!tier.set_config_value("population_soft_cap", 1.5), "Accepted a fractional cap")
+	TEST_ASSERT(!tier.set_config_value("population_soft_cap_multiplier", -0.1), "Accepted a negative contribution")
+	TEST_ASSERT(!tier.set_config_value("population_soft_cap_multiplier", 1.1), "Accepted a contribution above full value")
+	TEST_ASSERT(tier.set_config_value("population_soft_cap_multiplier", 1), "Rejected full credit")
+	TEST_ASSERT_EQUAL(tier.budget_population(120), 120, "Full credit discounted players above the cap")
+	TEST_ASSERT(tier.set_config_value("population_soft_cap_multiplier", 0), "Rejected zero credit")
+	TEST_ASSERT_EQUAL(tier.budget_population(120), 60, "Players above the cap still contributed at zero credit")
+	TEST_ASSERT(tier.set_config_value("population_soft_cap", 0), "Could not disable the soft cap")
+	points = SSdynamic.initial_budget(120, tier)
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART] + points[DYNAMIC_BUDGET_LATEJOIN], 150, "Disabling the soft cap still discounted opening points")
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(120, tier), 1.5, "Disabling the soft cap still discounted income")
+
+/// Only tier settings override compiled defaults. Lobby edits apply only to the live round.
+/datum/unit_test/dynamic_budget/tier_config/Run()
+	setup_budget()
+	var/list/settings = list(
+		"budget" = list("roundstart_share" = 0.3, "midround_rate" = 0.05),
+		"Low Chaos" = list("budget_multiplier" = 0.75, "roundstart_share" = 0.5, "midround_rate" = 0.02),
+		"High Chaos" = list("roundstart_share" = 1, "midround_rate" = 0),
+	)
+	var/datum/dynamic_tier/lowmedium/unconfigured = allocate(__IMPLIED_TYPE__, settings)
+	TEST_ASSERT_EQUAL(unconfigured.roundstart_share, initial(unconfigured.roundstart_share), "Global share replaced the tier default")
+	TEST_ASSERT_EQUAL(unconfigured.midround_rate, initial(unconfigured.midround_rate), "Global rate replaced the tier default")
+	var/datum/dynamic_tier/low/low = allocate(__IMPLIED_TYPE__, settings)
+	var/list/points = SSdynamic.initial_budget(33, low)
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART], 12.375, "Custom allocation rounded the roundstart balance")
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_LATEJOIN], 12.375, "Custom allocation lost the complementary share")
+	TEST_ASSERT_EQUAL(low.midround_rate, 0.02, "Configured tier rate was ignored")
+	var/datum/dynamic_tier/high/high = allocate(__IMPLIED_TYPE__, settings)
+	TEST_ASSERT(!high.set_config_value("roundstart_share", 1.1), "Accepted a share over 100%")
+	TEST_ASSERT(!high.set_config_value("roundstart_share", -0.1), "Accepted a negative share")
+	TEST_ASSERT(!high.set_config_value("midround_rate", -1), "Accepted a negative rate")
+	TEST_ASSERT_EQUAL(high.roundstart_share, 1, "Invalid share changed the configured split")
+	TEST_ASSERT_EQUAL(high.midround_rate, 0, "Invalid rate resumed a paused tier")
+
+	SSdynamic.current_tier = null
+	TEST_ASSERT_NULL(SSdynamic.get_midround_rate(), "Lobby displayed a rate before choosing a tier")
+	TEST_ASSERT(SSdynamic.set_income_setting("midround_rate", 0), "Could not pause income before tier selection")
+	SSdynamic.current_tier = low
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, low), 0, "Picking a tier erased the lobby override")
+	TEST_ASSERT_EQUAL(low.midround_rate, 0.02, "Lobby override changed the tier configuration")
+
+/// A lobby selection keeps its tier and admin overrides while picking up the final round configuration.
+/datum/unit_test/dynamic_budget/tier_refresh/Run()
+	setup_budget()
+	SSdynamic.rulesets = list()
+	SSdynamic.dynamic_config = list("Low-Medium Chaos" = list("budget_multiplier" = 2))
+	SSdynamic.set_tier(/datum/dynamic_tier/lowmedium)
+	allocated += SSdynamic.current_tier
+	TEST_ASSERT(SSdynamic.set_income_setting("midround_rate", 0), "Could not pause income in the lobby")
+
+	SSdynamic.dynamic_config = list("Low-Medium Chaos" = list(
+		"population_soft_cap" = 40,
+		"population_soft_cap_multiplier" = 0.25,
+		"roundstart_share" = 0.8,
+		"midround_rate" = 0.02,
+	))
+	SSdynamic.apply_roundstart_config()
+	var/datum/dynamic_tier/tier = SSdynamic.current_tier
+	allocated |= tier
+	TEST_ASSERT(istype(tier, /datum/dynamic_tier/lowmedium), "Roundstart replaced the selected tier")
+	TEST_ASSERT_EQUAL(tier.budget_multiplier, initial(tier.budget_multiplier), "Removed lobby setting survived the refresh")
+	TEST_ASSERT_EQUAL(tier.midround_rate, 0.02, "Roundstart missed the updated tier rate")
+	TEST_ASSERT_EQUAL(SSdynamic.get_midround_rate(), 0, "Roundstart dropped the admin override")
+	var/list/points = SSdynamic.initial_budget(80, tier)
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART], 50, "Roundstart used stale population or share settings")
+	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_LATEJOIN], 12.5, "Latejoin did not receive the refreshed remainder")
 
 /// Admin edits apply to one pool and cannot spend a reservation or a loan from another pool.
 /datum/unit_test/dynamic_budget/admin_adjustments/Run()
 	setup_borrowing()
-	SSdynamic.roundstart_share = 0.8
+	SSdynamic.current_tier.budget_multiplier = 1
+	SSdynamic.current_tier.roundstart_share = 0.8
 	TEST_ASSERT(SSdynamic.adjust_budget(DYNAMIC_BUDGET_ROUNDSTART, -5, TRUE), "Opening deduction rejected")
 	TEST_ASSERT(SSdynamic.adjust_budget(DYNAMIC_BUDGET_LATEJOIN, -20, TRUE), "Latejoin deduction rejected")
 	TEST_ASSERT(SSdynamic.adjust_budget(DYNAMIC_BUDGET_MIDROUND, 6.5, TRUE), "Midround seed rejected")
 	TEST_ASSERT(!SSdynamic.adjust_budget(DYNAMIC_BUDGET_MIDROUND, -7, TRUE), "Midround opened in debt")
-	var/list/points = SSdynamic.initial_budget(50, 1, SSdynamic.opening_adjustments)
+	var/list/points = SSdynamic.initial_budget(50, SSdynamic.current_tier, SSdynamic.opening_adjustments)
 	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_ROUNDSTART], 35, "Opening deduction changed the split")
 	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_LATEJOIN], 0, "Opening deduction created debt")
 	TEST_ASSERT_EQUAL(points[DYNAMIC_BUDGET_MIDROUND], 6.5, "Midround seed lost at roundstart")
@@ -299,7 +388,7 @@
 	crew.mind.set_assigned_role(SSjob.get_job_type(/datum/job/doctor))
 	original_players = GLOB.player_list
 	GLOB.player_list = list(crew)
-	SSdynamic.midround_rate = 0.2
+	SSdynamic.current_tier.midround_rate = 0.2
 	SSdynamic.min_security_multiplier = 1
 	SSdynamic.target_antag_ratio = 0.1
 	SSdynamic.max_antag_loss_bonus = 1
@@ -320,7 +409,7 @@
 	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], 2.5, "Rate change lost earned income")
 	TEST_ASSERT_EQUAL(SSdynamic.last_tick_income, 1.25, "A rate change overwrote the last tick's payment")
 	TEST_ASSERT_EQUAL(SSdynamic.last_income, world.time, "Income clock was not advanced")
-	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, 1.25, 0), 0, "Income continued at a zero rate")
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, SSdynamic.current_tier, 0), 0, "Income continued at a zero rate")
 
 /// A stale cancellation must never discard a newer savings target or its funding.
 /datum/unit_test/dynamic_budget/admin_cancel_saving/Run()
@@ -341,8 +430,9 @@
 /// Only unreserved points roll over. A later cancellation credits latejoin exactly once.
 /datum/unit_test/dynamic_budget/rollover/Run()
 	setup_budget()
-	SSdynamic.roundstart_share = 0.8
-	SSdynamic.budget = SSdynamic.initial_budget(30, 1)
+	SSdynamic.current_tier.budget_multiplier = 1
+	SSdynamic.current_tier.roundstart_share = 0.8
+	SSdynamic.budget = SSdynamic.initial_budget(30, SSdynamic.current_tier)
 	var/datum/dynamic_ruleset/roundstart/traitor/role = allocate(__IMPLIED_TYPE__)
 	var/datum/dynamic_purchase/delivered = preparing_purchase(role, DYNAMIC_BUDGET_ROUNDSTART)
 	var/datum/dynamic_purchase/pending = preparing_purchase(role, DYNAMIC_BUDGET_ROUNDSTART)
@@ -573,46 +663,129 @@
 	SSdynamic.completed_purchases -= blob
 	TEST_ASSERT_EQUAL(SSdynamic.living_antag_points(), 10, "An external antagonist did not receive the standard price")
 
-/// A concurrent antagonist roll must not swallow a first join or cause duplicate funding.
+/// Give a newly entered character its own mind, even when the same account played another character.
+/datum/unit_test/dynamic_budget/latejoin/proc/enter_character(player_ckey, datum/job/job, datum/client_interface/account)
+	var/mob/living/carbon/human/character = allocate(/mob/living/carbon/human/consistent)
+	character.mind = allocate(/datum/mind, player_ckey)
+	character.mind.set_current(character)
+	character.mind.set_assigned_role(job)
+	if(account)
+		account.mob = character
+		character.mock_client = account
+		character.key = account.key
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_CREWMEMBER_JOINED, character, job.title)
+	return character
+
+/// Each account funds one entry at a time, independently of a concurrent antagonist roll.
 /datum/unit_test/dynamic_budget/latejoin/Run()
 	setup_budget()
+	SSdynamic.current_tier.population_soft_cap = 3
+	SSdynamic.current_tier.population_soft_cap_multiplier = 0.25
 	var/datum/dynamic_ruleset/latejoin/traitor/role = allocate(__IMPLIED_TYPE__)
 	var/datum/dynamic_purchase/active = allocate(/datum/dynamic_purchase, role, DYNAMIC_BUDGET_LATEJOIN, TRUE)
 	active.state = PURCHASE_PREPARING
 	TEST_ASSERT(SSdynamic.reserve_purchase(active, 1), "Could not start concurrent selection")
-	var/mob/living/carbon/human/player = allocate(__IMPLIED_TYPE__)
 	var/datum/job/assistant/station_job = SSjob.get_job_type(/datum/job/assistant)
 	var/mob/dead/new_player/lobby = allocate(/mob/dead/new_player)
 	lobby.key = "dynamicready"
+	lobby.mind = allocate(/datum/mind, lobby.key)
 	lobby.ready = PLAYER_READY_TO_PLAY
 	TEST_ASSERT_EQUAL(SSdynamic.record_roundstart_players(list(lobby)), 1, "A ready player did not fund the opening pools")
+	TEST_ASSERT_EQUAL(SSdynamic.budget_contributors["dynamicready"], WEAKREF(lobby.mind), "Opening funding did not record the lobby mind")
 	lobby.key = null
-	player.key = "dynamicready"
-	SSdynamic.on_latejoin(player, station_job)
-	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 0, "A rejected roundstart player funded the budget twice")
+	var/mob/living/opening = enter_character("dynamicready", station_job)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 0, "A ready player funded the budget twice")
+	TEST_ASSERT_EQUAL(SSdynamic.budget_contributors["dynamicready"], WEAKREF(opening.mind), "Entry did not replace the lobby mind")
+	QDEL_NULL(opening.mind)
+	opening = enter_character("dynamicready", station_job)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 0, "Retrying a failed spawn created points")
 
-	player.key = "dynamicarrival"
-	SSdynamic.on_latejoin(player, station_job)
-	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 1.25, "Busy antagonist selection lost a first join")
+	var/mob/living/arrival = enter_character("dynamicarrival", station_job)
+	SSdynamic.on_latejoin(arrival, station_job)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 1.25, "Busy antagonist selection lost a station entry")
 	TEST_ASSERT(SSdynamic.has_active_purchase(DYNAMIC_BUDGET_LATEJOIN), "A concurrent join cleared the active selection lock")
-	SSdynamic.on_latejoin(player, station_job)
-	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 1.25, "A returning player funded latejoin twice")
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_CREWMEMBER_JOINED, arrival, station_job.title)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 1.25, "The same character funded latejoin twice")
 
-	player.key = "dynamicaway"
 	var/datum/job/away_mission/away_job = SSjob.get_job_type(/datum/job/away_mission/nt_patrol_medic)
 	TEST_ASSERT(away_job, "Missing away mission job")
-	SSdynamic.on_latejoin(player, away_job)
-	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 1.25, "Away personnel funded station antagonists")
-	SSdynamic.on_latejoin(player, station_job)
+	var/mob/living/away = enter_character("dynamicaway", away_job)
+	SSdynamic.on_character_departed(SSdcs, away.mind)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 1.25, "Away personnel changed station funding")
+	enter_character("dynamicaway", station_job)
 	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.5, "An earlier away mission prevented a station contribution")
-	SSdynamic.on_latejoin(player, station_job)
-	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.5, "A former away crew member funded latejoin twice")
 
-	player.key = "dynamicdisabled"
+	var/mob/living/replacement = enter_character("dynamicarrival", station_job)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.5, "Replacing a funded mind created a second contribution")
+	TEST_ASSERT_EQUAL(SSdynamic.budget_contributors["dynamicarrival"], WEAKREF(replacement.mind), "The replacement mind did not take over the contribution")
+	SSdynamic.on_character_departed(SSdcs, arrival.mind)
+	TEST_ASSERT_EQUAL(length(SSdynamic.budget_contributors), 3, "A stale departure removed the replacement's contribution")
+	enter_character("dynamicovercap", station_job)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.8125, "The fourth account missed the reduced contribution")
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MIND_DNR, opening.mind)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.5, "Departure did not reverse the marginal contribution")
+	SSdynamic.on_character_departed(SSdcs, opening.mind)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.5, "A second departure charged the same character twice")
+	enter_character("dynamicready", station_job)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.8125, "An account could not contribute again after DNR")
 	SSdynamic.budget_disabled = TRUE
-	SSdynamic.on_latejoin(player, station_job)
-	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.5, "A disabled budget accumulated latejoin points")
-	player.key = null
+	enter_character("dynamicdisabled", station_job)
+	SSdynamic.on_character_departed(SSdcs, replacement.mind)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.8125, "A disabled budget changed on entry or departure")
+
+/// Direct control changes the mind's key without transferring either account's contribution.
+/datum/unit_test/dynamic_budget/latejoin/control_transfer/Run()
+	setup_budget()
+	var/datum/job/station_job = SSjob.get_job_type(/datum/job/assistant)
+	var/mob/living/transferred = enter_character("dynamicoriginal", station_job)
+	var/mob/living/other = enter_character("dynamiccontroller", station_job)
+	transferred.mind.key = other.mind.key
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MIND_ENTERED_CRYO, transferred.mind)
+	TEST_ASSERT_NULL(SSdynamic.budget_contributors["dynamicoriginal"], "Cryo left the original account funded")
+	TEST_ASSERT_EQUAL(SSdynamic.budget_contributors["dynamiccontroller"], WEAKREF(other.mind), "Cryo removed the controller's own contribution")
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 1.25, "Cryo did not reverse exactly one contribution")
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MIND_DNR, transferred.mind)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 1.25, "A repeated departure charged the controller")
+	enter_character("dynamicoriginal", station_job)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 2.5, "The original account could not contribute again")
+
+/// Departures exhaust latejoin first, leave reservations intact and allow a negative midround balance.
+/datum/unit_test/dynamic_budget/latejoin/departure/Run()
+	setup_borrowing()
+	SSdynamic.last_income = world.time
+	var/datum/job/assistant/station_job = SSjob.get_job_type(/datum/job/assistant)
+	var/mob/living/first = enter_character("dynamicreturn", station_job)
+	SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN] = 0.5
+	SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND] = 0.25
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MIND_ENTERED_CRYO, first.mind)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 0, "Cryo did not exhaust latejoin first")
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], -0.5, "Cryo lost the unfunded remainder")
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_MIND_DNR, first.mind)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], -0.5, "DNR after cryo charged the same mind twice")
+	var/datum/dynamic_ruleset/midround/from_living/traitor/role = allocate(__IMPLIED_TYPE__)
+	var/datum/dynamic_purchase/forced = allocate(/datum/dynamic_purchase, role, DYNAMIC_BUDGET_MIDROUND, TRUE)
+	forced.state = PURCHASE_PREPARING
+	TEST_ASSERT(SSdynamic.reserve_purchase(forced, 1), "Debt blocked a forced purchase")
+	TEST_ASSERT_EQUAL(length(forced.reservations), 0, "A forced purchase borrowed the outstanding debt")
+	SSdynamic.finish_purchase(forced, 0)
+
+	var/mob/living/second = enter_character("dynamicreturn", station_job)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], 0, "New entry did not repay the shortfall")
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 0.75, "New entry created points while in debt")
+	SSdynamic.on_character_departed(SSdcs, first.mind)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 0.75, "An old character removed its replacement's contribution")
+
+	SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN] = role.cost
+	role.min_pop = 0
+	var/datum/dynamic_purchase/held = preparing_purchase(role, DYNAMIC_BUDGET_MIDROUND)
+	TEST_ASSERT(SSdynamic.reserve_purchase(held, 1), "Could not reserve borrowed points")
+	SSdynamic.on_character_departed(SSdcs, second.mind)
+	TEST_ASSERT_EQUAL(SSdynamic.reserved_points(DYNAMIC_BUDGET_LATEJOIN), role.cost, "Departure took reserved points")
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], -1.25, "Departure erased the shortfall")
+	TEST_ASSERT(SSdynamic.adjust_budget(DYNAMIC_BUDGET_MIDROUND, 0.25, FALSE), "Could not partially repay a negative balance")
+	SSdynamic.finish_purchase(held, 0)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND], 0, "Refund bypassed the outstanding debt")
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], role.cost - 1, "Refund created extra latejoin points")
 
 /// Refunding a fully borrowed purchase leaves other purchases in both pools intact.
 /datum/unit_test/dynamic_budget/fully_borrowed/Run()
@@ -787,7 +960,7 @@
 	SSdynamic.admin_veto_window = 0
 	SSdynamic.admin_forcing_next_light = TRUE
 	SSdynamic.last_income = world.time
-	SSdynamic.midround_rate = 0.2
+	SSdynamic.current_tier.midround_rate = 0.2
 	SSdynamic.min_security_multiplier = 1
 	SSdynamic.max_antag_loss_bonus = 0
 	SSdynamic.budget[DYNAMIC_BUDGET_MIDROUND] = 5
@@ -892,6 +1065,69 @@
 /datum/dynamic_ruleset/latejoin/test_arrival/passes_candidate_roll(mob/candidate)
 	rolls++
 	return TRUE
+
+/datum/dynamic_ruleset/latejoin/test_arrival/count_player_antag_episodes(ckey)
+	return 0
+
+/datum/dynamic_ruleset/latejoin/test_arrival/assign_role(datum/mind/candidate)
+	// Exercise role delivery without creating an unrelated objective that owns the test mind.
+	var/datum/antagonist/role = new delivery_type()
+	role.give_objectives = FALSE
+	candidate.add_antag_datum(role)
+
+/// The arriving character can fund the last points of their own queued, paid role.
+/datum/unit_test/dynamic_budget/latejoin/entry_purchase
+	/// Restore the server's latejoin policy even if the purchase fails.
+	var/original_latejoin_enabled
+	/// Detach the mock client before the test releases the character.
+	var/mob/living/carbon/human/arrival
+
+/datum/unit_test/dynamic_budget/latejoin/entry_purchase/Destroy()
+	if(!isnull(original_latejoin_enabled))
+		CONFIG_SET(flag/allow_latejoin_antagonists, original_latejoin_enabled)
+	if(arrival)
+		if(arrival.mock_client)
+			arrival.mock_client.mob = null
+		arrival.mock_client = null
+		arrival.key = null
+		// Keep the role attached for mind destruction, then release the body's reference.
+		QDEL_NULL(arrival.mind)
+		arrival = null
+	return ..()
+
+/datum/unit_test/dynamic_budget/latejoin/entry_purchase/Run()
+	setup_borrowing()
+	original_latejoin_enabled = CONFIG_GET(flag/allow_latejoin_antagonists)
+	CONFIG_SET(flag/allow_latejoin_antagonists, TRUE)
+	COOLDOWN_RESET(SSdynamic, latejoin_ruleset_start)
+	var/datum/dynamic_ruleset/latejoin/test_arrival/role = allocate(__IMPLIED_TYPE__)
+	role.delivery_type = /datum/antagonist/imp
+	role.pref_flag = ROLE_SYNDICATE_INFILTRATOR
+	role.cost = 10
+	role.weight = 1
+	SSdynamic.rulesets = SSdynamic.rulesets.Copy()
+	SSdynamic.rulesets[role.type] = role
+	TEST_ASSERT(SSdynamic.queue_ruleset(role.type, forced = FALSE), "Could not queue a paid latejoin role")
+	var/datum/dynamic_purchase/plan = SSdynamic.queued_purchases[1]
+	allocated += plan
+	SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN] = role.cost - SSdynamic.current_tier.contribution_points(1)
+	TEST_ASSERT(!SSdynamic.purchase_eligible(plan), "The plan was affordable before the character entered")
+
+	var/datum/client_interface/account = allocate(__IMPLIED_TYPE__)
+	var/datum/preferences/preferences = allocate(/datum/preferences, account)
+	account.prefs = preferences
+	account.ban_cache = list()
+	preferences.be_special = list(role.pref_flag)
+	preferences.value_cache[/datum/preference/toggle/antag_roll] = TRUE
+	var/datum/job/job = SSjob.get_job_type(/datum/job/doctor)
+	arrival = enter_character(account.ckey, job, account)
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], role.cost, "The entry signal did not fund the plan before the roll")
+	SSdynamic.on_latejoin(arrival, job)
+	TEST_ASSERT_EQUAL(plan.state, PURCHASE_COMPLETED, "The arrival could not spend its own contribution")
+	TEST_ASSERT_EQUAL(role.rolls, 1, "The arrival did not receive exactly one candidate roll")
+	TEST_ASSERT(arrival.mind.has_antag_datum(role.delivery_type), "The queued role was not delivered to the arrival")
+	TEST_ASSERT_EQUAL(plan.charged, role.cost, "The queued role did not pay its full price")
+	TEST_ASSERT_EQUAL(SSdynamic.budget[DYNAMIC_BUDGET_LATEJOIN], 0, "The paid role left unspent or duplicate credit")
 
 /datum/unit_test/dynamic_budget/live_eligibility/Run()
 	setup_budget()

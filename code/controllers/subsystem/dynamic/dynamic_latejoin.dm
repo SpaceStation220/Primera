@@ -1,7 +1,7 @@
 /**
- * Credit station crew who have not funded this round and consider the arriving character.
+ * Consider the arriving character for a latejoin purchase.
  *
- * The contribution precedes eligibility checks, so a player can fund the pool even while another purchase is active.
+ * The character entry signal has already credited eligible station crew, even if another purchase is active.
  *
  * Arguments:
  * * latejoiner - Character entering the round.
@@ -10,11 +10,6 @@
 /datum/controller/subsystem/dynamic/proc/on_latejoin(mob/living/latejoiner, datum/job/job)
 	if(!current_tier)
 		return
-
-	var/player_ckey = latejoiner.ckey
-	if(player_ckey && !budget_contributors[player_ckey] && !budget_disabled && is_station_crew(job))
-		budget_contributors[player_ckey] = TRUE
-		budget[DYNAMIC_BUDGET_LATEJOIN] += current_tier.budget_multiplier
 
 	if(has_active_purchase(DYNAMIC_BUDGET_LATEJOIN) || !ishuman(latejoiner) || istype(job, /datum/job/away_mission))
 		return

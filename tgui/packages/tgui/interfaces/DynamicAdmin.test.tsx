@@ -6,20 +6,26 @@ import { DynamicAdmin } from './DynamicAdmin';
 
 afterEach(resetStore);
 
-function openBudget(phase: 'opening' | 'live') {
+function openBudget(phase: 'opening' | 'live', midround = 4) {
+  const latejoin = midround < 0 ? 0 : 8;
   store.set(gameDataAtom, {
     budget_phase: phase,
     budgets: {
       roundstart: { available: 0, reserved: 0, spent: 40, adjustment: -2 },
-      midround: { available: 4, reserved: 5, spent: 10, adjustment: 0 },
-      latejoin: { available: 8, reserved: 0, spent: 0, adjustment: 0 },
+      midround: { available: midround, reserved: 5, spent: 10, adjustment: 0 },
+      latejoin: { available: latejoin, reserved: 0, spent: 0, adjustment: 0 },
     },
-    midround_rate: 0.01,
+    midround_rate: phase === 'live' ? 0.01 : null,
     target_antag_ratio: 0.1,
     last_tick_income: phase === 'live' ? 1.25 : null,
     saving_for:
       phase === 'live'
-        ? { name: 'Terror Spiders', cost: 40, available: 12, ref: 'plan' }
+        ? {
+            name: 'Terror Spiders',
+            cost: 40,
+            available: midround + latejoin,
+            ref: 'plan',
+          }
         : null,
   });
   render(<DynamicAdmin />);
@@ -30,6 +36,31 @@ it('shows the last tick payment separately from the per-minute base rate', () =>
   openBudget('live');
   expect(screen.getByText('1.250 pts / tick')).toBeDefined();
   expect(screen.getByText('0.01 pts / crew / min')).toBeDefined();
+});
+
+it('shows a negative midround balance and explains repayment', () => {
+  openBudget('live', -1.25);
+  expect(screen.getByText('-1.25')).toBeDefined();
+  expect(screen.getByText(/repay the negative midround balance/)).toBeDefined();
+});
+
+it('allows a zero rate override before the tier has been chosen', () => {
+  const send = spyOn(actions, 'sendAct').mockImplementation(() => {});
+  try {
+    openBudget('opening');
+    expect(screen.getByText('Determined by tier')).toBeDefined();
+    fireEvent.change(screen.getByPlaceholderText('Rate'), {
+      target: { value: '0' },
+    });
+    fireEvent.click(screen.getAllByText('Apply')[0]);
+    expect(send).toHaveBeenLastCalledWith('set_income_setting', {
+      phase: 'opening',
+      setting: 'midround_rate',
+      value: 0,
+    });
+  } finally {
+    send.mockRestore();
+  }
 });
 
 it('allows a roundstart deduction before the tier has been chosen', () => {

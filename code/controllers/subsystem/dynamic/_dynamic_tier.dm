@@ -1,5 +1,5 @@
 /**
- * Defines the population threshold, budget multiplier and scheduling policy for one tier.
+ * Defines the population threshold, budget and scheduling policy for one tier.
  *
  * Dynamic selects an eligible tier by weight unless an administrator supplies one. Settings in the matching TOML
  * section override its defaults.
@@ -7,8 +7,16 @@
 /datum/dynamic_tier
 	/// Tier number - A number which determines the severity of the tier - the higher the number, the more antags
 	var/tier = -1
-	/// Initial points per ready player.
+	/// Points per full-value player before the opening split.
 	var/budget_multiplier = 0
+	/// Number of players funding the budget at full value. Zero disables the soft cap.
+	var/population_soft_cap = 60
+	/// Fraction of the normal contribution from each player above the soft cap.
+	var/population_soft_cap_multiplier = 0.5
+	/// Fraction of opening points reserved for roundstart. Latejoin receives the remainder.
+	var/roundstart_share = 0
+	/// Base points per living station crew member per minute before the multiplier and staffing adjustments.
+	var/midround_rate = 0
 	/// The human readable name of the tier
 	var/name
 	/// Tag the tier uses for configuring.
@@ -45,7 +53,7 @@
 /**
  * Initialize a tier from its named configuration section.
  *
- * Unknown fields are ignored.
+ * Missing settings retain the tier's compiled defaults.
  *
  * Arguments:
  * * dynamic_config - Parsed Dynamic configuration keyed by config tag.
@@ -59,7 +67,7 @@
 /**
  * Apply a tier setting and report whether it was accepted.
  *
- * Validates the multiplier and converts timing settings from minutes to deciseconds.
+ * Validates the budget settings and converts timing settings from minutes to deciseconds.
  *
  * Arguments:
  * * new_var - Configuration field to update.
@@ -69,9 +77,19 @@
 	switch(new_var)
 		if(NAMEOF(src, tier), NAMEOF(src, config_tag), NAMEOF(src, vars))
 			return FALSE
-		if(NAMEOF(src, budget_multiplier))
+
+		if(NAMEOF(src, population_soft_cap))
+			if(!isnum(new_val) || new_val < 0 || new_val != round(new_val))
+				return FALSE
+
+		if(NAMEOF(src, roundstart_share), NAMEOF(src, population_soft_cap_multiplier))
+			if(!isnum(new_val) || new_val < 0 || new_val > 1)
+				return FALSE
+
+		if(NAMEOF(src, budget_multiplier), NAMEOF(src, midround_rate))
 			if(!isnum(new_val) || new_val < 0)
 				return FALSE
+
 		if(NAMEOF(src, ruleset_type_settings))
 			for(var/category in ruleset_type_settings)
 				for(var/rule in new_val[category])
@@ -81,6 +99,27 @@
 
 	vars[new_var] = new_val
 	return TRUE
+
+/**
+ * Scale only the players above this tier's soft cap for budget calculations.
+ *
+ * Arguments:
+ * * player_count - Unique contributors for opening and latejoin points, or living station crew for income.
+ */
+/datum/dynamic_tier/proc/budget_population(player_count)
+	if(!population_soft_cap || player_count <= population_soft_cap)
+		return player_count
+
+	return population_soft_cap + (player_count - population_soft_cap) * population_soft_cap_multiplier
+
+/**
+ * Return the value of adding or removing the last contributor at a given population.
+ *
+ * Arguments:
+ * * contributors - Count including the entering or departing character.
+ */
+/datum/dynamic_tier/proc/contribution_points(contributors)
+	return (budget_population(contributors) - budget_population(contributors - 1)) * budget_multiplier
 
 /**
  * Preserve the tier number during admin variable edits.
@@ -124,6 +163,8 @@
 	tier = DYNAMIC_TIER_LOW
 	config_tag = "Low Chaos"
 	budget_multiplier = 1
+	roundstart_share = 0.6
+	midround_rate = 0.009
 	name = "Low Chaos"
 	weight = 8
 
@@ -159,6 +200,8 @@
 	tier = DYNAMIC_TIER_LOWMEDIUM
 	config_tag = "Low-Medium Chaos"
 	budget_multiplier = 1.25
+	roundstart_share = 0.7
+	midround_rate = 0.01
 	name = "Low-Medium Chaos"
 	weight = 46
 
@@ -195,6 +238,8 @@
 	tier = DYNAMIC_TIER_MEDIUMHIGH
 	config_tag = "Medium-High Chaos"
 	budget_multiplier = 1.5
+	roundstart_share = 0.8
+	midround_rate = 0.011
 	name = "Medium-High Chaos"
 	weight = 36
 
@@ -232,6 +277,8 @@
 	tier = DYNAMIC_TIER_HIGH
 	config_tag = "High Chaos"
 	budget_multiplier = 1.75
+	roundstart_share = 1
+	midround_rate = 0.012
 	name = "High Chaos"
 	weight = 10
 
