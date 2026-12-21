@@ -16,6 +16,7 @@ import type { BooleanLike } from 'tgui-core/react';
 import { useState } from 'react';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { sanitizeText } from '../sanitize';
 
 
 // Main window content.
@@ -234,7 +235,9 @@ const BountyPickButton = (props) => {
         lineHeight="1.2em"
         p={1}
       >
-        <Box dangerouslySetInnerHTML={{ __html: props.bounty_info }} />
+        <Box
+          dangerouslySetInnerHTML={{ __html: sanitizeText(props.bounty_info) }}
+        />
       </Box>
       <Box>Оплата: {props.bounty_value} cr</Box>
     </Button>
@@ -347,7 +350,9 @@ const GlobalBountyBlock = (props) => {
           {localBounty.shipped} / {localBounty.maximum} отправлено.
           </ProgressBar>
               <Box
-                dangerouslySetInnerHTML={{__html:localBounty.description }}
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeText(localBounty.description),
+                }}
                 p={1}
               />
               <br />

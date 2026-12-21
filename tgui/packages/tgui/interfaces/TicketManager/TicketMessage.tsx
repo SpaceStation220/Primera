@@ -8,6 +8,63 @@ import { CONNECTED, DISCONNECTED, TICKET_LOG } from './constants';
 import { toLocalTime } from './helpers';
 import type { ManagerData, MessageProps } from './types';
 
+const LOCAL_ASSET_PATH_REGEX =
+  /^\/(?!\/)[a-zA-Z0-9._/-]+\.(?:png|jpe?g|gif|webp|svg|ogg|mp3|wav)$/i;
+const BLOCKED_MEDIA_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0']);
+
+function isAllowedLinkUrl(rawValue: string): boolean {
+  const value = rawValue.trim();
+  if (!value) {
+    return false;
+  }
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedMediaUrl(rawValue: string): boolean {
+  const value = rawValue.trim();
+  if (!value) {
+    return false;
+  }
+  if (LOCAL_ASSET_PATH_REGEX.test(value) && !value.includes('..')) {
+    return true;
+  }
+  try {
+    const parsed = new URL(value);
+    return (
+      parsed.protocol === 'https:' &&
+      !BLOCKED_MEDIA_HOSTS.has(parsed.hostname.toLowerCase())
+    );
+  } catch {
+    return false;
+  }
+}
+
+function normalizeTicketElements(wrapper: HTMLElement) {
+  for (const element of Array.from(wrapper.querySelectorAll('a, img, audio'))) {
+    const tagName = element.tagName.toLowerCase();
+    if (tagName === 'a') {
+      const href = element.getAttribute('href');
+      if (!href || !isAllowedLinkUrl(href)) {
+        element.removeAttribute('href');
+      } else {
+        element.setAttribute('rel', 'noopener noreferrer');
+        element.setAttribute('target', '_blank');
+      }
+      continue;
+    }
+
+    const src = element.getAttribute('src');
+    if (!src || !isAllowedMediaUrl(src)) {
+      element.remove();
+    }
+  }
+}
+
 function splitMessage(message: string) {
   const clean = DOMPurify.sanitize(message, {
     ALLOWED_TAGS: [
@@ -40,6 +97,7 @@ function splitMessage(message: string) {
 
   const wrapper = document.createElement('div');
   wrapper.innerHTML = clean;
+  normalizeTicketElements(wrapper);
 
   let blockElement: ReactNode = null;
   for (const element of Array.from(wrapper.children)) {

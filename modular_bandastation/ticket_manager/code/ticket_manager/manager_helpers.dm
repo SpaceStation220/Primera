@@ -115,7 +115,7 @@
 	if(update_ui)
 		SStgui.update_uis(src)
 
-/// Adds message to ticket. Allows HTML tags from both sides and parses emoji
+/// Adds message to ticket and parses emoji
 /// Will send chat message about new ticket message to admin, if reply from ticket initiator
 /// and message to player if replies someone from admins
 /datum/ticket_manager/proc/add_ticket_message(client/sender, datum/help_ticket/needed_ticket, message)
@@ -140,7 +140,7 @@
 	remove_from_ticket_writers(sender, needed_ticket, FALSE)
 	needed_ticket.messages += list(list(
 		"sender" = sender.key,
-		"message" = emoji_parse(message),
+		"message" = emoji_parse(check_rights_for(sender, R_SERVER | R_DEBUG) ? message : html_encode(message)),
 		"time" = TIMESTAMP(),
 	))
 

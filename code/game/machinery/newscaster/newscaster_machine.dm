@@ -410,7 +410,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/newscaster, 30)
 			var/pre_comment_text = params["commenttext"]
 			if(!pre_comment_text)
 				return TRUE
-			comment_text = pre_comment_text
+			comment_text = trim(html_encode(pre_comment_text), MAX_MESSAGE_LEN)
 			return TRUE
 
 		if("createComment")
