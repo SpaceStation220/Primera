@@ -17,6 +17,7 @@ Options:
 
 import ast
 import json
+import operator
 import os
 import re
 import sys
@@ -97,6 +98,73 @@ def parse_defines(repo_root: Path) -> dict:
     return defines
 
 
+_MAX_EXPR_DEPTH = 32
+_MAX_EXPONENT = 64
+_MAX_POW_BASE = 10**9
+_MAX_SHIFT = 64
+
+_UNARY_OPS = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+    ast.Invert: operator.invert,
+}
+_BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+    ast.LShift: operator.lshift,
+    ast.RShift: operator.rshift,
+    ast.BitOr: operator.or_,
+    ast.BitAnd: operator.and_,
+    ast.BitXor: operator.xor,
+}
+
+
+def _eval_numeric_node(node: ast.AST, depth: int = 0) -> int | float:
+    if depth > _MAX_EXPR_DEPTH:
+        raise ValueError('Expression nesting limit exceeded')
+    if isinstance(node, ast.Expression):
+        return _eval_numeric_node(node.body, depth + 1)
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            return node.value
+        raise ValueError('Unsupported literal type')
+    if isinstance(node, ast.UnaryOp):
+        op = _UNARY_OPS.get(type(node.op))
+        if op is None:
+            raise ValueError('Unsupported unary operator')
+        operand = _eval_numeric_node(node.operand, depth + 1)
+        if isinstance(node.op, ast.Invert) and not isinstance(operand, int):
+            raise ValueError('Bitwise invert requires integer operand')
+        return op(operand)
+    if isinstance(node, ast.BinOp):
+        op = _BIN_OPS.get(type(node.op))
+        if op is None:
+            raise ValueError('Unsupported binary operator')
+        left = _eval_numeric_node(node.left, depth + 1)
+        right = _eval_numeric_node(node.right, depth + 1)
+        if isinstance(node.op, ast.Pow):
+            if abs(right) > _MAX_EXPONENT or abs(left) > _MAX_POW_BASE:
+                raise ValueError('Power operand out of range')
+        elif isinstance(node.op, (ast.LShift, ast.RShift)):
+            if not (isinstance(left, int) and isinstance(right, int)) or not (0 <= right <= _MAX_SHIFT):
+                raise ValueError('Shift operand out of range')
+        elif isinstance(node.op, (ast.BitOr, ast.BitAnd, ast.BitXor)):
+            if not (isinstance(left, int) and isinstance(right, int)):
+                raise ValueError('Bitwise operator requires integer operands')
+        return op(left, right)
+    raise ValueError('Unsupported expression node')
+
+
+def _eval_numeric_expr(expr: str) -> int | float:
+    tree = ast.parse(expr, mode='eval')
+    return _eval_numeric_node(tree)
+
+
 def _resolve_expr(raw: str, defines: dict):
     """
     Try to resolve a raw define RHS string to a Python number or str.
@@ -136,7 +204,7 @@ def _resolve_expr(raw: str, defines: dict):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore', SyntaxWarning)
-            val = eval(expr, {'__builtins__': {}}, {})  # noqa: S307
+            val = _eval_numeric_expr(expr)
         if isinstance(val, (int, float)):
             return val
     except Exception:

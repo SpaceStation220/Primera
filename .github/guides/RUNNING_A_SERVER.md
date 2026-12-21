@@ -156,8 +156,3 @@ aws s3 cp "C:\Instance_Path\Game\Live\tgstation.rsc" s3://BucketName/tgstation.r
 9. Test your client side connection.
    - Tell TGS to run the compiled server
    - Attempt to log in. AWS has a stupid fast transfer speed. you should download client side data faster than you can recognize it happened.
-
-## IRC BOT SETUP
-
-Included in the repository is a python3 compatible IRC bot capable of relaying adminhelps to a specified
-IRC channel/server, see the /tools/minibot folder for more

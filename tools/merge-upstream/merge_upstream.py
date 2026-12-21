@@ -1,3 +1,4 @@
+import base64
 import enum
 import logging
 import os
@@ -82,11 +83,28 @@ MERGE_BRANCH = os.getenv("MERGE_BRANCH")
 LLM_API_KEY = os.getenv("LLM_API_KEY")
 
 
-def run_command(command: str) -> str:
-    """Run a shell command and return its output."""
+def _git_auth_env() -> dict[str, str]:
+    """Build transient environment entries for GitHub HTTPS authentication."""
+    encoded = base64.b64encode(f"x-access-token:{GITHUB_TOKEN}".encode("utf-8")).decode("ascii")
+    return {
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+        "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {encoded}",
+    }
+
+
+def run_command(command: list[str], extra_env: dict[str, str] | None = None) -> str:
+    """Run a command with an argument list and return its stdout."""
     logging.debug("Running command: %s", command)
+    env = {**os.environ, **extra_env} if extra_env else None
     try:
-        result: CompletedProcess[str] = subprocess.run(command, shell=True, capture_output=True, text=True)
+        result: CompletedProcess[str] = subprocess.run(
+            command,
+            shell=False,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
         result.check_returncode()
         logging.debug("Command output: %s", result.stdout.strip())
         return result.stdout.strip()
@@ -99,37 +117,38 @@ def run_command(command: str) -> str:
 def setup_repo():
     """Clone the repository and set up the upstream remote."""
     logging.info("Cloning repository: %s", TARGET_REPO)
-    run_command(f"git clone https://x-access-token:{GITHUB_TOKEN}@github.com/{TARGET_REPO}.git repo")
+    run_command(["git", "clone", f"https://github.com/{TARGET_REPO}.git", "repo"], extra_env=_git_auth_env())
     os.chdir("repo")
-    run_command(f"git remote add upstream https://x-access-token:{GITHUB_TOKEN}@github.com/{UPSTREAM_REPO}.git")
-    logging.info("Git remotes set up: %s", run_command(f"git remote -v"))
+    run_command(["git", "remote", "add", "upstream", f"https://github.com/{UPSTREAM_REPO}.git"])
+    logging.info("Git remotes set up: %s", run_command(["git", "remote", "-v"]))
 
 
 def update_merge_branch():
     """Update the merge branch with the latest changes from upstream."""
     logging.info("Fetching branch %s from upstream...", UPSTREAM_BRANCH)
-    run_command(f"git fetch upstream {UPSTREAM_BRANCH}")
-    run_command(f"git fetch origin")
-    all_branches: list[str] = run_command("git branch -a").split()
+    auth_env = _git_auth_env()
+    run_command(["git", "fetch", "upstream", UPSTREAM_BRANCH])
+    run_command(["git", "fetch", "origin"], extra_env=auth_env)
+    all_branches: list[str] = run_command(["git", "branch", "-a"]).split()
     logging.debug("Fetched branches: %s", all_branches)
 
     if f"remotes/origin/{MERGE_BRANCH}" not in all_branches:
         logging.info("Branch '%s' does not exist. Creating it from upstream/%s...", MERGE_BRANCH, UPSTREAM_BRANCH)
-        run_command(f"git checkout -b {MERGE_BRANCH} upstream/{UPSTREAM_BRANCH}")
-        run_command(f"git push -u origin {MERGE_BRANCH}")
+        run_command(["git", "checkout", "-b", MERGE_BRANCH, f"upstream/{UPSTREAM_BRANCH}"])
+        run_command(["git", "push", "-u", "origin", MERGE_BRANCH], extra_env=auth_env)
         return
 
     logging.info("Resetting '%s' onto upstream/%s...", MERGE_BRANCH, UPSTREAM_BRANCH)
-    run_command(f"git checkout {MERGE_BRANCH}")
-    run_command(f"git reset --hard upstream/{UPSTREAM_BRANCH}")
+    run_command(["git", "checkout", MERGE_BRANCH])
+    run_command(["git", "reset", "--hard", f"upstream/{UPSTREAM_BRANCH}"])
     logging.info("Pushing changes to origin...")
-    run_command(f"git push origin {MERGE_BRANCH} --force")
+    run_command(["git", "push", "origin", MERGE_BRANCH, "--force"], extra_env=auth_env)
 
 
 def detect_commits() -> list[str]:
     """Detect commits from upstream not yet in downstream."""
     logging.info("Detecting new commits from upstream...")
-    commit_log: list[str] = run_command(f"git log {TARGET_BRANCH}..{MERGE_BRANCH} --pretty=format:'%h %s'").split("\n")
+    commit_log: list[str] = run_command(["git", "log", f"{TARGET_BRANCH}..{MERGE_BRANCH}", "--pretty=format:%h %s"]).split("\n")
     commit_log.reverse()
     logging.debug("Detected commits: %s", commit_log)
     return commit_log
