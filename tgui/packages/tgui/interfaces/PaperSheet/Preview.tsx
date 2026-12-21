@@ -5,12 +5,16 @@ import { Box, Section } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
 import { sanitizeText } from '../../sanitize';
-import { SPECIAL_TOKENS } from './constants';
+import {
+  type BlankBlock,
+  createBlankElement,
+  createLogoFromToken,
+  parseBlankBlock,
+} from './constants';
 import {
   canEdit,
   createWriteButtonId,
   getWriteButtonLocation,
-  parseReplacements,
   walkTokens,
 } from './helpers';
 import { StampView } from './StampView';
@@ -58,24 +62,142 @@ type PreviewViewProps = {
   setTextAreaActive: (value: SetStateAction<boolean>) => void;
 };
 
-// Regex that finds [input_field] fields.
 const FIELD_REGEX: RegExp = /\[input_field(?:\]|\s+autofill_type=(\w+)\])/gi;
 const CHILD_INPUT_REGEX: RegExp = /\[child_(\d+)\]/gi;
-const SPECIAL_TOKEN_REGEX: RegExp = /\[(\w+)[^[]*?\]/gi;
+const BLANK_BLOCK_REGEX: RegExp = /\[(blank_header|blank_footer)[^[]*?\]/gi;
+const LOGO_TOKEN_REGEX: RegExp = /\[(nt_logo|syndie_logo)[^[]*?\]/gi;
+const REPLACEMENT_TOKEN_REGEX: RegExp = /\[(\w+)\]/gi;
+const COLOR_VALUE_REGEX: RegExp =
+  /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,32}|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\))$/;
+const FONT_VALUE_REGEX: RegExp = /^[a-zA-Z0-9\s,'-]{1,80}$/;
 
 const DOCUMENT_END_BUTTON_ID = 'document_end';
 const INPUT_FIELD_BUTTON_AUTOFILL_TYPE_ATTRIBUTE = 'autofill-type';
 
+function normalizeColor(color: string): string {
+  const trimmed = color.trim();
+  return COLOR_VALUE_REGEX.test(trimmed) ? trimmed : '#000000';
+}
+
+function normalizeFont(font: string): string {
+  const trimmed = font.trim();
+  return FONT_VALUE_REGEX.test(trimmed) ? trimmed : 'Verdana';
+}
+
+function replaceTextTokens(
+  root: Node,
+  pattern: RegExp,
+  buildReplacement: (match: RegExpExecArray) => Node | string | null,
+) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const textNodes: Text[] = [];
+  let current = walker.nextNode();
+  while (current) {
+    textNodes.push(current as Text);
+    current = walker.nextNode();
+  }
+
+  for (const textNode of textNodes) {
+    const value = textNode.nodeValue;
+    if (!value) {
+      continue;
+    }
+
+    const regex = new RegExp(pattern.source, pattern.flags);
+    let lastIndex = 0;
+    let changed = false;
+    const fragment = document.createDocumentFragment();
+    let match = regex.exec(value);
+
+    while (match !== null) {
+      const replacement = buildReplacement(match);
+      if (replacement === null) {
+        fragment.appendChild(
+          document.createTextNode(
+            value.slice(lastIndex, match.index + match[0].length),
+          ),
+        );
+      } else {
+        changed = true;
+        if (match.index > lastIndex) {
+          fragment.appendChild(
+            document.createTextNode(value.slice(lastIndex, match.index)),
+          );
+        }
+        if (typeof replacement === 'string') {
+          if (replacement) {
+            fragment.appendChild(document.createTextNode(replacement));
+          }
+        } else {
+          fragment.appendChild(replacement);
+        }
+      }
+      lastIndex = match.index + match[0].length;
+      if (match[0].length === 0) {
+        regex.lastIndex++;
+      }
+      match = regex.exec(value);
+    }
+
+    if (!changed) {
+      continue;
+    }
+    if (lastIndex < value.length) {
+      fragment.appendChild(document.createTextNode(value.slice(lastIndex)));
+    }
+    textNode.replaceWith(fragment);
+  }
+}
+
+function extractBlankBlocks(
+  rawText: string,
+  nonce: string,
+): { text: string; blocks: Map<string, BlankBlock> } {
+  const blocks = new Map<string, BlankBlock>();
+  let index = 0;
+  const text = rawText.replace(BLANK_BLOCK_REGEX, (match) => {
+    const parsed = parseBlankBlock(match);
+    if (!parsed) {
+      return match;
+    }
+    const marker = `PAPERBLOCK${nonce}N${index++}END`;
+    blocks.set(marker, parsed);
+    return marker;
+  });
+  return { text, blocks };
+}
+
+function applyTextReplacementsToBlank(
+  block: BlankBlock,
+  replacements: PaperReplacement[],
+): BlankBlock {
+  const replacePlain = (input: string) =>
+    input.replace(REPLACEMENT_TOKEN_REGEX, (match, key) => {
+      const entry = replacements.find((item) => item.key === key);
+      if (!entry) {
+        return match;
+      }
+      const temp = document.createElement('div');
+      temp.innerHTML = sanitizeText(entry.value, false);
+      return temp.textContent ?? match;
+    });
+
+  if (block.kind === 'blank_footer') {
+    return { kind: 'blank_footer', content: replacePlain(block.content) };
+  }
+  return {
+    kind: 'blank_header',
+    id: replacePlain(block.id),
+    name: replacePlain(block.name),
+    station: replacePlain(block.station),
+    category: replacePlain(block.category),
+    info: replacePlain(block.info),
+  };
+}
+
 /**
  * Real-time text preview section. When not editing, this is simply
  * the component that builds and renders the final HTML output.
- * It parses and sanitises the DM-side raw input and field input data once on
- * creation.
- * It caches writable input fields as a form of state management.
- * This component should be used with a `key` prop that changes
- * when DM-side raw input or field input data have changed.
- * We currently do this by keying the component based on the lengths of the
- * raw and field input arrays.
  */
 export function PreviewView(props: PreviewViewProps) {
   const { act } = useBackend();
@@ -105,93 +227,15 @@ export function PreviewView(props: PreviewViewProps) {
   const fontFace = held_item_details?.font || default_pen_font;
   const fontColor = held_item_details?.color || default_pen_color;
   const fontBold = held_item_details?.use_bold || false;
-  const marked = createAndConfigureMarked();
-  const parsedDmText = useMemo(
-    () =>
-      createPreviewFromDM(raw_text_input, default_pen_font, default_pen_color),
-    [raw_text_input, default_pen_font, default_pen_color, editMode],
-  );
+  const marked = useMemo(() => createAndConfigureMarked(), []);
 
-  const parseTextAreaText = useMemo(
-    () =>
-      parseReplacements(
-        formatAndProcessRawText(
-          textAreaTextForPreview,
-          fontFace,
-          fontColor,
-          fontBold,
-          advanced_html_user,
-        ),
-        Array.isArray(replacements) ? replacements : [],
-      ),
-    [textAreaTextForPreview, fontFace, fontColor, fontBold, advanced_html_user, replacements],
-  );
-
-  // Wraps the given raw text in a font span based on the supplied props.
-  function setFontInText(
-    text: string,
-    font: string,
-    color: string,
-    bold: boolean = false,
-  ): string {
-    return `<span style="color:${color};font-family:${font};${
-      bold ? 'font-weight: bold;' : ''
-    }">${text}</span>`;
-  }
-
-  // Parses the given raw text through marked for applying markdown.
   function runMarkedDefault(rawText: string) {
     return marked.parse(rawText) as string;
   }
 
-  // Fully formats, sanitises and parses the provided raw text and wraps it
-  // as necessary.
-  function formatAndProcessRawText(
-    rawText: string,
-    font: string,
-    color: string,
-    bold: boolean,
-    advanced_html: boolean = false,
-    paperInputRef?: string,
-  ): string {
-    if (!rawText) {
-      return '';
-    }
-
-    const parsedText = runMarkedDefault(rawText);
-    const sanitizedText = sanitizeText(parsedText, advanced_html);
-    const fieldedText = createWriteButtons(sanitizedText, paperInputRef);
-    const specialTokensParsedText = parseSpecialTokens(fieldedText);
-
-    // Forth, we wrap the created text in the writing implement properties.
-    return setFontInText(specialTokensParsedText, font, color, bold);
-  }
-
-  function createWriteButtons(text: string, paperInputRef?: string): string {
-    let counter = 0;
-    return text.replace(FIELD_REGEX, (match, p1) => {
-      return createWriteButton(
-        paperInputRef && createWriteButtonId(paperInputRef, counter++),
-        p1,
-      );
-    });
-  }
-
-  function generatePreviewText(
-    parsedDmText: string,
-    parsedTextBox: string,
-    editMode: boolean,
-    writeButtonId: string,
-  ) {
-    return editMode
-      ? insertTextAreaPreview(parsedDmText, parsedTextBox, writeButtonId) +
-          `<button id='${DOCUMENT_END_BUTTON_ID}'><i class='fa fa-file-pen'></i> Писать в конец</button>`
-      : parsedDmText;
-  }
-
-  function createWriteButton(id?: string, autofillType?: string): string {
+  function createWriteButton(id?: string, autofillType?: string): Node {
     if (!editMode) {
-      return '';
+      return document.createTextNode('');
     }
 
     const inputFieldButton = document.createElement('button');
@@ -205,13 +249,117 @@ export function PreviewView(props: PreviewViewProps) {
       );
     }
     inputFieldButton.classList.add('icon_only');
-    inputFieldButton.innerHTML = "<i class='fa fa-pen'></i>";
+    const icon = document.createElement('i');
+    icon.className = 'fa fa-pen';
+    inputFieldButton.appendChild(icon);
 
-    return inputFieldButton.outerHTML;
+    return inputFieldButton;
+  }
+
+  function buildPaperInputNode(
+    rawText: string,
+    font: string,
+    color: string,
+    bold: boolean = false,
+    advancedHtml: boolean = false,
+    paperInputRef?: string,
+    children?: PaperInput[],
+    previewReplacements?: PaperReplacement[],
+  ): HTMLElement {
+    const wrapper = document.createElement('span');
+    wrapper.style.color = normalizeColor(color);
+    wrapper.style.fontFamily = normalizeFont(font);
+    if (bold) {
+      wrapper.style.fontWeight = 'bold';
+    }
+
+    if (!rawText) {
+      return wrapper;
+    }
+
+    const nonce = Math.random().toString(36).slice(2, 10).toUpperCase();
+    const { text: textWithMarkers, blocks } = extractBlankBlocks(
+      rawText,
+      nonce,
+    );
+    const parsedText = runMarkedDefault(textWithMarkers);
+    const sanitizedText = sanitizeText(parsedText, advancedHtml);
+
+    const container = document.createElement('div');
+    container.innerHTML = sanitizedText;
+
+    if (previewReplacements?.length) {
+      replaceTextTokens(container, REPLACEMENT_TOKEN_REGEX, (match) => {
+        const found = previewReplacements.find((item) => item.key === match[1]);
+        if (!found) {
+          return null;
+        }
+        const span = document.createElement('span');
+        span.innerHTML = sanitizeText(found.value, false);
+        const frag = document.createDocumentFragment();
+        while (span.firstChild) {
+          frag.appendChild(span.firstChild);
+        }
+        return frag;
+      });
+    }
+
+    if (blocks.size > 0) {
+      const markerRegex = new RegExp(`PAPERBLOCK${nonce}N\\d+END`, 'g');
+      replaceTextTokens(container, markerRegex, (match) => {
+        const block = blocks.get(match[0]);
+        if (!block) {
+          return null;
+        }
+        const resolved = previewReplacements?.length
+          ? applyTextReplacementsToBlank(block, previewReplacements)
+          : block;
+        return createBlankElement(resolved);
+      });
+    }
+
+    replaceTextTokens(container, LOGO_TOKEN_REGEX, (match) =>
+      createLogoFromToken(match[0]),
+    );
+
+    let fieldCounter = 0;
+    replaceTextTokens(container, FIELD_REGEX, (match) =>
+      createWriteButton(
+        paperInputRef
+          ? createWriteButtonId(paperInputRef, fieldCounter++)
+          : undefined,
+        match[1],
+      ),
+    );
+
+    if (children?.length) {
+      replaceTextTokens(container, CHILD_INPUT_REGEX, (match) => {
+        const childIndex = Number(match[1]);
+        if (childIndex < 1 || childIndex > children.length) {
+          return '';
+        }
+        const child = children[childIndex - 1];
+        return buildPaperInputNode(
+          child.raw_text,
+          child.font || default_pen_font,
+          child.color || default_pen_color,
+          child.bold || false,
+          child.advanced_html,
+          child.ref,
+          child.children,
+        );
+      });
+    }
+
+    while (container.firstChild) {
+      wrapper.appendChild(container.firstChild);
+    }
+
+    return wrapper;
   }
 
   function onWriteButtonClick(event: MouseEvent) {
-    const button = event.target as HTMLButtonElement;
+    const button = event.currentTarget as HTMLButtonElement;
     if (button.id === activeWriteButtonId) {
       setActiveWriteButtonId('');
     } else {
@@ -229,7 +377,7 @@ export function PreviewView(props: PreviewViewProps) {
   }
 
   function onAutofillButtonContextMenu(event: MouseEvent) {
-    const button = event.target as HTMLButtonElement;
+    const button = event.currentTarget as HTMLButtonElement;
     const autofillType = button.getAttribute(
       INPUT_FIELD_BUTTON_AUTOFILL_TYPE_ATTRIBUTE,
     );
@@ -238,14 +386,12 @@ export function PreviewView(props: PreviewViewProps) {
       return;
     }
 
-    const replacements = usedReplacementsRef.current;
-    if (!Array.isArray(replacements)) {
+    const activeReplacements = usedReplacementsRef.current;
+    if (!Array.isArray(activeReplacements)) {
       return;
     }
 
-    const replacement = replacements.find(
-      (r) => r.key === autofillType,
-    );
+    const replacement = activeReplacements.find((r) => r.key === autofillType);
 
     if (!replacement) {
       return;
@@ -260,105 +406,12 @@ export function PreviewView(props: PreviewViewProps) {
     });
   }
 
-  // Creates the partial inline HTML for previewing or reading the paper from
-  // only static_ui_data from DM.
-  function createPreviewFromDM(
-    rawTextInput: PaperInput[] | undefined,
-    defaultPenFont: string,
-    defaultPenColor: string,
-  ): string {
-    return (
-      rawTextInput
-        ?.map((paperInput) =>
-          formatAndProcessPaperInput(
-            paperInput,
-            defaultPenFont,
-            defaultPenColor,
-          ),
-        )
-        .filter((value) => value)
-        .join('') || ''
-    );
-  }
-
-  function formatAndProcessPaperInput(
-    paperInput: PaperInput,
-    defaultPenFont: string,
-    defaultPenColor: string,
-  ) {
-    const processedParentPaperInput = formatAndProcessRawText(
-      paperInput.raw_text,
-      paperInput.font || defaultPenFont,
-      paperInput.color || defaultPenColor,
-      paperInput.bold || false,
-      paperInput.advanced_html,
-      paperInput.ref,
-    );
-
-    if (!paperInput.children?.length) {
-      return processedParentPaperInput;
-    }
-
-    return processedParentPaperInput.replaceAll(
-      CHILD_INPUT_REGEX,
-      (match, p1) => {
-        if (!paperInput.children) {
-          return '';
-        }
-        if (paperInput.children.length < p1) {
-          return '';
-        }
-
-        return formatAndProcessPaperInput(
-          paperInput.children[p1 - 1],
-          defaultPenFont,
-          defaultPenColor,
-        );
-      },
-    );
-  }
-
-  // Inserts text area parsed data before active write button id
-  //
-  function insertTextAreaPreview(
-    text: string,
-    insertText: string,
-    buttonId: string,
-  ): string {
-    const highlightedInsertText = `<span style='background-color:yellow'>${insertText}</span>`;
-    if (!buttonId) {
-      return text + highlightedInsertText;
-    }
-
-    return text.replace(
-      new RegExp(`<button[^>]*id=["']${buttonId}["'][^>]*>`),
-      (match) => {
-        return highlightedInsertText + match;
-      },
-    );
-  }
-
-  function parseSpecialTokens(text: string) {
-    return text.replace(SPECIAL_TOKEN_REGEX, (match, p1) => {
-      const specialTokenResolver: (value: string) => string =
-        SPECIAL_TOKENS[p1];
-
-      if (!specialTokenResolver) {
-        return match;
-      }
-
-      const resolved = specialTokenResolver(match);
-
-      return parseSpecialTokens(resolved);
-    });
-  }
-
   function createAndConfigureMarked() {
     const markedInstance = new Marked();
 
     const customRules = CUSTOM_TOKENS.map((token) => ({
       pattern: new RegExp(
-        `^${token.token}\\s+(.+?)(?:\\s*${token.closingTag && token.token}$|$)`,
+        `^${token.token}\\s+(.+?)(?:\\s*${token.closingTag ? token.token : ''}$|$)`,
         'm',
       ),
       render: (match: RegExpExecArray) => {
@@ -374,7 +427,7 @@ export function PreviewView(props: PreviewViewProps) {
         walkTokens: walkTokens,
         renderer: {
           paragraph(tokens) {
-            return marked.parseInline(tokens.text) as string;
+            return markedInstance.parseInline(tokens.text) as string;
           },
           text(tokens) {
             const result = tokens.text;
@@ -393,12 +446,78 @@ export function PreviewView(props: PreviewViewProps) {
     return markedInstance;
   }
 
-  const previewText = generatePreviewText(
-    parsedDmText,
-    parseTextAreaText,
+  const previewText = useMemo(() => {
+    const root = document.createElement('span');
+    root.className = 'paper-text';
+
+    if (raw_text_input?.length) {
+      for (const paperInput of raw_text_input) {
+        if (!paperInput.raw_text) {
+          continue;
+        }
+        root.appendChild(
+          buildPaperInputNode(
+            paperInput.raw_text,
+            paperInput.font || default_pen_font,
+            paperInput.color || default_pen_color,
+            paperInput.bold || false,
+            paperInput.advanced_html,
+            paperInput.ref,
+            paperInput.children,
+          ),
+        );
+      }
+    }
+
+    if (editMode) {
+      const replacementList = Array.isArray(replacements) ? replacements : [];
+      const draftNode = buildPaperInputNode(
+        textAreaTextForPreview,
+        fontFace,
+        fontColor,
+        fontBold,
+        advanced_html_user,
+        undefined,
+        undefined,
+        replacementList,
+      );
+      const highlighted = document.createElement('span');
+      highlighted.style.backgroundColor = 'yellow';
+      highlighted.appendChild(draftNode);
+
+      const targetButton = activeWriteButtonId
+        ? Array.from(root.querySelectorAll('button')).find(
+            (button) => button.id === activeWriteButtonId,
+          )
+        : undefined;
+      if (targetButton?.parentNode) {
+        targetButton.parentNode.insertBefore(highlighted, targetButton);
+      } else {
+        root.appendChild(highlighted);
+      }
+
+      const endButton = document.createElement('button');
+      endButton.id = DOCUMENT_END_BUTTON_ID;
+      const endIcon = document.createElement('i');
+      endIcon.className = 'fa fa-file-pen';
+      endButton.append(endIcon, document.createTextNode(' Писать в конец'));
+      root.appendChild(endButton);
+    }
+
+    return root.outerHTML;
+  }, [
+    raw_text_input,
+    default_pen_font,
+    default_pen_color,
     editMode,
+    textAreaTextForPreview,
+    fontFace,
+    fontColor,
+    fontBold,
+    advanced_html_user,
+    replacements,
     activeWriteButtonId,
-  );
+  ]);
 
   useEffect(() => {
     const buttons = document.querySelectorAll("[id^='paperfield_']");
@@ -461,7 +580,7 @@ export function PreviewView(props: PreviewViewProps) {
 
   const textHTML = useMemo(
     () => ({
-      __html: `<span class='paper-text'>${previewText}</span>`,
+      __html: previewText,
     }),
     [previewText],
   );

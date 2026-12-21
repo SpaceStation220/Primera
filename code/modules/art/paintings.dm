@@ -222,7 +222,7 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 			update_appearance()
 		if("onSelectColor")
 			. = TRUE
-			var/paint_color = copytext(params["color"], 1, 8)
+			var/paint_color = sanitize_hexcolor(params["color"])
 			implement?.set_painting_tool_color(paint_color)
 		if("onAddPaletteColor")
 			. = TRUE
@@ -230,7 +230,7 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 				return
 			if(length(palette_comp.colors) >= palette_comp.max_colors)
 				return
-			var/paint_color = copytext(params["color"], 1, 8)
+			var/paint_color = sanitize_hexcolor(params["color"])
 			palette_comp.colors += paint_color
 		if("onRemovePaletteColor")
 			. = TRUE
@@ -247,7 +247,7 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 
 /obj/item/canvas/proc/validate_color(_source, paint_color)
 	SIGNAL_HANDLER
-	paint_color = copytext(paint_color, 1, 8)
+	paint_color = sanitize_hexcolor(paint_color)
 	var/obj/item/implement = usr.get_active_held_item()
 	if(!implement || !((get_paint_tool_color(implement) == paint_color) || (paint_color in get_paint_tool_palette(implement))))
 		return COLOR_IS_INVALID
