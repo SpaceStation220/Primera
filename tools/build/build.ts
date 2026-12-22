@@ -9,6 +9,7 @@
 
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import Bun from 'bun';
 import Juke, { type ExecutionContext } from './juke/index.js';
 import { bun } from './lib/bun';
@@ -143,19 +144,87 @@ function getRuNameInputs(): string[] {
   return cachedRuNameInputs;
 }
 
-function getDeclaredPackagePaths(
+type PackageManifest = {
+  workspaces?: string[] | { packages?: string[] };
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+};
+
+function readPackageManifest(packageJsonPath: string): PackageManifest {
+  return JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8')) as PackageManifest;
+}
+
+function getWorkspaceManifestPaths(packageJsonPath: string): string[] {
+  const normalizedRoot = packageJsonPath.replace(/\\/g, '/');
+  const rootDir = path.posix.dirname(normalizedRoot);
+  const rootPkg = readPackageManifest(normalizedRoot);
+  const workspaceGlobs = Array.isArray(rootPkg.workspaces)
+    ? rootPkg.workspaces
+    : (rootPkg.workspaces?.packages ?? []);
+  const manifests = new Set<string>([normalizedRoot]);
+  const exclusions: Bun.Glob[] = [];
+
+  for (const rawPattern of workspaceGlobs) {
+    const pattern = rawPattern.replace(/\\/g, '/').replace(/\/+$/, '');
+    if (!pattern) {
+      continue;
+    }
+    if (pattern.startsWith('!')) {
+      const inner = pattern.slice(1).replace(/\/+$/, '');
+      if (inner) {
+        exclusions.push(
+          new Bun.Glob(path.posix.join(rootDir, inner, 'package.json')),
+        );
+      }
+      continue;
+    }
+    for (const match of Juke.glob(
+      path.posix.join(rootDir, pattern, 'package.json'),
+    )) {
+      manifests.add(match.replace(/\\/g, '/'));
+    }
+  }
+
+  return [...manifests]
+    .filter(
+      (manifest) =>
+        manifest === normalizedRoot || !exclusions.some((g) => g.match(manifest)),
+    )
+    .sort();
+}
+
+function hasAllDeclaredPackages(
   packageJsonPath: string,
   nodeModulesDir: string,
-): string[] {
-  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8')) as {
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-  };
-  const names = new Set([
-    ...Object.keys(pkg.dependencies ?? {}),
-    ...Object.keys(pkg.devDependencies ?? {}),
-  ]);
-  return [...names].map((name) => `${nodeModulesDir}/${name}/package.json`);
+  manifests: string[],
+): boolean {
+  const rootDir = path.posix.dirname(packageJsonPath.replace(/\\/g, '/'));
+  const hoistedCache = new Map<string, boolean>();
+  for (const manifest of manifests) {
+    const pkgDir = path.posix.dirname(manifest);
+    const pkg = readPackageManifest(manifest);
+    const names = new Set([
+      ...Object.keys(pkg.dependencies ?? {}),
+      ...Object.keys(pkg.devDependencies ?? {}),
+    ]);
+    for (const name of names) {
+      let hoistedOk = hoistedCache.get(name);
+      if (hoistedOk === undefined) {
+        hoistedOk = fs.existsSync(`${nodeModulesDir}/${name}/package.json`);
+        hoistedCache.set(name, hoistedOk);
+      }
+      if (hoistedOk) {
+        continue;
+      }
+      if (
+        pkgDir === rootDir ||
+        !fs.existsSync(`${pkgDir}/node_modules/${name}/package.json`)
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function isNodeModulesStampValid(
@@ -169,6 +238,7 @@ function isNodeModulesStampValid(
       lockMtimeMs?: number;
       lockSize?: number;
       entryCount?: number;
+      manifests?: string[];
     };
     const lockStat = fs.statSync(lockPath);
     if (
@@ -183,11 +253,15 @@ function isNodeModulesStampValid(
     if (entries.length !== stamp.entryCount) {
       return false;
     }
-    const requiredPaths = getDeclaredPackagePaths(
-      packageJsonPath,
-      nodeModulesDir,
-    );
-    return requiredPaths.every((p) => fs.existsSync(p));
+    const manifests = getWorkspaceManifestPaths(packageJsonPath);
+    if (
+      !Array.isArray(stamp.manifests) ||
+      stamp.manifests.length !== manifests.length ||
+      !stamp.manifests.every((manifest, idx) => manifest === manifests[idx])
+    ) {
+      return false;
+    }
+    return hasAllDeclaredPackages(packageJsonPath, nodeModulesDir, manifests);
   } catch {
     return false;
   }
@@ -195,6 +269,7 @@ function isNodeModulesStampValid(
 
 function writeNodeModulesStamp(
   stampPath: string,
+  packageJsonPath: string,
   lockPath: string,
   nodeModulesDir: string,
 ): void {
@@ -202,12 +277,14 @@ function writeNodeModulesStamp(
   const entryCount = fs
     .readdirSync(nodeModulesDir)
     .filter((name) => !name.startsWith('.juke-')).length;
+  const manifests = getWorkspaceManifestPaths(packageJsonPath);
   fs.writeFileSync(
     stampPath,
     JSON.stringify({
       lockMtimeMs: lockStat.mtimeMs,
       lockSize: lockStat.size,
       entryCount,
+      manifests,
     }),
   );
 }
@@ -526,10 +603,9 @@ const BIOME_STAMP_PATH = 'node_modules/.juke-biome-stamp';
 
 export const BunTarget = new Juke.Target({
   parameters: [CiParameter],
-  inputs: [
-    'tgui/package.json',
+  inputs: () => [
     'tgui/bun.lock',
-    'tgui/packages/*/package.json',
+    ...getWorkspaceManifestPaths('tgui/package.json'),
   ],
   outputs: ({ get }) =>
     !get(CiParameter) &&
@@ -543,7 +619,12 @@ export const BunTarget = new Juke.Target({
       : [],
   executes: async () => {
     await bun('./tgui', 'install', '--frozen-lockfile', '--ignore-scripts');
-    writeNodeModulesStamp(BUN_STAMP_PATH, 'tgui/bun.lock', 'tgui/node_modules');
+    writeNodeModulesStamp(
+      BUN_STAMP_PATH,
+      'tgui/package.json',
+      'tgui/bun.lock',
+      'tgui/node_modules',
+    );
   },
 });
 
@@ -563,7 +644,12 @@ export const BiomeInstallTarget = new Juke.Target({
       : [],
   executes: async () => {
     await bun('.', 'install');
-    writeNodeModulesStamp(BIOME_STAMP_PATH, 'bun.lock', 'node_modules');
+    writeNodeModulesStamp(
+      BIOME_STAMP_PATH,
+      'package.json',
+      'bun.lock',
+      'node_modules',
+    );
   },
 });
 

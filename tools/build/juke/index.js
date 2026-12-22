@@ -4683,7 +4683,7 @@ var clearStatCache = () => {
   cachedGitDirtyFiles = null;
 };
 var hasGlobMeta = (pattern) => pattern.includes("*") || pattern.includes("?") || pattern.includes("[") || pattern.includes("{") || pattern.includes("+(");
-var hasUnsupportedExtglob = (pattern) => pattern.includes("!(") || pattern.includes("@(") || pattern.includes("?(") || pattern.includes("*(");
+var hasUnsupportedExtglob = (pattern) => pattern.includes("!(") || pattern.includes("@(") || pattern.includes("?(") || pattern.includes("*(") || pattern.endsWith("/") || pattern.endsWith("\\");
 var normalizeBunGlob = (pattern) => pattern.replace(/\\/g, "/").replace(/\+\(([^)]+)\)/g, (_, inner) => `{${inner.replace(/\|/g, ",")}}`);
 var canUseBunGlob = () => typeof globalThis.Bun !== "undefined" && typeof globalThis.Bun.Glob === "function";
 var cachedGitDirtyFiles = null;
@@ -4729,8 +4729,32 @@ var fastGlobSync = (globPath) => {
     const normalized = normalizeBunGlob(globPath);
     const globber = new globalThis.Bun.Glob(normalized);
     const matches = [];
+    const seenBase = new Set();
+    if (normalized === "**") {
+      matches.push(".");
+      seenBase.add(".");
+    } else if (normalized.endsWith("/**")) {
+      const basePattern = normalized.slice(0, -3);
+      if (basePattern) {
+        const baseMatches = hasGlobMeta(basePattern)
+          ? fastGlobSync(basePattern)
+          : (import_fs3.default.existsSync(basePattern) ? [basePattern] : []);
+        for (const basePath of baseMatches) {
+          try {
+            if (import_fs3.default.statSync(basePath).isDirectory() && !seenBase.has(basePath)) {
+              matches.push(basePath);
+              seenBase.add(basePath);
+            }
+          } catch {
+          }
+        }
+      }
+    }
     for (const entry of globber.scanSync({ onlyFiles: false, dot: false })) {
-      matches.push(process.platform === "win32" ? entry.replace(/\\/g, "/") : entry);
+      const normalizedEntry = process.platform === "win32" ? entry.replace(/\\/g, "/") : entry;
+      if (!seenBase.has(normalizedEntry)) {
+        matches.push(normalizedEntry);
+      }
     }
     return matches;
   }
