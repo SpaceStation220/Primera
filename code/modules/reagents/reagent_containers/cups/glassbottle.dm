@@ -246,13 +246,24 @@
 	drink_icon.SwapColor(rgb(255, 0, 220, 255), rgb(0, 0, 0, 0))
 	icon = drink_icon
 
+	// A sliding glass breaks at the floor-side edge instead of teleporting
+	// its fragments to the center of the tile. Other smash behavior is unchanged.
+	var/datum/component/bartender_slide/slide = to_mimic.GetComponent(/datum/component/bartender_slide)
+	var/preserve_landing = slide?.landing && isturf(target) && to_mimic.loc == target
+	if(preserve_landing)
+		pixel_x = base_pixel_x + to_mimic.pixel_x - to_mimic.base_pixel_x
+		pixel_y = base_pixel_y + to_mimic.pixel_y - to_mimic.base_pixel_y
+
 	if(istype(to_mimic, /obj/item/reagent_containers/cup/glass/bottle/juice))
 		force = 0
 		throwforce = 0
 		desc = "A carton with the bottom half burst open. Might give you a papercut."
 	else
 		if(prob(33))
-			new /obj/item/shard(to_mimic.drop_location())
+			var/obj/item/shard/shard = new(to_mimic.drop_location())
+			if(preserve_landing)
+				shard.pixel_x = shard.base_pixel_x + to_mimic.pixel_x - to_mimic.base_pixel_x
+				shard.pixel_y = shard.base_pixel_y + to_mimic.pixel_y - to_mimic.base_pixel_y
 		playsound(src, SFX_SHATTER, 70, TRUE)
 	name = "broken [to_mimic.name]"
 	to_mimic.transfer_fingerprints_to(src)
