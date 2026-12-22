@@ -17,6 +17,8 @@ Juke compares timestamps for the inputs and outputs declared by each target. `Sk
 
 `dm-test` and `autowiki` compile a unique `*.test.dme` next to `tgstation.dme` and clean up their own DME, DMB and RSC on success or failure. On Windows they use the console daemon `dd.exe` next to `dm.exe` to capture logs and exit status. They share `data/logs/ci`, which is cleared before running DreamDaemon. Run them sequentially in a checkout. For static analysis, select the main environment explicitly with `dreamchecker -e tgstation.dme` even if an interrupted run left another DME on disk.
 
+`dm-test` executes the permanent CI test suite. If you write a temporary DM unit test solely to verify a local change or bugfix, delete the test file, its `#include` entries, and any temporary screenshot baselines before committing unless permanent CI coverage is genuinely required (see [verification rules](../../.AGENTS/VERIFICATION.md)).
+
 ## Dependencies
 
 - Use the Bun version from [dependencies.sh](../../dependencies.sh). The [Windows bootstrap](../bootstrap/javascript.bat) sets up a private copy. The [Linux bootstrap](../bootstrap/javascript.sh) uses Bun on the path or installs it if missing.

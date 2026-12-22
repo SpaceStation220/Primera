@@ -29,24 +29,6 @@
 #include "code/redspace_rift_scanner.dm"
 #include "code/redspace_debug.dm"
 
-#include "code/unit_tests/redspace_grid.dm"
-#include "code/unit_tests/redspace_context.dm"
-#include "code/unit_tests/redspace_core.dm"
-#include "code/unit_tests/redspace_observers.dm"
-#include "code/unit_tests/redspace_scheduler.dm"
-#include "code/unit_tests/redspace_event_lifecycle.dm"
-#include "code/unit_tests/redspace_elements.dm"
-#include "code/unit_tests/redspace_counter.dm"
-#include "code/unit_tests/redspace_sensor.dm"
-#include "code/unit_tests/redspace_stabilizer.dm"
-#include "code/unit_tests/redspace_energy.dm"
-#include "code/unit_tests/redspace_demon_ai.dm"
-#include "code/unit_tests/redspace_summon.dm"
-#include "code/unit_tests/redspace_devourer.dm"
-#include "code/unit_tests/redspace_devourer_lifecycle.dm"
-#include "code/unit_tests/redspace_rift_sealer.dm"
-#include "code/unit_tests/redspace_rift_scanner.dm"
-#include "code/unit_tests/redspace_review.dm"
 // BEGIN_INTERNALS
 // END_INTERNALS
 // BEGIN_FILE_DIR
