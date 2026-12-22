@@ -202,7 +202,7 @@
 
 /datum/martial_art/judo/proc/discombobulate(mob/living/attacker, mob/living/defender)
 	defender.visible_message(
-		span_warning("[attacker.declent_ru(NOMINATIVE)] бьёт [attacker.declent_ru(ACCUSATIVE)] ладонью по голове!"),
+		span_warning("[attacker.declent_ru(NOMINATIVE)] бьёт [defender.declent_ru(ACCUSATIVE)] ладонью по голове!"),
 		span_userdanger("[attacker.declent_ru(NOMINATIVE)] ударяет вас ладонью!")
 	)
 	playsound_quiet_impact(get_turf(attacker), 'sound/items/weapons/slap.ogg', 40)
