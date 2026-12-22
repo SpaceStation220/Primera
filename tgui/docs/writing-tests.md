@@ -23,10 +23,6 @@ Use `bun tgui:test` from the same directory for the full suite.
   Exercise the real control and check what the user sees or which action it sends.
   [Radio.test.tsx](../packages/tgui/interfaces/Radio.test.tsx) shows how to
   test an interactive interface.
-- Temporary `.test.ts`, `.test.tsx`, `.test.js` and `.test.jsx` tests created
-  solely to verify a local UI change or bugfix must be deleted before
-  committing unless permanent CI coverage is genuinely needed (see
-  [verification rules](../../.AGENTS/VERIFICATION.md)).
 
 [happydom.ts](../happydom.ts) registers Happy DOM, loads the
 [BYOND mocks](../packages/tgui/__mocks__/setup.ts) and runs React Testing Library
