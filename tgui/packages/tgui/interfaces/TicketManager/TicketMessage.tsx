@@ -5,44 +5,13 @@ import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
 import { CONNECTED, DISCONNECTED, TICKET_LOG } from './constants';
-import { toLocalTime } from './helpers';
+import {
+  isAllowedLinkUrl,
+  isAllowedMediaUrl,
+  isAllowedTicketAttachment,
+  toLocalTime,
+} from './helpers';
 import type { ManagerData, MessageProps } from './types';
-
-const LOCAL_ASSET_PATH_REGEX =
-  /^\/(?!\/)[a-zA-Z0-9._/-]+\.(?:png|jpe?g|gif|webp|svg|ogg|mp3|wav)$/i;
-const BLOCKED_MEDIA_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0']);
-
-function isAllowedLinkUrl(rawValue: string): boolean {
-  const value = rawValue.trim();
-  if (!value) {
-    return false;
-  }
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
-
-function isAllowedMediaUrl(rawValue: string): boolean {
-  const value = rawValue.trim();
-  if (!value) {
-    return false;
-  }
-  if (LOCAL_ASSET_PATH_REGEX.test(value) && !value.includes('..')) {
-    return true;
-  }
-  try {
-    const parsed = new URL(value);
-    return (
-      parsed.protocol === 'https:' &&
-      !BLOCKED_MEDIA_HOSTS.has(parsed.hostname.toLowerCase())
-    );
-  } catch {
-    return false;
-  }
-}
 
 function normalizeTicketElements(wrapper: HTMLElement) {
   for (const element of Array.from(wrapper.querySelectorAll('a, img, audio'))) {
@@ -180,6 +149,15 @@ export function TicketMessage(props: TicketMessageProps) {
   }
 
   const { textElements, blockElement } = splitMessage(message);
+  const validAttachments = (messageHolder.attachments ?? []).filter(
+    isAllowedTicketAttachment,
+  );
+  const mediaAttachments = validAttachments.filter(
+    (attachment) => attachment.type === 'image' || attachment.type === 'audio',
+  );
+  const linkAttachments = validAttachments.filter(
+    (attachment) => attachment.type === 'link',
+  );
   return (
     <Stack fill reverse={messageSender} className="TicketMessage__Wrapper">
       <Stack.Item
@@ -193,7 +171,33 @@ export function TicketMessage(props: TicketMessageProps) {
           {blockElement && (
             <div className="TicketMessage__Embed">{blockElement}</div>
           )}
+          {mediaAttachments.map((attachment) => (
+            <div
+              key={`${attachment.type}-${attachment.url}`}
+              className="TicketMessage__Embed"
+            >
+              {attachment.type === 'image' ? (
+                <img src={attachment.url} alt="" />
+              ) : (
+                <audio controls src={attachment.url} />
+              )}
+            </div>
+          ))}
           {textElements}
+          {linkAttachments.length > 0 && (
+            <div className="TicketMessage__Links">
+              {linkAttachments.map((attachment) => (
+                <a
+                  key={attachment.url}
+                  href={attachment.url}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {attachment.url}
+                </a>
+              ))}
+            </div>
+          )}
           <div className="ticket-time">{toLocalTime(time)}</div>
         </div>
       </Stack.Item>

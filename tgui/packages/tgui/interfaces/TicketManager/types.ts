@@ -26,10 +26,18 @@ export type TicketProps = {
   isLinkedToCurrentAdmin: BooleanLike;
 };
 
+export type TicketAttachmentType = 'image' | 'audio' | 'link';
+
+export type TicketAttachment = {
+  type: TicketAttachmentType;
+  url: string;
+};
+
 export type MessageProps = {
   sender: string;
   message: string;
   time: string;
+  attachments?: TicketAttachment[];
 };
 
 export type TicketsMainPageProps = {
