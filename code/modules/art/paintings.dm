@@ -222,7 +222,9 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 			update_appearance()
 		if("onSelectColor")
 			. = TRUE
-			var/paint_color = sanitize_hexcolor(params["color"])
+			var/paint_color = normalize_paint_color(params["color"])
+			if(!paint_color)
+				return
 			implement?.set_painting_tool_color(paint_color)
 		if("onAddPaletteColor")
 			. = TRUE
@@ -230,7 +232,9 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 				return
 			if(length(palette_comp.colors) >= palette_comp.max_colors)
 				return
-			var/paint_color = sanitize_hexcolor(params["color"])
+			var/paint_color = normalize_paint_color(params["color"])
+			if(!paint_color)
+				return
 			palette_comp.colors += paint_color
 		if("onRemovePaletteColor")
 			. = TRUE
@@ -245,11 +249,22 @@ GLOBAL_LIST_INIT(canvas_dimensions, init_canvas_dimensions())
 			. = TRUE
 			patron(user)
 
+/obj/item/canvas/proc/normalize_paint_color(raw_color)
+	if(!istext(raw_color))
+		return null
+	var/static/regex/hex_color_regex = regex(@"^#?([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})$")
+	if(!hex_color_regex.Find(raw_color) || findtext(raw_color, "\n"))
+		return null
+	var/hex = hex_color_regex.group[1]
+	if(length(hex) == 8)
+		hex = copytext(hex, 1, 7)
+	return sanitize_hexcolor("#[hex]")
+
 /obj/item/canvas/proc/validate_color(_source, paint_color)
 	SIGNAL_HANDLER
-	paint_color = sanitize_hexcolor(paint_color)
+	paint_color = normalize_paint_color(paint_color)
 	var/obj/item/implement = usr.get_active_held_item()
-	if(!implement || !((get_paint_tool_color(implement) == paint_color) || (paint_color in get_paint_tool_palette(implement))))
+	if(!paint_color || !implement || !((get_paint_tool_color(implement) == paint_color) || (paint_color in get_paint_tool_palette(implement))))
 		return COLOR_IS_INVALID
 
 /obj/item/canvas/proc/finalize(mob/user)
