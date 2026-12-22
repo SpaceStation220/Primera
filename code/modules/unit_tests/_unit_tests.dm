@@ -100,6 +100,11 @@
 /// Helper to allocate a new object with the implied type (the type of the variable it's assigned to) in the corner of the test room
 #define EASY_ALLOCATE(arguments...) allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left, ##arguments)
 
+#include "../../../modular_bandastation/quirks/code/tests/cybernetic_rejection.dm"
+#include "../../../modular_bandastation/quirks/code/tests/cybernetic_rejection_implants.dm"
+#include "../../../modular_bandastation/quirks/code/tests/cybernetic_rejection_limbs.dm"
+#include "../../../modular_bandastation/quirks/code/tests/cybernetic_rejection_mmi.dm"
+
 // BEGIN_INCLUDE
 #include "aas_configs.dm"
 #include "abductor_baton_spell.dm"
@@ -108,10 +113,12 @@
 #include "ai_behavior_tree.dm"
 #include "ai_pathfinding.dm"
 #include "alerts.dm"
+#include "alt_job_titles.dm"
 #include "anchored_mobs.dm"
 #include "anonymous_themes.dm"
 #include "antag_conversion.dm"
 #include "antag_moodlets.dm"
+#include "antag_winloss_panel.dm"
 #include "area_contents.dm"
 #include "armor_verification.dm"
 #include "asset_smart_cache.dm"
@@ -173,6 +180,8 @@
 #include "death_moodlets.dm"
 #include "designs.dm"
 #include "dismemberment.dm"
+#include "dna_console_appearance.dm"
+#include "dna_console_genotype.dm"
 #include "dna_infusion.dm"
 #include "door_access.dm"
 #include "door_control_assembly.dm"
@@ -285,6 +294,27 @@
 #include "organs.dm"
 #include "orphaned_genturf.dm"
 #include "outfit_sanity.dm"
+#include "overmap_argos.dm"
+#include "overmap_away_crew.dm"
+#include "overmap_carrier.dm"
+#include "overmap_carrier_multideck.dm"
+#include "overmap_docking.dm"
+#include "overmap_generator.dm"
+#include "overmap_mule.dm"
+#include "overmap_nt_patrol.dm"
+#include "overmap_passage.dm"
+#include "overmap_planet.dm"
+#include "overmap_planet_help.dm"
+#include "overmap_plasma.dm"
+#include "overmap_power.dm"
+#include "overmap_propulsion.dm"
+#include "overmap_radar.dm"
+#include "overmap_ship_core.dm"
+#include "overmap_ship_docking.dm"
+#include "overmap_space_worm.dm"
+#include "overmap_standard_dock.dm"
+#include "overmap_surface_dock.dm"
+#include "overmap_thruster.dm"
 #include "oxyloss_suffocation.dm"
 #include "paintings.dm"
 #include "pills.dm"
@@ -390,6 +420,17 @@
 #ifdef REFERENCE_TRACKING_DEBUG //Don't try and parse this file if ref tracking isn't turned on. IE: don't parse ref tracking please mr linter
 #include "find_reference_sanity.dm"
 #endif
+
+#include "../../../modular_bandastation/interaction_panel/code/interaction_panel_tests.dm"
+#include "../../../modular_bandastation/bug_reports/tests/bug_reports_test.dm"
+#include "../../../modular_bandastation/examine_panel/tests/portrait_preferences.dm"
+#include "../../../modular_bandastation/dual_ears/code/inventory_tests.dm"
+#include "../../../modular_bandastation/dual_ears/code/radio_tests.dm"
+#include "../../../modular_bandastation/dual_ears/code/appearance_tests.dm"
+#include "../../../modular_bandastation/dual_ears/code/mannequin_tests.dm"
+#include "../../../modular_bandastation/dual_ears/code/multi_slot_tests.dm"
+#include "../../../modular_bandastation/dual_ears/code/multi_slot_hud_tests.dm"
+#include "../../../modular_bandastation/underclothing/code/tests.dm"
 
 #undef TEST_ASSERT
 #undef TEST_ASSERT_EQUAL
