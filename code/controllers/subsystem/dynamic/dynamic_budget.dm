@@ -81,11 +81,6 @@
 	PRIVATE_PROC(TRUE)
 	var/datum/job_department/security/department = SSjob.get_department_type(/datum/job_department/security)
 	var/list/security_jobs = department?.department_jobs
-	var/security_slots = 0
-	for(var/datum/job/security_job as anything in security_jobs)
-		if(security_job.total_positions > 0 && is_station_crew(security_job))
-			security_slots += security_job.total_positions
-
 	var/crew = 0
 	var/living_security = 0
 	for(var/mob/living/player in GLOB.player_list)
@@ -93,10 +88,10 @@
 		if(player.stat == DEAD || !is_station_crew(job))
 			continue
 		crew++
-		if(job.total_positions > 0 && (job in security_jobs))
+		if(job in security_jobs)
 			living_security++
-	var/security_ratio = security_slots ? min(living_security / security_slots, 1) : 1
-	return midround_income(crew, current_tier, living_antag_points(), security_ratio)
+
+	return midround_income(crew, current_tier, living_antag_points(), living_security)
 
 /**
  * Sum the purchase value of living antagonists, counting each mind's most expensive active role once.
@@ -153,21 +148,27 @@
  * Calculate points per minute at a fixed station population.
  *
  * Security staffing scales the base rate before applying the bonus for missing antagonist points.
- * The target uses the actual crew count even when the soft cap reduces base income.
+ * Both staffing and antagonist targets use the actual crew count even when the soft cap reduces base income.
  * Previews without a roster use the base rate.
  *
  * Arguments:
  * * crew - Station crew count.
  * * tier - Selected tier supplying the multiplier and base income rate.
  * * antag_points - Combined value of living antagonists, or null for a base rate preview.
- * * security_ratio - Fraction of finite Security slots filled by living crew. Defaults to full staffing.
+ * * living_security - Living station crew in Security, or null to assume full staffing in previews.
  */
-/datum/controller/subsystem/dynamic/proc/midround_income(crew, datum/dynamic_tier/tier, antag_points = null, security_ratio = 1)
+/datum/controller/subsystem/dynamic/proc/midround_income(crew, datum/dynamic_tier/tier, antag_points = null, living_security = null)
+	var/target_security = crew * target_security_ratio
+	var/security_ratio = 1
+	if(!isnull(living_security) && target_security > 0)
+		security_ratio = clamp(living_security / target_security, 0, 1)
+
 	var/security_multiplier = min_security_multiplier + (1 - min_security_multiplier) * security_ratio
 	var/base_income = tier.budget_population(crew) * tier.budget_multiplier * get_midround_rate(tier) * security_multiplier
 	var/target_points = crew * target_antag_ratio * standard_antag_cost
 	if(isnull(antag_points) || target_points <= 0 || antag_points >= target_points)
 		return base_income
+
 	var/deficit = 1 - antag_points / target_points
 	return base_income * (1 + deficit * max_antag_loss_bonus)
 

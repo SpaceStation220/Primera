@@ -89,7 +89,7 @@
 		"completed_purchases", "admin_disabled_rulesets", "queued_purchases", "roundstart_crew",
 		"last_income", "antag_tokens_enabled", "latejoin_cooldown",
 		"latejoin_ruleset_start", "failed_latejoins", "admin_forcing_next_latejoin", "dynamic_config",
-		"min_security_multiplier", "target_antag_ratio", "standard_antag_cost", "max_antag_loss_bonus",
+		"min_security_multiplier", "target_security_ratio", "target_antag_ratio", "standard_antag_cost", "max_antag_loss_bonus",
 		"death_penalty", "planned_midround", "awaiting_veto", "admin_forcing_next_heavy",
 		"heavy_ruleset_start", "light_ruleset_start", "admin_forcing_next_light", "max_saving_minutes",
 		"admin_veto_window", "rulesets", "midround_admin_cancel", "midround_admin_reroll", "midround_admin_cancel_period",
@@ -254,13 +254,21 @@
 	check_tier(/datum/dynamic_tier/high, 70, 0, 0.84)
 
 	var/datum/dynamic_tier/tier = SSdynamic.current_tier
-	SSdynamic.min_security_multiplier = 0.5
+	SSdynamic.min_security_multiplier = 0.7
+	SSdynamic.target_security_ratio = 0.125
 	SSdynamic.standard_antag_cost = 10
 	SSdynamic.target_antag_ratio = 0.1
 	SSdynamic.max_antag_loss_bonus = 1
-	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, tier, 40, 0), 0.25, "No security should apply the configured floor")
-	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, tier, 20, 0.5), 0.5625, "Half security and half antagonist strength scaled incorrectly")
+	TEST_ASSERT(abs(SSdynamic.midround_income(40, tier, 40, 0) - 0.35) < 0.0001, "No Security should apply the configured floor")
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, tier, 40, 5), 0.5, "One Security member per eight crew should restore full income")
+	TEST_ASSERT(abs(SSdynamic.midround_income(60, tier, 60, 6) - 0.705) < 0.0001, "The staffing target should retain fractional crew")
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(60, tier, 60, 8), 0.75, "Excess Security should not increase income above the base rate")
 	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, tier, 0), 1, "Losing all antagonists should apply the full bonus")
+
+	SSdynamic.target_security_ratio = 0.2
+	TEST_ASSERT(abs(SSdynamic.midround_income(40, tier, 20, 4) - 0.6375) < 0.0001, "Half staffing and half antagonist strength scaled incorrectly")
+	SSdynamic.target_security_ratio = 0
+	TEST_ASSERT_EQUAL(SSdynamic.midround_income(40, tier, 40, 0), 0.5, "A zero staffing target should disable Security scaling")
 
 /// The tier discounts only the excess population, before the budget split and income modifiers.
 /datum/unit_test/dynamic_budget/population_soft_cap/Run()
@@ -278,6 +286,9 @@
 	SSdynamic.standard_antag_cost = 10
 	SSdynamic.max_antag_loss_bonus = 1
 	TEST_ASSERT_EQUAL(SSdynamic.midround_income(120, tier, 60), 1.6875, "The antagonist target must still count all 120 crew")
+	SSdynamic.min_security_multiplier = 0.7
+	SSdynamic.target_security_ratio = 0.125
+	TEST_ASSERT(abs(SSdynamic.midround_income(120, tier, 120, 10) - 1.0125) < 0.0001, "The Security target must still count all 120 crew")
 
 	TEST_ASSERT(!tier.set_config_value("population_soft_cap", -1), "Accepted a negative cap")
 	TEST_ASSERT(!tier.set_config_value("population_soft_cap", 1.5), "Accepted a fractional cap")

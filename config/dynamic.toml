@@ -1,7 +1,9 @@
 [budget]
-# Income scales linearly from this fraction at zero living Security to 1 at full staffing.
-# Set to 1 to disable staffing adjustments. Only jobs with finite, positive slot counts participate.
-min_security_multiplier = 0.5
+# Income scales linearly from this fraction at zero living Security to 1 at the staffing target.
+min_security_multiplier = 0.7
+# Full income requires one living Security member per eight living station crew, including Security.
+# The target uses the full crew count before the population soft cap. Set to 0 to disable scaling.
+target_security_ratio = 0.125
 # Target one 10-point antagonist per ten living station crew. Teams split their price across members.
 target_antag_ratio = 0.1
 # Roles outside Dynamic count as one standard antagonist.

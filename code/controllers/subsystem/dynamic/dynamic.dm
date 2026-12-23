@@ -52,8 +52,10 @@ SUBSYSTEM_DEF(dynamic)
 	var/list/datum/weakref/budget_contributors = list()
 	/// Station crew from the preliminary job assignment.
 	var/roundstart_crew = 0
-	/// Fraction of midround income retained when all finite Security slots are vacant.
-	var/min_security_multiplier = 0.5
+	/// Fraction of midround income retained with no living Security crew.
+	var/min_security_multiplier = 0.7
+	/// Fraction of living station crew needed in Security for full income. Zero disables scaling.
+	var/target_security_ratio = 0.125
 	/// Target antagonist equivalents per living station crew member.
 	var/target_antag_ratio = 0.1
 	/// Price of one antagonist equivalent, also used for roles outside Dynamic.
@@ -290,12 +292,15 @@ SUBSYSTEM_DEF(dynamic)
 
 	dynamic_config = json_decode(result["content"])
 	var/security_floor = dynamic_config["budget"]?["min_security_multiplier"]
+	var/security_target = dynamic_config["budget"]?["target_security_ratio"]
 	var/target_ratio = dynamic_config["budget"]?["target_antag_ratio"]
 	var/standard_cost = dynamic_config["budget"]?["standard_antag_cost"]
 	var/loss_bonus = dynamic_config["budget"]?["max_antag_loss_bonus"]
 	var/saving_minutes = dynamic_config["budget"]?["max_saving_time"]
 	if(isnum(security_floor) && security_floor >= 0 && security_floor <= 1)
 		min_security_multiplier = security_floor
+	if(isnum(security_target) && security_target >= 0 && security_target <= 1)
+		target_security_ratio = security_target
 	if(isnum(target_ratio) && target_ratio >= 0 && !("target_antag_ratio" in admin_income_settings))
 		target_antag_ratio = target_ratio
 	if(isnum(standard_cost) && standard_cost > 0)
@@ -578,6 +583,7 @@ SUBSYSTEM_DEF(dynamic)
 /datum/controller/subsystem/dynamic/proc/build_dynamic_toml()
 	var/data = "\[budget\]\n"
 	data += "min_security_multiplier = [initial(min_security_multiplier)]\n"
+	data += "target_security_ratio = [initial(target_security_ratio)]\n"
 	data += "target_antag_ratio = [initial(target_antag_ratio)]\n"
 	data += "standard_antag_cost = [initial(standard_antag_cost)]\n"
 	data += "max_antag_loss_bonus = [initial(max_antag_loss_bonus)]\n"
