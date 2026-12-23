@@ -33,7 +33,8 @@ export CUTTER_REPO=spacestation13/hypnagogic
 export CUTTER_VERSION=v5.0.1
 
 # byond-runtime repo (e.g. "org/byond-runtime") and release tag.
-# Leave empty until a release repository is configured; PreCompile.sh skips download when unset.
-export BYOND_RUNTIME_REPO=""
-export BYOND_RUNTIME_VERSION=""
+# Set BYOND_RUNTIME_VERSION="auto" to resolve to "byond-${BYOND_MAJOR}.${BYOND_MINOR}",
+# pin an explicit release tag, or leave empty to skip download in PreCompile.sh.
+export BYOND_RUNTIME_REPO="SpaceStation220/byond-runtime"
+export BYOND_RUNTIME_VERSION="auto"
 

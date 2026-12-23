@@ -95,11 +95,15 @@ fi
 
 # Deploy optional byond-speedups runtime library when configured.
 # Failures here warn and remove incompatible artifacts instead of failing the build.
-if [ -n "${BYOND_RUNTIME_REPO:-}" ] && [ -n "${BYOND_RUNTIME_VERSION:-}" ]; then
-	echo "Deploying byond-speedups from $BYOND_RUNTIME_REPO ($BYOND_RUNTIME_VERSION)..."
+byond_runtime_tag="${BYOND_RUNTIME_VERSION:-}"
+if [ "$byond_runtime_tag" = "auto" ] && [ -n "${BYOND_MAJOR:-}" ] && [ -n "${BYOND_MINOR:-}" ]; then
+	byond_runtime_tag="byond-${BYOND_MAJOR}.${BYOND_MINOR}"
+fi
+if [ -n "${BYOND_RUNTIME_REPO:-}" ] && [ -n "$byond_runtime_tag" ]; then
+	echo "Deploying byond-speedups from $BYOND_RUNTIME_REPO ($byond_runtime_tag)..."
 	speedups_tmp=$(mktemp "$1/.libbyond_speedups.so.XXXXXX")
 	if curl -fLsS --retry 3 -o "$speedups_tmp" \
-			"https://github.com/$BYOND_RUNTIME_REPO/releases/download/$BYOND_RUNTIME_VERSION/libbyond_speedups.so" \
+			"https://github.com/$BYOND_RUNTIME_REPO/releases/download/$byond_runtime_tag/libbyond_speedups.so" \
 			&& chmod 755 "$speedups_tmp"; then
 		if command -v ldd >/dev/null 2>&1; then
 			ldd_out=$(ldd "$speedups_tmp" 2>&1 || true)
@@ -114,7 +118,7 @@ if [ -n "${BYOND_RUNTIME_REPO:-}" ] && [ -n "${BYOND_RUNTIME_VERSION:-}" ]; then
 			mv -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
 		fi
 	else
-		echo "WARNING: Failed to download libbyond_speedups.so ($BYOND_RUNTIME_REPO @ $BYOND_RUNTIME_VERSION); continuing without it."
+		echo "WARNING: Failed to download libbyond_speedups.so ($BYOND_RUNTIME_REPO @ $byond_runtime_tag); continuing without it."
 		rm -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
 	fi
 else
