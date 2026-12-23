@@ -161,6 +161,62 @@ GLOBAL_LIST_INIT(monkey_recipes, list ( \
 /obj/item/stack/sheet/animalhide/carbon/monkey/five
 	amount = 5
 
+/obj/item/stack/sheet/animalhide/carbon/vulpkanin
+	name = "vulpkanin hide"
+	desc = "Шкура вульпканина, ещё недавно носила ID-карту."
+	singular_name = "vulpkanin hide piece"
+	icon = 'icons/obj/vulpkanin_hide_layers.dmi'
+	icon_state = "sheet-vulpkanin_unfolded_base"
+	post_init_icon_state = "sheet-vulpkanin_unfolded"
+	inhand_icon_state = "sheet-vulpkanin_inhand"
+	greyscale_config = /datum/greyscale_config/vulpkanin_hide
+	greyscale_config_inhand_left = /datum/greyscale_config/vulpkanin_hide_inhand_left
+	greyscale_config_inhand_right = /datum/greyscale_config/vulpkanin_hide_inhand_right
+	greyscale_colors = "#AE897A#AE897A#AE897A#AE897A#AE897A"
+	merge_type = /obj/item/stack/sheet/animalhide/carbon/vulpkanin
+	/// C1 fur, C2 body markings, C3 head markings, C4 facial fur, C5 tail markings.
+	var/color_profile
+
+/obj/item/stack/sheet/animalhide/carbon/vulpkanin/Initialize(mapload, new_amount = amount, merge = TRUE, list/mat_override, mat_amt = 1, new_skin_color, new_color_profile)
+	var/base_color = new_skin_color || "#AE897A"
+	color_profile = new_color_profile || make_material_color_profile(list(base_color, base_color, base_color, base_color, base_color), list(TRUE, FALSE, FALSE, FALSE, FALSE))
+	skin_color = material_color_profile_channel(color_profile, 1)
+	greyscale_colors = material_color_profile_gags(color_profile)
+	icon_state = isturf(loc) ? "sheet-vulpkanin_unfolded" : "sheet-vulpkanin_folded"
+
+	// The parent splits oversized stacks without forwarding subtype constructor arguments.
+	while(!isnan(new_amount) && new_amount > max_amount)
+		new_amount -= max_amount
+		new type(loc, max_amount, FALSE, mat_override, mat_amt, skin_color, color_profile)
+	return ..(mapload, new_amount, merge, mat_override, mat_amt, skin_color)
+
+/obj/item/stack/sheet/animalhide/carbon/vulpkanin/can_merge(obj/item/stack/sheet/animalhide/carbon/vulpkanin/check, inhand)
+	return ..() && istype(check) && color_profile == check.color_profile
+
+/obj/item/stack/sheet/animalhide/carbon/vulpkanin/merge_without_del(obj/item/stack/sheet/animalhide/carbon/vulpkanin/target_stack, limit)
+	// Some callers invoke merge directly without checking can_merge.
+	if(!istype(target_stack) || color_profile != target_stack.color_profile)
+		return 0
+	return ..()
+
+/obj/item/stack/sheet/animalhide/carbon/vulpkanin/split_stack(amount)
+	if(!use(amount, TRUE, FALSE))
+		return null
+	var/obj/item/stack/new_stack = new type(null, amount, FALSE, mats_per_unit, 1, skin_color, color_profile)
+	new_stack.copy_evidences(src)
+	loc?.atom_storage?.refresh_views()
+	is_zero_amount(delete_if_zero = TRUE)
+	return new_stack
+
+/obj/item/stack/sheet/animalhide/carbon/vulpkanin/update_icon_state()
+	icon_state = isturf(loc) ? "sheet-vulpkanin_unfolded" : "sheet-vulpkanin_folded"
+	return ..()
+
+/obj/item/stack/sheet/animalhide/carbon/vulpkanin/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change)
+	. = ..()
+	if(!QDELETED(src) && (flags_1 & INITIALIZED_1) && isturf(old_loc) != isturf(loc))
+		update_appearance(UPDATE_ICON_STATE)
+
 /obj/item/stack/sheet/animalhide/carbon/lizard
 	name = "lizard skin"
 	desc = "Sssssss..."
