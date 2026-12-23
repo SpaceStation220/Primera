@@ -41,6 +41,12 @@
 /datum/controller/subsystem/processing/projectiles/queue_test/New()
 	PreInit()
 
+/datum/controller/subsystem/processing/projectiles/queue_test/Destroy()
+	// RunQueue keeps links for traversal. Don't let the parent's dequeue() reconnect discarded test nodes.
+	queue_prev = null
+	queue_next = null
+	return ..()
+
 /// Never run the singleton replacement logic when building an isolated queue.
 /datum/controller/master/projectile_test/New()
 	return
