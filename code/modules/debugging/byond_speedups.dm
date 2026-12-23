@@ -26,10 +26,21 @@ GLOBAL_REAL(ByondSpeedups, /datum/byond_speedups)
 /// Loads and installs byond-speedups patches when running on Linux with the library present.
 /datum/byond_speedups/proc/enable()
 #ifndef OPENDREAM_REAL
+	if(enabled)
+		return TRUE
 	if(!is_available())
 		return FALSE
 
-	var/result = call_ext(BYOND_SPEEDUPS_DLL_PATH, "byond_speedups_init")()
+	var/result
+	try
+		result = call_ext(BYOND_SPEEDUPS_DLL_PATH, "byond_speedups_init")()
+	catch(var/exception/err)
+		enabled = FALSE
+		init_result = null
+		error = "[err]"
+		SEND_TEXT(world.log, "Error initializing byond-speedups: [error]")
+		return FALSE
+
 	init_result = result
 	if(result == "SUCCESS")
 		enabled = TRUE
@@ -50,7 +61,11 @@ GLOBAL_REAL(ByondSpeedups, /datum/byond_speedups)
 #ifndef OPENDREAM_REAL
 	if(!is_available())
 		return null
-	return call_ext(BYOND_SPEEDUPS_DLL_PATH, "byond_speedups_stats")()
+	try
+		return call_ext(BYOND_SPEEDUPS_DLL_PATH, "byond_speedups_stats")()
+	catch(var/exception/err)
+		SEND_TEXT(world.log, "Error reading byond-speedups stats: [err]")
+		return null
 #else
 	return null
 #endif
@@ -60,7 +75,11 @@ GLOBAL_REAL(ByondSpeedups, /datum/byond_speedups)
 #ifndef OPENDREAM_REAL
 	if(!is_available())
 		return null
-	return call_ext(BYOND_SPEEDUPS_DLL_PATH, "byond_speedups_turf_slots")()
+	try
+		return call_ext(BYOND_SPEEDUPS_DLL_PATH, "byond_speedups_turf_slots")()
+	catch(var/exception/err)
+		SEND_TEXT(world.log, "Error probing byond-speedups turf slots: [err]")
+		return null
 #else
 	return null
 #endif

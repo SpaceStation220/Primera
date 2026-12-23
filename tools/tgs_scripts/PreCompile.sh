@@ -96,31 +96,53 @@ fi
 # Deploy optional byond-speedups runtime library when configured.
 # Failures here warn and remove incompatible artifacts instead of failing the build.
 byond_runtime_tag="${BYOND_RUNTIME_VERSION:-}"
-if [ "$byond_runtime_tag" = "auto" ] && [ -n "${BYOND_MAJOR:-}" ] && [ -n "${BYOND_MINOR:-}" ]; then
-	byond_runtime_tag="byond-${BYOND_MAJOR}.${BYOND_MINOR}"
+if [ "$byond_runtime_tag" = "auto" ]; then
+	if [ -n "${BYOND_MAJOR:-}" ] && [ -n "${BYOND_MINOR:-}" ]; then
+		byond_runtime_tag="byond-${BYOND_MAJOR}.${BYOND_MINOR}"
+	else
+		byond_runtime_tag=""
+	fi
 fi
 if [ -n "${BYOND_RUNTIME_REPO:-}" ] && [ -n "$byond_runtime_tag" ]; then
 	echo "Deploying byond-speedups from $BYOND_RUNTIME_REPO ($byond_runtime_tag)..."
 	speedups_tmp=$(mktemp "$1/.libbyond_speedups.so.XXXXXX")
-	if curl -fLsS --retry 3 -o "$speedups_tmp" \
-			"https://github.com/$BYOND_RUNTIME_REPO/releases/download/$byond_runtime_tag/libbyond_speedups.so" \
+	sums_tmp=$(mktemp "$1/.byond-runtime.SHA256SUMS.XXXXXX")
+	release_base="https://github.com/$BYOND_RUNTIME_REPO/releases/download/$byond_runtime_tag"
+	verify_ok=1
+	if curl -fLsS --retry 3 -o "$speedups_tmp" "$release_base/libbyond_speedups.so" \
 			&& chmod 755 "$speedups_tmp"; then
-		if command -v ldd >/dev/null 2>&1; then
-			ldd_out=$(ldd "$speedups_tmp" 2>&1 || true)
-			if printf '%s\n' "$ldd_out" | grep -q "not found"; then
-				echo "WARNING: libbyond_speedups.so has missing dependencies on this host; disabling."
-				printf '%s\n' "$ldd_out"
-				rm -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
+		if command -v sha256sum >/dev/null 2>&1; then
+			if curl -fLsS --retry 3 -o "$sums_tmp" "$release_base/SHA256SUMS"; then
+				expected_sha=$(awk '$2 == "libbyond_speedups.so" { print $1; exit }' "$sums_tmp")
+				actual_sha=$(sha256sum "$speedups_tmp" | awk '{ print $1 }')
+				if [ -z "$expected_sha" ] || [ "$actual_sha" != "$expected_sha" ]; then
+					echo "WARNING: libbyond_speedups.so SHA256 mismatch (expected ${expected_sha:-missing}, got $actual_sha); disabling."
+					verify_ok=0
+				fi
 			else
-				mv -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
+				echo "WARNING: Failed to download SHA256SUMS ($BYOND_RUNTIME_REPO @ $byond_runtime_tag); disabling."
+				verify_ok=0
 			fi
-		else
+		fi
+		if [ "$verify_ok" -eq 1 ] && command -v ldd >/dev/null 2>&1; then
+			ldd_rc=0
+			ldd_out=$(ldd "$speedups_tmp" 2>&1) || ldd_rc=$?
+			if [ "$ldd_rc" -ne 0 ] || printf '%s\n' "$ldd_out" | grep -Eq "not found|not a dynamic executable"; then
+				echo "WARNING: libbyond_speedups.so failed ldd check on this host; disabling."
+				printf '%s\n' "$ldd_out"
+				verify_ok=0
+			fi
+		fi
+		if [ "$verify_ok" -eq 1 ]; then
 			mv -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
+		else
+			rm -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
 		fi
 	else
 		echo "WARNING: Failed to download libbyond_speedups.so ($BYOND_RUNTIME_REPO @ $byond_runtime_tag); continuing without it."
 		rm -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
 	fi
+	rm -f -- "$sums_tmp"
 else
 	echo "BYOND_RUNTIME_REPO / BYOND_RUNTIME_VERSION not set; skipping byond-speedups download."
 fi
