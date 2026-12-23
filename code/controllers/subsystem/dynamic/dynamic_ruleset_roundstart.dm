@@ -261,7 +261,7 @@
 	name = "Space Ninja"
 	forced_job_type = /datum/job/space_ninja
 	config_tag = "Roundstart Space Ninja"
-	cost = 35
+	cost = 25
 	major_group = ROLE_NINJA
 	repeatable = FALSE
 	preview_antag_datum = /datum/antagonist/ninja

@@ -1030,7 +1030,7 @@
 /datum/dynamic_ruleset/midround/from_ghosts/space_ninja
 	name = "Space Ninja"
 	config_tag = "Space Ninja"
-	cost = 35
+	cost = 25
 	major_group = ROLE_NINJA
 	repeatable = FALSE
 	preview_antag_datum = /datum/antagonist/ninja
