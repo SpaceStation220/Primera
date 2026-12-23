@@ -93,6 +93,38 @@ if ! { curl -fLsS --retry 3 -o "$dreamluau_tmp" \
 	exit 1
 fi
 
+# Deploy optional byond-speedups runtime library when configured.
+# Failures here warn and remove incompatible artifacts instead of failing the build.
+if [ -n "${BYOND_RUNTIME_REPO:-}" ] && [ -n "${BYOND_RUNTIME_VERSION:-}" ]; then
+	echo "Deploying byond-speedups from $BYOND_RUNTIME_REPO ($BYOND_RUNTIME_VERSION)..."
+	speedups_tmp=$(mktemp "$1/.libbyond_speedups.so.XXXXXX")
+	if curl -fLsS --retry 3 -o "$speedups_tmp" \
+			"https://github.com/$BYOND_RUNTIME_REPO/releases/download/$BYOND_RUNTIME_VERSION/libbyond_speedups.so" \
+			&& chmod 755 "$speedups_tmp"; then
+		if command -v ldd >/dev/null 2>&1; then
+			ldd_out=$(ldd "$speedups_tmp" 2>&1 || true)
+			if printf '%s\n' "$ldd_out" | grep -q "not found"; then
+				echo "WARNING: libbyond_speedups.so has missing dependencies on this host; disabling."
+				printf '%s\n' "$ldd_out"
+				rm -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
+			else
+				mv -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
+			fi
+		else
+			mv -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
+		fi
+	else
+		echo "WARNING: Failed to download libbyond_speedups.so ($BYOND_RUNTIME_REPO @ $BYOND_RUNTIME_VERSION); continuing without it."
+		rm -f -- "$speedups_tmp" "$1/libbyond_speedups.so"
+	fi
+else
+	echo "BYOND_RUNTIME_REPO / BYOND_RUNTIME_VERSION not set; skipping byond-speedups download."
+fi
+
+if [ -f "$1/config/byond-runtime.toml" ]; then
+	cp -f -- "$1/config/byond-runtime.toml" "$1/byond-runtime.toml"
+fi
+
 # compile tgui
 echo "Compiling tgui..."
 cd "$1"

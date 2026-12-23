@@ -66,6 +66,8 @@ GLOBAL_VAR(restart_counter)
 	RETURN_TYPE(/datum/controller/master)
 
 	if(!tracy_initialized)
+		ByondSpeedups = new
+		ByondSpeedups.enable()
 		Tracy = new
 #ifdef USE_BYOND_TRACY
 		if(Tracy.enable("USE_BYOND_TRACY defined"))
@@ -375,6 +377,7 @@ GLOBAL_VAR_INIT(last_maptick_time, 0)
 		shutdown_logging() // See comment below.
 		QDEL_NULL(Tracy)
 		QDEL_NULL(Debugger)
+		QDEL_NULL(ByondSpeedups)
 		TgsEndProcess()
 		return ..()
 
@@ -383,6 +386,7 @@ GLOBAL_VAR_INIT(last_maptick_time, 0)
 	shutdown_logging() // Past this point, no logging procs can be used, at risk of data loss.
 	QDEL_NULL(Tracy)
 	QDEL_NULL(Debugger)
+	QDEL_NULL(ByondSpeedups)
 
 	TgsReboot() // TGS can decide to kill us right here, so it's important to do it last
 
@@ -392,6 +396,7 @@ GLOBAL_VAR_INIT(last_maptick_time, 0)
 /world/Del()
 	QDEL_NULL(Tracy)
 	QDEL_NULL(Debugger)
+	QDEL_NULL(ByondSpeedups)
 	rustg_close_async_http_client() // BANDSATION ADDITION - Rust Utils
 	. = ..()
 
