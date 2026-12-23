@@ -113,6 +113,9 @@ GLOBAL_REAL(Master, /datum/controller/master)
 			//Find any abandoned subsystem from the previous master (if there was any)
 			var/list/existing_subsystems = list()
 			for(var/global_var in global.vars)
+				// BYOND 516.1692 can enumerate a null name, which is not a valid index.
+				if(isnull(global_var))
+					continue
 				if (istype(global.vars[global_var], /datum/controller/subsystem))
 					existing_subsystems += global.vars[global_var]
 

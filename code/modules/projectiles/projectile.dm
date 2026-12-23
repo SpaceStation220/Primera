@@ -903,7 +903,7 @@
 	var/elapsed_time = world.time - last_projectile_move
 	var/pixels_due = elapsed_time * SSprojectiles.pixels_per_decisecond * speed + overrun
 	var/pixels_to_move = floor(min(pixels_due, SSprojectiles.max_pixels_per_tick))
-	overrun = pixels_due - pixels_to_move
+	overrun = min(pixels_due - pixels_to_move, SSprojectiles.max_pixels_per_tick)
 	SEND_SIGNAL(src, COMSIG_PROJECTILE_BEFORE_MOVE)
 
 	// Suspend the listener during movement, but reuse it if a partial step ends on the same turf.
@@ -1037,6 +1037,7 @@
 			return movements_done
 
 		pixels_to_move -= distance_to_move
+		var/defer_movement = pixels_to_move > 0 && !paused && TICK_CHECK
 		// animate() instantly changes pixel_x/y values and just interpolates them client-side so next loop processes properly
 		if (hitscan)
 			pixel_x = entry_x
@@ -1048,20 +1049,19 @@
 			if(y_shift)
 				pixel_y -= y_shift * ICON_SIZE_Y
 			if (!move_animate(entry_x, entry_y))
-				animate(src, pixel_x = entry_x, pixel_y = entry_y, time = world.tick_lag * distance_to_move / total_move_distance, flags = ANIMATION_PARALLEL | ANIMATION_CONTINUE)
+				// If we stop at this boundary, use the rest of the tick for the last visible segment.
+				var/animate_distance = defer_movement ? distance_to_move + pixels_to_move : distance_to_move
+				animate(src, pixel_x = entry_x, pixel_y = entry_y, time = world.tick_lag * animate_distance / total_move_distance, flags = ANIMATION_PARALLEL | ANIMATION_CONTINUE)
 
 		// Homing caps our movement speed per loop while leaving per tick speed intact, so we can just call process_homing every loop here
 		if (homing)
 			process_homing()
 
-		// Only check the tick budget if there's another segment to process.
 		if (paused || pixels_to_move <= 0)
 			return movements_done
 
-		// Prevents long-range high-speed projectiles from ruining the server performance by moving 100 tiles per tick when subsystem is set to a high cap
-		if (TICK_CHECK)
-			// If we ran out of time, add whatever distance we're yet to pass to overrun debt to be processed next tick and break the loop
-			overrun += pixels_to_move
+		if (defer_movement)
+			overrun = min(overrun + pixels_to_move, SSprojectiles.max_pixels_per_tick)
 			return movements_done
 
 		if (tile_limit && moving_turfs)

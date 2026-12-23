@@ -167,6 +167,8 @@ GLOBAL_REAL(Failsafe, /datum/controller/failsafe)
 /proc/delete_all_SS_and_recreate_master()
 	del(Master)
 	for(var/global_var in global.vars)
+		if(isnull(global_var))
+			continue
 		if (istype(global.vars[global_var], /datum/controller/subsystem))
 			del(global.vars[global_var])
 	. = Recreate_MC()
