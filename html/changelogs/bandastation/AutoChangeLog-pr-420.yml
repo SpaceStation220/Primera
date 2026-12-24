@@ -1,0 +1,7 @@
+author: "dj-34"
+delete-after: True
+changes:
+  - server: "Обновлена версия BYOND до 516.1694."
+  - server: "Добавлена опциональная авто-загрузка (с проверкой SHA-256 и ldd) и интеграция библиотеки ускорений byond-speedups из SpaceStation220/byond-runtime для Linux-сервера (тег определяется автоматически по версии BYOND)."
+  - config: "Добавлен шаблон config/byond-runtime.toml для управления патчами byond-speedups."
+  - admin: "Добавлены вербы +DEBUG Byond Speedups Stats и Byond Speedups Turf Slots."
