@@ -618,7 +618,8 @@
 		SPECIES_ETHEREAL = "Эфириал",
 		SPECIES_PLASMAMAN = "Плазмамен",
 	)
-	return local_names[species.id] || species.name
+	var/datum/species/public_species = species.get_public_species()
+	return local_names[public_species.id] || public_species.name
 
 /// Read the original profile without making an extracted brain a valid target for irradiation.
 /obj/machinery/computer/dna_console/proc/get_original_appearance()

@@ -352,7 +352,11 @@
 	// Pass act type messages to ui_act
 	if(type && copytext(type, 1, 5) == "act/")
 		var/act_type = copytext(type, 5)
-		log_tgui(user, "Action: [act_type] [href_list["payload"]]",
+		var/log_payload = href_list["payload"]
+		// Record the action without copying private identities or player-written memories into the log.
+		if(act_type == "set_preference" && istype(src_object, /datum/preferences) && islist(payload) && (payload["preference"] in list("replicant_identity", "replicant_dossier")))
+			log_payload = "[payload["preference"]] (private)"
+		log_tgui(user, "Action: [act_type] [log_payload]",
 			window = window,
 			src_object = src_object)
 		process_status()

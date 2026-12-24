@@ -178,8 +178,8 @@
 		// Genetic Stability, Species, and Body Temperature
 		if(humantarget.has_dna() && humantarget.dna.stability != initial(humantarget.dna.stability))
 			autopsy_information += "<b>Genetic Stability:</b> [humantarget.dna.stability]%.</br>"
-		var/datum/species/targetspecies = humantarget.dna.species
-		var/disguised = !ishumanbasic(humantarget) && HAS_TRAIT(humantarget, TRAIT_HUMAN_DISGUISE)
+		var/datum/species/targetspecies = humantarget.dna.species.get_public_species()
+		var/disguised = targetspecies.type != /datum/species/human && HAS_TRAIT(humantarget, TRAIT_HUMAN_DISGUISE)
 		var/species_name = "[disguised ? "\"[/datum/species/human::name]\"" : targetspecies.name][mutant ? "-derived mutant" : ""]"
 		autopsy_information += "<b>Species:</b> [species_name]</br>"
 		autopsy_information += "<b>Core temperature:</b> [round(humantarget.coretemperature-T0C, 0.1)] &deg;C ([round(humantarget.coretemperature*1.8-459.67,0.1)] &deg;F)</br>"

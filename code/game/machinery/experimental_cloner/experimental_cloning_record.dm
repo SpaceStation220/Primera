@@ -25,7 +25,7 @@
 /datum/experimental_cloning_record/proc/create_profile(mob/living/carbon/human/subject)
 	name = subject.real_name
 	dna = new subject.dna.type()
-	subject.dna.copy_dna(dna)
+	subject.dna.copy_for_cloning(dna)
 	age = subject.age
 	physique = subject.physique
 	athletics_level = subject.mind?.get_skill_level(/datum/skill/athletics) || SKILL_LEVEL_NONE
@@ -47,7 +47,7 @@
 	var/datum/experimental_cloning_record/new_record = new()
 	new_record.name = name
 	new_record.dna = new dna.type()
-	dna.copy_dna(new_record.dna)
+	dna.copy_for_cloning(new_record.dna)
 	new_record.age = age
 	new_record.physique = physique
 	new_record.athletics_level = athletics_level
@@ -67,7 +67,7 @@
 	subject.voice = voice
 	subject.voice_filter = voice_filter
 
-	dna.copy_dna(subject.dna, COPY_DNA_SE|COPY_DNA_SPECIES)
+	dna.copy_for_cloning(subject.dna, COPY_DNA_SE|COPY_DNA_SPECIES)
 
 	for (var/quirk_type in quirks)
 		subject.add_quirk(quirk_type, add_unique = FALSE, announce = FALSE)

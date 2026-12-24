@@ -105,15 +105,15 @@
 	var/cloning_time_left = !output || output.awaiting_ghost ? 0 : timeleft(output.running_timer)
 
 	data["record_name"] = stored_record?.name
-	data["record_species"] = stored_record?.dna.species?.name
+	data["record_species"] = stored_record?.dna.species?.get_public_species()?.name
 	data["linked_scanner"] = !!input
 	data["scanner_occupant"] = scanner_occupant?.name
-	data["scanner_species"] = scanner_occupant?.dna?.species?.name
+	data["scanner_species"] = scanner_occupant?.dna?.species?.get_public_species()?.name
 	data["is_scanning"] = !!input?.scanning
 	data["linked_pod"] = !!output
 	data["is_cloning"] = !!output?.running
 	data["cloning_name"] = output?.loaded_record?.name
-	data["cloning_species"] = output?.loaded_record?.dna?.species?.name
+	data["cloning_species"] = output?.loaded_record?.dna?.species?.get_public_species()?.name
 	data["cloning_progress"] = output?.cloning_time > 0 ? ((output.cloning_time - cloning_time_left) / output.cloning_time) * 100	: 0
 
 	return data

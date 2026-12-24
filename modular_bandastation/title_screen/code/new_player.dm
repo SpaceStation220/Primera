@@ -68,8 +68,9 @@
 			to_chat(usr, span_boldwarning("Ошибка настроек персонажа. Выберите предпочитаемую должность."))
 			return
 
-		if(client.prefs.has_species_restricted_job_preferences())
-			to_chat(usr, span_alertwarning("Раса назначенного персонажа несовместима с одной или более выбранных профессий."))
+		var/profile_error = client.prefs.get_job_preference_error()
+		if(profile_error)
+			to_chat(usr, span_alertwarning(profile_error))
 			return
 
 		ready = PLAYER_READY_TO_PLAY

@@ -34,6 +34,7 @@ ROUNDSTART_RACES tajaran
 ROUNDSTART_RACES vox
 ROUNDSTART_RACES resomi
 ROUNDSTART_RACES drask
+ROUNDSTART_RACES replicant
 
 ## Automatic crew transfer
 

@@ -63,7 +63,7 @@
 				if(4)
 					target.wanted_status = pick(WANTED_STATUSES())
 				if(5)
-					target.species = pick(get_selectable_species())
+					target.species = pick(get_public_roundstart_species())
 			continue
 
 		else if(prob(1))

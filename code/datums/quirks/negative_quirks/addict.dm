@@ -152,6 +152,9 @@
 		smoker_lungs = carbon_holder.dna.species.smoker_lungs
 	if(!isnull(smoker_lungs))
 		smoker_lungs = new smoker_lungs
+		// The quirk replaces the character's own lungs after their tissue has already been marked.
+		if(istype(smoker_lungs, /obj/item/organ/lungs/smoker_lungs/replicant))
+			smoker_lungs.replicant_marking = old_lungs.replicant_marking
 		smoker_lungs.Insert(carbon_holder, special = TRUE, movement_flags = DELETE_IF_REPLACED)
 
 /datum/quirk/item_quirk/addict/smoker/process(seconds_per_tick)

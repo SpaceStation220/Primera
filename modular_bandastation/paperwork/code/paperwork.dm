@@ -131,7 +131,7 @@ GLOBAL_LIST_INIT_TYPED(paper_replacements, /datum/paper_replacement, init_paper_
 		return "неизвестная"
 
 	var/mob/living/carbon/carbon = user
-	return isnull(carbon?.dna.species) ? "неизвестная" : carbon.dna.species.name
+	return carbon?.dna?.species?.get_public_species()?.name || "неизвестная"
 
 /datum/paper_replacement/gender
 	key = "gender"

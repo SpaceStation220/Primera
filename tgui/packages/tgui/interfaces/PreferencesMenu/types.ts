@@ -154,7 +154,26 @@ export enum PrefsWindow {
   Keybindings = 2,
 }
 
+export type ReplicantIdentity = {
+  true_name: string;
+  iris_digits: string;
+};
+
+export type ReplicantDossierData = {
+  creation_date: string;
+  actual_age: string;
+  biological_age: string;
+  service_life: string;
+  purpose: string;
+  notes: string;
+  memories: [string, string, string];
+};
+
 export type CharacterPreferencesData = {
+  replicant?: {
+    replicant_identity: ReplicantIdentity;
+    replicant_dossier: ReplicantDossierData;
+  };
   clothing: Record<string, string>;
   features: Record<string, string>;
   game_preferences: Record<string, unknown>;
@@ -332,6 +351,17 @@ export type BodyModification = {
 // BANDASTATION ADDITION END
 
 export type ServerData = {
+  replicant_dossier?: {
+    short_limit: number;
+    purpose_limit: number;
+    notes_limit: number;
+    memory_limit: number;
+  };
+  replicant_identity?: {
+    colors: string[];
+    initials: Record<string, string>;
+    max_length: number;
+  };
   // BANDASTATION ADDITION START
   sierra_background?: Record<
     BackgroundCategory,

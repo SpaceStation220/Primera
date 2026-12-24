@@ -242,6 +242,10 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 		if ("set_preference")
 			var/requested_preference_key = params["preference"]
 			var/value = params["value"]
+			if((requested_preference_key == "replicant_identity" || requested_preference_key == "replicant_dossier") && params["slot"] != default_slot)
+				return FALSE
+			if(requested_preference_key == "replicant_identity" && (!islist(value) || !value["iris_digits"]))
+				return FALSE
 
 			for (var/datum/preference_middleware/preference_middleware as anything in middleware)
 				if (preference_middleware.pre_set_preference(usr, requested_preference_key, value))
@@ -254,6 +258,9 @@ GLOBAL_LIST_EMPTY(preferences_datums)
 			// SAFETY: `update_preference` performs validation checks
 			if (!update_preference(requested_preference, value))
 				return FALSE
+
+			if(istype(requested_preference, /datum/preference/replicant_identity))
+				parent.validate_job_restrictions()
 
 			if (istype(requested_preference, /datum/preference/name))
 				tainted_character_profiles = TRUE

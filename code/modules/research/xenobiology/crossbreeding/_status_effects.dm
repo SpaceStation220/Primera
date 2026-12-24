@@ -146,7 +146,7 @@
 		var/mob/living/carbon/carbon_owner = owner
 		var/mob/living/carbon/carbon_clone = clone
 		carbon_clone.real_name = carbon_owner.real_name
-		carbon_owner.dna.copy_dna(carbon_clone.dna, COPY_DNA_SE|COPY_DNA_SPECIES)
+		carbon_owner.dna.copy_for_cloning(carbon_clone.dna)
 		carbon_clone.updateappearance(mutcolor_update = TRUE)
 	if(owner.mind)
 		originalmind = owner.mind
@@ -758,7 +758,7 @@
 		human_clone.voice_filter = human_owner.voice_filter
 		for(var/datum/quirk/original_quirks as anything in human_owner.quirks)
 			human_clone.add_quirk(original_quirks.type, add_unique = FALSE, announce = FALSE)
-		human_owner.dna.copy_dna(human_clone.dna, COPY_DNA_SE|COPY_DNA_SPECIES)
+		human_owner.dna.copy_for_cloning(human_clone.dna)
 		human_clone.updateappearance(mutcolor_update = TRUE)
 	return ..()
 

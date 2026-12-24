@@ -21,6 +21,9 @@
 /datum/preference/choiced/species/create_random_value(datum/preferences/preferences)
 	var/list/available_species = list()
 	for (var/species_type in get_choices())
+		// Replicants require a private identity chosen by the player.
+		if(species_type == /datum/species/human/replicant)
+			continue
 		if (preferences.can_select_character_species(species_type))
 			available_species += species_type
 	return length(available_species) ? pick(available_species) : create_default_value()

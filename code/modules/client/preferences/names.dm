@@ -57,7 +57,7 @@
 	if (!input)
 		return input
 
-	if (CONFIG_GET(flag/humans_need_surnames) && preferences.read_preference(/datum/preference/choiced/species) == /datum/species/human)
+	if (CONFIG_GET(flag/humans_need_surnames) && (preferences.read_preference(/datum/preference/choiced/species) in list(/datum/species/human, /datum/species/human/replicant)))
 		var/first_space = findtext(input, " ")
 		if(!first_space) //we need a surname
 			input += " [pick(GLOB.last_names)]"

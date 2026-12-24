@@ -425,6 +425,11 @@
 #include "../../../modular_bandastation/dual_ears/code/mannequin_tests.dm"
 #include "../../../modular_bandastation/dual_ears/code/multi_slot_tests.dm"
 #include "../../../modular_bandastation/dual_ears/code/multi_slot_hud_tests.dm"
+#include "../../../modular_bandastation/species/code/tests/replicant_identity.dm"
+#include "../../../modular_bandastation/species/code/tests/replicant_dossier.dm"
+#include "../../../modular_bandastation/species/code/tests/replicant_compensation.dm"
+#include "../../../modular_bandastation/species/code/tests/replicant_cloning.dm"
+#include "../../../modular_bandastation/species/code/tests/replicant_penlight.dm"
 #include "../../../modular_bandastation/underclothing/code/tests.dm"
 
 #undef TEST_ASSERT

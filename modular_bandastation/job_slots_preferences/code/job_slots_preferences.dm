@@ -44,6 +44,7 @@
 		if(!job.is_character_age_allowed(selection.age) && read_preference(/datum/preference/choiced/random_body) == RANDOM_ENABLED)
 			selection.randomized_age = should_randomize(GLOB.preference_entries[/datum/preference/numeric/age])
 		selection.species = read_preference(/datum/preference/choiced/species)
+		selection.error = replicant_profile_error(selection, job)
 		return selection
 
 	var/list/profile = savefile.get_entry("character[selection.slot]")
@@ -60,6 +61,7 @@
 	selection.species = species_preference.read(profile, src) || /datum/species/human
 	if(!can_select_character_species(selection.species))
 		selection.species = /datum/species/human
+	selection.error = replicant_profile_error(selection, job, profile)
 	return selection
 
 /datum/job_character_selection/proc/get_eligibility(datum/job/job)
@@ -81,17 +83,21 @@
 	var/list/allowed_species = CONFIG_GET(str_list/allowed_species)
 	return !length(allowed_species) || ("[species_type]" in allowed_species)
 
-/datum/preferences/proc/has_species_restricted_job_preferences()
-	for(var/job_title in job_preferences)
+/datum/preferences/proc/get_job_preference_error()
+	var/list/titles = job_preferences.Copy()
+	if(SSmapping.current_map?.overmap)
+		titles |= read_preference(/datum/preference/away_mission_job_priorities)
+	for(var/job_title in titles)
 		var/datum/job/job = SSjob.get_job(job_title)
 		if(!job)
 			continue
 		var/datum/job_character_selection/selection = select_job_character(job)
-		var/restricted = !selection.error && !selection.randomized && !job.is_character_species_allowed(selection.species)
+		var/error = selection.species == /datum/species/human/replicant ? selection.error : null
+		if((job_title in job_preferences) && !selection.error && !selection.randomized && !job.is_character_species_allowed(selection.species))
+			error = "Раса назначенного персонажа несовместима с одной или более выбранных профессий."
 		qdel(selection)
-		if(restricted)
-			return TRUE
-	return FALSE
+		if(error)
+			return error
 
 /**
  * Generates available slot selection options

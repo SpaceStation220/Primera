@@ -174,7 +174,7 @@
 	glasses = /obj/item/clothing/glasses/hud/security/sunglasses
 	l_hand = null
 	r_hand = null
-	l_pocket = null
+	l_pocket = /obj/item/tissue_analyzer
 	additional_radio = /obj/item/encryptionkey/heads/cmo
 	skillchips = list(/obj/item/skillchip/entrails_reader)
 

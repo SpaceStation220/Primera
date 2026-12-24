@@ -101,13 +101,13 @@
 		if(A.dna.unique_enzymes in blood)
 			blood_output[A.dna.unique_enzymes] = list()
 			blood_output[A.dna.unique_enzymes]["Gender"] = A.gender
-			blood_output[A.dna.unique_enzymes]["Species"] = A.dna.species.name
+			blood_output[A.dna.unique_enzymes]["Species"] = A.dna.species.get_public_species().name
 			blood_output[A.dna.unique_enzymes]["Color"] = colorize_string(A.dna.unique_enzymes + A.dna.unique_identity)
 		var/h = md5(A.dna.unique_identity)
 		if(h in fingerprints)
 			fingerprint_output[h] = list()
 			fingerprint_output[h]["Gender"] = A.gender
-			fingerprint_output[h]["Species"] = A.dna.species.name
+			fingerprint_output[h]["Species"] = A.dna.species.get_public_species().name
 			fingerprint_output[h]["Color"] = colorize_string(A.dna.unique_enzymes + A.dna.unique_identity)
 
 	if(fingerprints)

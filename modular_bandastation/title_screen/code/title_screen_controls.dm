@@ -83,8 +83,11 @@ GAME_VERB_DESC(/client, fix_title_screen, "Fix Lobby Screen", "Lobbyscreen broke
 		return
 
 	var/mob/dead/new_player/player = mob
-	if(istype(player) && prefs.has_species_restricted_job_preferences())
-		to_chat(src, span_alertwarning("Раса назначенного персонажа несовместима с одной или более выбранных профессий."))
+	if(!istype(player))
+		return
+	var/profile_error = prefs.get_job_preference_error()
+	if(profile_error)
+		to_chat(src, span_alertwarning(profile_error))
 		SStitle.title_output(src, FALSE, "toggleReady")
 		player.ready = PLAYER_NOT_READY
 

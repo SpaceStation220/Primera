@@ -3,7 +3,8 @@
 		return round(max(RP_SPEED - TG_SPEED, 0) * TG_SPEED, 0.01)
 	return round(RP_SPEED / TG_SPEED * move_delay, 0.01)
 
-/datum/movespeed_modifier/proc/get_rp_speed()
+/// The mover is optional for callers that need only the unadjusted modifier.
+/datum/movespeed_modifier/proc/get_rp_speed(mob/mover)
 	return modified_move_delay(multiplicative_slowdown, ignore_zero = TRUE)
 
 /datum/movespeed_modifier/config_walk_run/get_rp_speed()
