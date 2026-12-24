@@ -1,5 +1,8 @@
 /// A contributor keeps their own history across deliveries, with at most one awaiting review.
 /datum/command_tablet_contributor
+	/// Keep the worker's name and settled quantity after their pending report is cleared.
+	var/name
+	var/units_paid = 0
 	var/list/history = list()
 	var/list/report
 	var/datum/weakref/payee
@@ -167,11 +170,12 @@
 		task.assignees = assignees
 	var/assigned_to = target_role ? role_names[target_role] : task.assignee_names()
 	task.record_change(member, "new", "[title] · [assigned_to]")
+	var/notice = "Новое поручение №[task.id] от [html_encode(member.name)] — «[title]»."
 	if(target_role)
-		notify_role(target_role, "Новое поручение: [title].")
+		notify_role(target_role, notice, tablet_alert = TRUE)
 	else
 		for(var/assignee_id in task.assignees)
-			notify_member(crew_member(assignee_id), "Новое поручение: [title].", program_name = "command_tasks")
+			notify_member(crew_member(assignee_id), notice, program_name = "command_tasks")
 	return null
 
 /datum/command_tablet_service/proc/update_task(datum/record/crew/member, role, list/params)
@@ -208,7 +212,7 @@
 			task.comment = comment
 		task.record_change(member, task.status, "Обновлён состав исполнителей — [task.assignee_names()]. [comment]", reassigned = TRUE)
 		for(var/assignee_id in added)
-			notify_member(crew_member(assignee_id), "Вам передано поручение: [task.title].", program_name = "command_tasks")
+			notify_member(crew_member(assignee_id), "Вам передано поручение №[task.id] «[task.title]».", program_name = "command_tasks")
 		return null
 	if(new_status == task.status)
 		return "Этот статус уже установлен."
@@ -221,7 +225,8 @@
 	task.comment = comment
 	task.record_change(member, new_status, comment)
 	if(new_status in list("review", "blocked"))
-		notify_role(task.department, "Обновлено поручение: [task.title]. [comment]")
+		var/status_text = new_status == "review" ? "Сдано на проверку" : "Есть препятствие"
+		notify_role(task.department, "[status_text] · Поручение №[task.id] «[task.title]» · [html_encode(member.name)]. [comment]", tablet_alert = TRUE)
 	return null
 
 /// Check the volunteer once when listing the board, then again at claim time.
@@ -335,9 +340,25 @@
 				notify_member(crew_member(worker_id), "Поручение №[task.id] «[task.title]». [worker_notice]", program_name = "command_tasks")
 	if(worker_notice && worker && member != worker)
 		notify_member(worker, "Поручение №[task.id] «[task.title]». [worker_notice]", program_name = "command_tasks")
-	if(action == "review")
-		notify_role(task.department, "[member.name] сдал отчёт по поручению №[task.id] «[task.title]». Награда [task.reward] кр.", tablet_alert = TRUE)
+	if(action == "claim")
+		notify_reward_progress(task, member, "Взято в работу.")
+	else if(action == "release" && worker == member)
+		var/release_notice = "После отказа задание снова свободно."
+		if(length(comment))
+			release_notice += " Причина отказа — «[comment]»."
+		notify_reward_progress(task, member, release_notice, worker_label = "Прежний исполнитель")
+	else if(action == "review")
+		notify_reward_progress(task, member, "Отчёт отправлен на проверку. Награда [task.reward] кр.", review = TRUE)
 	return null
+
+/// The author follows the reward by PDA even after a change of department head.
+/datum/command_tablet_service/proc/notify_reward_progress(datum/command_tablet_task/task, datum/record/crew/worker, event, review = FALSE, worker_label = "Исполнитель")
+	var/datum/record/crew/author = crew_member(task.author_ref)
+	var/message = "Поручение №[task.id] «[task.title]». [event] [worker_label] — [html_encode(worker.name)]."
+	if(review)
+		notify_role(task.department, message, tablet_alert = TRUE, exclude = author)
+	if(author)
+		notify_member(author, message, tablet_alert = review && get_role(author) == task.department, program_name = "command_tasks")
 
 /// A pending delivery occupies quota, but only the department head can release the money.
 /datum/command_tablet_service/proc/submit_delivery(datum/command_tablet_task/task, datum/record/crew/member, role, list/params, comment)
@@ -355,11 +376,12 @@
 	if(!contributor)
 		contributor = new
 		task.contributors[worker_id] = contributor
+	contributor.name = member.name
 	contributor.payee = WEAKREF(account)
 	contributor.report = list("id" = new_id(), "workerId" = worker_id, "name" = member.name, "count" = count, "comment" = comment)
 	task.units_pending += count
 	task.record_change(member, "review", "Сдано [count] шт. [comment]", private_history = contributor.history)
-	notify_role(task.department, "[member.name] сдаёт [count] шт. по поручению №[task.id] «[task.title]».", tablet_alert = TRUE)
+	notify_reward_progress(task, member, "На проверку сдано [count] шт.", review = TRUE)
 	return null
 
 /// A report ID is single-use. Updates to other deliveries must not invalidate this decision.
@@ -387,6 +409,7 @@
 		var/error = pay_reward(task, source, member, worker, contributor.payee?.resolve(), count, report_id)
 		if(error)
 			return error
+		contributor.units_paid += count
 		task.units_paid += count
 		if(task.units_paid == task.unit_limit)
 			task.reward_source = null

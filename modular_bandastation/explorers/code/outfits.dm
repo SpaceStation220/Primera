@@ -46,6 +46,7 @@
 	belt = /obj/item/storage/belt/medical/paramedic
 	l_pocket = /obj/item/modular_computer/pda/crew/explorer
 	pda_slot = ITEM_SLOT_LPOCKET
+	l_hand = /obj/item/storage/medkit/surgery
 	box = /obj/item/storage/box/survival/medical
 	backpack_contents = list(
 		/obj/item/overmap_distress_beacon = 1,

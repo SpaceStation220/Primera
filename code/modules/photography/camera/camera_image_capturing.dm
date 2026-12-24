@@ -119,7 +119,13 @@
 	else
 		for(var/X in sorted) //these are clones
 			var/obj/effect/appearance_clone/clone = X
-			var/icon/img = getFlatIcon(clone, no_anim = TRUE)
+			var/icon/img
+			if(islist(clone.color) && (clone in lighting))
+				// BYOND 516.1689 reports zero alpha before the lighting matrix sets it, so getFlatIcon skips the light.
+				img = icon(clone.icon, clone.icon_state, clone.dir, 1)
+				img.MapColors(arglist(clone.color))
+			else
+				img = getFlatIcon(clone, no_anim = TRUE)
 			if(!img)
 				CHECK_TICK
 				continue
