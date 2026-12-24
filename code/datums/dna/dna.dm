@@ -323,13 +323,16 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 		if(message && stability < old_stability)
 			to_chat(holder, message)
 
-/// Updates the UI, UE, and UF of the DNA according to the features, appearance, name, etc. of the DNA / holder.
-/datum/dna/proc/update_dna_identity()
+/// Updates the UI, UE and UF. The first update after character setup records the original appearance.
+/datum/dna/proc/update_dna_identity(capture_original = TRUE)
 	if(!holder.has_dna())
 		return
 	unique_identity = generate_unique_identity()
 	unique_enzymes = generate_unique_enzymes()
 	unique_features = generate_unique_features()
+	if(capture_original && ishuman(holder) && !isdummy(holder))
+		var/mob/living/carbon/human/subject = holder
+		subject.capture_original_appearance()
 
 /**
  * Sets up DNA codes and initializes some features.
@@ -352,7 +355,8 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 		features[FEATURE_MUTANT_COLOR] = "#[random_color()]"
 		features[FEATURE_TAIL_FISH_COLOR] = pick(GLOB.carp_colors - COLOR_CARP_SILVER)
 
-	update_dna_identity()
+	// Human initialization generates temporary DNA before the player's preferences are applied.
+	update_dna_identity(capture_original = FALSE)
 
 /datum/dna/stored //subtype used by brain mob's stored_dna and the crew manifest
 
@@ -372,6 +376,24 @@ GLOBAL_LIST_INIT(total_uf_len_by_block, populate_total_uf_len_by_block())
 	return
 
 /////////////////////////// DNA MOB-PROCS //////////////////////
+
+/mob/living/carbon/human
+	/// Genetic appearance at spawn, independent of later mutations and brain transplants.
+	var/list/original_appearance
+
+/// Keep separate snapshots so a transplanted brain always carries its donor's original appearance.
+/mob/living/carbon/human/proc/capture_original_appearance()
+	if(original_appearance || !dna?.unique_identity || !dna.unique_features || !dna.species)
+		return
+	original_appearance = list(
+		"UI" = dna.unique_identity,
+		"UF" = dna.unique_features,
+		"species" = dna.species.type,
+		"name" = real_name,
+	)
+	var/obj/item/organ/brain/brain = get_organ_slot(ORGAN_SLOT_BRAIN)
+	if(istype(brain) && !brain.original_appearance && !brain.decoy_override)
+		brain.original_appearance = original_appearance.Copy()
 
 /mob/proc/set_species(datum/species/mrace, icon_update = 1)
 	SHOULD_NOT_SLEEP(TRUE)

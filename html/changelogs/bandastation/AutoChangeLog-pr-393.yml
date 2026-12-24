@@ -1,0 +1,4 @@
+author: "ilAkabu"
+delete-after: True
+changes:
+  - bugfix: "Снова работает бонус к скорости передвижения и действий от приготовленной еды."
