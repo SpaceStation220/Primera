@@ -148,8 +148,7 @@
 		var/target_z = 0
 		var/turf/placed_turf //Where the ruin ended up if we succeeded
 		outer:
-			while(placement_tries > 0)
-				placement_tries--
+			for(var/attempt in 1 to placement_tries)
 				target_z = pick(z_levels)
 				if(forced_z)
 					target_z = forced_z

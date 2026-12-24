@@ -17,6 +17,15 @@
 	var/message_cooldown
 	var/breakout_time = 120 SECONDS
 	var/obj/machinery/computer/dna_console/linked_console = null
+	/// The target prototype is read-only. Only a fresh species instance can be given to the patient.
+	var/datum/species/transformation_target
+	/// Weak reference to the original species instance. A different body or species invalidates the cycle.
+	var/datum/weakref/transformation_source
+	/// Distinguishes retries on the same patient, even after the console reconnects to another scanner.
+	var/transformation_id
+	/// Absolute end and duration in deciseconds, fixed when the scanner starts.
+	var/transformation_end
+	var/transformation_duration
 
 /obj/machinery/dna_scannernew/RefreshParts()
 	. = ..()
@@ -95,11 +104,11 @@
 			return C
 	return null
 
-/obj/machinery/dna_scannernew/close_machine(mob/living/carbon/user, density_to_set = TRUE)
+/obj/machinery/dna_scannernew/close_machine(atom/movable/target, density_to_set = TRUE)
 	if(!state_open)
 		return FALSE
 
-	..(user)
+	..()
 
 	// DNA manipulators cannot operate on severed heads or brains
 	if(iscarbon(occupant))
@@ -138,14 +147,127 @@
 /obj/machinery/dna_scannernew/interact(mob/user)
 	toggle_open(user)
 
+/obj/machinery/dna_scannernew/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(!istype(tool, /obj/item/organ/brain))
+		return ..()
+	if(!state_open || panel_open || !user.transferItemToLoc(tool, src))
+		return ITEM_INTERACT_BLOCKING
+	close_machine(tool)
+	return ITEM_INTERACT_SUCCESS
+
 /obj/machinery/dna_scannernew/mouse_drop_receive(atom/target, mob/user, params)
-	if(!iscarbon(target))
+	if(!iscarbon(target) && !(istype(target, /obj/item/organ/brain) && isturf(target.loc)))
 		return
 	close_machine(target)
+
+/// All three stock parts contribute equally. A full tier 1 cycle takes a minute, tier 4 takes 15 seconds.
+/obj/machinery/dna_scannernew/proc/get_transformation_duration()
+	return CEILING((180 SECONDS) / max(3, scan_level + precision_coeff + damage_coeff), 1 SECONDS)
+
+/// Check the actual patient, independently of any selection or cached subject in the console.
+/obj/machinery/dna_scannernew/proc/can_transform_occupant()
+	var/mob/living/carbon/human/patient = occupant
+	if(state_open || !is_operational || !linked_console?.is_operational || !istype(patient) || QDELETED(patient) || patient.loc != src)
+		return FALSE
+	if(!patient.has_dna() || (patient.mob_biotypes & MOB_ROBOTIC) || HAS_TRAIT(patient, TRAIT_LESSER_HUMANOID))
+		return FALSE
+	if(patient.transformation_timer || HAS_TRAIT(patient, TRAIT_NO_TRANSFORM))
+		return FALSE
+	// Plasmamen are standard crew despite being inaccessible to the usual mutation sequencer.
+	return patient.dna.species.id == SPECIES_PLASMAMAN || linked_console.can_modify_occupant()
+
+/// Use the same non-premium catalog as character setup, excluding synthetic and felinid targets.
+/obj/machinery/dna_scannernew/proc/get_transformation_target(species_id)
+	if(!istext(species_id) || !(species_id in CONFIG_GET(keyed_list/roundstart_races)) || species_id == SPECIES_FELINE)
+		return null
+	var/datum/species/target = GLOB.species_prototypes[GLOB.species_list[species_id]]
+	var/mob/living/carbon/human/patient = occupant
+	if(!istype(patient) || !patient.dna || !(species_id in get_selectable_species()))
+		return null
+	if(!target || target.required_donator_level || (target.inherent_biotypes & MOB_ROBOTIC) || target.type == patient.dna.species.type)
+		return null
+	if(HAS_TRAIT(patient, TRAIT_VAMPIRE) && !target.is_vampire_compatible())
+		return null
+	return target
+
+/obj/machinery/dna_scannernew/proc/start_transformation(species_id, mob/operator)
+	if(transformation_target || !can_transform_occupant() || linked_console.genetic_damage_pulse_index)
+		return FALSE
+	var/datum/species/target = get_transformation_target(species_id)
+	if(!target)
+		return FALSE
+	var/mob/living/carbon/human/patient = occupant
+	var/static/next_cycle_id = 0
+	transformation_id = ++next_cycle_id
+	transformation_source = WEAKREF(patient.dna.species)
+	transformation_target = target
+	transformation_duration = get_transformation_duration()
+	transformation_end = world.time + transformation_duration
+	locked = TRUE
+	update_use_power(ACTIVE_POWER_USE)
+	if(!transformation_target)
+		return FALSE
+	begin_processing()
+	log_combat(operator, patient, "started converting", src, "to [target.id]")
+	to_chat(patient, span_warning("Капсула начинает преобразование тела."))
+	return TRUE
+
+/obj/machinery/dna_scannernew/process(seconds_per_tick)
+	if(!transformation_target)
+		return PROCESS_KILL
+	if(!can_transform_occupant() || !locked)
+		finish_transformation(interrupted = TRUE)
+	else if(world.time >= transformation_end)
+		finish_transformation(interrupted = FALSE)
+
+/// Clear the cycle before changing organs. Power changes and removal may fire again during cleanup.
+/obj/machinery/dna_scannernew/proc/finish_transformation(interrupted)
+	if(!transformation_target)
+		return
+	var/mob/living/carbon/human/patient = occupant
+	var/datum/species/target = transformation_target
+	var/datum/species/source_species = transformation_source.resolve()
+	var/progress = clamp(1 - (transformation_end - world.time) / transformation_duration, 0, 1)
+	transformation_target = null
+	transformation_source = null
+	transformation_id = null
+	transformation_end = null
+	transformation_duration = null
+	locked = FALSE
+	end_processing()
+	update_use_power(IDLE_POWER_USE)
+	linked_console?.reset_scanner_subject()
+	if(!istype(patient) || QDELETED(patient) || patient.loc != src || !source_species || patient.dna?.species != source_species)
+		return
+	if(patient.transformation_timer || HAS_TRAIT(patient, TRAIT_NO_TRANSFORM))
+		return
+	if(interrupted)
+		if(progress > 0 && patient.partial_species_change(target, progress))
+			to_chat(patient, span_danger("Аварийная остановка! Ваше тело изменилось лишь частично."))
+		balloon_alert_to_viewers("преобразование прервано")
+		return
+	if(!get_transformation_target(target.id))
+		return
+	patient.set_species(target.type, replace_missing = GROW_NEW_SPECIES_ORGANS_ONLY)
+	patient.dna.update_dna_identity(capture_original = FALSE)
+	patient.updatehealth()
+	to_chat(patient, span_notice("Преобразование тела завершено."))
+	balloon_alert_to_viewers("преобразование завершено")
+
+/obj/machinery/dna_scannernew/on_set_is_operational(old_value)
+	. = ..()
+	if(!is_operational)
+		finish_transformation(interrupted = TRUE)
+
+/obj/machinery/dna_scannernew/set_occupant(atom/movable/new_occupant)
+	if(new_occupant != occupant)
+		finish_transformation(interrupted = TRUE)
+	return ..()
 
 //This is only called by the scanner. if you ever want to use this outside of that context you'll need to refactor things a bit
 /obj/machinery/dna_scannernew/proc/set_linked_console(new_console)
 	if(linked_console)
+		finish_transformation(interrupted = TRUE)
 		UnregisterSignal(linked_console, COMSIG_QDELETING)
 	linked_console = new_console
 	if(linked_console)
