@@ -173,10 +173,10 @@ GLOBAL_DATUM_INIT(interaction_panel_state, /datum/ui_state/interaction_panel_sta
 	return list(
 		"target_name" = target.get_visible_name(add_id_name = FALSE),
 		"target_obscured" = obscured,
-		"target_species" = obscured ? null : (target.dna?.species?.name || "Человек"),
+		"target_species" = obscured ? null : (target.dna?.species?.get_public_species()?.name || "Человек"),
 		"adjacent" = adjacent,
 		"distance" = get_dist(human_user, target),
-		"user_species" = human_user.dna?.species?.name || "Человек",
+		"user_species" = human_user.dna?.species?.get_public_species()?.name || "Человек",
 		"auto_close" = current_auto_close,
 		"favorites" = current_favorites,
 		"disabled_reasons" = disabled_reasons,

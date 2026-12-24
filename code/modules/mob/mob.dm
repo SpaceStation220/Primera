@@ -1642,7 +1642,7 @@ GAME_VERB_NATIVE(/mob, DisDblClick, ".dblclick", null, argu = null as anything, 
 		holder = user_client //if its a client, assign it to holder
 	else
 		var/mob/user_mob = user
-		holder = user_mob.client //if its a mob, assign the mob's client to holder
+		holder = GET_CLIENT(user_mob)
 	src.mind_reference = mind_reference
 
 /datum/memory_panel/Destroy(force)
@@ -1665,11 +1665,15 @@ GAME_VERB_NATIVE(/mob, DisDblClick, ".dblclick", null, argu = null as anything, 
 	var/list/data = list()
 	var/list/memories = list()
 
-	for(var/memory_key in user?.mind.memories)
+	for(var/memory_key in user?.mind?.memories)
 		var/datum/memory/memory = user.mind.memories[memory_key]
 		memories += list(list("name" = memory.name, "quality" = memory.story_value))
 
 	data["memories"] = memories
+	// TGUI merges updates into the current window, including after ghosting or a mind transfer.
+	data["replicant_dossier"] = null
+	if(user && holder && GET_CLIENT(user) == holder && mind_reference?.owns_replicant_dossier(user))
+		data["replicant_dossier"] = mind_reference.replicant_dossier
 	return data
 
 /mob/key_down(key, client/client, full_key)

@@ -139,7 +139,7 @@
 		// Fill in some blanks for chameleon IDs to maintain the illusion of a real ID
 		if(istype(id, /obj/item/card/id/advanced/chameleon))
 			id_gender ||= gender
-			id_species ||= dna.species.name
+			id_species ||= dna.species.get_public_species().name
 			id_blood_type ||= get_bloodtype()
 
 		var/list/id_identity = get_id_examine_identity(id)
@@ -482,7 +482,8 @@
 		threatcount += 2
 
 	//Check for nonhuman scum
-	if(dna && dna.species.id && dna.species.id != SPECIES_HUMAN)
+	var/public_species_id = dna?.species?.get_public_species()?.id
+	if(public_species_id && public_species_id != SPECIES_HUMAN)
 		threatcount += 1
 
 	//mindshield implants imply trustworthyness

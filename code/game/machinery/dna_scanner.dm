@@ -184,7 +184,10 @@
 	var/mob/living/carbon/human/patient = occupant
 	if(!istype(patient) || !patient.dna || !(species_id in get_selectable_species()))
 		return null
-	if(!target || target.required_donator_level || (target.inherent_biotypes & MOB_ROBOTIC) || target.type == patient.dna.species.type)
+	if(!target || target.required_donator_level || (target.inherent_biotypes & MOB_ROBOTIC))
+		return null
+	// Target availability must not reveal a concealed species or allow it to be manufactured.
+	if(target.get_public_species() != target || target.type == patient.dna.species.get_public_species().type)
 		return null
 	if(HAS_TRAIT(patient, TRAIT_VAMPIRE) && !target.is_vampire_compatible())
 		return null

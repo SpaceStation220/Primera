@@ -436,7 +436,7 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/mirror/broken, 28)
 
 /obj/structure/mirror/magic/lesser/get_species_pool()
 	var/list/race_list = list()
-	for(var/species_id in get_selectable_species())
+	for(var/species_id in get_public_roundstart_species())
 		race_list += GLOB.species_list[species_id]
 	return race_list
 

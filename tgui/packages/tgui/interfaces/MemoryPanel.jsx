@@ -1,4 +1,5 @@
-import { Button, Dimmer, Section, Stack } from 'tgui-core/components';
+import { useState } from 'react';
+import { Box, Button, Section, Stack } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
@@ -12,7 +13,6 @@ const STORY_VALUE_AMAZING = 4;
 const STORY_VALUE_LEGENDARY = 5;
 
 const MemoryQuality = (props) => {
-  const { act } = useBackend();
   const { quality } = props;
 
   if (quality === STORY_VALUE_KEY) {
@@ -131,33 +131,86 @@ const MemoryQuality = (props) => {
   );
 };
 
-export const MemoryPanel = (props) => {
-  const { act, data } = useBackend();
+const dossierFields = [
+  ['creation_date', 'Дата создания'],
+  ['actual_age', 'Фактический возраст'],
+  ['biological_age', 'Биологический возраст'],
+  ['service_life', 'Срок эксплуатации'],
+  ['purpose', 'Первоначальное назначение'],
+  ['notes', 'Личные заметки'],
+];
+
+function PrivateDossier({ dossier }) {
+  const textStyle = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' };
+  return (
+    <>
+      <Section title="Личное досье">
+        <Box bold fontSize="1.15em" style={textStyle}>
+          {dossier.true_name}
+        </Box>
+        <Box color="label">Маркировка {dossier.code}</Box>
+        {dossierFields.map(([key, label]) =>
+          dossier[key] ? (
+            <Box mt={1} key={key}>
+              <Box color="label">{label}</Box>
+              <Box style={textStyle}>{dossier[key]}</Box>
+            </Box>
+          ) : null,
+        )}
+      </Section>
+      {dossier.memories.map((fragment, index) => (
+        <Section key={fragment} title={`Воспоминание ${index + 1}`}>
+          <Box style={textStyle}>{fragment}</Box>
+        </Section>
+      ))}
+    </>
+  );
+}
+
+export const MemoryPanel = () => {
+  const { data } = useBackend();
+  const [opened, setOpened] = useState(false);
+  const dossier = data.replicant_dossier;
+  const showDossier = opened && dossier;
   const memories = data.memories || [];
   return (
-    <Window title="Memory Panel" width={400} height={500}>
-      <Window.Content>
-        <Section
-          maxHeight="32px"
-          title="Memories"
-          buttons={
-            <Button
-              color="transparent"
-              tooltip={`
-                These are your memories. You gain them from doing notable things
-                and you can use them in art!
-              `}
-              tooltipPosition="bottom-start"
-              icon="info"
-            />
-          }
-        />
-        {(!memories && (
-          <Dimmer fontSize="28px" align="center">
-            You have no memories!
-          </Dimmer>
-        )) || (
+    <Window
+      title={dossier ? 'Воспоминания' : 'Memory Panel'}
+      width={400}
+      height={500}
+      buttons={
+        dossier && (
+          <Button
+            icon={showDossier ? 'arrow-left' : 'lock'}
+            onClick={() => setOpened(!opened)}
+          >
+            {showDossier ? 'К воспоминаниям' : 'Личное досье'}
+          </Button>
+        )
+      }
+    >
+      <Window.Content scrollable>
+        {showDossier ? (
+          <PrivateDossier dossier={dossier} />
+        ) : (
           <Stack vertical>
+            <Stack.Item>
+              <Section
+                title={dossier ? 'События смены' : 'Memories'}
+                buttons={
+                  <Button
+                    color="transparent"
+                    tooltip={
+                      dossier
+                        ? 'События смены можно использовать в творчестве. Записи из личного досье остаются приватными.'
+                        : 'These are your memories. You gain them from doing notable things and you can use them in art!'
+                    }
+                    tooltipPosition="bottom-start"
+                    icon="info"
+                  />
+                }
+              />
+            </Stack.Item>
             {memories.map((memory) => (
               <Stack.Item key={memory.name}>
                 <Section>

@@ -111,6 +111,8 @@ GLOBAL_LIST_EMPTY(features_by_species)
 	var/coldmod = 1
 	///multiplier for damage from hot temperature
 	var/heatmod = 1
+	/// External warming after insulation. Separate from heat damage and internal thermoregulation.
+	var/environment_heat_gain = 1
 	///multiplier for stun durations
 	var/stunmod = 1
 	///multiplier for money paid at payday
@@ -1149,6 +1151,8 @@ GLOBAL_LIST_EMPTY(features_by_species)
 		else
 			area_skin_change = (1 - thermal_protection) * area_skin_change
 
+		if(environment_heat_gain != 1 && area_skin_change > 0 && area_temp > bodytemp_normal)
+			area_skin_change = min(area_skin_diff, area_skin_change * environment_heat_gain)
 		humi.adjust_bodytemperature(area_skin_change)
 
 	// Core to skin temp transfer, when not on fire

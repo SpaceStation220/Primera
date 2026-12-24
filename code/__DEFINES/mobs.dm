@@ -219,6 +219,7 @@
 #define SPECIES_VOX "vox"
 #define SPECIES_RESOMI "resomi"
 #define SPECIES_DRASK "drask"
+#define SPECIES_REPLICANT "replicant"
 /// BANDASTATION ADDITION END - Species
 
 // Like species IDs, but not specifically attached a species.

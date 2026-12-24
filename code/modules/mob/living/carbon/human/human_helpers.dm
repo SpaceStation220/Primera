@@ -316,7 +316,7 @@
 	clone.age = age
 	clone.voice = voice
 	clone.pitch = pitch
-	dna.copy_dna(clone.dna, COPY_DNA_SE|COPY_DNA_SPECIES|COPY_DNA_MUTATIONS)
+	dna.copy_for_cloning(clone.dna, COPY_DNA_SE|COPY_DNA_SPECIES|COPY_DNA_MUTATIONS)
 
 	clone.dress_up_as_job(SSjob.get_job(job))
 

@@ -28,5 +28,5 @@
 		output.set_output(null)
 		return
 
-	output.set_output(human.dna.species.name)
+	output.set_output(human.dna.species.get_public_species().name)
 

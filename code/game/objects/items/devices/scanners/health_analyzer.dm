@@ -355,8 +355,8 @@
 			render_list += "<span class='info ml-1'>Генетическая стабильность: [humantarget.dna.stability]%.</span><br>"
 
 		//body temperature
-		var/datum/species/targetspecies = humantarget.dna.species
-		var/disguised = !ishumanbasic(humantarget) && HAS_TRAIT(humantarget, TRAIT_HUMAN_DISGUISE)
+		var/datum/species/targetspecies = humantarget.dna.species.get_public_species()
+		var/disguised = targetspecies.type != /datum/species/human && HAS_TRAIT(humantarget, TRAIT_HUMAN_DISGUISE)
 		var/species_name = "[disguised ? "\"[/datum/species/human::name]\"" : targetspecies.name][mutant ? "-мутант" : ""]"
 
 		render_list += "<span class='info ml-1'>Вид: [species_name]</span><br>"

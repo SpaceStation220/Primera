@@ -1,6 +1,6 @@
 import { sortBy } from 'es-toolkit';
 import { filter, map } from 'es-toolkit/compat';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import { sendAct } from 'tgui/events/act';
 import {
@@ -35,6 +35,8 @@ import { useRandomToggleState } from '../useRandomToggleState';
 import { useServerPrefs } from '../useServerPrefs';
 import { DeleteCharacterPopup } from './DeleteCharacterPopup';
 import { AlternativeNames, NameInput } from './names';
+import { ReplicantDossier } from './ReplicantDossier';
+import { ReplicantProfile } from './ReplicantProfile';
 
 type CharacterControlsProps = {
   handleRotate: () => void;
@@ -296,11 +298,21 @@ export function MainPage(props: MainPageProps) {
     useState(false);
   const [randomToggleEnabled] = useRandomToggleState();
   const [augmentationInputOpen, setAugmentationInputOpen] = useState(false);
+  const [dossierSlot, setDossierSlot] = useState<number>();
 
   const serverData = useServerPrefs();
 
   const currentSpeciesData =
     serverData?.species[data.character_preferences.misc.species];
+  const identity = data.character_preferences.replicant?.replicant_identity;
+  const dossier = data.character_preferences.replicant?.replicant_dossier;
+  const dossierRules = serverData?.replicant_dossier;
+  const showDossier =
+    dossier && dossierRules && dossierSlot === data.active_slot;
+  // An external profile change must not reopen an old dialog when returning to this slot.
+  useEffect(() => {
+    if (!showDossier) setDossierSlot(undefined);
+  }, [showDossier]);
 
   const contextualPreferences =
     data.character_preferences.secondary_features || [];
@@ -358,7 +370,9 @@ export function MainPage(props: MainPageProps) {
           />
         </Stack.Item>
         <Stack.Item grow style={{ alignSelf: 'center' }}>
-          <CharacterPreview height="100%" id={data.character_preview_view} />
+          {!showDossier && (
+            <CharacterPreview height="100%" id={data.character_preview_view} />
+          )}
         </Stack.Item>
         <Stack.Item>
           <NameInput
@@ -404,6 +418,15 @@ export function MainPage(props: MainPageProps) {
 
   return (
     <Stack fill>
+      {showDossier && (
+        <ReplicantDossier
+          key={data.active_slot}
+          dossier={dossier}
+          rules={dossierRules}
+          slot={data.active_slot}
+          close={() => setDossierSlot(undefined)}
+        />
+      )}
       {augmentationInputOpen && (
         <BodyModificationsPage
           handleClose={() => setAugmentationInputOpen(false)}
@@ -428,14 +451,29 @@ export function MainPage(props: MainPageProps) {
         <Stack fill vertical>
           <Stack.Item basis="37.5%">
             <Section fill scrollable>
-              <PreferenceList
-                preferences={contextualPreferences}
-                randomizations={getRandomization(
-                  contextualPreferences,
-                  serverData,
-                  randomBodyEnabled,
-                )}
-              />
+              {identity && serverData?.replicant_identity && (
+                <ReplicantProfile
+                  key={data.active_slot}
+                  identity={identity}
+                  rules={serverData.replicant_identity}
+                  slot={data.active_slot}
+                  openDossier={
+                    dossier && dossierRules
+                      ? () => setDossierSlot(data.active_slot)
+                      : undefined
+                  }
+                />
+              )}
+              {(!identity || Object.keys(contextualPreferences).length > 0) && (
+                <PreferenceList
+                  preferences={contextualPreferences}
+                  randomizations={getRandomization(
+                    contextualPreferences,
+                    serverData,
+                    randomBodyEnabled,
+                  )}
+                />
+              )}
             </Section>
           </Stack.Item>
           <Stack.Item grow>

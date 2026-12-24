@@ -126,6 +126,7 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 		person_gender = "Female"
 	var/datum/dna/stored/record_dna = new()
 	person.dna.copy_dna(record_dna)
+	var/public_species_name = record_dna.species.get_public_species().name
 
 	var/datum/record/locked/lockfile = new(
 		age = person.age,
@@ -137,7 +138,7 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 		initial_rank = assignment,
 		name = person.real_name,
 		rank = display_rank,
-		species = record_dna.species.name,
+		species = public_species_name,
 		trim = assignment,
 		// Locked specifics
 		locked_dna = record_dna,
@@ -154,7 +155,7 @@ GLOBAL_DATUM_INIT(manifest, /datum/manifest, new)
 		initial_rank = assignment,
 		name = person.real_name,
 		rank = display_rank,
-		species = record_dna.species.name,
+		species = public_species_name,
 		trim = assignment,
 		// Crew specific
 		lock_ref = REF(lockfile),

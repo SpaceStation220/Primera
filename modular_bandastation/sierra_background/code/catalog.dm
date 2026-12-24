@@ -55,6 +55,9 @@
 	return null
 
 /proc/sierra_background_matches_species(list/entry, species_id)
+	// Use a human cover story without changing the saved species or the editor's slot check.
+	if(species_id == SPECIES_REPLICANT)
+		species_id = SPECIES_HUMAN
 	var/list/allowed_species = entry?["allowed_species"]
 	var/list/excluded_species = entry?["excluded_species"]
 	return (!islist(allowed_species) || (species_id in allowed_species)) && !(species_id in excluded_species)

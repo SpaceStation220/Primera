@@ -415,9 +415,14 @@
 	var/mob/living/spawning_mob = job.get_spawn_mob(requester, destination)
 	var/reuses_body = spawning_mob == destination
 	var/invalid_body = QDELETED(spawning_mob)
+	var/list/replicant_identity
 	if(!QDELETED(spawning_mob) && ishuman(spawning_mob))
 		var/mob/living/carbon/human/body = spawning_mob
 		invalid_body = !job.is_character_age_allowed(body.age) || !job.is_character_species_allowed(body.dna?.species?.type)
+		if(!invalid_body && is_species(body, /datum/species/human/replicant))
+			var/datum/preference/replicant_identity/identity_pref = GLOB.preference_entries[/datum/preference/replicant_identity]
+			replicant_identity = preferences.read_preference(identity_pref.type)
+			invalid_body = !identity_pref.iris_code(replicant_identity)
 	if(!invalid_body && request_mind?.late_joiner && istype(job, /datum/job/away_mission))
 		var/datum/job/away_mission/away_job = job
 		var/datum/roundstart_away_mission/mission = away_job.get_away_mission()
@@ -452,6 +457,9 @@
 		spawned_mind.assigned_job_title = spawned_job.get_alt_title(preferences.alt_job_titles[spawned_job.title])
 	// BANDASTATION ADDITION - Freeze only after job-specific profile selection and the final mind transfer.
 	spawned_mind?.capture_sierra_antagonist_background(preferences)
+	if(replicant_identity)
+		spawned_mind?.capture_replicant_identity(spawning_mob, replicant_identity)
+		spawned_mind?.capture_replicant_dossier(preferences, player_client.ckey)
 
 	LAZYADD(player_client.persistent_client.joined_as_slots, "[player_client.prefs.default_slot]")
 	player_client.init_verbs()

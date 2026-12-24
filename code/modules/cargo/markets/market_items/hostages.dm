@@ -17,7 +17,7 @@
 	var/humie_mob = ishuman(mob)
 	if(humie_mob)
 		var/mob/living/carbon/human/humie = mob
-		specimen = humie.dna.species.name
+		specimen = humie.dna.species.get_public_species().name
 	desc = pick(list(
 		"If you're looking for a recently stolen [specimen], you've come to the right place.",
 		"We've recently acquired a fine [specimen] from a station around here, eheh...",

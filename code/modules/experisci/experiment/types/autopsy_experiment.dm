@@ -22,14 +22,14 @@
 	description = "Мы не хотим вкладывать деньги в станцию, которая не отличает копчик от улитки. Пришлите нам данные о препарировании человека, чтобы получить больше финансирования."
 
 /datum/experiment/autopsy/human/is_valid_autopsy(mob/target)
-	return ishumanbasic(target)
+	return appears_human(target)
 
 /datum/experiment/autopsy/nonhuman
 	name = "Эксперимент по вскрытию нечеловека"
 	description = "Когда мы просили хвостовую кость, мы не имели в виду... Слушайте, просто пришлите нам данные не человека, а чего-то ДРУГОГО. Это может быть и обезьяна, нам все равно, просто пришлите нам исследования."
 
 /datum/experiment/autopsy/nonhuman/is_valid_autopsy(mob/target)
-	return ishuman(target) && !ishumanbasic(target)
+	return ishuman(target) && !appears_human(target)
 
 /datum/experiment/autopsy/xenomorph
 	name = "Эксперимент по вскрытию ксеноморфа"
