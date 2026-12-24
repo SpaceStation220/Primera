@@ -13,11 +13,16 @@ import { Window } from '../../layouts';
 import {
   CONSOLE_MODE_ENZYMES,
   CONSOLE_MODE_FEATURES,
+  CONSOLE_MODE_GENOTYPE,
   CONSOLE_MODE_SEQUENCER,
   CONSOLE_MODE_STORAGE,
   STORAGE_MODE_CONSOLE,
 } from './constants';
 import { DnaConsoleEnzymes } from './DnaConsoleEnzymes';
+import {
+  DnaConsoleGenotype,
+  TransformationProgress,
+} from './DnaConsoleGenotype';
 import { DnaConsoleSequencer } from './DnaConsoleSequencer';
 import { DnaConsoleStorage } from './DnaConsoleStorage';
 import { DnaScanner } from './DnaScanner';
@@ -30,6 +35,9 @@ export const DnaConsole = (props) => {
 
   return (
     <Window title="Консоль ДНК" width={550} height={710}>
+      {!!data.activeTransformation && (
+        <TransformationProgress key={data.activeTransformation.cycle_id} />
+      )}
       {!!isPulsing && (
         <Dimmer fontSize="14px" textAlign="center">
           <Icon mr={1} name="spinner" spin />
@@ -49,6 +57,11 @@ export const DnaConsole = (props) => {
           <Stack.Item grow>
             {consoleMode === CONSOLE_MODE_STORAGE && <DnaConsoleStorage />}
             {consoleMode === CONSOLE_MODE_SEQUENCER && <DnaConsoleSequencer />}
+            {consoleMode === CONSOLE_MODE_GENOTYPE && (
+              <DnaConsoleGenotype
+                key={data.originalAppearance?.subject_ref ?? data.subjectRef}
+              />
+            )}
             {(consoleMode === CONSOLE_MODE_ENZYMES ||
               consoleMode === CONSOLE_MODE_FEATURES) && (
               <DnaConsoleEnzymes
@@ -123,6 +136,14 @@ const DnaConsoleCommands = (props) => {
                     ? CONSOLE_MODE_FEATURES
                     : CONSOLE_MODE_ENZYMES,
               })
+            }
+          />
+          <Button
+            content="Генотип"
+            icon="dna"
+            selected={consoleMode === CONSOLE_MODE_GENOTYPE}
+            onClick={() =>
+              act('set_view', { consoleMode: CONSOLE_MODE_GENOTYPE })
             }
           />
         </LabeledList.Item>
