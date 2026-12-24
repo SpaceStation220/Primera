@@ -215,6 +215,7 @@
 #include "help_ticket.dm"
 #include "heretic_knowledge.dm"
 #include "heretic_rituals.dm"
+#include "heretic_void_chill.dm"
 #include "high_five.dm"
 #include "holder_loving.dm"
 #include "holidays.dm"
