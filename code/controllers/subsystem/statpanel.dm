@@ -180,6 +180,10 @@ SUBSYSTEM_DEF(statpanels)
 	else
 		mc_data.Insert(2, list(list("", "byond-tracy:", "[tracy_dll] not present")))
 #endif
+	if(ByondSpeedups?.enabled)
+		mc_data.Insert(2, list(list("", "byond-speedups:", "Active")))
+	else if(ByondSpeedups?.error)
+		mc_data.Insert(2, list(list("", "byond-speedups:", "Errored ([ByondSpeedups.error])")))
 	for(var/datum/controller/subsystem/sub_system as anything in Master.subsystems)
 		mc_data[++mc_data.len] = list("\[[sub_system.state_letter()]]", sub_system.name, sub_system.stat_entry(), text_ref(sub_system))
 

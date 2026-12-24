@@ -5,7 +5,7 @@
 
 # byond version. Also must be updated in .tgs.yml
 export BYOND_MAJOR=516
-export BYOND_MINOR=1693
+export BYOND_MINOR=1694
 
 #rust_g git tag
 export RUST_G_VERSION=7.0.0
@@ -31,4 +31,10 @@ export CUTTER_REPO=spacestation13/hypnagogic
 
 #hypnagogic git tag
 export CUTTER_VERSION=v5.0.1
+
+# byond-runtime repo (e.g. "org/byond-runtime") and release tag.
+# Set BYOND_RUNTIME_VERSION="auto" to resolve to "byond-${BYOND_MAJOR}.${BYOND_MINOR}",
+# pin an explicit release tag, or leave empty to skip download in PreCompile.sh.
+export BYOND_RUNTIME_REPO="SpaceStation220/byond-runtime"
+export BYOND_RUNTIME_VERSION="auto"
 

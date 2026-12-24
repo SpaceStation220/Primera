@@ -1,0 +1,40 @@
+# Optional runtime configuration for byond-runtime (byond-speedups).
+# PreCompile.sh copies this file into the server working directory alongside tgstation.dmb.
+# Allowed values: "on", "check", "off" (or true/false for boolean switches).
+# Environment variables (BYOND_SPEEDUPS_*) override values set here.
+
+[speedups]
+# Set procshare = "off" when using the auxtools debugger hot-reload feature.
+# procshare = "off"
+
+# Example staging rollout using "check" mode (runs stock BYOND too and counts mismatches):
+# map-seen-sweep = "check"
+# map-unchanged-check = "check"
+# map-track-index = "check"
+# map-walk-starts = "check"
+# map-turf-prefetch = "check"
+# map-message-pool-reuse = "check"
+# map-hud-sync = "check"
+# map-image-vis-skip = "check"
+# loc-list-index = "check"
+# sight-cache = "check"
+# overlay-batch = "check"
+# pathfind = "check"
+# turf-slot-hash = "check"
+# appearance-hash = "check"
+# client-notify = "check"
+# text-ci = "check"
+# icon-blend = "check"
+# icon-color = "check"
+# icon-extract = "check"
+# icon-rsc = "check"
+# string-rebuild = "check"
+# proc-name-lookup = "check"
+
+# Boolean switches (true/false or "on"/"off"):
+# refcount-split-loads = true
+# var-read-split-loads = true
+# integer-truth-test = true
+# turf-var-tail-insert = true
+# icon-frame-share = true
+# hub-socket-guard = true

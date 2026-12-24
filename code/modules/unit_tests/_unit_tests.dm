@@ -141,6 +141,7 @@
 #include "breath.dm"
 #include "buckle.dm"
 #include "burning.dm"
+#include "byond_speedups.dm"
 #include "cable_powernets.dm"
 #include "can_see.dm"
 #include "card_mismatch.dm"
