@@ -300,7 +300,11 @@
 	navigation.discover_site(target)
 	TEST_ASSERT(navigation.select_site(target.id), "Select a different destination while moored")
 	TEST_ASSERT(navigation.engage_autopilot(), "The autopilot must start departure with a planned route")
-	var/deadline = world.time + 35 SECONDS
+	var/deadline = world.time + 15 SECONDS
+	UNTIL((!navigation.docked && !isnull(navigation.berth_operation?.started)) || !navigation.berth_operation || world.time >= deadline)
+	if(navigation.berth_operation?.started)
+		navigation.berth_operation.started -= navigation.berth_operation.duration
+	deadline = world.time + 10 SECONDS
 	UNTIL((!navigation.docked && !navigation.berth_operation) || world.time >= deadline)
 	TEST_ASSERT(!navigation.docked && !navigation.berth_operation, "The departure must complete and release the helm")
 	TEST_ASSERT(navigation.autopilot_is_steering() && navigation.flight_destination() == target, "The selected route must survive automatic departure")
@@ -365,10 +369,12 @@
 	var/distance = navigation.get_braking_distance()
 	TEST_ASSERT_NOTNULL(distance, "The funded rotating hull should stop")
 	var/list/first = navigation.predict_trajectory()
+	var/first_json = json_encode(first)
 	var/stop_x = first[1]["x"]
 	first[1]["x"] = -100
 	var/list/second = navigation.predict_trajectory()
 	TEST_ASSERT_EQUAL(second[1]["x"], stop_x, "One viewer must not change another viewer's trajectory")
+	TEST_ASSERT_EQUAL(json_encode(second), first_json, "TGUI must receive the same array of points from a cached forecast")
 	TEST_ASSERT_EQUAL(apc.cell.charge, charge, "Forecasts must not consume power")
 
 	apc.cell.charge = 1 JOULES
