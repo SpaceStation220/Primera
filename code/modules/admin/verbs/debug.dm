@@ -943,18 +943,27 @@ ADMIN_VERB(byond_speedups_stats, R_DEBUG, "Byond Speedups Stats", "Show active b
 		return
 	var/status = ByondSpeedups.enabled ? "Active" : (ByondSpeedups.error ? "Errored ([ByondSpeedups.error])" : "Inactive")
 	var/stats = ByondSpeedups.get_stats() || "unavailable"
-	to_chat(user, span_notice("byond-speedups status: [status]"), avoid_highlighting = TRUE, type = MESSAGE_TYPE_DEBUG, confidential = TRUE)
-	to_chat(user, span_info("[stats]"), avoid_highlighting = TRUE, type = MESSAGE_TYPE_DEBUG, confidential = TRUE)
+	log_admin("[key_name(user)] viewed byond-speedups stats.")
+	to_chat(user, span_notice("byond-speedups status: [html_encode(status)]"), avoid_highlighting = TRUE, type = MESSAGE_TYPE_DEBUG, confidential = TRUE)
+	to_chat(user, span_info("[html_encode(stats)]"), avoid_highlighting = TRUE, type = MESSAGE_TYPE_DEBUG, confidential = TRUE)
 
 ADMIN_VERB_CUSTOM_EXIST_CHECK(byond_speedups_stats)
 	return ByondSpeedups?.is_available()
+
+/datum/admin_verb/byond_speedups_turf_slots
+	COOLDOWN_DECLARE(probe_cooldown)
 
 ADMIN_VERB(byond_speedups_turf_slots, R_DEBUG, "Byond Speedups Turf Slots", "Run the turf slot hash chain probe", ADMIN_CATEGORY_DEBUG)
 	if(!ByondSpeedups)
 		to_chat(user, span_danger("byond-speedups controller is not initialized."), avoid_highlighting = TRUE, type = MESSAGE_TYPE_DEBUG, confidential = TRUE)
 		return
+	if(!COOLDOWN_FINISHED(src, probe_cooldown))
+		to_chat(user, span_warning("byond-speedups turf slot probe is on cooldown for [DisplayTimeText(COOLDOWN_TIMELEFT(src, probe_cooldown))]."), avoid_highlighting = TRUE, type = MESSAGE_TYPE_DEBUG, confidential = TRUE)
+		return
+	COOLDOWN_START(src, probe_cooldown, 5 SECONDS)
+	log_admin("[key_name(user)] ran the byond-speedups turf slot probe.")
 	var/probe = ByondSpeedups.probe_turf_slots() || "unavailable"
-	to_chat(user, span_info("turf_slots: [probe]"), avoid_highlighting = TRUE, type = MESSAGE_TYPE_DEBUG, confidential = TRUE)
+	to_chat(user, span_info("turf_slots: [html_encode(probe)]"), avoid_highlighting = TRUE, type = MESSAGE_TYPE_DEBUG, confidential = TRUE)
 
 ADMIN_VERB_CUSTOM_EXIST_CHECK(byond_speedups_turf_slots)
 	return ByondSpeedups?.is_available()

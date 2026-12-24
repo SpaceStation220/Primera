@@ -109,20 +109,34 @@ if [ -n "${BYOND_RUNTIME_REPO:-}" ] && [ -n "$byond_runtime_tag" ]; then
 	sums_tmp=$(mktemp "$1/.byond-runtime.SHA256SUMS.XXXXXX")
 	release_base="https://github.com/$BYOND_RUNTIME_REPO/releases/download/$byond_runtime_tag"
 	verify_ok=1
-	if curl -fLsS --retry 3 -o "$speedups_tmp" "$release_base/libbyond_speedups.so" \
+	if curl -fLsS --retry 3 --connect-timeout 15 --max-time 60 -o "$speedups_tmp" "$release_base/libbyond_speedups.so" \
 			&& chmod 755 "$speedups_tmp"; then
 		if command -v sha256sum >/dev/null 2>&1; then
-			if curl -fLsS --retry 3 -o "$sums_tmp" "$release_base/SHA256SUMS"; then
-				expected_sha=$(awk '$2 == "libbyond_speedups.so" { print $1; exit }' "$sums_tmp")
-				actual_sha=$(sha256sum "$speedups_tmp" | awk '{ print $1 }')
-				if [ -z "$expected_sha" ] || [ "$actual_sha" != "$expected_sha" ]; then
-					echo "WARNING: libbyond_speedups.so SHA256 mismatch (expected ${expected_sha:-missing}, got $actual_sha); disabling."
-					verify_ok=0
-				fi
-			else
-				echo "WARNING: Failed to download SHA256SUMS ($BYOND_RUNTIME_REPO @ $byond_runtime_tag); disabling."
+			sha_tool="sha256sum"
+		elif command -v shasum >/dev/null 2>&1; then
+			sha_tool="shasum"
+		elif command -v openssl >/dev/null 2>&1; then
+			sha_tool="openssl"
+		else
+			sha_tool=""
+		fi
+		if [ -z "$sha_tool" ]; then
+			echo "WARNING: No SHA-256 tool (sha256sum/shasum/openssl) available; disabling libbyond_speedups.so."
+			verify_ok=0
+		elif curl -fLsS --retry 3 --connect-timeout 15 --max-time 60 -o "$sums_tmp" "$release_base/SHA256SUMS"; then
+			expected_sha=$(awk '$2 == "libbyond_speedups.so" { print $1; exit }' "$sums_tmp")
+			case "$sha_tool" in
+				sha256sum) actual_sha=$(sha256sum "$speedups_tmp" | awk '{ print $1 }') ;;
+				shasum) actual_sha=$(shasum -a 256 "$speedups_tmp" | awk '{ print $1 }') ;;
+				openssl) actual_sha=$(openssl dgst -sha256 "$speedups_tmp" | awk '{ print $NF }') ;;
+			esac
+			if [ -z "$expected_sha" ] || [ "$actual_sha" != "$expected_sha" ]; then
+				echo "WARNING: libbyond_speedups.so SHA256 mismatch (expected ${expected_sha:-missing}, got $actual_sha); disabling."
 				verify_ok=0
 			fi
+		else
+			echo "WARNING: Failed to download SHA256SUMS ($BYOND_RUNTIME_REPO @ $byond_runtime_tag); disabling."
+			verify_ok=0
 		fi
 		if [ "$verify_ok" -eq 1 ] && command -v ldd >/dev/null 2>&1; then
 			ldd_rc=0
