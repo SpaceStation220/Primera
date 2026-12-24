@@ -9,6 +9,8 @@ GLOBAL_REAL(ByondSpeedups, /datum/byond_speedups)
 	VAR_FINAL/error
 	/// Raw string returned by the latest byond_speedups_init() call.
 	VAR_FINAL/init_result
+	/// Cooldown preventing back-to-back turf slot hash probe runs from admin verbs.
+	COOLDOWN_DECLARE(probe_cooldown)
 
 /datum/byond_speedups/New()
 	if(!isnull(ByondSpeedups))
