@@ -279,6 +279,11 @@
 	set_connected_scanner(null)
 	return ..()
 
+/obj/machinery/computer/dna_console/on_set_is_operational(old_value)
+	. = ..()
+	if(!is_operational && connected_scanner?.linked_console == src)
+		connected_scanner.finish_transformation(interrupted = TRUE)
+
 /// Release the draft when the occupant, scanner or console goes away.
 /obj/machinery/computer/dna_console/proc/clear_appearance_target()
 	QDEL_NULL(appearance_target)
@@ -604,6 +609,45 @@
 /datum/preferences/dna_appearance/read_preference(preference_type)
 	return value_cache[preference_type]
 
+/// The upstream species prototypes still have English names.
+/obj/machinery/computer/dna_console/proc/genotype_species_name(datum/species/species)
+	var/static/list/local_names = list(
+		SPECIES_HUMAN = "Человек",
+		SPECIES_LIZARD = "Унати",
+		SPECIES_MOTH = "Ниан",
+		SPECIES_ETHEREAL = "Эфириал",
+		SPECIES_PLASMAMAN = "Плазмамен",
+	)
+	return local_names[species.id] || species.name
+
+/// Read the original profile without making an extracted brain a valid target for irradiation.
+/obj/machinery/computer/dna_console/proc/get_original_appearance()
+	if(!scanner_operational() || connected_scanner.state_open)
+		return null
+	var/atom/movable/subject = connected_scanner.occupant
+	if(QDELETED(subject) || subject.loc != connected_scanner)
+		return null
+	var/list/profile
+	if(ishuman(subject))
+		var/mob/living/carbon/human/patient = subject
+		profile = patient.original_appearance
+	else if(istype(subject, /obj/item/organ/brain))
+		var/obj/item/organ/brain/brain = subject
+		if(!brain.decoy_override)
+			profile = brain.original_appearance
+	if(!profile)
+		return null
+	var/datum/species/original_species = GLOB.species_prototypes[profile["species"]]
+	if(!original_species || (original_species.inherent_biotypes & MOB_ROBOTIC))
+		return null
+	return list(
+		"name" = profile["name"],
+		"species" = genotype_species_name(original_species),
+		"UI" = profile["UI"],
+		"UF" = profile["UF"],
+		"subject_ref" = REF(subject),
+	)
+
 /// Describe the current scanner occupant, genetic buffers and appearance to TGUI.
 /obj/machinery/computer/dna_console/ui_data(mob/user)
 	var/list/data = list()
@@ -666,6 +710,32 @@
 		data["subjectDamage"] = null
 		data["subjectEnzymes"] = null
 		data["storage"]["occupant"] = null
+
+	data["isBrain"] = data["isScannerConnected"] && istype(connected_scanner.occupant, /obj/item/organ/brain)
+	data["originalAppearance"] = get_original_appearance()
+	data["activeTransformation"] = null
+	data["transformation"] = null
+	if(connected_scanner?.transformation_target)
+		data["activeTransformation"] = list(
+			"cycle_id" = connected_scanner.transformation_id,
+			"name" = genotype_species_name(connected_scanner.transformation_target),
+			"duration" = connected_scanner.transformation_duration / (1 SECONDS),
+			"remaining" = max(0, CEILING((connected_scanner.transformation_end - world.time) / (1 SECONDS), 1)),
+			"subject_ref" = REF(connected_scanner.occupant),
+		)
+	else if(connected_scanner?.linked_console == src && connected_scanner.can_transform_occupant())
+		var/mob/living/carbon/human/patient = connected_scanner.occupant
+		var/list/choices = list()
+		for(var/species_id in get_selectable_species())
+			var/datum/species/target = connected_scanner.get_transformation_target(species_id)
+			if(target)
+				choices += list(list("id" = target.id, "name" = genotype_species_name(target)))
+		data["subjectRef"] = REF(patient)
+		data["transformation"] = list(
+			"current" = genotype_species_name(patient.dna.species),
+			"duration" = connected_scanner.get_transformation_duration() / (1 SECONDS),
+			"species" = choices,
+		)
 
 	data["hasDelayedAction"] = (delayed_action != null)
 	data["isScrambleReady"] = is_scramble_ready
@@ -733,7 +803,34 @@
 
 	add_fingerprint(usr)
 
+	if(connected_scanner?.transformation_target)
+		if(action != "stop_transformation" || connected_scanner.linked_console != src)
+			return FALSE
+		if(params["cycle_id"] != connected_scanner.transformation_id || params["subject_ref"] != REF(connected_scanner.occupant))
+			return FALSE
+		log_combat(ui.user, connected_scanner.occupant, "interrupted species change of", connected_scanner)
+		connected_scanner.finish_transformation(interrupted = TRUE)
+		return TRUE
+
 	switch(action)
+		if("start_transformation")
+			if(connected_scanner?.linked_console != src || params["subject_ref"] != REF(connected_scanner.occupant))
+				return FALSE
+			return connected_scanner.start_transformation(params["species"], ui.user)
+		if("save_original_appearance")
+			var/list/profile = get_original_appearance()
+			if(!profile || params["subject_ref"] != profile["subject_ref"] || !istext(params["index"]))
+				return FALSE
+			var/buffer_index = text2num(params["index"])
+			if(!ISINTEGER(buffer_index) || buffer_index < 1 || buffer_index > NUMBER_OF_BUFFERS)
+				return FALSE
+			genetic_makeup_buffer[buffer_index] = list(
+				"label" = "Генотип [buffer_index]: [profile["name"]] ([profile["species"]])",
+				"name" = profile["name"],
+				"UI" = profile["UI"],
+				"UF" = profile["UF"],
+			)
+			return TRUE
 		if("rotate_appearance_target")
 			if(!matches_appearance_target(params))
 				return FALSE
@@ -1038,7 +1135,10 @@
 			var/datum/mutation/target_mutation = get_mut_by_ref(bref, search_flags)
 
 			// Prompt for modifier string
+			var/mob/living/carbon/subject = scanner_occupant
 			var/new_sequence_input = tgui_input_text(usr, "Введите новую последовательность", "Замена врождённого гена", max_length = 32, encode = FALSE)
+			if(!can_modify_occupant() || subject != scanner_occupant || connected_scanner.transformation_target || crispr_charges < 1)
+				return FALSE
 			// Drop out if the string is the wrong length
 			if(length(new_sequence_input) != 32)
 				return
@@ -1750,6 +1850,8 @@
 
 			var/type = params["type"]
 
+			if(type != "ui" && type != "uf" && !buffer_slot["UE"])
+				return FALSE
 			// Set the delayed action. The next time the scanner door is closed,
 			//  unless this is cancelled in the UI, the action will happen
 			delayed_action = list("type" = type, "buffer_slot" = buffer_slot)
@@ -2114,7 +2216,7 @@
 
 	var/datum/dna/stored_dna = new()
 
-	if(dna_flag & DNA_INJECTOR_FLAG_NAME)
+	if((dna_flag & DNA_INJECTOR_FLAG_NAME) && buffer_slot["UE"])
 		if(!buffer_slot["name"])
 			return FALSE
 		stored_dna.real_name = buffer_slot["name"]
@@ -2686,7 +2788,7 @@
 
 /// Move scanner subscriptions and reset work that belonged to the old link.
 /obj/machinery/computer/dna_console/proc/set_connected_scanner(obj/machinery/dna_scannernew/new_scanner)
-	if(connected_scanner == new_scanner)
+	if(connected_scanner == new_scanner || new_scanner?.transformation_target)
 		return
 
 	reset_scanner_subject()

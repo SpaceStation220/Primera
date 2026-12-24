@@ -23,6 +23,8 @@
 
 	var/suicided = FALSE
 	var/mob/living/brain/brainmob = null
+	/// Donor's appearance at spawn. Stored on the organ because implantation deletes brainmob.
+	var/list/original_appearance
 	/// If it's a fake brain with no brainmob assigned. Feedback messages will be faked as if it does have a brainmob. See changelings & dullahans.
 	var/decoy_override = FALSE
 
@@ -475,6 +477,10 @@
 	var/obj/item/organ/brain/replacement_brain = replacement
 	if(!istype(replacement_brain))
 		return
+
+	// Species changes may replace the brain without transferring the mind.
+	if(original_appearance && !replacement_brain.original_appearance && !replacement_brain.decoy_override)
+		replacement_brain.original_appearance = original_appearance.Copy()
 
 	// Transfer over skillcips to the new brain
 
