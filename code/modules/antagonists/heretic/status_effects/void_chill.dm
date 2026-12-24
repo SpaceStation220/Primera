@@ -13,11 +13,11 @@
 	var/stacks
 	///Maximum of stacks that we could possibly get
 	var/stack_limit = 5
-	///icon for the overlay
-	var/image/stacks_overlay
 
 /datum/status_effect/void_chill/on_creation(mob/living/new_owner, new_stacks, ...)
 	. = ..()
+	if(!.)
+		return
 	RegisterSignal(owner, COMSIG_ATOM_UPDATE_OVERLAYS, PROC_REF(update_stacks_overlay))
 	set_stacks(new_stacks)
 	owner.add_atom_colour(COLOR_BLUE_LIGHT, TEMPORARY_COLOUR_PRIORITY)
@@ -33,12 +33,14 @@
 	return TRUE
 
 /datum/status_effect/void_chill/on_remove()
-	owner.update_icon(UPDATE_OVERLAYS)
+	// An overlay refresh during teardown would create a new HUD after the owner's deletion signal.
+	UnregisterSignal(owner, COMSIG_ATOM_UPDATE_OVERLAYS)
+	owner.remove_alt_appearance("heretic_status")
 	owner.remove_atom_colour(TEMPORARY_COLOUR_PRIORITY, COLOR_BLUE_LIGHT)
 	owner.remove_movespeed_modifier(/datum/movespeed_modifier/void_chill)
-	owner.remove_alt_appearance("heretic_status")
 	REMOVE_TRAIT(owner, TRAIT_HYPOTHERMIC, TRAIT_STATUS_EFFECT(id))
-	UnregisterSignal(owner, COMSIG_ATOM_UPDATE_OVERLAYS)
+	if(!QDELETED(owner))
+		owner.update_icon(UPDATE_OVERLAYS)
 
 /datum/status_effect/void_chill/tick(seconds_between_ticks)
 	owner.adjust_bodytemperature(-12 * stacks * seconds_between_ticks)
@@ -55,11 +57,13 @@
 /datum/status_effect/void_chill/proc/update_stacks_overlay(atom/parent_atom, list/overlays)
 	SIGNAL_HANDLER
 
+	if(QDELETED(src) || QDELETED(owner))
+		return
+
 	linked_alert?.update_appearance(UPDATE_ICON_STATE|UPDATE_DESC)
 	owner.remove_alt_appearance("heretic_status")
-	stacks_overlay = image('icons/effects/effects.dmi', owner, "void_chill_partial")
-	if(stacks >= 5)
-		stacks_overlay = image('icons/effects/effects.dmi', owner, "void_chill_oh_fuck")
+	var/overlay_state = stacks >= 5 ? "void_chill_oh_fuck" : "void_chill_partial"
+	var/image/stacks_overlay = image('icons/effects/effects.dmi', owner, overlay_state)
 	owner.add_alt_appearance(/datum/atom_hud/alternate_appearance/basic/heretic, "heretic_status", stacks_overlay, NONE)
 
 /**
