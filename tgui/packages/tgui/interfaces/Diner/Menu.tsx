@@ -3,11 +3,12 @@ import { Box, Button, Icon } from 'tgui-core/components';
 import { DinerDish } from '../DinerDish';
 import { dishCategories, maxDishAmount } from './catalog';
 import { MenuEditor } from './Editor';
+import { FlyerAd } from './Flyer';
 import { Order, Pagers } from './Order';
-import { type Act, credits, type MenuData } from './shared';
+import { type Act, credits, type FlyerData, type MenuData } from './shared';
 
 export function Menu(props: {
-  data: MenuData;
+  data: MenuData | FlyerData;
   act: Act;
   editing: boolean;
 }) {
@@ -131,21 +132,25 @@ export function Menu(props: {
           <OpeningSign />
         )}
       </Box>
-      <Box className="Diner__aside">
-        <Order
-          withPager={withPager}
-          data={data}
-          dishes={dishes}
-          amounts={amounts}
-          changeQuantity={changeQuantity}
-          act={act}
-        />
-        <Pagers
-          data={data}
-          withPager={withPager}
-          setWithPager={setWithPager}
-        />
-      </Box>
+      {data.kind === 'flyer' ? (
+        <FlyerAd data={data} />
+      ) : (
+        <Box className="Diner__aside">
+          <Order
+            withPager={withPager}
+            data={data}
+            dishes={dishes}
+            amounts={amounts}
+            changeQuantity={changeQuantity}
+            act={act}
+          />
+          <Pagers
+            data={data}
+            withPager={withPager}
+            setWithPager={setWithPager}
+          />
+        </Box>
+      )}
     </Box>
   );
 }
