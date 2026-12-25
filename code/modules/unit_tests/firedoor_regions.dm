@@ -60,3 +60,17 @@
 	if(locate(/obj/machinery/door/firedoor) in checking)
 		return EXTRA_ROOM_CHECK_SKIP
 	return null
+
+/// A firedoor and its area can be queued for deletion in the same garbage collection batch.
+/datum/unit_test/firedoor_area_cleanup/Run()
+	var/obj/machinery/door/firedoor/firedoor = allocate(/obj/machinery/door/firedoor, run_loc_floor_bottom_left)
+	var/area/home_area = get_area(firedoor)
+	TEST_ASSERT_EQUAL(firedoor.my_area, home_area, "The firedoor did not record its home area.")
+	TEST_ASSERT(home_area in firedoor.affecting_areas, "The firedoor did not monitor its home area.")
+	TEST_ASSERT(firedoor in home_area.firedoors, "The area did not register the firedoor.")
+
+	qdel(firedoor)
+
+	TEST_ASSERT(!(firedoor in home_area.firedoors), "The area retained the deleted firedoor.")
+	TEST_ASSERT_NULL(firedoor.my_area, "The deleted firedoor retained its home area.")
+	TEST_ASSERT_NULL(firedoor.affecting_areas, "The deleted firedoor retained the areas it monitored.")

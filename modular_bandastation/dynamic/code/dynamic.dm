@@ -61,25 +61,6 @@
 	var/list/tracked_antagonists = CONFIG_GET(str_list/tracked_antagonists_latejoin)
 	return select_player_antag_episodes(ckey, days_back, tracked_antagonists)
 
-/datum/dynamic_ruleset/latejoin/is_valid_candidate(mob/candidate, client/candidate_client)
-	if(!..())
-		return FALSE
-
-	if(!CONFIG_GET(flag/antag_weighted_selection))
-		return TRUE
-
-	var/base_weight = CONFIG_GET(number/antag_base_weight)
-	var/current_weight = get_candidate_weight(candidate.ckey)
-	var/selection_chance = 100 * current_weight / base_weight
-
-	if(prob(selection_chance))
-		return TRUE
-
-	if(CONFIG_GET(flag/log_antag_candidate_weight))
-		log_dynamic("[config_tag]: Candidate [candidate_client.ckey] failed latejoin weight check ([selection_chance]%)")
-
-	return FALSE
-
 /**
  * Calculates the candidate weight for a player based on their recent antagonist activity.
  *

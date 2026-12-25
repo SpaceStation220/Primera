@@ -1,14 +1,34 @@
-/datum/dynamic_ruleset/roundstart/nukies/New(list/dynamic_config)
+/**
+ * Apply the ruleset settings and the map's nuclear operative capacity.
+ *
+ * Only the standard operative team uses the overmap slot override.
+ *
+ * Arguments:
+ * * dynamic_config - Parsed Dynamic configuration keyed by config tag.
+ */
+/datum/dynamic_ruleset/roundstart/nukies/apply_config(list/dynamic_config)
 	..()
 	if(type == /datum/dynamic_ruleset/roundstart/nukies && islist(dynamic_config))
 		apply_overmap_nukeops_slots()
 
-/datum/dynamic_ruleset/midround/from_ghosts/nukies/New(list/dynamic_config)
+/**
+ * Apply the ruleset settings and the map's nuclear operative capacity.
+ *
+ * Only the standard operative team uses the overmap slot override.
+ *
+ * Arguments:
+ * * dynamic_config - Parsed Dynamic configuration keyed by config tag.
+ */
+/datum/dynamic_ruleset/midround/from_ghosts/nukies/apply_config(list/dynamic_config)
 	..()
 	if(type == /datum/dynamic_ruleset/midround/from_ghosts/nukies && islist(dynamic_config))
 		apply_overmap_nukeops_slots()
 
-/// Offer the map's slots while keeping the population-based minimum within that capacity.
+/**
+ * Limit the nuclear team to the map's available positions.
+ *
+ * Caps the population-scaled minimum as well as the maximum roster size.
+ */
 /datum/dynamic_ruleset/proc/apply_overmap_nukeops_slots()
 	var/list/overmap_config = SSmapping.current_map?.overmap
 	var/slots = overmap_config?["nukeops_slots"]

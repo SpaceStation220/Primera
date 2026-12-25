@@ -1,6 +1,12 @@
+/**
+ * Schedules and funds antagonist purchases across the round.
+ *
+ * Dynamic shares configured [/datum/dynamic_ruleset] definitions across attempts. Each [/datum/dynamic_purchase]
+ * owns its roster, reservations and outcome. The subsystem tracks queued requests, active attempts and completed
+ * history.
+ */
 SUBSYSTEM_DEF(dynamic)
 	name = "Dynamic"
-	ss_flags = SS_NO_INIT
 	wait = 5 MINUTES
 
 	// These vars just exist for admins interfacing with dynamic
@@ -24,20 +30,58 @@ SUBSYSTEM_DEF(dynamic)
 	var/datum/dynamic_tier/current_tier
 	/// The config for dynamic loaded from the toml file
 	var/list/dynamic_config = list()
-	/// Tracks how many of each ruleset category is yet to be spawned
-	var/list/rulesets_to_spawn = list(
-		ROUNDSTART = -1,
-		LIGHT_MIDROUND = -1,
-		HEAVY_MIDROUND = -1,
-		LATEJOIN = -1,
-	)
-	/// Tracks the number of rulesets to spawn at game start (for admin reference)
-	var/list/base_rulesets_to_spawn = list(
-		ROUNDSTART = 0,
-		LIGHT_MIDROUND = 0,
-		HEAVY_MIDROUND = 0,
-		LATEJOIN = 0,
-	)
+	/// Balances exclude purchases currently being prepared.
+	var/list/budget = list(DYNAMIC_BUDGET_ROUNDSTART = 0, DYNAMIC_BUDGET_MIDROUND = 0, DYNAMIC_BUDGET_LATEJOIN = 0)
+	/// Signed lobby adjustments applied after splitting the opening budget.
+	var/list/opening_adjustments = list()
+	/// Round-only overrides keyed by setting, retained across tier selection and config reloads.
+	var/list/admin_income_settings = list()
+	/// Points committed to successful purchases by funding source.
+	var/list/spent = list(DYNAMIC_BUDGET_ROUNDSTART = 0, DYNAMIC_BUDGET_MIDROUND = 0, DYNAMIC_BUDGET_LATEJOIN = 0)
+	/// Configured definitions keyed by type. Never store attempt state here.
+	var/list/rulesets = list()
+	/// Shared stateless purchase strategies keyed by type.
+	var/list/purchase_strategies = list()
+	/// Requests awaiting a roundstart or latejoin opportunity.
+	var/list/datum/dynamic_purchase/queued_purchases = list()
+	/// Purchases holding a reservation, including zero-cost forced attempts.
+	var/list/datum/dynamic_purchase/active_purchases = list()
+	/// Committed purchases in delivery order for weighting and round-end reporting.
+	var/list/datum/dynamic_purchase/completed_purchases = list()
+	/// One active contribution per ckey, mapped to a weak reference to its current mind.
+	var/list/datum/weakref/budget_contributors = list()
+	/// Station crew from the preliminary job assignment.
+	var/roundstart_crew = 0
+	/// Fraction of midround income retained with no living Security crew.
+	var/min_security_multiplier = 0.7
+	/// Fraction of living station crew needed in Security for full income. Zero disables scaling.
+	var/target_security_ratio = 0.125
+	/// Target antagonist equivalents per living station crew member.
+	var/target_antag_ratio = 0.1
+	/// Price of one antagonist equivalent, also used for roles outside Dynamic.
+	var/standard_antag_cost = 10
+	/// Maximum fractional income bonus when no living antagonists remain.
+	var/max_antag_loss_bonus = 1
+	/// Maximum minutes spent saving for an single midround purchase. Zero disables saving.
+	var/max_saving_minutes = 30
+	/// Time allowed for administrators to veto or reroll an automatic midround event.
+	var/admin_veto_window = 30 SECONDS
+	/// Percentage points subtracted from the attempt chance per unit of dead player fraction.
+	var/death_penalty = 200
+	/// Percentage points added for each failed latejoin purchase.
+	var/latejoin_failure_bonus = 15
+	/// Scale latejoin attempts until light midrounds open.
+	var/early_latejoin_multiplier = 0.2
+	/// Percent chance to report a different random non-green tier.
+	var/random_advisory_chance = 10
+	/// Percent chance to shift the advisory one tier when the random roll failed.
+	var/adjacent_advisory_chance = 15
+	/// World time at the last crew sample.
+	var/last_income
+	/// Points credited by the last Dynamic tick, excluding payments triggered by admin edits.
+	var/last_tick_income
+	/// Extended and Nations stop income and automatic purchases.
+	var/budget_disabled = FALSE
 	/// Cooldown for when we are allowed to spawn light rulesets
 	COOLDOWN_DECLARE(light_ruleset_start)
 	/// Cooldown for when we are allowed to spawn heavy rulesets
@@ -50,34 +94,164 @@ SUBSYSTEM_DEF(dynamic)
 	COOLDOWN_DECLARE(midround_cooldown)
 	/// Cooldown between latejoin ruleset executions
 	COOLDOWN_DECLARE(latejoin_cooldown)
-	/// List of rulesets that have been executed this round
-	var/list/datum/dynamic_ruleset/executed_rulesets = list()
-	/// List of rulesets that have been set up to run, but not yet executed
-	var/list/datum/dynamic_ruleset/queued_rulesets = list()
-	/// Rulesets in this list will be excluded from the roundend report
-	var/list/datum/dynamic_ruleset/unreported_rulesets = list()
+	/// Light or heavy purchase being saved for. No candidates are held while saving.
+	var/datum/dynamic_purchase/planned_midround
+	/// Only links for the current attempt may cancel or reroll it.
+	var/datum/dynamic_purchase/awaiting_veto
 	/// Whether random events that spawn antagonists or modify dynamic are enabled
 	var/antag_events_enabled = TRUE
 
-/datum/controller/subsystem/dynamic/fire(resumed)
-	if(!COOLDOWN_FINISHED(src, midround_cooldown) || !EMERGENCY_IDLE_OR_RECALLED)
-		return
+/// Track actual character entries and permanent departures independently of client connections.
+/datum/controller/subsystem/dynamic/Initialize()
+	RegisterSignal(SSdcs, COMSIG_GLOB_CREWMEMBER_JOINED, PROC_REF(on_character_entered))
+	RegisterSignals(SSdcs, list(COMSIG_GLOB_MIND_DNR, COMSIG_GLOB_MIND_ENTERED_CRYO), PROC_REF(on_character_departed))
+	return SS_INIT_SUCCESS
 
-	if(COOLDOWN_FINISHED(src, light_ruleset_start))
-		if(try_spawn_midround(LIGHT_MIDROUND))
-			return
+/**
+ * Return the shared ruleset definition for a type.
+ *
+ * The first lookup constructs the definition from the current configuration. Keep attempt state on
+ * [/datum/dynamic_purchase] and leave the definition alive for other callers.
+ *
+ * Arguments:
+ * * path - Ruleset typepath to look up.
+ */
+/datum/controller/subsystem/dynamic/proc/get_ruleset(path)
+	if(!rulesets[path])
+		rulesets[path] = new path(get_config())
+	return rulesets[path]
 
-	if(COOLDOWN_FINISHED(src, heavy_ruleset_start))
-		if(try_spawn_midround(HEAVY_MIDROUND))
-			return
+/**
+ * Return the shared purchase strategy, creating it on first use.
+ *
+ * Arguments:
+ * * strategy_type - Concrete subtype of [/datum/dynamic_purchase_strategy].
+ */
+/datum/controller/subsystem/dynamic/proc/get_purchase_strategy(strategy_type)
+	RETURN_TYPE(/datum/dynamic_purchase_strategy)
+	if(!purchase_strategies[strategy_type])
+		purchase_strategies[strategy_type] = new strategy_type()
+	return purchase_strategies[strategy_type]
 
+/**
+ * Enforce the source ruleset's reuse policy when one definition selects another.
+ *
+ * Arguments:
+ * * source - Definition selected before resolving the delivered role.
+ * * current - Attempt to ignore when rechecking its own eligibility.
+ * * purchase_history - Optional preview history replacing the live queue and purchases.
+ */
+/datum/controller/subsystem/dynamic/proc/source_available(
+	datum/dynamic_ruleset/source,
+	datum/dynamic_purchase/current,
+	list/purchase_history = null,
+)
+	if(source.repeatable)
+		return TRUE
+	if(isnull(purchase_history))
+		purchase_history = queued_purchases + active_purchases + completed_purchases
+	for(var/datum/dynamic_purchase/previous as anything in purchase_history)
+		if(previous != current && previous.selected_ruleset == source)
+			return FALSE
+	return TRUE
+
+/**
+ * Exclude Greenshift and zero-cost rulesets before applying budget, admin and purchase history restrictions.
+ *
+ * Arguments:
+ * * ruleset - Definition being considered for selection.
+ * * population_size - Projected station crew at roundstart or active players during play.
+ * * tier - Numeric Dynamic tier used for selection or preview.
+ * * available_budget - Current or projected funds for one purchase. Omit for reserved purchases or unrestricted previews.
+ * * current - Purchase to skip when revalidating its own reservation.
+ * * purchase_history - Optional purchases to consider instead of the live round. An empty list models a fresh draw.
+ */
+/datum/controller/subsystem/dynamic/proc/get_ruleset_weight(
+	datum/dynamic_ruleset/ruleset,
+	population_size,
+	tier,
+	available_budget = null,
+	datum/dynamic_purchase/current,
+	list/purchase_history = null,
+)
+	if(tier == DYNAMIC_TIER_GREEN)
+		return 0
+	if(isnull(ruleset.cost))
+		// Variable-cost sources are affordable only when the draw contains a funded target.
+		if(!source_available(ruleset, current, purchase_history))
+			return 0
+	else
+		if(!ruleset.cost)
+			return 0
+		var/datum/dynamic_purchase_strategy/strategy = current?.strategy || get_purchase_strategy(ruleset.purchase_strategy)
+		if(!isnull(available_budget) && !strategy.can_afford(ruleset, population_size, available_budget))
+			return 0
+
+	if(ruleset.type in admin_disabled_rulesets)
+		return 0
+
+	var/final_weight = ruleset.get_weight(population_size, tier)
+	if(!final_weight)
+		return 0
+
+	if(isnull(purchase_history))
+		purchase_history = completed_purchases + active_purchases
+	for(var/datum/dynamic_purchase/previous as anything in purchase_history)
+		if(previous == current)
+			continue
+
+		var/datum/dynamic_ruleset/other_ruleset = previous.resolved_ruleset
+		if(tier != DYNAMIC_TIER_HIGH && (ruleset.ruleset_flags & RULESET_HIGH_IMPACT) && (other_ruleset.ruleset_flags & RULESET_HIGH_IMPACT))
+			return 0
+
+		if(ruleset.major_group && ruleset.major_group == other_ruleset.major_group)
+			return 0
+
+		if(other_ruleset.type != ruleset.type)
+			continue
+
+		if(!ruleset.repeatable)
+			return 0
+
+		var/units = previous.strategy.get_repeat_penalty_units(previous)
+		final_weight -= ruleset.repeatable_weight_decrease * units
+
+	return max(final_weight, 1)
+
+/**
+ * Check whether a pool has an outstanding purchase.
+ *
+ * Includes forced purchases that hold no points.
+ *
+ * Arguments:
+ * * pool - One of [DYNAMIC_BUDGET_ROUNDSTART], [DYNAMIC_BUDGET_MIDROUND] or [DYNAMIC_BUDGET_LATEJOIN].
+ */
+/datum/controller/subsystem/dynamic/proc/has_active_purchase(pool)
+	for(var/datum/dynamic_purchase/purchase as anything in active_purchases)
+		if(purchase.pool == pool)
+			return TRUE
+	return FALSE
+
+/**
+ * Return the cached Dynamic configuration.
+ *
+ * Loads the TOML file when the cache is empty.
+ */
 /datum/controller/subsystem/dynamic/proc/get_config()
 	if(!length(dynamic_config))
 		load_config()
 	return dynamic_config
 
-/// Used to get a config entry for some variable on some typepath
-/// Can be passed a default value.
+/**
+ * Read one setting for a ruleset or tier type.
+ *
+ * Uses the type's config tag and falls back to the supplied default when the setting is absent.
+ *
+ * Arguments:
+ * * some_typepath - Ruleset or tier typepath whose config tag identifies the section.
+ * * var_name - Name of the field being inspected.
+ * * default_value - Value returned when no setting is available.
+ */
 /datum/controller/subsystem/dynamic/proc/get_config_value(datum/some_typepath, var_name, default_value)
 	var/config_tag
 	if(ispath(some_typepath, /datum/dynamic_ruleset))
@@ -100,77 +274,10 @@ SUBSYSTEM_DEF(dynamic)
 	return isnull(config_value) ? default_value : config_value
 
 /**
- * Selects which rulesets are to run at roundstart, and sets them up
+ * Read Dynamic settings from the server configuration directory.
  *
- * Note: This proc can sleep (due to lazyloading of templates)!
+ * Valid budget and scheduling values override the defaults. Loading errors are logged without replacing the current settings.
  */
-/datum/controller/subsystem/dynamic/proc/select_roundstart_antagonists()
-	load_config()
-	SEND_SIGNAL(src, COMSIG_DYNAMIC_PRE_ROUNDSTART, dynamic_config)
-	// we start by doing a dry run of the job selection process to detect antag rollers
-	SSjob.divide_occupations(pure = TRUE, allow_all = TRUE)
-
-	var/list/antag_candidates = list()
-	// anyone who was readied up and NOT unassigned is a potential candidate (even those who have no antag preferences)
-	for(var/mob/dead/new_player/player as anything in GLOB.new_player_list - SSjob.unassigned)
-		if(player.ready == PLAYER_READY_TO_PLAY && player.mind)
-			if(is_unassigned_job(player.mind.assigned_role) && player.client?.prefs.has_away_job_preferences())
-				continue
-			antag_candidates += player
-
-	// anyone unassigned are potential antag rollers, so we need to warn them
-	for(var/mob/dead/new_player/player as anything in SSjob.unassigned)
-		var/list/job_data = list()
-		var/job_prefs = player.client?.prefs.job_preferences
-		for(var/job in job_prefs)
-			var/priority = job_prefs[job]
-			job_data += "[job]: [SSjob.job_priority_level_to_string(priority)]"
-		to_chat(player, span_danger("You were unable to qualify for any roundstart antagonist role this round \
-			because your job preferences presented a high chance of all of your selected jobs being unavailable, \
-			along with 'return to lobby if job is unavailable' enabled. \
-			Increase the number of roles set to medium or low priority to reduce the chances of this happening."))
-		log_admin("[player.ckey] failed to qualify for any roundstart antagonist role \
-			because their job preferences presented a high chance of all of their selected jobs being unavailable, \
-			along with 'return to lobby if job is unavailable' enabled and has [player.client.prefs.be_special.len] antag preferences enabled. \
-			They will be unable to qualify for any roundstart antagonist role. These are their job preferences - [job_data.Join(" | ")]")
-
-	var/num_real_players = length(antag_candidates)
-	// now select a tier (if admins didn't)
-	// this also calculates the number of rulesets to spawn
-	if(!current_tier)
-		pick_tier(num_real_players)
-	// put rulesets in the queue (if admins didn't)
-	// this will even handle the case in which the tier wants 0 roundstart rulesets
-	if(!length(queued_rulesets))
-		for(var/ruleset in pick_roundstart_rulesets(antag_candidates))
-			queue_ruleset(ruleset)
-	// we got what we needed, reset so we can do real job selection later
-	// reset only happens AFTER roundstart selection so we can verify stuff like "can we get 3 heads of staff for revs?"
-	SSjob.reset_occupations()
-	prepare_antag_token_rulesets(antag_candidates)
-	// finally, run through the queue and prepare rulesets for execution
-	// (actual execution, ie assigning antags, will happen after job assignment)
-	for(var/datum/dynamic_ruleset/roundstart/ruleset in queued_rulesets)
-		// NOTE: !! THIS CAN SLEEP !!
-		if(!ruleset.prepare_execution( num_real_players, antag_candidates ))
-			log_dynamic("Roundstart: Selected ruleset [ruleset.config_tag], but preparation failed! [ruleset.log_data]")
-			unqueue_ruleset(ruleset)
-			qdel(ruleset)
-			continue
-
-		// Just logs who was selected at roundstart
-		for(var/datum/mind/selected as anything in ruleset.selected_minds)
-			log_dynamic("Roundstart: [key_name(selected)] has been selected for [ruleset.config_tag].")
-
-		rulesets_to_spawn[ROUNDSTART] -= 1
-	// and start ticking
-	COOLDOWN_START(src, light_ruleset_start, current_tier.ruleset_type_settings[LIGHT_MIDROUND][TIME_THRESHOLD])
-	COOLDOWN_START(src, heavy_ruleset_start, current_tier.ruleset_type_settings[HEAVY_MIDROUND][TIME_THRESHOLD])
-	COOLDOWN_START(src, latejoin_ruleset_start, current_tier.ruleset_type_settings[LATEJOIN][TIME_THRESHOLD])
-	antag_token_candidates = null
-
-	return TRUE
-
 /datum/controller/subsystem/dynamic/proc/load_config()
 	PRIVATE_PROC(TRUE)
 
@@ -184,136 +291,72 @@ SUBSYSTEM_DEF(dynamic)
 		return
 
 	dynamic_config = json_decode(result["content"])
+	var/security_floor = dynamic_config["budget"]?["min_security_multiplier"]
+	var/security_target = dynamic_config["budget"]?["target_security_ratio"]
+	var/target_ratio = dynamic_config["budget"]?["target_antag_ratio"]
+	var/standard_cost = dynamic_config["budget"]?["standard_antag_cost"]
+	var/loss_bonus = dynamic_config["budget"]?["max_antag_loss_bonus"]
+	var/saving_minutes = dynamic_config["budget"]?["max_saving_time"]
+	if(isnum(security_floor) && security_floor >= 0 && security_floor <= 1)
+		min_security_multiplier = security_floor
+	if(isnum(security_target) && security_target >= 0 && security_target <= 1)
+		target_security_ratio = security_target
+	if(isnum(target_ratio) && target_ratio >= 0 && !("target_antag_ratio" in admin_income_settings))
+		target_antag_ratio = target_ratio
+	if(isnum(standard_cost) && standard_cost > 0)
+		standard_antag_cost = standard_cost
+	if(isnum(loss_bonus) && loss_bonus >= 0)
+		max_antag_loss_bonus = loss_bonus
+	if(isnum(saving_minutes) && saving_minutes >= 0)
+		max_saving_minutes = saving_minutes
 
-/// Sets the tier to the typepath passed in
-/datum/controller/subsystem/dynamic/proc/set_tier(picked_tier, population = length(GLOB.player_list))
+	var/list/scheduling = dynamic_config["scheduling"]
+	if(!islist(scheduling))
+		return
+	var/processing_interval_seconds = scheduling["processing_interval_seconds"]
+	if(isnum(processing_interval_seconds) && processing_interval_seconds >= 1)
+		wait = processing_interval_seconds SECONDS
+	var/admin_veto_seconds = scheduling["admin_veto_seconds"]
+	if(isnum(admin_veto_seconds) && admin_veto_seconds >= 0)
+		admin_veto_window = admin_veto_seconds SECONDS
+	var/death_penalty_points = scheduling["death_penalty"]
+	if(isnum(death_penalty_points) && death_penalty_points >= 0)
+		death_penalty = death_penalty_points
+	var/failure_bonus_points = scheduling["latejoin_failure_bonus"]
+	if(isnum(failure_bonus_points) && failure_bonus_points >= 0)
+		latejoin_failure_bonus = failure_bonus_points
+	var/early_multiplier = scheduling["early_latejoin_multiplier"]
+	if(isnum(early_multiplier) && early_multiplier >= 0 && early_multiplier <= 1)
+		early_latejoin_multiplier = early_multiplier
+	var/random_chance = scheduling["random_advisory_chance"]
+	if(isnum(random_chance) && random_chance >= 0 && random_chance <= 100)
+		random_advisory_chance = random_chance
+	var/adjacent_chance = scheduling["adjacent_advisory_chance"]
+	if(isnum(adjacent_chance) && adjacent_chance >= 0 && adjacent_chance <= 100)
+		adjacent_advisory_chance = adjacent_chance
+
+/**
+ * Instantiate the selected tier with server settings.
+ *
+ * An administrative choice still uses the actual player count when calculating the opening budget.
+ *
+ * Arguments:
+ * * picked_tier - Tier typepath to instantiate.
+ */
+/datum/controller/subsystem/dynamic/proc/set_tier(picked_tier)
 	current_tier = new picked_tier(dynamic_config)
 
-	for(var/category in current_tier.ruleset_type_settings)
-		var/list/range = current_tier.ruleset_type_settings[category] || list()
-		var/low_end = range[LOW_END] || 0
-		var/high_end = range[HIGH_END] || 0
-
-		if(population <= (range[HALF_RANGE_POP_THRESHOLD] || 0))
-			high_end = max(low_end, ceil(high_end * 0.25))
-		else if(population <= (range[FULL_RANGE_POP_THRESHOLD] || 0))
-			high_end = max(low_end, ceil(high_end * 0.5))
-
-		rulesets_to_spawn[category] = rand(low_end, high_end)
-		base_rulesets_to_spawn[category] = rulesets_to_spawn[category]
-
-/// Picks what tier we are going to use for this round and sets up all the corresponding variables and ranges
-/datum/controller/subsystem/dynamic/proc/pick_tier(roundstart_population = 0)
-	PRIVATE_PROC(TRUE)
-
-	var/list/tier_weighted = list()
-	for(var/datum/dynamic_tier/tier_datum as anything in subtypesof(/datum/dynamic_tier))
-		var/tier_pop = GET_DYNAMIC_CONFIG(tier_datum, min_pop)
-		if(roundstart_population < tier_pop)
-			continue
-
-		var/tier_weight = GET_DYNAMIC_CONFIG(tier_datum, weight)
-		if(tier_weight <= 0)
-			continue
-
-		tier_weighted[tier_datum] = tier_weight
-
-	set_tier(pick_weight(tier_weighted), roundstart_population)
-
-	var/roundstart_spawn = rulesets_to_spawn[ROUNDSTART]
-	var/light_midround_spawn = rulesets_to_spawn[LIGHT_MIDROUND]
-	var/heavy_midround_spawn = rulesets_to_spawn[HEAVY_MIDROUND]
-	var/latejoin_spawn = rulesets_to_spawn[LATEJOIN]
-
-	log_dynamic("Selected tier: [current_tier.tier]")
-	log_dynamic("- Roundstart population: [roundstart_population]")
-	log_dynamic("- Roundstart ruleset count: [roundstart_spawn]")
-	log_dynamic("- Light midround ruleset count: [light_midround_spawn]")
-	log_dynamic("- Heavy midround ruleset count: [heavy_midround_spawn]")
-	log_dynamic("- Latejoin ruleset count: [latejoin_spawn]")
-	SSblackbox.record_feedback(
-		"associative",
-		"dynamic_tier",
-		1,
-		list(
-			"server_name" = CONFIG_GET(string/serversqlname),
-			"tier" = current_tier.tier,
-			"player_count" = roundstart_population,
-			"roundstart_ruleset_count" = roundstart_spawn,
-			"light_midround_ruleset_count" = light_midround_spawn,
-			"heavy_midround_ruleset_count" = heavy_midround_spawn,
-			"latejoin_ruleset_count" = latejoin_spawn,
-		),
-	)
-
-/// Gets a weighted list of roundstart rulesets
-/datum/controller/subsystem/dynamic/proc/get_roundstart_rulesets(list/antag_candidates)
-	PRIVATE_PROC(TRUE)
-
-	var/list/datum/dynamic_ruleset/roundstart/rulesets = list()
-	for(var/ruleset_type in subtypesof(/datum/dynamic_ruleset/roundstart))
-		var/datum/dynamic_ruleset/roundstart/ruleset = new ruleset_type(dynamic_config)
-		rulesets[ruleset] = ruleset.get_weight(length(antag_candidates), current_tier.tier)
-
-	return rulesets
-
-/// Picks as many roundstart rulesets as we are allowed to spawn, returns them
-/datum/controller/subsystem/dynamic/proc/pick_roundstart_rulesets(list/antag_candidates)
-	PRIVATE_PROC(TRUE)
-
-	if(rulesets_to_spawn[ROUNDSTART] <= 0)
-		return list()
-
-	var/list/rulesets_weighted = get_roundstart_rulesets(antag_candidates)
-	var/total_weight = 0
-	for(var/ruleset in rulesets_weighted)
-		total_weight += rulesets_weighted[ruleset]
-	if(total_weight <= 0)
-		log_dynamic("Roundstart: No rulesets to pick from!")
-		return list()
-
-	var/list/picked_rulesets = list()
-	while(rulesets_to_spawn[ROUNDSTART] > 0)
-		if(!length(rulesets_weighted) || total_weight <= 0)
-			log_dynamic("Roundstart: No more rulesets to pick from with [rulesets_to_spawn[ROUNDSTART]] left!")
-			break
-		rulesets_to_spawn[ROUNDSTART] -= 1
-		var/datum/dynamic_ruleset/roundstart/picked_ruleset = pick_weight(rulesets_weighted)
-		log_dynamic("Roundstart: Ruleset [picked_ruleset.config_tag] (Chance: [round(rulesets_weighted[picked_ruleset] / total_weight * 100, 0.01)]%)")
-		if(picked_ruleset.solo)
-			log_dynamic("Roundstart: Ruleset is a solo ruleset. Cancelling other picks.")
-			QDEL_LIST(picked_rulesets)
-			total_weight -= rulesets_weighted[picked_ruleset] // BANDASTATION ADDITION: Repeatable rulesets fix
-			rulesets_weighted -= picked_ruleset
-			picked_rulesets += picked_ruleset.type
-			break
-		if(current_tier.tier != DYNAMIC_TIER_HIGH && (picked_ruleset.ruleset_flags & RULESET_HIGH_IMPACT))
-			for(var/datum/dynamic_ruleset/roundstart/high_impact_ruleset as anything in rulesets_weighted)
-				if(!(high_impact_ruleset.ruleset_flags & RULESET_HIGH_IMPACT))
-					continue
-				total_weight -= rulesets_weighted[high_impact_ruleset]
-				rulesets_weighted -= high_impact_ruleset
-		if(!picked_ruleset.repeatable)
-			total_weight -= rulesets_weighted[picked_ruleset] // BANDASTATION ADDITION: Repeatable rulesets fix
-			rulesets_weighted -= picked_ruleset
-			picked_rulesets += picked_ruleset.type
-			continue
-
-		rulesets_weighted[picked_ruleset] -= picked_ruleset.repeatable_weight_decrease
-		total_weight -= picked_ruleset.repeatable_weight_decrease
-		picked_rulesets += picked_ruleset.type
-		// Rulesets are not singletons. Queue_ruleset() will make them one.
-
-	// clean up unused rulesets
-	QDEL_LIST(rulesets_weighted)
-	return picked_rulesets
-
+/**
+ * Return the advisory text to publish for the round.
+ *
+ * The reported tier may vary from the actual tier without changing purchases or income.
+ */
 /datum/controller/subsystem/dynamic/proc/get_advisory_report()
 	var/shown_tier = current_tier.tier
-	if(prob(10))
+	if(prob(random_advisory_chance))
 		shown_tier = pick(list(DYNAMIC_TIER_LOW, DYNAMIC_TIER_LOWMEDIUM, DYNAMIC_TIER_MEDIUMHIGH, DYNAMIC_TIER_HIGH) - current_tier.tier)
 
-	else if(prob(15))
+	else if(prob(adjacent_advisory_chance))
 		shown_tier = clamp(current_tier.tier + pick(-1, 1), DYNAMIC_TIER_LOW, DYNAMIC_TIER_HIGH)
 
 	for(var/datum/dynamic_tier/tier_datum as anything in subtypesof(/datum/dynamic_tier))
@@ -323,240 +366,52 @@ SUBSYSTEM_DEF(dynamic)
 	return null
 
 /**
- * Invoked by SSdynamic to try to spawn a random midround ruleset
- * Respects ranges and thresholds
+ * Queue a roundstart or latejoin request.
  *
- * Prioritizes light midround rulesets first, then heavy midround rulesets
+ * A planned request competes for the normal budget when a candidate is available. Gameplay callers can explicitly
+ * force a free attempt.
  *
- * Returns TRUE if a ruleset was spawned, FALSE otherwise
+ * Arguments:
+ * * ruleset_typepath - Roundstart or latejoin definition to queue.
+ * * forced - TRUE bypasses ordinary funding and scheduling checks.
+ * * source - Optional source ruleset for an explicitly chosen target.
+ * * forced_limit - Explicit player limit for a forced variable-cost request.
  */
-/datum/controller/subsystem/dynamic/proc/try_spawn_midround(range)
-	if(rulesets_to_spawn[range] <= 0)
-		return FALSE
-	var/midround_chance = get_midround_chance(range)
-	if(!prob(midround_chance))
-		log_dynamic("Midround ([range]): Ruleset chance failed ([midround_chance]% chance)")
-		return FALSE
-
-	midround_admin_cancel = FALSE
-	midround_admin_reroll = FALSE
-	COOLDOWN_RESET(src, midround_admin_cancel_period)
-
-	var/player_count = get_active_player_count(afk_check = TRUE)
-	var/list/rulesets_weighted = get_midround_rulesets(player_count, range)
-	var/datum/dynamic_ruleset/midround/picked_ruleset = pick_weight(rulesets_weighted)
-	if(isnull(picked_ruleset))
-		log_dynamic("Midround ([range]): No rulesets to pick from!")
-		return FALSE
-	message_admins("Midround ([range]): Executing [picked_ruleset.config_tag] \
-		[MIDROUND_CANCEL_HREF()] [MIDROUND_REROLL_HREF(rulesets_weighted)]")
-	// if we have admins online, we have a waiting period before execution to allow them to cancel or reroll
-	if(length(get_holders_with_rights(R_ADMIN))) /// BANDASTATION EDIT: Proper permissions
-		COOLDOWN_START(src, midround_admin_cancel_period, 15 SECONDS)
-		while(!COOLDOWN_FINISHED(src, midround_admin_cancel_period))
-			if(midround_admin_cancel)
-				QDEL_LIST(rulesets_weighted)
-				COOLDOWN_START(src, midround_cooldown, get_ruleset_cooldown(range))
-				return FALSE
-			if(midround_admin_reroll && length(rulesets_weighted) >= 2)
-				midround_admin_reroll = FALSE
-				COOLDOWN_START(src, midround_admin_cancel_period, 15 SECONDS)
-				rulesets_weighted -= picked_ruleset
-				qdel(picked_ruleset)
-				picked_ruleset = pick_weight(rulesets_weighted)
-				if(isnull(picked_ruleset))
-					log_dynamic("Midround ([range]): No rulesets to pick from!")
-					message_admins("Rerolling Midround ([range]): Failed to pick a new ruleset, cancelling instead!")
-					midround_admin_cancel = TRUE
-					continue
-				message_admins("Rerolling Midround ([range]): Executing [picked_ruleset.config_tag] - \
-					[length(rulesets_weighted) - 1] remaining rulesets in pool. [MIDROUND_CANCEL_HREF()] [MIDROUND_REROLL_HREF(rulesets_weighted)]")
-			stoplag()
-
-	// NOTE: !! THIS CAN SLEEP !!
-	if(!picked_ruleset.prepare_execution(player_count, picked_ruleset.collect_candidates()))
-		log_dynamic("Midround ([range]): Selected ruleset [picked_ruleset.config_tag], but preparation failed! [picked_ruleset.log_data]")
-		QDEL_LIST(rulesets_weighted)
-		return FALSE
-	// Run the thing
-	executed_rulesets += picked_ruleset
-	rulesets_weighted -= picked_ruleset
-	picked_ruleset.execute()
-	// Post execute logging
-	for(var/datum/mind/selected as anything in picked_ruleset.selected_minds)
-		message_admins("Midround ([range]): [ADMIN_LOOKUPFLW(selected.current)] has been selected for [picked_ruleset.config_tag].")
-		log_dynamic("Midround ([range]): [key_name(selected.current)] has been selected for [picked_ruleset.config_tag].")
-		notify_ghosts("[selected.name] has been picked for [picked_ruleset.config_tag]!", source = selected.current)
-	// Clean up unused rulesets
-	QDEL_LIST(rulesets_weighted)
-	rulesets_to_spawn[range] -= 1
-	if(range == LIGHT_MIDROUND)
-		admin_forcing_next_light = FALSE
-	if(range == HEAVY_MIDROUND)
-		admin_forcing_next_heavy = FALSE
-	COOLDOWN_START(src, midround_cooldown, get_ruleset_cooldown(range))
-	return TRUE
-
-/// Gets a weighted list of midround rulesets
-/datum/controller/subsystem/dynamic/proc/get_midround_rulesets(player_count, midround_type)
-	PRIVATE_PROC(TRUE)
-
-	var/list/datum/dynamic_ruleset/midround/rulesets = list()
-	for(var/datum/dynamic_ruleset/midround/ruleset_type as anything in subtypesof(/datum/dynamic_ruleset/midround))
-		if(initial(ruleset_type.midround_type) != midround_type)
-			continue
-		var/datum/dynamic_ruleset/midround/ruleset = new ruleset_type(dynamic_config)
-		rulesets[ruleset] = ruleset.get_weight(player_count, current_tier.tier)
-
-	return rulesets
-
-/**
- * Attempt to run a midround ruleset of the given type
- *
- * * midround_type - The type of midround ruleset to force
- * * forced_max_cap - Rather than using the ruleset's max antag cap, use this value
- * As an example, this allows you to only spawn 1 traitor rather than the ruleset's default of 3
- * Can't be set to 0 (why are you forcing a ruleset that spawns 0 antags?)
- * * alert_admins_on_fail - If TRUE, alert admins if the ruleset fails to prepare/execute
- * * mob/admin - The admin who is forcing the ruleset, used for configuring the ruleset if possible
- */
-/datum/controller/subsystem/dynamic/proc/force_run_midround(midround_typepath, forced_max_cap, alert_admins_on_fail = FALSE, mob/admin)
-	if(!ispath(midround_typepath, /datum/dynamic_ruleset/midround))
-		CRASH("force_run_midround() was called with an invalid midround type: [midround_typepath]")
-
-	var/datum/dynamic_ruleset/midround/running = new midround_typepath(dynamic_config)
-	if(isnum(forced_max_cap) && forced_max_cap > 0)
-		running.min_antag_cap = min(forced_max_cap, running.min_antag_cap)
-		running.max_antag_cap = forced_max_cap
-
-	if(admin && (running.ruleset_flags & RULESET_ADMIN_CONFIGURABLE))
-		if(running.configure_ruleset(admin) == RULESET_CONFIG_CANCEL)
-			qdel(running)
-			return FALSE
-
-	// NOTE: !! THIS CAN SLEEP !!
-	if(!running.prepare_execution(get_active_player_count(afk_check = TRUE), running.collect_candidates()))
-		if(alert_admins_on_fail)
-			message_admins("Midround (forced): Forced ruleset [running.config_tag], but preparation failed! [running.log_data]")
-		log_dynamic("Midround (forced): Forced ruleset [running.config_tag], but preparation failed! [running.log_data]")
-		qdel(running)
-		return FALSE
-
-	executed_rulesets += running
-	running.execute()
-	// Post execute logging
-	for(var/datum/mind/selected as anything in running.selected_minds)
-		message_admins("Midround (forced): [ADMIN_LOOKUPFLW(selected.current)] has been selected for [running.config_tag].")
-		log_dynamic("Midround (forced): [key_name(selected.current)] has been selected for [running.config_tag].")
-		notify_ghosts("[selected.name] has been picked for [running.config_tag]!", source = selected.current)
-	return TRUE
-
-/**
- * Called when someone latejoins
- * (This could be a signal in the future)
- */
-/datum/controller/subsystem/dynamic/proc/on_latejoin(mob/living/carbon/human/latejoiner)
-	// First check queued rulesets - queued rulesets by pass cooldowns and probability checks,
-	// because they're generally forced by events or admins (and thus have higher priority)
-	for(var/datum/dynamic_ruleset/latejoin/queued in queued_rulesets)
-		// NOTE: !! THIS CAN SLEEP !!
-		if(!queued.prepare_execution(get_active_player_count(afk_check = TRUE), list(latejoiner)))
-			message_admins("Latejoin (forced): Queued ruleset [queued.config_tag] failed to prepare! It remains queued for next latejoin. (<a href='byond://?src=[REF(src)];admin_dequeue=[REF(queued)]'>REMOVE FROM QUEUE</a>)")
-			log_dynamic("Latejoin (forced): Queued ruleset [queued.config_tag] failed to prepare! It remains queued for next latejoin.")
-			continue
-		message_admins("Latejoin (forced): [ADMIN_LOOKUPFLW(latejoiner)] has been selected for [queued.config_tag].")
-		log_dynamic("Latejoin (forced): [key_name(latejoiner)] has been selected for [queued.config_tag].")
-		unqueue_ruleset(queued)
-		executed_rulesets += queued
-		queued.execute()
-		return
-
-	if(COOLDOWN_FINISHED(src, latejoin_ruleset_start) && COOLDOWN_FINISHED(src, latejoin_cooldown))
-		if(try_spawn_latejoin(latejoiner))
-			return
-
-/**
- * Invoked by SSdynamic to try to spawn a latejoin ruleset
- * Respects ranges and thresholds
- *
- * Returns TRUE if a ruleset was spawned, FALSE otherwise
- */
-/datum/controller/subsystem/dynamic/proc/try_spawn_latejoin(mob/living/carbon/human/latejoiner)
-
-	if(rulesets_to_spawn[LATEJOIN] <= 0)
-		return FALSE
-	var/latejoin_chance = get_latejoin_chance()
-	if(!prob(latejoin_chance))
-		log_dynamic("Latejoin: Ruleset chance failed ([latejoin_chance]% chance)")
-		return FALSE
-
-	var/player_count = get_active_player_count(afk_check = TRUE)
-	var/list/rulesets_weighted = get_latejoin_rulesets(player_count)
-	// Note, we make no effort to actually pick a valid ruleset here
-	// We pick a ruleset, and they player might not even have that antag selected. And that's fine
-	var/datum/dynamic_ruleset/latejoin/picked_ruleset = pick_weight(rulesets_weighted)
-	if(isnull(picked_ruleset))
-		log_dynamic("Latejoin: No rulesets to pick from!")
-		return FALSE
-	// NOTE: !! THIS CAN SLEEP !!
-	if(!picked_ruleset.prepare_execution(player_count, list(latejoiner)))
-		log_dynamic("Latejoin: Selected ruleset [picked_ruleset.name] for [key_name(latejoiner)], but preparation failed! Latejoin chance has increased. [picked_ruleset.log_data]")
-		QDEL_LIST(rulesets_weighted)
-		failed_latejoins++
-		return FALSE
-	// Run the thing
-	executed_rulesets += picked_ruleset
-	rulesets_weighted -= picked_ruleset
-	picked_ruleset.execute()
-	// Post execute logging
-	if(!(latejoiner.mind in picked_ruleset.selected_minds))
-		stack_trace("Dynamic: Latejoin [picked_ruleset.type] executed, but the latejoiner was not in its selected minds list!")
-	message_admins("Latejoin: [ADMIN_LOOKUPFLW(latejoiner)] has been selected for [picked_ruleset.config_tag].")
-	log_dynamic("Latejoin: [key_name(latejoiner)] has been selected for [picked_ruleset.config_tag].")
-	// Clean up unused rulesets
-	QDEL_LIST(rulesets_weighted)
-	rulesets_to_spawn[LATEJOIN] -= 1
-	failed_latejoins = 0
-	admin_forcing_next_latejoin = FALSE
-	COOLDOWN_START(src, latejoin_cooldown, get_ruleset_cooldown(LATEJOIN))
-	return TRUE
-
-/// Gets a weighted list of latejoin rulesets
-/datum/controller/subsystem/dynamic/proc/get_latejoin_rulesets(player_count)
-	PRIVATE_PROC(TRUE)
-
-	var/list/datum/dynamic_ruleset/latejoin/rulesets = list()
-	for(var/ruleset_type in subtypesof(/datum/dynamic_ruleset/latejoin))
-		var/datum/dynamic_ruleset/latejoin/ruleset = new ruleset_type(dynamic_config)
-		rulesets[ruleset] = ruleset.get_weight(player_count, current_tier.tier)
-
-	return rulesets
-
-/**
- * Queues a ruleset to run on roundstart or next latejoin which fulfills all requirements
- *
- * For example, if you queue a latejoin revolutionary, it'll only run when population gets large enough and there are enough heads of staff
- * For all latejoins until then, it will simply do nothing
- *
- * * latejoin_type - The type of latejoin ruleset to force
- */
-/datum/controller/subsystem/dynamic/proc/queue_ruleset(ruleset_typepath)
+/datum/controller/subsystem/dynamic/proc/queue_ruleset(
+	ruleset_typepath,
+	forced = TRUE,
+	datum/dynamic_ruleset/roundstart/source = null,
+	forced_limit = null,
+)
 	if(!ispath(ruleset_typepath, /datum/dynamic_ruleset/latejoin) && !ispath(ruleset_typepath, /datum/dynamic_ruleset/roundstart))
 		CRASH("queue_ruleset() was called with an invalid type: [ruleset_typepath]")
 
-	queued_rulesets += new ruleset_typepath(dynamic_config)
+	var/pool = ispath(ruleset_typepath, /datum/dynamic_ruleset/roundstart) ? DYNAMIC_BUDGET_ROUNDSTART : DYNAMIC_BUDGET_LATEJOIN
+	var/datum/dynamic_ruleset/ruleset = get_ruleset(ruleset_typepath)
+	if(isnull(ruleset.cost))
+		return FALSE
+	if(source)
+		if(pool != DYNAMIC_BUDGET_ROUNDSTART || SSticker.current_state > GAME_STATE_PREGAME)
+			return FALSE
+		if(!isnull(source.cost) || !source_available(source))
+			return FALSE
+		var/datum/dynamic_purchase_strategy/strategy = get_purchase_strategy(source.purchase_strategy)
+		if(!strategy.can_purchase(ruleset, pool) || (forced && !strategy.valid_forced_cap(forced_limit)))
+			return FALSE
+
+	var/datum/dynamic_purchase/purchase = new(ruleset, pool, forced = forced, selected_ruleset = source)
+	if(source && forced)
+		purchase.cap_override = forced_limit
+	queued_purchases += purchase
+	return TRUE
 
 /**
- * Unqueues a ruleset because it has executed
- */
-/datum/controller/subsystem/dynamic/proc/unqueue_ruleset(datum/dynamic_ruleset/ruleset)
-	if(!istype(ruleset, /datum/dynamic_ruleset/latejoin) && !istype(ruleset, /datum/dynamic_ruleset/roundstart))
-		CRASH("queue_ruleset() was called with an invalid type: [ruleset.type]")
-
-	queued_rulesets -= ruleset
-
-/**
- * Get the cooldown between attempts to spawn a ruleset of the given type
+ * Draw a cooldown from the selected tier's interval.
+ *
+ * Returns deciseconds for a live scheduling category.
+ *
+ * Arguments:
+ * * range - Scheduling category for the attempt.
  */
 /datum/controller/subsystem/dynamic/proc/get_ruleset_cooldown(range)
 	if(range == ROUNDSTART)
@@ -568,7 +423,12 @@ SUBSYSTEM_DEF(dynamic)
 	return rand(low, high)
 
 /**
- * Gets the chance of a midround ruleset being selected
+ * Calculate the chance of attempting a midround purchase.
+ *
+ * An admin override guarantees the roll for its category. Funding and eligibility still apply.
+ *
+ * Arguments:
+ * * range - Scheduling category for the attempt.
  */
 /datum/controller/subsystem/dynamic/proc/get_midround_chance(range)
 	if(admin_forcing_next_light && range == LIGHT_MIDROUND)
@@ -576,47 +436,65 @@ SUBSYSTEM_DEF(dynamic)
 	if(admin_forcing_next_heavy && range == HEAVY_MIDROUND)
 		return 100
 
-	var/chance = 0
-	var/num_antags = length(GLOB.current_living_antags)
-	var/num_dead = length(GLOB.dead_player_list)
-	var/num_alive = get_active_player_count(afk_check = TRUE)
-	if(num_dead + num_alive <= 0)
-		return 0
-
-	chance += 100 - (200 * (num_dead / (num_alive + num_dead)))
-	if(num_antags < 0)
-		chance += 50
-
-	return chance
+	return get_attempt_chance()
 
 /**
- * Gets the chance of a latejoin ruleset being selected
+ * Apply population pressure before any latejoin modifiers, then bound the final probability.
+ *
+ * Arguments:
+ * * bonus - Percentage points added after applying the death penalty.
+ * * multiplier - Scale applied to the adjusted chance.
+ */
+/datum/controller/subsystem/dynamic/proc/get_attempt_chance(bonus = 0, multiplier = 1)
+	PRIVATE_PROC(TRUE)
+	return calculate_attempt_chance(get_active_player_list(afk_check = TRUE), bonus, multiplier)
+
+/**
+ * Count each participating player once, including dead players in the denominator.
+ *
+ * Arguments:
+ * * players - Active participants, excluding lobby players and observers who never joined.
+ * * bonus - Percentage points added after the death penalty.
+ * * multiplier - Scale applied before clamping the final probability.
+ */
+/datum/controller/subsystem/dynamic/proc/calculate_attempt_chance(list/players, bonus = 0, multiplier = 1)
+	var/dead = 0
+	for(var/mob/player as anything in players)
+		if(player.stat == DEAD)
+			dead++
+	var/total = length(players)
+	if(!total)
+		return 0
+
+	return clamp((100 - death_penalty * (dead / total) + bonus) * multiplier, 0, 100)
+
+/**
+ * Calculate the chance of attempting a latejoin purchase.
+ *
+ * Previous failed attempts raise the chance. Early arrivals receive a reduced chance until light midrounds open.
  */
 /datum/controller/subsystem/dynamic/proc/get_latejoin_chance()
 	if(admin_forcing_next_latejoin)
 		return 100
 
-	var/chance = 0
-	var/num_antags = length(GLOB.current_living_antags)
-	var/num_dead = length(GLOB.dead_player_list)
-	var/num_alive = get_active_player_count(afk_check = TRUE)
-	if(num_dead + num_alive <= 0)
-		return 0
+	var/multiplier = COOLDOWN_FINISHED(src, light_ruleset_start) ? 1 : early_latejoin_multiplier
+	return get_attempt_chance(failed_latejoins * latejoin_failure_bonus, multiplier)
 
-	chance += 100 - (200 * (num_dead / (num_alive + num_dead)))
-	if(num_antags < 0)
-		chance += 50
-	chance += (failed_latejoins * 15)
-	// Reduced chance before lights start
-	if(!COOLDOWN_FINISHED(src, light_ruleset_start))
-		chance *= 0.2
-
-	return chance
-
+/**
+ * Set the ticker result and news report from completed purchases.
+ *
+ * Consult higher-priority outcomes first, preserving delivery order for ties. A missing team or
+ * unresolved outcome leaves the next purchase eligible to report.
+ */
 /datum/controller/subsystem/dynamic/proc/set_round_result()
-	// If it got to this part, just pick one high impact ruleset if it exists
-	for(var/datum/dynamic_ruleset/rule as anything in executed_rulesets)
-		if(rule.round_result())
+	var/list/reporting_purchases = list()
+	for(var/datum/dynamic_purchase/purchase as anything in completed_purchases)
+		if(purchase.resolved_ruleset.round_result_priority)
+			reporting_purchases[purchase] = purchase.resolved_ruleset.round_result_priority
+
+	sortTim(reporting_purchases, GLOBAL_PROC_REF(cmp_numeric_dsc), associative = TRUE)
+	for(var/datum/dynamic_purchase/purchase as anything in reporting_purchases)
+		if(purchase.resolved_ruleset.round_result(purchase))
 			return
 
 	SSticker.mode_result = "undefined"
@@ -640,30 +518,43 @@ SUBSYSTEM_DEF(dynamic)
 	if(EMERGENCY_ESCAPED_OR_ENDGAMED && !SSticker.news_report)
 		SSticker.news_report = SSshuttle.emergency?.is_hijacked() ? SHUTTLE_HIJACK : STATION_EVACUATED
 
-/// Helper to clear all queued rulesets and stop any other rulesets from naturally spawning
+/**
+ * Disable automatic purchases and income.
+ *
+ * Cancels queued requests and discards the outstanding midround plan.
+ */
 /datum/controller/subsystem/dynamic/proc/force_extended()
-	for(var/category in rulesets_to_spawn)
-		rulesets_to_spawn[category] = 0
-	QDEL_LIST(queued_rulesets)
+	budget_disabled = TRUE
+	QDEL_NULL(planned_midround)
+	for(var/datum/dynamic_purchase/purchase as anything in queued_purchases.Copy())
+		purchase.cancel("Extended mode.")
 
+/**
+ * Handle administrator links for queued and pending purchases.
+ *
+ * Checks admin rights and matches midround links against the current veto window and purchase reference.
+ *
+ * Arguments:
+ * * href - Original BYOND link.
+ * * href_list - Parsed administration action and target reference.
+ */
 /datum/controller/subsystem/dynamic/Topic(href, list/href_list)
 	. = ..()
 	if(href_list["admin_dequeue"])
 		if(!check_rights(R_ADMIN))
 			return
-		var/datum/dynamic_ruleset/to_remove = locate(href_list["admin_dequeue"]) in queued_rulesets
-		if(!istype(to_remove))
+		var/datum/dynamic_purchase/to_remove = locate(href_list["admin_dequeue"]) in queued_purchases
+		if(!istype(to_remove) || to_remove.pool != DYNAMIC_BUDGET_LATEJOIN)
 			return
-		unqueue_ruleset(to_remove)
-		qdel(to_remove)
-		message_admins(span_adminnotice("[key_name_admin(usr)] [to_remove.config_tag] from the latejoin queue."))
-		log_admin("[key_name(usr)] removed [to_remove.config_tag] from the latejoin queue.")
+		to_remove.cancel("Dequeued by admin.")
+		message_admins(span_adminnotice("[key_name_admin(usr)] [to_remove.resolved_ruleset.config_tag] from the latejoin queue."))
+		log_admin("[key_name(usr)] removed [to_remove.resolved_ruleset.config_tag] from the latejoin queue.")
 		return
 
 	if(href_list["admin_reroll"])
 		if(!check_rights(R_ADMIN) || midround_admin_reroll)
 			return
-		if(COOLDOWN_FINISHED(src, midround_admin_cancel_period))
+		if(!awaiting_veto || href_list["admin_reroll"] != REF(awaiting_veto) || COOLDOWN_FINISHED(src, midround_admin_cancel_period))
 			to_chat(usr, span_alert("Too late!"))
 			return
 		midround_admin_reroll = TRUE
@@ -674,7 +565,7 @@ SUBSYSTEM_DEF(dynamic)
 	if(href_list["admin_cancel_midround"])
 		if(!check_rights(R_ADMIN) || midround_admin_cancel)
 			return
-		if(COOLDOWN_FINISHED(src, midround_admin_cancel_period))
+		if(!awaiting_veto || href_list["admin_cancel_midround"] != REF(awaiting_veto) || COOLDOWN_FINISHED(src, midround_admin_cancel_period))
 			to_chat(usr, span_alert("Too late!"))
 			return
 		midround_admin_cancel = TRUE
@@ -683,9 +574,28 @@ SUBSYSTEM_DEF(dynamic)
 		return
 
 #ifdef TESTING
-/// Puts all repo defaults into a dynamic.toml file
+
+/**
+ * Export the compiled tier and ruleset defaults.
+ *
+ * Creates temporary definitions and overwrites the Dynamic TOML file in the configured directory.
+ */
 /datum/controller/subsystem/dynamic/proc/build_dynamic_toml()
-	var/data = ""
+	var/data = "\[budget\]\n"
+	data += "min_security_multiplier = [initial(min_security_multiplier)]\n"
+	data += "target_security_ratio = [initial(target_security_ratio)]\n"
+	data += "target_antag_ratio = [initial(target_antag_ratio)]\n"
+	data += "standard_antag_cost = [initial(standard_antag_cost)]\n"
+	data += "max_antag_loss_bonus = [initial(max_antag_loss_bonus)]\n"
+	data += "max_saving_time = [initial(max_saving_minutes)]\n\n"
+	data += "\[scheduling\]\n"
+	data += "processing_interval_seconds = [initial(wait) / (1 SECONDS)]\n"
+	data += "admin_veto_seconds = [initial(admin_veto_window) / (1 SECONDS)]\n"
+	data += "death_penalty = [initial(death_penalty)]\n"
+	data += "latejoin_failure_bonus = [initial(latejoin_failure_bonus)]\n"
+	data += "early_latejoin_multiplier = [initial(early_latejoin_multiplier)]\n"
+	data += "random_advisory_chance = [initial(random_advisory_chance)]\n"
+	data += "adjacent_advisory_chance = [initial(adjacent_advisory_chance)]\n\n"
 	for(var/tier_type in subtypesof(/datum/dynamic_tier))
 		var/datum/dynamic_tier/tier = new tier_type()
 		if(!tier.config_tag)
@@ -697,15 +607,15 @@ SUBSYSTEM_DEF(dynamic)
 		data += "min_pop = [tier.min_pop]\n"
 		data += "weight = [tier.weight]\n"
 		data += "advisory_report = \"[tier.advisory_report]\"\n"
+		data += "budget_multiplier = [tier.budget_multiplier]\n"
+		data += "population_soft_cap = [tier.population_soft_cap]\n"
+		data += "population_soft_cap_multiplier = [tier.population_soft_cap_multiplier]\n"
+		data += "roundstart_share = [tier.roundstart_share]\n"
+		data += "midround_rate = [tier.midround_rate]\n"
 		for(var/range in tier.ruleset_type_settings)
-			data += "ruleset_type_settings.[range].[LOW_END] = [tier.ruleset_type_settings[range]?[LOW_END] || 0]\n"
-			data += "ruleset_type_settings.[range].[HIGH_END] = [tier.ruleset_type_settings[range]?[HIGH_END] || 0]\n"
-			data += "ruleset_type_settings.[range].[HALF_RANGE_POP_THRESHOLD] = [tier.ruleset_type_settings[range]?[HALF_RANGE_POP_THRESHOLD] || 0]\n"
-			data += "ruleset_type_settings.[range].[FULL_RANGE_POP_THRESHOLD] = [tier.ruleset_type_settings[range]?[FULL_RANGE_POP_THRESHOLD] || 0]\n"
-			if(range != ROUNDSTART)
-				data += "ruleset_type_settings.[range].[TIME_THRESHOLD] = [(tier.ruleset_type_settings[range]?[TIME_THRESHOLD] || 0) / 60 / 10]\n"
-				data += "ruleset_type_settings.[range].[EXECUTION_COOLDOWN_LOW] = [(tier.ruleset_type_settings[range]?[EXECUTION_COOLDOWN_LOW] || 0) / 60 / 10]\n"
-				data += "ruleset_type_settings.[range].[EXECUTION_COOLDOWN_HIGH] = [(tier.ruleset_type_settings[range]?[EXECUTION_COOLDOWN_HIGH] || 0) / 60 / 10]\n"
+			for(var/setting in list(TIME_THRESHOLD, EXECUTION_COOLDOWN_LOW, EXECUTION_COOLDOWN_HIGH))
+				var/duration = tier.ruleset_type_settings[range]?[setting] || 0
+				data += "ruleset_type_settings.[range].[setting] = [duration / (1 MINUTES)]\n"
 
 		data += "\n"
 		qdel(tier)
@@ -717,6 +627,8 @@ SUBSYSTEM_DEF(dynamic)
 			continue
 
 		data += "\[\"[ruleset.config_tag]\"\]\n"
+		if(ruleset.cost)
+			data += "cost = [ruleset.cost]\n"
 		if(islist(ruleset.weight))
 			for(var/i in 1 to length(ruleset.weight))
 				data += "weight.[i] = [ruleset.weight[i]]\n"
@@ -734,7 +646,8 @@ SUBSYSTEM_DEF(dynamic)
 			data += "\]\n"
 		else
 			data += "blacklisted_roles = \[\]\n"
-		if(!istype(ruleset, /datum/dynamic_ruleset/latejoin))
+		var/datum/dynamic_purchase_strategy/strategy = get_purchase_strategy(ruleset.purchase_strategy)
+		if(strategy.uses_configured_limits)
 			if(islist(ruleset.min_antag_cap))
 				for(var/ruleset_min_antag_cap in ruleset.min_antag_cap)
 					data += "min_antag_cap.[ruleset_min_antag_cap] = [ruleset.min_antag_cap[ruleset_min_antag_cap]]\n"
@@ -748,7 +661,6 @@ SUBSYSTEM_DEF(dynamic)
 			else
 				data += "# max_antag_cap = min_antag_cap\n"
 		data += "repeatable_weight_decrease = [ruleset.repeatable_weight_decrease]\n"
-		data += "repeatable = [ruleset.repeatable]\n"
 		data += "minimum_required_age = [ruleset.minimum_required_age]\n"
 		data += "\n"
 		qdel(ruleset)

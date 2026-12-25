@@ -9,7 +9,6 @@
 /datum/antagonist/domain_ghost_actor/on_gain()
 	. = ..()
 	owner.current.AddComponent(/datum/component/npc_friendly) //Just in case
-	forge_objectives()
 
 /datum/antagonist/domain_ghost_actor/forge_objectives()
 	var/datum/objective/bitrunner_ghost_fluff/objective = new()

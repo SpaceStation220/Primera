@@ -12,10 +12,6 @@
 	var/datum/team/fugitive_hunters/hunter_team
 	var/backstory = "error"
 
-/datum/antagonist/fugitive_hunter/on_gain()
-	forge_objectives()
-	. = ..()
-
 /datum/antagonist/fugitive_hunter/forge_objectives() //this isn't an actual objective because it's about round end rosters
 	var/datum/objective/capture = new /datum/objective
 	capture.owner = owner

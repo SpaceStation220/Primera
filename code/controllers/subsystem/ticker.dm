@@ -210,6 +210,11 @@ SUBSYSTEM_DEF(ticker)
 		player_states[player.ckey] = player.ready
 	return player_states
 
+/**
+ * Prepare the round, assign jobs and transfer players into their characters.
+ *
+ * If setup fails after selection, cancel Dynamic reservations before resetting occupations.
+ */
 /datum/controller/subsystem/ticker/proc/setup()
 	to_chat(world, span_boldannounce("Игра начинается..."))
 	var/init_start = world.timeofday
@@ -232,7 +237,7 @@ SUBSYSTEM_DEF(ticker)
 		if(!can_continue)
 			log_game("Game failed pre_setup")
 			to_chat(world, "<B>Error setting up game.</B> Reverting to pre-game lobby.")
-			SSdynamic.cancel_antag_token_rulesets()
+			SSdynamic.cancel_roundstart()
 			SSjob.reset_occupations()
 			return FALSE
 	else
@@ -288,18 +293,16 @@ SUBSYSTEM_DEF(ticker)
 
 	return TRUE
 
+/**
+ * Finish round initialization after character transfer.
+ *
+ * Deliver prepared Dynamic purchases before broadcasting the roundstart role assignment signal.
+ */
 /datum/controller/subsystem/ticker/proc/PostSetup()
 	set waitfor = FALSE
 
 	// Spawn traitors and stuff
-	var/datum/dynamic_ruleset/roundstart/space_ninja/token_ninja = SSdynamic.execute_antag_token_rulesets()
-	for(var/datum/dynamic_ruleset/roundstart/ruleset in SSdynamic.queued_rulesets)
-		ruleset.execute()
-		SSdynamic.unqueue_ruleset(ruleset)
-		SSdynamic.executed_rulesets += ruleset
-	if(token_ninja)
-		SSdynamic.execute_antag_token_ruleset(token_ninja)
-	SScentral.antag_token_requests.Cut()
+	SSdynamic.execute_roundstart()
 	// BANDASTATION EDIT: consider shared operations once, after all roundstart assignments.
 	SEND_SIGNAL(src, COMSIG_TICKER_ROUNDSTART_ROLES_ASSIGNED, GLOB.antagonists.Copy())
 	// Queue roundstart intercept report

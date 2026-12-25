@@ -212,8 +212,19 @@
 		return "В данный момент шаттл прибытия сломан. Вы не сможете присоединиться."
 	return null
 
+/**
+ * Verify that the original latejoin request is still valid.
+ *
+ * Checks client, mind and slot identity along with spawn state and current entry restrictions.
+ *
+ * Arguments:
+ * * requester - Client who initiated the join.
+ * * request_mind - Mind attached to the lobby player when the request began.
+ * * editing_slot - Active preference slot at the start of the request.
+ * * skip_arrivals_checks - Whether the destination bypasses the arrivals shuttle safety check.
+ */
 /mob/dead/new_player/proc/check_latejoin_request(client/requester, datum/mind/request_mind, editing_slot, skip_arrivals_checks = FALSE)
-	if(!is_latejoin_request_current(requester, request_mind, editing_slot) || spawning || new_character || ready == PLAYER_READY_FOR_ANTAG_TOKEN || !is_unassigned_job(request_mind.assigned_role))
+	if(!is_latejoin_request_current(requester, request_mind, editing_slot) || spawning || new_character || !is_unassigned_job(request_mind.assigned_role))
 		return FALSE
 	var/message = get_latejoin_block_message(skip_arrivals_checks)
 	if(!message)
@@ -237,6 +248,15 @@
 		QDEL_NULL(mind)
 		qdel(src)
 
+/**
+ * Attempt to place a latejoining player in the requested job.
+ *
+ * After character creation, capture first-join status before recording the account and notifying Dynamic.
+ *
+ * Arguments:
+ * * rank - Requested job title.
+ * * away_target - Optional identifier for the requested away mission destination.
+ */
 /mob/dead/new_player/proc/AttemptLateSpawn(rank, away_target)
 	var/client/requester = client
 	var/datum/mind/request_mind = mind
@@ -351,9 +371,7 @@
 			give_madness(humanc, GLOB.curse_of_madness_triggered)
 
 	GLOB.joined_player_list += character.ckey
-
-	if(!is_away_job && CONFIG_GET(flag/allow_latejoin_antagonists) && !EMERGENCY_PAST_POINT_OF_NO_RETURN && humanc) //Borgs aren't allowed to be antags. Will need to be tweaked if we get true latejoin ais.
-		SSdynamic.on_latejoin(humanc)
+	SSdynamic.on_latejoin(character, job)
 
 	if(humanc)
 		if(job.job_flags & JOB_ASSIGN_QUIRKS)
@@ -378,14 +396,15 @@
 			employmentCabinet.addFile(employee)
 
 /**
- * Creates, assigns and returns the new_character to spawn as.
- * Assumes a valid mind.assigned_role exists.
+ * Create the character for the assigned job and return the resulting mob.
  *
- * * destination - where to spawn the character
- * * forced_slot - if provided, will load whatever character is in that slot instead of their active slot
- * * validate_spawn - optional final check on the new body before committing the mind and played slot
+ * Checks that the selected profile and destination still qualify after character creation. A failed request can return null.
+ *
+ * Arguments:
+ * * destination - Spawn destination for the assigned job.
+ * * forced_slot - Optional character slot to use instead of selecting a profile for the job.
  */
-/mob/dead/new_player/proc/create_character(atom/destination, forced_slot, datum/callback/validate_spawn)
+/mob/dead/new_player/proc/create_character(atom/destination, forced_slot)
 	var/client/requester = client
 	var/datum/preferences/preferences = requester?.prefs
 	var/datum/mind/request_mind = mind
@@ -429,8 +448,6 @@
 		var/obj/docking_port/mobile/overmap_ship/vessel = request_mind.away_mission_ship?.resolve()
 		invalid_body = !mission?.get_instance_limit() || !mission.is_crew_destination(spawning_mob, vessel)
 
-	if(!invalid_body && validate_spawn && !QDELETED(src))
-		invalid_body = !validate_spawn.Invoke(spawning_mob)
 	if(QDELETED(src))
 		if(!reuses_body && !QDELETED(spawning_mob) && !spawning_mob.client)
 			qdel(spawning_mob)

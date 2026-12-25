@@ -13,10 +13,6 @@
 	survive.owner = owner
 	objectives += survive
 
-/datum/antagonist/survivalist/on_gain()
-	forge_objectives()
-	. = ..()
-
 /datum/antagonist/survivalist/greet()
 	. = ..()
 	to_chat(owner, "<B>[greet_message]</B>")

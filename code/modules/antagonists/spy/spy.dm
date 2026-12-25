@@ -14,8 +14,6 @@
 	var/uplink_created = FALSE
 	/// String displayed in the antag panel pointing the spy to where their uplink is.
 	var/uplink_location
-	/// Whether we give them some random objetives to aim for.
-	var/spawn_with_objectives = TRUE
 	/// Tracks number of bounties claimed, for roundend
 	var/bounties_claimed = 0
 	/// Tracks all loot items the spy has claimed, for roundend
@@ -27,8 +25,6 @@
 /datum/antagonist/spy/on_gain()
 	if(!uplink_created)
 		auto_create_spy_uplink(owner.current)
-	if(spawn_with_objectives)
-		give_random_objectives()
 	. = ..()
 	SEND_SOUND(owner.current, sound('sound/music/antag/spy.ogg'))
 
@@ -126,7 +122,7 @@
 
 	return TRUE
 
-/datum/antagonist/spy/proc/give_random_objectives()
+/datum/antagonist/spy/forge_objectives()
 	for(var/i in 1 to rand(1, 3))
 		var/datum/objective/custom/your_mission = new()
 		your_mission.owner = owner

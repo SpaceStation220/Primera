@@ -38,7 +38,6 @@
 	return team
 
 /datum/antagonist/blood_worm/on_gain()
-	forge_objectives()
 	ADD_TRAIT(owner, TRAIT_UNCONVERTABLE, REF(src)) // No blood cultist worms or whatever the fuck
 	return ..()
 

@@ -4,12 +4,13 @@
 #define NINJA_CONTRACT_KILLER "Ликвидатор"
 
 /datum/antagonist/ninja
-	/// Generic contracts never recruit rivals. Admins can also run the other profiles against existing antagonists.
-	var/recruit_rivals = TRUE
+	/// One-use authorization from the administrator who explicitly requested a rival.
+	var/datum/weakref/rival_requester
 	/// An administrator may supply a single bespoke order instead of rolling generic objectives.
 	var/custom_order
 
 /datum/antagonist/ninja/proc/choose_admin_contract(mob/admin)
+	rival_requester = null
 	var/random_profile = "Случайная специализация"
 	var/custom_profile = "Собственный приказ"
 	var/choice = tgui_input_list(admin, "Какой контракт выдать ниндзя?", "Клан Паука", list(random_profile, NINJA_CONTRACT_GENERIC, NINJA_CONTRACT_PROTECTOR, NINJA_CONTRACT_HACKER, NINJA_CONTRACT_KILLER, custom_profile))
@@ -22,69 +23,150 @@
 		choice = NINJA_CONTRACT_GENERIC
 	mission_name = choice == random_profile ? null : choice
 	if(mission_name == NINJA_CONTRACT_GENERIC)
-		recruit_rivals = FALSE
 		return TRUE
 	choice = tgui_alert(admin, "Назначить дополнительные роли подходящим игрокам с включённым предпочтением?", "Противники клана", list("Да", "Только существующие", "Отмена"))
 	if(!choice || choice == "Отмена")
 		return FALSE
-	recruit_rivals = choice == "Да"
+	if(choice == "Да")
+		if(!check_rights_for(admin?.client, R_ADMIN))
+			return FALSE
+		rival_requester = WEAKREF(admin)
 	return TRUE
 
-/// Use Dynamic's opt-ins, bans, account age, protected jobs and round population cap.
-/datum/antagonist/ninja/proc/recruit_clan_rivals()
-	var/rule_type
-	switch(mission_name)
-		if(NINJA_CONTRACT_PROTECTOR)
-			rule_type = /datum/dynamic_ruleset/roundstart/traitor
-		if(NINJA_CONTRACT_HACKER)
-			rule_type = /datum/dynamic_ruleset/roundstart/vampire
-		if(NINJA_CONTRACT_KILLER)
-			rule_type = /datum/dynamic_ruleset/roundstart/changeling
-		else
-			return list()
-	var/datum/dynamic_ruleset/rule = new rule_type(SSdynamic.get_config())
-	var/list/jobs = rule.get_blacklisted_roles()
-	var/list/candidates = list()
-	for(var/mob/living/carbon/human/crew in GLOB.alive_player_list)
-		if(!crew.client || !crew.mind || crew.mind == owner || crew.stat == DEAD || !is_station_level(crew.z) || crew.is_antag())
-			continue
-		if(!(crew.mind.assigned_role?.job_flags & JOB_CREW_MEMBER) || (crew.mind.assigned_role.title in jobs))
-			continue
-		if(HAS_TRAIT(crew, TRAIT_TEMPORARY_BODY) || HAS_TRAIT(crew, TRAIT_MIND_TEMPORARILY_GONE) || (SEND_SIGNAL(crew, COMSIG_MOB_MIND_BEFORE_MIDROUND_ROLL, rule, rule.pref_flag) & CANCEL_ROLL))
-			continue
-		if(mission_name == NINJA_CONTRACT_HACKER && !crew.dna?.species.is_vampire_compatible())
-			continue
-		candidates += crew
-	candidates = shuffle(rule.trim_candidates(candidates))
-	var/cap = rule.get_antag_cap(length(GLOB.joined_player_list), rule.max_antag_cap || rule.min_antag_cap)
-	var/list/recruits = list()
-	for(var/mob/living/carbon/human/crew as anything in candidates)
-		if(length(recruits) >= cap)
-			break
-		if(QDELETED(crew) || !crew.client || crew.is_antag() || crew.stat == DEAD)
-			continue
-		var/datum/antagonist/rival = crew.mind.add_antag_datum(rule.preview_antag_datum)
-		if(rival)
-			recruits += rival
-	qdel(rule)
-	return recruits
+/// Consume an explicit administrator request and ask Dynamic for one eligible crew rival.
+/datum/antagonist/ninja/proc/request_admin_rival()
+	PRIVATE_PROC(TRUE)
+	var/mob/admin = rival_requester?.resolve()
+	rival_requester = null
+	if(!check_rights_for(admin?.client, R_ADMIN))
+		return null
 
-/datum/antagonist/ninja/proc/assign_clan_mission()
+	var/static/list/roles = list(
+		NINJA_CONTRACT_PROTECTOR = /datum/dynamic_ruleset/roundstart/traitor,
+		NINJA_CONTRACT_HACKER = /datum/dynamic_ruleset/roundstart/vampire,
+		NINJA_CONTRACT_KILLER = /datum/dynamic_ruleset/roundstart/changeling,
+	)
+	var/profile = mission_name || pick(roles)
+	var/datum/dynamic_purchase/purchase = SSdynamic.force_run_midround(
+		roles[profile],
+		admin = admin,
+		excluded_candidates = list(owner),
+	)
+	if(!length(purchase?.successful_minds))
+		if(!QDELETED(admin))
+			to_chat(admin, span_warning("Dynamic could not recruit a rival. The contract will use existing targets if possible."))
+		return null
+
+	mission_name = profile
+	var/datum/mind/recipient = purchase.successful_minds[1]
+	return recipient.has_antag_datum(purchase.resolved_ruleset.delivery_type)
+
+/// Return living station rivals with a usable body, excluding the operative.
+/datum/antagonist/ninja/proc/available_rivals(role_type)
+	PRIVATE_PROC(TRUE)
+	var/list/rivals = list()
+	for(var/datum/mind/rival as anything in get_antag_minds(role_type))
+		if(rival == owner || !considered_alive(rival) || !rival.current.client || !is_station_level(rival.current.z))
+			continue
+		rivals += rival
+	return rivals
+
+/// Count distinct vampires whose blood can be identified by the clan scanner.
+/datum/antagonist/ninja/proc/count_blood_donors()
+	PRIVATE_PROC(TRUE)
+	var/donors = 0
+	for(var/datum/mind/vampire as anything in available_rivals(/datum/antagonist/vampire))
+		var/mob/living/carbon/human/body = vampire.current
+		if(istype(body) && ispath(body.get_blood_reagent(), /datum/reagent/blood) && (body.get_bloodtype()?.blood_flags & BLOOD_ADD_DNA))
+			donors++
+	return donors
+
+/**
+ * Build a protection contract only when the client has a real adversary.
+ *
+ * Existing rivals retain their targets. An explicitly recruited traitor can receive a new maroon order.
+ *
+ * Arguments:
+ * * recruit - Optional traitor granted by an administrator for this mission.
+ */
+/datum/antagonist/ninja/proc/build_protection_contract(datum/antagonist/traitor/recruit)
+	PRIVATE_PROC(TRUE)
+	var/datum/objective/protect/ninja/protection = new
+	protection.owner = owner
+	if(recruit && protection.find_target(list(src), list(recruit.owner)))
+		assign_client_to_rivals(protection, list(recruit), new_recruits = TRUE)
+		return protection
+
+	var/list/crew = get_crewmember_minds()
+	var/list/targets = list()
+	for(var/role_type in list(/datum/antagonist/traitor, /datum/antagonist/vampire, /datum/antagonist/changeling))
+		for(var/datum/mind/rival as anything in available_rivals(role_type))
+			var/datum/antagonist/role = rival.has_antag_datum(role_type)
+			if(!role)
+				continue
+			for(var/datum/objective/contract as anything in role.objectives)
+				if(!istype(contract, /datum/objective/maroon) && !istype(contract, /datum/objective/assassinate))
+					continue
+				var/datum/mind/client_mind = contract.target
+				if(!client_mind || client_mind == owner || client_mind == rival)
+					continue
+				if(!(client_mind in crew) || !protection.is_valid_target(client_mind))
+					continue
+				if(!is_station_level(client_mind.current.z))
+					continue
+				targets[client_mind] = contract
+
+	if(!length(targets))
+		qdel(protection)
+		return null
+	protection.link_hunter(targets[pick(targets)])
+	return protection
+
+/datum/antagonist/ninja/forge_objectives()
 	if(mission_name == NINJA_CONTRACT_GENERIC && custom_order)
 		var/datum/objective/custom/order = new
 		order.owner = owner
 		order.explanation_text = custom_order
 		objectives += order
 		return
-	if(!mission_name)
-		mission_name = pick(NINJA_CONTRACT_PROTECTOR, NINJA_CONTRACT_HACKER, NINJA_CONTRACT_KILLER)
-	var/list/recruits = recruit_rivals ? recruit_clan_rivals() : list()
-	var/list/hunters = recruits
-	if(mission_name == NINJA_CONTRACT_PROTECTOR && !length(hunters))
-		hunters = list()
-		for(var/datum/antagonist/rival as anything in GLOB.antagonists)
-			if((istype(rival, /datum/antagonist/traitor) || istype(rival, /datum/antagonist/vampire) || istype(rival, /datum/antagonist/changeling)) && (locate(/datum/objective/maroon) in rival.objectives))
-				hunters += rival
+
+	var/datum/antagonist/recruit
+	if(rival_requester)
+		var/mob/living/operative = owner.current
+		recruit = request_admin_rival()
+		if(QDELETED(src) || QDELETED(operative) || owner?.current != operative)
+			return
+
+	assign_clan_mission(recruit)
+
+/**
+ * Choose a viable clan contract and issue only objectives supported by its targets.
+ *
+ * Arguments:
+ * * recruit - Optional rival recruited for an administrator's request.
+ */
+/datum/antagonist/ninja/proc/assign_clan_mission(datum/antagonist/recruit)
+	var/datum/objective/protect/ninja/protection
+	var/donors = 0
+	var/list/quarry = list()
+	var/list/available = list()
+	if(!mission_name || mission_name == NINJA_CONTRACT_PROTECTOR)
+		protection = build_protection_contract(recruit)
+		if(protection)
+			available += NINJA_CONTRACT_PROTECTOR
+	if(!mission_name || mission_name == NINJA_CONTRACT_HACKER)
+		donors = count_blood_donors()
+		if(donors)
+			available += NINJA_CONTRACT_HACKER
+	if(!mission_name || mission_name == NINJA_CONTRACT_KILLER)
+		for(var/datum/mind/changeling as anything in available_rivals(/datum/antagonist/changeling))
+			quarry += WEAKREF(changeling)
+		if(length(quarry))
+			available += NINJA_CONTRACT_KILLER
+
+	mission_name = length(available) ? pick(available) : NINJA_CONTRACT_GENERIC
+	if(protection && mission_name != NINJA_CONTRACT_PROTECTOR)
+		qdel(protection)
 	var/list/targeted_goals = list()
 	switch(mission_name)
 		if(NINJA_CONTRACT_GENERIC)
@@ -95,36 +177,29 @@
 			else
 				add_demolition_contract()
 		if(NINJA_CONTRACT_PROTECTOR)
-			targeted_goals = list(/datum/objective/protect/ninja, /datum/objective/ninja_frame, /datum/objective/steal, /datum/objective/steal, /datum/objective/ninja_lesson)
+			objectives += protection
+			targeted_goals = list(
+				/datum/objective/ninja_frame,
+				/datum/objective/steal,
+				/datum/objective/steal,
+				/datum/objective/ninja_lesson,
+			)
 		if(NINJA_CONTRACT_HACKER)
 			targeted_goals = list(/datum/objective/steal, /datum/objective/assassinate)
-			var/donors = 0
-			for(var/datum/mind/vampire as anything in get_antag_minds(/datum/antagonist/vampire))
-				var/mob/living/body = vampire.current
-				if(vampire == owner || !ishuman(body) || !considered_alive(vampire) || !is_station_level(body.z))
-					continue
-				if(ispath(body.get_blood_reagent(), /datum/reagent/blood) && (body.get_bloodtype()?.blood_flags & BLOOD_ADD_DNA))
-					donors++
-			if(donors)
-				var/datum/objective/ninja_blood/blood = new
-				blood.owner = owner
-				blood.target_amount = min(donors, 3)
-				blood.update_explanation_text()
-				objectives += blood
+			var/datum/objective/ninja_blood/blood = new
+			blood.owner = owner
+			blood.target_amount = min(donors, 3)
+			blood.update_explanation_text()
+			objectives += blood
 		if(NINJA_CONTRACT_KILLER)
 			targeted_goals = list(/datum/objective/ninja_mindscan, /datum/objective/assassinate, /datum/objective/assassinate)
 			add_demolition_contract()
-			var/list/quarry = list()
-			for(var/datum/mind/changeling as anything in get_antag_minds(/datum/antagonist/changeling))
-				if(changeling != owner && considered_alive(changeling) && is_station_level(changeling.current.z))
-					quarry += WEAKREF(changeling)
-			if(length(quarry) > 1)
-				var/datum/objective/ninja_hunt/hunt = new
-				hunt.owner = owner
-				hunt.quarry = quarry
-				hunt.target_amount = max(1, round(length(quarry) / 2))
-				hunt.explanation_text = "Истребите генокрадов, проникших на станцию. Требуемое число целей — [hunt.target_amount]."
-				objectives += hunt
+			var/datum/objective/ninja_hunt/hunt = new
+			hunt.owner = owner
+			hunt.quarry = quarry
+			hunt.target_amount = max(1, round(length(quarry) / 2))
+			hunt.explanation_text = "Истребите генокрадов, проникших на станцию. Требуемое число целей — [hunt.target_amount]."
+			objectives += hunt
 
 	if(mission_name == NINJA_CONTRACT_GENERIC || mission_name == NINJA_CONTRACT_HACKER)
 		var/hack_type = /datum/objective/research_secrets
@@ -143,22 +218,17 @@
 			cash.owner = owner
 			objectives += cash
 	var/list/assigned_targets = list()
+	if(mission_name == NINJA_CONTRACT_PROTECTOR)
+		assigned_targets += protection.target
 	for(var/goal_type in targeted_goals)
 		var/datum/objective/goal = new goal_type()
 		goal.owner = owner
-		var/list/blacklist = assigned_targets
-		if(istype(goal, /datum/objective/protect/ninja))
-			blacklist = assigned_targets.Copy()
-			for(var/datum/antagonist/rival as anything in hunters)
-				blacklist |= rival.owner
-		if(!goal.find_target(list(src), blacklist))
+		if(!goal.find_target(list(src), assigned_targets))
 			qdel(goal)
 			continue
 		objectives += goal
 		if(goal.target)
 			assigned_targets += goal.target
-		if(istype(goal, /datum/objective/protect/ninja))
-			assign_client_to_rivals(goal, hunters, length(recruits))
 
 	if(prob(mission_name == NINJA_CONTRACT_HACKER ? 75 : 50))
 		for(var/mob/living/silicon/robot/borg in GLOB.silicon_mobs)
@@ -200,34 +270,69 @@
 			rival.objectives += contract
 		contract.target = protection.target
 		contract.update_explanation_text()
-		protection.hunter_contracts += WEAKREF(contract)
+		protection.link_hunter(contract)
 		rival.owner.announce_objectives()
 
+/// Protect the target shared with the clan's rivals.
 /datum/objective/protect/ninja
+	/// Assassination or maroon objectives linked to this client.
 	var/list/hunter_contracts = list()
 
-/// Keep the linked antagonist goals together when the client enters cryosleep.
-/datum/antagonist/ninja/replace_unavailable_objectives(datum/mind/old_target)
-	var/datum/objective/protect/ninja/protection = locate() in objectives
-	if(!protection || protection.target != old_target)
+/**
+ * Adopt a rival's target and follow its future replacements.
+ *
+ * Arguments:
+ * * contract - The assassination or maroon order that threatens the client.
+ */
+/datum/objective/protect/ninja/proc/link_hunter(datum/objective/contract)
+	hunter_contracts |= WEAKREF(contract)
+	target = contract.target
+	update_explanation_text()
+
+/**
+ * Follow the hunter's replacement after role-specific objectives have been resolved.
+ *
+ * A Changeling may already have picked a DNA-compatible identity and updated its maroon task.
+ * Ordinary contracts can appear on either side of this objective in the global registry.
+ */
+/datum/objective/protect/ninja/replace_unavailable_target(datum/mind/old_target, list/blacklist)
+	if(!length(hunter_contracts))
 		return ..()
-	var/list/linked_contracts = protection.hunter_contracts.Copy()
-	var/list/blacklist = list(old_target)
-	for(var/datum/weakref/ref as anything in linked_contracts)
-		var/datum/objective/maroon/contract = ref.resolve()
-		if(contract)
-			blacklist |= contract.owner
-	var/replaced = protection.replace_unavailable_target(old_target, blacklist)
-	for(var/datum/weakref/ref as anything in linked_contracts)
-		var/datum/objective/maroon/contract = ref.resolve()
-		if(!contract || contract.target != old_target)
+	if(target != old_target)
+		return FALSE
+
+	var/list/pending = list()
+	var/list/excluded = list(old_target, owner) | blacklist
+	var/datum/mind/replacement
+	for(var/datum/weakref/ref as anything in hunter_contracts)
+		var/datum/objective/contract = ref.resolve()
+		if(!contract)
 			continue
-		if(replaced)
-			contract.target = protection.target
-			contract.update_explanation_text()
-			contract.owner?.announce_objectives()
-		else
+		excluded |= contract.owner
+		if(contract.target == old_target)
+			pending += contract
+		else if(contract.target)
+			replacement = contract.target
+
+	if(!replacement && length(pending))
+		var/datum/objective/primary = pending[1]
+		pending -= primary
+		if(primary.replace_unavailable_target(old_target, excluded))
+			replacement = primary.target
+			primary.owner?.announce_objectives()
+
+	if(!replacement || (replacement in excluded) || !is_valid_target(replacement))
+		for(var/datum/objective/contract as anything in pending)
 			contract.cancel_unavailable_target()
+		cancel_unavailable_target()
+		return FALSE
+
+	target = replacement
+	update_explanation_text()
+	for(var/datum/objective/contract as anything in pending)
+		contract.target = target
+		contract.update_explanation_text()
+		contract.owner?.announce_objectives()
 	return TRUE
 
 /// Field scanners are issued with the contract. A replacement body can still use the original machines.

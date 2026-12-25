@@ -13,7 +13,6 @@
 /datum/antagonist/evil_clone/on_gain()
 	if (owner.current)
 		name = "[owner.current.real_name] Prime"
-	forge_objectives()
 	return ..()
 
 /datum/antagonist/evil_clone/greet()
