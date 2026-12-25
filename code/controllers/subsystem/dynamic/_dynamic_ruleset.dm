@@ -275,6 +275,17 @@
 		JOB_CYBORG,
 	)
 
+/// Returns a list of species typepaths that cannot be selected for this ruleset.
+/datum/dynamic_ruleset/proc/get_blacklisted_species()
+	return list()
+
+/// Checks whether a species or one of its parent types is blacklisted for this ruleset.
+/datum/dynamic_ruleset/proc/is_species_blacklisted(species_type)
+	for(var/blacklisted_species in get_blacklisted_species())
+		if(ispath(species_type, blacklisted_species))
+			return TRUE
+	return FALSE
+
 /// Takes in a list of players and returns a list of players who are valid candidates for this ruleset
 /// Don't touch this proc if you need to trim candidates further - override is_valid_candidate() instead
 /datum/dynamic_ruleset/proc/trim_candidates(list/mob/antag_candidates)
@@ -360,6 +371,10 @@
  */
 /datum/dynamic_ruleset/proc/is_valid_candidate(mob/candidate, client/candidate_client)
 	SHOULD_CALL_PARENT(TRUE)
+	if(ishuman(candidate))
+		var/mob/living/carbon/human/human_candidate = candidate
+		if(is_species_blacklisted(human_candidate.dna?.species?.type))
+			return FALSE
 	return TRUE
 
 /**
