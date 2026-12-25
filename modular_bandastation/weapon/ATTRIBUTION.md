@@ -50,9 +50,9 @@ The button, target marker and impact in `icons/melee/dark_star_cut.dmi` are orig
 
 The four summoned swords, their impact animation in `icons/melee/dark_star_blades.dmi`, and the Phantom Blades button in `icons/melee/dark_star_blades_action.dmi` are original pixel art for Dark Star. The command gesture in `icons/melee/dark_star_swing.dmi` adapts Mooniverse's Dark Star blade for both hands in eight directions. These assets use the repository's CC BY-SA 3.0 license.
 
-The crescent in `icons/melee/dark_star_void_slash.dmi` is original pixel art for Void Slash. Its button in `icons/melee/dark_star_void_action.dmi` combines that crescent with Mooniverse's `ds_dualsaberdarkstar1` sprite. The Void Slash pose in `icons/melee/dark_star_swing.dmi` adapts Mooniverse's original Dark Star blade. These assets use the repository's CC BY-SA 3.0 license.
+The star field, crescent and collapsing arc in `icons/melee/dark_star_void_slash.dmi` are original pixel art for Void Slash. Its button in `icons/melee/dark_star_void_action.dmi` combines the original crescent with Mooniverse's `ds_dualsaberdarkstar1` sprite. The Void Slash pose in `icons/melee/dark_star_swing.dmi` adapts Mooniverse's original Dark Star blade. These assets use the repository's CC BY-SA 3.0 license.
 
-The violet spirals, wake and finishing slash in `icons/melee/dark_star_stinger.dmi` are original pixel art for «Чёрная комета» (inspired by Deep Stinger). The held animation in `icons/melee/dark_star_stinger_blade.dmi` uses Mooniverse's `ds_dualsaberdarkstar1` blade. The action icon in `icons/melee/dark_star_stinger_action.dmi` combines that blade with the spirals. These assets use the repository's CC BY-SA 3.0 license.
+The violet spirals, comet tail and finishing slash in `icons/melee/dark_star_stinger.dmi` are original pixel art for «Чёрная комета» (inspired by Deep Stinger). The held animation in `icons/melee/dark_star_stinger_blade.dmi` uses Mooniverse's `ds_dualsaberdarkstar1` blade. The action icon in `icons/melee/dark_star_stinger_action.dmi` combines that blade with the original spirals. These assets use the repository's CC BY-SA 3.0 license.
 
 The wall impact and violet sparks in `icons/melee/dark_star_stinger_impact.dmi` are original pixel art for «Чёрная комета», licensed under CC BY-SA 3.0.
 
