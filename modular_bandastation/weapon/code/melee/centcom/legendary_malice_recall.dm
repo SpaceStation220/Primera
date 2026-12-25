@@ -12,6 +12,7 @@
 	var/obj/item/dualsaber/legendary_saber/saber
 	var/in_flight = FALSE
 	var/datum/sound_token/flight_sound
+	var/mutable_appearance/flight_trail
 	var/previous_layer
 	var/previous_glide
 
@@ -47,6 +48,8 @@
 	saber.layer = ABOVE_MOB_LAYER
 	saber.update_appearance(UPDATE_ICON_STATE)
 	saber.set_light_on(TRUE)
+	flight_trail = mutable_appearance('modular_bandastation/weapon/icons/melee/malice_recall.dmi', "flight")
+	saber.add_overlay(flight_trail)
 	saber.SpinAnimation(0.45 SECONDS, tag = "malice_recall")
 	new /obj/effect/temp_visual/malice_recall_departure(origin)
 	if(from_ground)
@@ -129,11 +132,13 @@
 	in_flight = FALSE
 	QDEL_NULL(flight_sound)
 	if(!QDELETED(saber))
+		saber.cut_overlay(flight_trail)
 		animate(saber, tag = "malice_recall")
 		if(saber.layer == ABOVE_MOB_LAYER)
 			saber.layer = previous_layer
 		saber.set_glide_size(previous_glide)
 		saber.update_appearance(UPDATE_ICON_STATE)
 		saber.set_light_on(HAS_TRAIT(saber, TRAIT_WIELDED))
+	flight_trail = null
 
 #undef MALICE_RECALL_STEP_TIME

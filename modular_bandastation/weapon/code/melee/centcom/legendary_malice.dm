@@ -121,6 +121,7 @@
 	primed = FALSE
 	StartCooldown()
 	var/obj/effect/temp_visual/decoy/shadow = new(origin, user)
+	new /obj/effect/temp_visual/malice_shadow_sweep/gather(origin)
 	animate(shadow, color = COLOR_DARK_RED, alpha = 150, time = 6 DECISECONDS)
 	addtimer(CALLBACK(src, PROC_REF(shadow_strike), WEAKREF(user), origin, WEAKREF(shadow)), 6 DECISECONDS)
 
@@ -149,12 +150,20 @@
 
 /obj/effect/temp_visual/malice_shadow_sweep
 	icon = 'modular_bandastation/weapon/icons/melee/malice_spin.dmi'
-	icon_state = "malice_spin"
+	icon_state = "shadow_sweep"
 	pixel_x = -16
 	pixel_y = -16
-	color = "#c68ca8"
+	blocks_emissive = EMISSIVE_BLOCK_NONE
 	randomdir = FALSE
 	duration = 0.5 SECONDS
+
+/obj/effect/temp_visual/malice_shadow_sweep/Initialize(mapload)
+	. = ..()
+	flick(icon_state, src)
+
+/obj/effect/temp_visual/malice_shadow_sweep/gather
+	icon_state = "shadow_gather"
+	duration = 0.6 SECONDS
 
 /datum/action/cooldown/legendary_sword/malice_rage
 	name = "Последняя ярость"
@@ -248,7 +257,7 @@
 
 /obj/effect/dummy/lighting_obj/moblight/malice_rage
 	icon = 'modular_bandastation/weapon/icons/melee/malice_rage.dmi'
-	icon_state = "charge"
+	icon_state = "charged"
 	layer = ABOVE_MOB_LAYER
 	vis_flags = VIS_INHERIT_DIR | VIS_INHERIT_PLANE
 	pixel_x = -16

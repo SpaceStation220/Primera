@@ -12,9 +12,9 @@ The known credits above were confirmed by Fullonibus on 2026-10-30. The source P
 
 The five action icons in `icons/melee/legendary_abilities.dmi` were drawn for this build using the open Malice saber, `mid_dualsabermidnight1`. The base item and in-hand sprites came from the Paradise port in [BandaStation #1092](https://github.com/ss220club/BandaStation/pull/1092).
 
-The effects in `icons/melee/malice_rage.dmi`, `malice_critical_strike.dmi` and `malice_guard.dmi` adapt those sprites for the charged strike, its impact and the frontal guard. The spinning trails in `malice_spin.dmi` and the three directional cuts in `malice_harvest.dmi` were drawn for these abilities. The artwork follows the repository's CC BY-SA 3.0 asset license.
+The frontal guard in `icons/melee/malice_guard.dmi` adapts those sprites. The charge and sustained glow in `malice_rage.dmi` and the swing and impact in `malice_critical_strike.dmi` use the open Malice blade as their reference. The paired trails and the shadow's windup and sweep in `malice_spin.dmi` and the three directional cuts in `malice_harvest.dmi` were drawn for these abilities. The artwork follows the repository's CC BY-SA 3.0 asset license.
 
-`icons/melee/malice_recall.dmi` contains original pixel animations for the blade opening and sparks at the catch. Its action icon shows the open Malice item sprite credited above arcing toward a gloved hand. The icon uses the same CC BY-SA 3.0 license.
+`icons/melee/malice_recall.dmi` contains original pixel animations for the blade opening, its spinning trails in flight and sparks at the catch. Its action icon shows the open Malice item sprite credited above arcing toward a gloved hand. The icon uses the same CC BY-SA 3.0 license.
 
 The supplied recordings listed below are by **konu_shi**. Permission to use these recordings, including in the mixes listed here, is limited to SS220.
 
