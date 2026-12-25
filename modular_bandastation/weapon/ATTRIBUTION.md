@@ -72,6 +72,8 @@ The following Dark Star ability sounds in `sound/melee/` are edits of the suppli
 
 The Backstep, Last Lie and Four Faces buttons in `icons/melee/liar_abilities.dmi` use the active Liar sprite (`lz_dualsaberliar1`) from `icons/melee/legendary.dmi`. The additional trails and reflections were drawn for these buttons. The artwork uses the repository's CC BY-SA 3.0 asset license.
 
+The golden eye, afterimage trails, mirror shards, masks and directional slashes in `icons/melee/liar_effects.dmi` are original pixel art for Liar's three abilities, licensed under CC BY-SA 3.0.
+
 The six Liar ability cues in `sound/melee/` were assembled from Fullonibus's Liar ignition, shutdown and impact recordings. Each cue is a mono edit for positional playback in the game.
 
 | Cue | Source and edit |
