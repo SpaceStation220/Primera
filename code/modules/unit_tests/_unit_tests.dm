@@ -126,6 +126,7 @@
 #include "autowiki.dm"
 #include "bake_a_cake.dm"
 #include "barsigns.dm"
+#include "bartender_slide.dm"
 #include "baseturfs.dm"
 #include "baton.dm"
 #include "bee.dm"
