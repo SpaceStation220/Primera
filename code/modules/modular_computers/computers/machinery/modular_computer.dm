@@ -40,6 +40,8 @@
 
 /obj/machinery/modular_computer/Initialize(mapload)
 	. = ..()
+	if(icon_state_powered == "console" && icon_state_unpowered == "console-off")
+		enable_console_smoothing('icons/obj/machines/modular_console.dmi', "console")
 	cpu = new(src)
 	cpu.screen_on = TRUE
 	cpu.add_shell_component(SHELL_CAPACITY_LARGE, SHELL_FLAG_USB_PORT)
@@ -97,25 +99,25 @@
 	set_light(cpu?.enabled ? light_strength : 0)
 
 /obj/machinery/modular_computer/update_icon_state()
-	if(!cpu || !cpu.enabled || (machine_stat & NOPOWER))
-		icon_state = icon_state_unpowered
-	else
-		icon_state = icon_state_powered
+	if(isnull(smoothing_junction))
+		icon_state = (cpu?.enabled && !(machine_stat & NOPOWER)) ? icon_state_powered : icon_state_unpowered
 	return ..()
 
 /obj/machinery/modular_computer/update_overlays()
 	. = ..()
-	if(!cpu)
-		return .
-
-	if(cpu.enabled)
+	if(!isnull(smoothing_junction))
+		. += (cpu?.enabled && !(machine_stat & NOPOWER)) ? "keyboard" : "keyboard_off"
+	if(cpu?.enabled)
 		. += cpu.active_program?.program_open_overlay || screen_icon_state_menu
-	else if(!(machine_stat & NOPOWER))
+	else if(cpu && !(machine_stat & NOPOWER))
 		. += screen_icon_screensaver
 
-	if(cpu.get_integrity() <= cpu.integrity_failure * cpu.max_integrity)
+	if(cpu && cpu.get_integrity() <= cpu.integrity_failure * cpu.max_integrity)
 		. += "bsod"
-		. += "broken"
+		if(isnull(smoothing_junction))
+			. += "broken"
+	if((machine_stat & BROKEN) && !isnull(smoothing_junction))
+		. += "broken-[smoothing_junction]"
 	return .
 
 /// Eats the "source" arg because update_icon actually expects args now.
