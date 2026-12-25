@@ -1,4 +1,5 @@
 name: "Discord PR Notification"
+permissions: {}
 on:
   pull_request_target:
     types: [opened, closed, reopened]
@@ -16,7 +17,7 @@ jobs:
           if [ -n "$ENABLER_SECRET" ]; then SECRET_EXISTS=true ; fi
           echo "SECRETS_ENABLED=$SECRET_EXISTS" >> $GITHUB_OUTPUT
       - name: Send Discord notification
-        uses: MiraHell/discord-notify@v3.3
+        uses: MiraHell/discord-notify@1452ea201bb7420264e221ef7e45ebb00b8ace42 # v3.3
         if: >
           steps.secrets_set.outputs.SECRETS_ENABLED &&
           (github.event.pull_request.merged == true || github.event.action == 'opened' || github.event.action == 'reopened') &&

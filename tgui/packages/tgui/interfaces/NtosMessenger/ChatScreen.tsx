@@ -13,6 +13,7 @@ import {
 import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
+import { sanitizeText } from '../../sanitize';
 import type { NtMessage, NtMessenger, NtPicture } from './types';
 
 type ChatScreenProps = {
@@ -420,7 +421,7 @@ const ChatMessage = (props: ChatMessageProps) => {
     props;
 
   const messageHTML = {
-    __html: `${message}`,
+    __html: sanitizeText(message ?? '', false, ['span'], ['style', 'background']),
   };
 
   return (

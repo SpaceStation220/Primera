@@ -27,16 +27,9 @@ type MarkdownRendererProps = {
 };
 
 export const MarkdownRenderer = (props: MarkdownRendererProps) => {
-  let { content, sanitize } = props;
+  const { content, sanitize = true } = props;
+  const rendered = marked(content, { async: false });
+  const output = sanitize ? sanitizeText(rendered, false) : rendered;
 
-  content = marked(content, { async: false });
-  if (sanitize) {
-    content = sanitizeText(content, /* advHtml = */ false);
-  }
-
-  return <Box dangerouslySetInnerHTML={{ __html: content }} />;
-};
-
-MarkdownRenderer.defaultProps = {
-  sanitize: true,
+  return <Box dangerouslySetInnerHTML={{ __html: output }} />;
 };

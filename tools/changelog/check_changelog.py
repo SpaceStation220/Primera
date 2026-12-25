@@ -32,7 +32,10 @@ pr_body = pr.body or ""
 pr_author = pr.user.login
 pr_labels = pr.labels
 
-pr_is_mirror = pr.title.startswith("[MIRROR]")
+pr_author_association = pr.raw_data.get("author_association")
+pr_is_mirror = pr.title.startswith("[MIRROR]") and (
+    pr.user.type == "Bot" or pr_author_association in ("OWNER", "MEMBER", "COLLABORATOR")
+)
 
 has_valid_label = False
 has_invalid_label = False

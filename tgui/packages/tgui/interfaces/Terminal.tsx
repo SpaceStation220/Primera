@@ -2,6 +2,7 @@ import { Box, NoticeBox } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { sanitizeText } from '../sanitize';
 
 type Data = {
   uppertext: string;
@@ -21,7 +22,7 @@ export const Terminal = (props) => {
           return (
             <Box
               key={message.key}
-              dangerouslySetInnerHTML={{ __html: message }}
+              dangerouslySetInnerHTML={{ __html: sanitizeText(String(message)) }}
             />
           );
         })}

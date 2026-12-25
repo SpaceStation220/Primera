@@ -144,7 +144,7 @@ function createTraitButton(name, desc) {
 
   const buttonText = document.createElement('span');
   buttonText.className = 'lobby-text';
-  buttonText.innerHTML = name;
+  buttonText.textContent = name;
 
   const buttonTooltipWrapper = document.createElement('div');
   buttonTooltipWrapper.className = 'lobby-tooltip';
@@ -152,7 +152,7 @@ function createTraitButton(name, desc) {
 
   const buttonTooltip = document.createElement('span');
   buttonTooltip.className = 'lobby-tooltip-content';
-  buttonTooltip.innerHTML = desc;
+  buttonTooltip.textContent = desc;
 
   buttonTooltipWrapper.appendChild(buttonTooltip);
   button.appendChild(buttonText);

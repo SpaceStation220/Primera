@@ -14,7 +14,7 @@ async function main() {
     }
   }
   const sdk = JSON.parse(fs.readFileSync(path.join(installed, 'node_modules/@modelcontextprotocol/sdk/package.json'), 'utf8'));
-  if (sdk.version !== '1.29.0') throw new Error('Maps MCP SDK does not match pinned 1.29.0.');
+  if (sdk.version !== '1.32.3') throw new Error('Maps MCP SDK does not match pinned 1.32.3.');
   const version = fs.readFileSync(path.join(root, 'dependencies.sh'), 'utf8').match(/^export PYTHON_VERSION=([^\r\n]+)$/m)?.[1];
   if (!version || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Missing pinned project PYTHON_VERSION.');
   const python = path.resolve(process.env.TG_BOOTSTRAP_CACHE || path.join(root, 'tools/bootstrap/.cache'), 'python-'+version, 'python.exe');

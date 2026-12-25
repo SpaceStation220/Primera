@@ -164,15 +164,15 @@ namespace Tgstation.DiscordDiscussions
 		{
 			try
 			{
-				var gitHubToken = args[0];
-				var repoOwner = args[1];
-				var repoName = args[2];
-				var prNumber = Int32.Parse(args[3]);
-				var state = Enum.Parse<PullRequestState>(args[4]);
-				var discordToken = args[5];
-				var discussionsChannelId = UInt64.Parse(args[6]);
-				var isReopen = Boolean.Parse(args[7]);
-				var joinLink = args.Length > 8 ? args[8] : null;
+				var gitHubToken = Environment.GetEnvironmentVariable("GITHUB_TOKEN") ?? throw new InvalidOperationException("GITHUB_TOKEN is not set.");
+				var repoOwner = args[0];
+				var repoName = args[1];
+				var prNumber = Int32.Parse(args[2]);
+				var state = Enum.Parse<PullRequestState>(args[3]);
+				var discordToken = Environment.GetEnvironmentVariable("DISCORD_DISCUSSIONS_TOKEN") ?? throw new InvalidOperationException("DISCORD_DISCUSSIONS_TOKEN is not set.");
+				var discussionsChannelId = UInt64.Parse(args[4]);
+				var isReopen = Boolean.Parse(args[5]);
+				var joinLink = args.Length > 6 ? args[6] : null;
 
 				var prTitle = Environment.GetEnvironmentVariable("GITHUB_PULL_REQUEST_TITLE")!;
 
@@ -187,13 +187,18 @@ namespace Tgstation.DiscordDiscussions
 				{
 					var comments = await gitHubClient.Issue.Comment.GetAllForIssue(repoOwner, repoName, prNumber);
 
-					var commentInQuestion = comments.FirstOrDefault(comment => comment.Body.StartsWith(GitHubCommentPrefix));
+					var commentInQuestion = comments.FirstOrDefault(comment =>
+						comment.User?.Type == AccountType.Bot &&
+						comment.Body.StartsWith(GitHubCommentPrefix));
 					if (commentInQuestion == null)
 						return null;
 
 					// https://discord.com/channels/<guild ID>/<thread ID>
-					var threadId = UInt64.Parse(ChannelLinkRegex().Match(commentInQuestion.Body).Groups[1].Value);
-					return threadId;
+					var match = ChannelLinkRegex().Match(commentInQuestion.Body);
+					if (!match.Success)
+						return null;
+
+					return UInt64.Parse(match.Groups[1].Value);
 				}
 
 				var threadIdTask = FindThreadID();
@@ -248,6 +253,12 @@ namespace Tgstation.DiscordDiscussions
 					{
 						messageId = new Snowflake(threadId.Value);
 
+						var existingChannel = await channelsClient.GetChannelAsync(messageId);
+						if (!existingChannel.IsSuccess)
+							throw new Exception(LogFormat(existingChannel));
+						if (!existingChannel.Entity.ParentID.HasValue || existingChannel.Entity.ParentID.Value != channelId)
+							throw new InvalidOperationException("Referenced thread does not belong to the configured discussions channel.");
+
 						// open/close thread
 						if (state != PullRequestState.open)
 						{
@@ -266,8 +277,8 @@ namespace Tgstation.DiscordDiscussions
 								throw new Exception(LogFormat(unarchiveMessage));
 
 							var unarchiveAction = await channelsClient.ModifyThreadChannelAsync(messageId, messageContent, autoArchiveDuration: AutoArchiveDuration.Week, isArchived: false);
-							if (!unarchiveMessage.IsSuccess)
-								throw new Exception(LogFormat(unarchiveMessage));
+							if (!unarchiveAction.IsSuccess)
+								throw new Exception(LogFormat(unarchiveAction));
 						}
 						else
 						{

@@ -212,7 +212,11 @@
 		return FALSE
 
 	var/max = CONFIG_GET(number/maxfine)
-	if(params["fine"] > max)
+	var/fine = isnum(params["fine"]) ? params["fine"] : text2num(params["fine"])
+	if(isnull(fine) || fine < 0)
+		return FALSE
+	fine = round(fine)
+	if(fine > max)
 		to_chat(usr, span_warning("The maximum fine is [max][MONEY_NAME]."))
 		playsound(src, 'sound/machines/terminal/terminal_error.ogg', 75, TRUE)
 		return FALSE
@@ -221,7 +225,7 @@
 	if(params["details"])
 		input_details = strip_html_full(params["details"], MAX_MESSAGE_LEN)
 
-	if(params["fine"] == 0)
+	if(fine == 0)
 		var/datum/crime/new_crime = new(name = input_name, details = input_details, author = usr)
 		target.crimes += new_crime
 		investigate_log("New Crime: <strong>[input_name]</strong> | Added to [target.name] by [key_name(user)]. Their previous status was [target.wanted_status]", INVESTIGATE_RECORDS)
@@ -232,12 +236,12 @@
 
 		return TRUE
 
-	var/datum/crime/citation/new_citation = new(name = input_name, details = input_details, author = usr, fine = params["fine"])
+	var/datum/crime/citation/new_citation = new(name = input_name, details = input_details, author = usr, fine = fine)
 
 	target.citations += new_citation
-	new_citation.alert_owner(user, src, target.name, "You have been issued a [params["fine"]][MONEY_SYMBOL] citation for [input_name]. Fines are payable at Security.")
-	investigate_log("New Citation: <strong>[input_name]</strong> Fine: [params["fine"]] | Added to [target.name] by [key_name(user)]", INVESTIGATE_RECORDS)
-	SSblackbox.ReportCitation(REF(new_citation), user.ckey, user.real_name, target.name, input_name, input_details, params["fine"])
+	new_citation.alert_owner(user, src, target.name, "You have been issued a [fine][MONEY_SYMBOL] citation for [input_name]. Fines are payable at Security.")
+	investigate_log("New Citation: <strong>[input_name]</strong> Fine: [fine] | Added to [target.name] by [key_name(user)]", INVESTIGATE_RECORDS)
+	SSblackbox.ReportCitation(REF(new_citation), user.ckey, user.real_name, target.name, input_name, input_details, fine)
 
 	return TRUE
 

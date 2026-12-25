@@ -2,7 +2,6 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -55,7 +54,7 @@ const descriptions = {
   dmm_validate: 'Run map structural and existing YAML lint checks in the logical source path. Does not execute BYOND runtime.'
 };
 const tools = Object.entries(schemas).map(([name, schema]) => {
-  const { $schema, ...inputSchema } = zodToJsonSchema(schema, { target: 'jsonSchema7', $refStrategy: 'none' });
+  const { $schema, ...inputSchema } = z.toJSONSchema(schema, { target: 'draft-7', unrepresentable: 'any' });
   return { name, description: descriptions[name], inputSchema,
     annotations: { readOnlyHint: name !== 'dmm_apply_patch', destructiveHint: name === 'dmm_apply_patch', idempotentHint: name !== 'dmm_prepare_patch', openWorldHint: false } };
 });

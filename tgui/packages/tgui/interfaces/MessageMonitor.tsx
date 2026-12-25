@@ -12,6 +12,7 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { sanitizeText } from '../sanitize';
 
 enum Screen {
   Main,
@@ -137,7 +138,14 @@ const MessageLogsScreen = (props) => {
                 <Table.Cell>
                   <Box
                     as="span"
-                    dangerouslySetInnerHTML={{ __html: message.message }}
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeText(
+                        message.message ?? '',
+                        false,
+                        ['span'],
+                        ['style', 'background'],
+                      ),
+                    }}
                   />
                 </Table.Cell>
               </Table.Row>

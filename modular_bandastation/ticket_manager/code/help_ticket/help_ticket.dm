@@ -55,7 +55,7 @@
 	set_ticket_type_id(ticket_type_id)
 	messages = list(list(
 		"sender" = admin ? admin.key : initiator_key,
-		"message" = emoji_parse(message),
+		"message" = emoji_parse(check_rights_for(admin, R_SERVER | R_DEBUG) ? message : html_encode(message)),
 		"time" = opened_at,
 	))
 

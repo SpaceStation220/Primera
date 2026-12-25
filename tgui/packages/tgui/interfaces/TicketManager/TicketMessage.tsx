@@ -5,8 +5,34 @@ import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
 import { CONNECTED, DISCONNECTED, TICKET_LOG } from './constants';
-import { toLocalTime } from './helpers';
+import {
+  isAllowedLinkUrl,
+  isAllowedMediaUrl,
+  isAllowedTicketAttachment,
+  toLocalTime,
+} from './helpers';
 import type { ManagerData, MessageProps } from './types';
+
+function normalizeTicketElements(wrapper: HTMLElement) {
+  for (const element of Array.from(wrapper.querySelectorAll('a, img, audio'))) {
+    const tagName = element.tagName.toLowerCase();
+    if (tagName === 'a') {
+      const href = element.getAttribute('href');
+      if (!href || !isAllowedLinkUrl(href)) {
+        element.removeAttribute('href');
+      } else {
+        element.setAttribute('rel', 'noopener noreferrer');
+        element.setAttribute('target', '_blank');
+      }
+      continue;
+    }
+
+    const src = element.getAttribute('src');
+    if (!src || !isAllowedMediaUrl(src)) {
+      element.remove();
+    }
+  }
+}
 
 function splitMessage(message: string) {
   const clean = DOMPurify.sanitize(message, {
@@ -40,6 +66,7 @@ function splitMessage(message: string) {
 
   const wrapper = document.createElement('div');
   wrapper.innerHTML = clean;
+  normalizeTicketElements(wrapper);
 
   let blockElement: ReactNode = null;
   for (const element of Array.from(wrapper.children)) {
@@ -122,6 +149,15 @@ export function TicketMessage(props: TicketMessageProps) {
   }
 
   const { textElements, blockElement } = splitMessage(message);
+  const validAttachments = (messageHolder.attachments ?? []).filter(
+    isAllowedTicketAttachment,
+  );
+  const mediaAttachments = validAttachments.filter(
+    (attachment) => attachment.type === 'image' || attachment.type === 'audio',
+  );
+  const linkAttachments = validAttachments.filter(
+    (attachment) => attachment.type === 'link',
+  );
   return (
     <Stack fill reverse={messageSender} className="TicketMessage__Wrapper">
       <Stack.Item
@@ -135,7 +171,33 @@ export function TicketMessage(props: TicketMessageProps) {
           {blockElement && (
             <div className="TicketMessage__Embed">{blockElement}</div>
           )}
+          {mediaAttachments.map((attachment) => (
+            <div
+              key={`${attachment.type}-${attachment.url}`}
+              className="TicketMessage__Embed"
+            >
+              {attachment.type === 'image' ? (
+                <img src={attachment.url} alt="" />
+              ) : (
+                <audio controls src={attachment.url} />
+              )}
+            </div>
+          ))}
           {textElements}
+          {linkAttachments.length > 0 && (
+            <div className="TicketMessage__Links">
+              {linkAttachments.map((attachment) => (
+                <a
+                  key={attachment.url}
+                  href={attachment.url}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {attachment.url}
+                </a>
+              ))}
+            </div>
+          )}
           <div className="ticket-time">{toLocalTime(time)}</div>
         </div>
       </Stack.Item>
