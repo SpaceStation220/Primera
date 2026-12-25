@@ -61,6 +61,9 @@
 
 ///Dump a movable in a random valid spacetile
 /proc/dump_in_space(atom/movable/dumpee)
+	// A transit marker is reused for the next flight. Ejecting it would send the shuttle after it.
+	if(istype(dumpee, /obj/docking_port/stationary/transit))
+		return
 	if(HAS_TRAIT(dumpee, TRAIT_DEL_ON_SPACE_DUMP))
 		qdel(dumpee)
 		return

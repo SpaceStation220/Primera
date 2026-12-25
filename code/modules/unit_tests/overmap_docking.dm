@@ -186,6 +186,36 @@
 	TEST_ASSERT_EQUAL(bow[2] - bow[1] + 1, 2, "The narrower eastern bow must appear at the top")
 	TEST_ASSERT_EQUAL(stern[2] - stern[1] + 1, 3, "The wider western stern must appear at the bottom")
 
+/// A released transit reservation must not send its marker to another map or be reused on the next flight.
+/datum/unit_test/overmap_docking/released_transit/Destroy()
+	SSshuttle.transit_requesters -= ship
+	return ..()
+
+/datum/unit_test/overmap_docking/released_transit/Run()
+	var/obj/docking_port/stationary/transit/dock = SSshuttle.generate_transit_dock(ship)
+	TEST_ASSERT(dock && ship.check_transit_zone() == TRANSIT_READY, "A fresh transit dock must be usable.")
+	var/turf/origin = get_turf(dock)
+	dock.reserved_area.Release()
+	TEST_ASSERT_EQUAL(get_turf(dock), origin, "Releasing hyperspace must not eject the transit marker as cargo.")
+	var/status = ship.check_transit_zone()
+	TEST_ASSERT(status != TRANSIT_READY && (ship in SSshuttle.transit_requesters), "A released reservation must trigger a new transit request.")
+	TEST_ASSERT(QDELETED(dock) && !ship.assigned_transit, "The old transit dock must be retired.")
+
+/// A ground tether cannot follow the passenger to the new berth.
+/datum/unit_test/overmap_docking/tentacled_passenger/Run()
+	var/turf/origin = get_turf(ship)
+	var/mob/living/carbon/human/consistent/passenger = allocate(__IMPLIED_TYPE__, origin)
+	passenger.pressure_resistance = INFINITY
+	var/obj/effect/goliath_tentacle/tentacle = allocate(__IMPLIED_TYPE__, origin)
+	// Equip the real restraint without a delayed second grab or random damage.
+	deltimer(tentacle.action_timer)
+	tentacle.action_timer = null
+	var/obj/item/restraints/legcuffs/goliath_tentacle/trap = allocate(__IMPLIED_TYPE__, origin, passenger, tentacle)
+	TEST_ASSERT(passenger.legcuffed == trap && passenger.GetComponent(/datum/component/leash), "The passenger must be tethered before takeoff.")
+	TEST_ASSERT(navigation.dock(instant = TRUE, station_authorized = TRUE), "The trapped passenger's ship must dock: [navigation.status]")
+	TEST_ASSERT_EQUAL(get_turf(passenger), get_turf(bay), "The passenger must stay with the hull.")
+	TEST_ASSERT(!passenger.legcuffed && !passenger.GetComponent(/datum/component/leash), "Docking must release the old turf's restraint and leash.")
+
 /// The shuttle's movement force must reach a zombie passenger without interrupting mooring.
 /datum/unit_test/overmap_docking/zombie_passenger/Run()
 	var/mob/living/carbon/human/consistent/passenger = allocate(__IMPLIED_TYPE__, get_turf(ship))

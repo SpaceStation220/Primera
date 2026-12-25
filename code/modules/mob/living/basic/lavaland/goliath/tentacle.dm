@@ -145,7 +145,10 @@
 		tentacle = null
 	if (leash)
 		UnregisterSignal(leash, COMSIG_QDELETING)
-		QDEL_NULL(leash)
+		// Releasing the restraint can itself be triggered by the leash being deleted with its anchor.
+		if (!QDELETED(leash))
+			qdel(leash)
+		leash = null
 	QDEL_NULL(beam_effect)
 
 /obj/item/restraints/legcuffs/goliath_tentacle/equipped(mob/living/user, slot, initial)
@@ -153,6 +156,17 @@
 	if (slot != ITEM_SLOT_LEGCUFFED || leash)
 		return
 	leash_target(user)
+	RegisterSignal(user, COMSIG_ATOM_AFTER_SHUTTLE_MOVE, PROC_REF(on_target_shuttle_move))
+
+/// Shuttle movement bypasses ordinary movement restrictions; never leave a victim tethered to the old map.
+/obj/item/restraints/legcuffs/goliath_tentacle/proc/on_target_shuttle_move(mob/living/user, turf/old_turf)
+	SIGNAL_HANDLER
+	var/turf/destination = get_turf(user)
+	if(destination == old_turf || !leash)
+		return
+	var/turf/anchor = get_turf(leash.owner)
+	if(!destination || !anchor || destination.z != anchor.z || get_dist(destination, anchor) > leash.distance)
+		release(user)
 
 /obj/item/restraints/legcuffs/goliath_tentacle/proc/release(datum/source)
 	SIGNAL_HANDLER
