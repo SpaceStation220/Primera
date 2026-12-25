@@ -1538,3 +1538,21 @@
 	icon_state = "tile_sglass_black"
 	turf_type = /turf/open/floor/glass/stained_black
 	merge_type = /obj/item/stack/tile/stained_glass/black
+
+/// A portable bath section that retains its material value when recovered.
+/obj/item/stack/tile/jacuzzi
+	name = "modular jacuzzi tile"
+	singular_name = "modular jacuzzi tile"
+	desc = "A prefabricated heated bath module. Install it on bare flooring, soil or sand."
+	icon_state = "jacuzzi_tile"
+	icon_preview = 'icons/obj/tiles.dmi'
+	icon_state_preview = "jacuzzi_tile"
+	inhand_icon_state = "jacuzzi_tile"
+	turf_type = /turf/open/floor/jacuzzi
+	merge_type = /obj/item/stack/tile/jacuzzi
+	mats_per_unit = list(
+		/datum/material/plastic = SHEET_MATERIAL_AMOUNT * 2,
+		/datum/material/titanium = SHEET_MATERIAL_AMOUNT,
+		/datum/material/iron = SMALL_MATERIAL_AMOUNT * 0.5,
+		/datum/material/glass = SMALL_MATERIAL_AMOUNT * 0.5,
+	)
