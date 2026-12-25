@@ -1,0 +1,8 @@
+["diner guest receipt"]
+nominative = "Заказ"
+genitive = "заказа"
+dative = "заказу"
+accusative = "заказ"
+instrumental = "заказом"
+prepositional = "заказе"
+gender = "male"
