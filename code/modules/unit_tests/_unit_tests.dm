@@ -433,6 +433,7 @@
 #include "../../../modular_bandastation/species/code/tests/replicant_cloning.dm"
 #include "../../../modular_bandastation/species/code/tests/replicant_penlight.dm"
 #include "../../../modular_bandastation/underclothing/code/tests.dm"
+#include "../../../modular_bandastation/space_combat/code/harpoon_tests.dm"
 
 #undef TEST_ASSERT
 #undef TEST_ASSERT_EQUAL
