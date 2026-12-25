@@ -62,3 +62,30 @@
 /obj/item/bodypart/leg/right/digitigrade/vulpkanin/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/digitigrade_limb, SPECIES_VULPKANIN, initial(limb_id))
+
+/// Reads the selected colors, not the geometry of the markings or transient render overlays.
+/obj/item/bodypart/proc/get_vulpkanin_hide_profile()
+	var/mob/living/carbon/human/human_owner = owner
+	if(!istype(human_owner) || human_owner.dna?.species?.id != SPECIES_VULPKANIN)
+		if(detached_hide_color_profile)
+			return detached_hide_color_profile
+		var/base_color = species_color || "#AE897A"
+		return make_material_color_profile(list(base_color, base_color, base_color, base_color, base_color), list(TRUE, FALSE, FALSE, FALSE, FALSE))
+
+	var/list/features = human_owner.dna.features
+	var/base_color = species_color || features[FEATURE_MUTANT_COLOR] || "#AE897A"
+	var/list/colors = list(
+		base_color,
+		features[FEATURE_VULPKANIN_BODY_MARKINGS_COLOR],
+		features[FEATURE_VULPKANIN_HEAD_MARKINGS_COLOR],
+		features[FEATURE_VULPKANIN_FACIAL_HAIR_COLOR],
+		features[FEATURE_VULPKANIN_TAIL_MARKINGS_COLOR],
+	)
+	var/list/active_channels = list(
+		TRUE,
+		(features[FEATURE_VULPKANIN_CHEST_MARKINGS] && features[FEATURE_VULPKANIN_CHEST_MARKINGS] != SPRITE_ACCESSORY_NONE) || (features[FEATURE_VULPKANIN_LIMB_MARKINGS] && features[FEATURE_VULPKANIN_LIMB_MARKINGS] != SPRITE_ACCESSORY_NONE),
+		features[FEATURE_VULPKANIN_HEAD_MARKINGS] && features[FEATURE_VULPKANIN_HEAD_MARKINGS] != SPRITE_ACCESSORY_NONE,
+		features[FEATURE_VULPKANIN_FACIAL_HAIR] && features[FEATURE_VULPKANIN_FACIAL_HAIR] != SPRITE_ACCESSORY_NONE,
+		features[FEATURE_VULPKANIN_TAIL_MARKINGS] && features[FEATURE_VULPKANIN_TAIL_MARKINGS] != SPRITE_ACCESSORY_NONE,
+	)
+	return make_material_color_profile(colors, active_channels)

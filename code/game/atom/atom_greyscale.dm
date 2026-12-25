@@ -28,3 +28,31 @@
 		return
 	update_atom_colour()
 	QUEUE_SMOOTH(src)
+
+/// Creates a value-type material color profile. Each channel is one presence digit followed by #RRGGBB.
+/// The channel order is defined by the material; assignment copies the value without sharing mutable data.
+/proc/make_material_color_profile(list/colors, list/active_channels)
+	var/profile = ""
+	for(var/index in 1 to length(colors))
+		var/present = index == 1 || isnull(active_channels) || active_channels[index]
+		var/channel_color = uppertext(sanitize_hexcolor(colors[index] || colors[1] || COLOR_WHITE, include_crunch = TRUE))
+		profile += "[present ? 1 : 0][channel_color]"
+	return profile
+
+/// Returns the original color, even for an inactive channel.
+/proc/material_color_profile_channel(profile, channel)
+	var/start = (channel - 1) * 8 + 1
+	return copytext(profile, start + 1, start + 8)
+
+/// Whether a channel has a corresponding feature in the source material.
+/proc/material_color_profile_has_channel(profile, channel)
+	var/start = (channel - 1) * 8 + 1
+	return copytext(profile, start, start + 1) == "1"
+
+/// GAGS color string. Inactive channels use the first channel without discarding their original colors.
+/proc/material_color_profile_gags(profile)
+	var/colors = ""
+	var/base_color = material_color_profile_channel(profile, 1)
+	for(var/channel in 1 to (length(profile) / 8))
+		colors += material_color_profile_has_channel(profile, channel) ? material_color_profile_channel(profile, channel) : base_color
+	return colors

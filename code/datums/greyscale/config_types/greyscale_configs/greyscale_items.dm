@@ -360,3 +360,18 @@
 	name = "MOD Soul Core"
 	icon_file = 'icons/obj/clothing/modsuit/mod_construction.dmi'
 	json_config = 'code/datums/greyscale/json_configs/mod_core_soul.json'
+
+/datum/greyscale_config/vulpkanin_hide
+	name = "Vulpkanin Hide"
+	icon_file = 'icons/obj/vulpkanin_hide_layers.dmi'
+	json_config = 'code/datums/greyscale/json_configs/vulpkanin_hide.json'
+
+/datum/greyscale_config/vulpkanin_hide_inhand_left
+	name = "Vulpkanin Hide, Left Hand"
+	icon_file = 'icons/mob/inhands/items/vulpkanin_hide_lefthand.dmi'
+	json_config = 'code/datums/greyscale/json_configs/vulpkanin_hide_inhand.json'
+
+/datum/greyscale_config/vulpkanin_hide_inhand_right
+	name = "Vulpkanin Hide, Right Hand"
+	icon_file = 'icons/mob/inhands/items/vulpkanin_hide_righthand.dmi'
+	json_config = 'code/datums/greyscale/json_configs/vulpkanin_hide_inhand.json'
