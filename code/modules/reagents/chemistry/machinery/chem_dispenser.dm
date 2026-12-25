@@ -125,13 +125,17 @@
 
 /obj/machinery/chem_dispenser/examine(mob/user)
 	. = ..()
+	add_dispenser_instructions(user, .)
+
+/// Subtypes can describe their readout and container without replacing the machinery examine.
+/obj/machinery/chem_dispenser/proc/add_dispenser_instructions(mob/user, list/lines)
 	if(panel_open)
-		. += span_notice("[src]'s maintenance hatch is open!")
+		lines += span_notice("[src]'s maintenance hatch is open!")
 	if(in_range(user, src) || isobserver(user))
-		. += span_notice("The status display reads:\n\
+		lines += span_notice("The status display reads:\n\
 		Recharge rate: <b>[display_power(recharge_amount, convert = FALSE)]</b>.\n\
 		Energy cost: <b>[siunit(power_cost, "J/u", 3)]</b>.")
-	. += span_notice("Use <b>RMB</b> to eject a stored beaker.")
+	lines += span_notice("Use <b>RMB</b> to eject a stored beaker.")
 
 /obj/machinery/chem_dispenser/on_set_is_operational(old_value)
 	if(old_value) //Turned off
@@ -305,7 +309,7 @@
 						say("Недостаточно энергии для завершения операции!")
 						return
 					beaker.add_hiddenprint(ui.user)
-					holder.add_reagent(reagent, to_dispense, reagtemp = dispensed_temperature, added_purity = base_reagent_purity)
+					dispense_into(holder, reagent, to_dispense)
 
 					work_animation()
 			else
@@ -355,14 +359,14 @@
 						say("Недостаточно энергии для завершения операции!")
 						return
 					beaker.add_hiddenprint(ui.user)
-					holder.add_reagent(reagent, to_dispense, reagtemp = dispensed_temperature, added_purity = base_reagent_purity)
+					dispense_into(holder, reagent, to_dispense)
 					work_animation()
 				else
 					recording_recipe[key] += dispense_amount
 			return TRUE
 
 		if("clear_recipes")
-			if(is_operational && tgui_alert(ui.user, "Clear all recipes?", "Clear?", list("Yes", "No")) == "Yes")
+			if(is_operational && confirm_clear_recipes(ui.user))
 				saved_recipes = list()
 				return TRUE
 
@@ -374,17 +378,16 @@
 		if("save_recording")
 			if(!is_operational)
 				return
-			var/name = tgui_input_text(ui.user, "What do you want to name this recipe?", "Recipe Name", max_length = MAX_NAME_LEN, encode = FALSE)
+			var/name = prompt_recipe_name(ui.user)
 			if(!ui.user.can_perform_action(src, ALLOW_SILICON_REACH))
 				return
-			if(saved_recipes[name] && tgui_alert(ui.user, "\"[name]\" already exists, do you want to overwrite it?",, list("Yes", "No")) == "No")
+			if(saved_recipes[name] && decline_recipe_overwrite(ui.user, name))
 				return
 			if(name && recording_recipe)
 				for(var/reagent in recording_recipe)
 					var/reagent_id = GLOB.name2reagent[reagent]
 					if(!dispensable_reagents.Find(reagent_id))
-						visible_message(span_warning("[src] buzzes."), span_hear("You hear a faint buzz."))
-						to_chat(ui.user, span_warning("[src] cannot find <b>[reagent]</b>!"))
+						report_missing_reagent(ui.user, reagent)
 						playsound(src, 'sound/machines/buzz/buzz-two.ogg', 50, TRUE)
 						return
 				saved_recipes[name] = recording_recipe
@@ -404,6 +407,39 @@
 	if(isnull(result))
 		result = FALSE
 	return result
+
+/// Ask before clearing the machine's recipe list.
+/obj/machinery/chem_dispenser/proc/confirm_clear_recipes(mob/user)
+	return tgui_alert(user, "Clear all recipes?", "Clear?", list("Yes", "No")) == "Yes"
+
+/// Collect a display name without exposing the private recording to subtypes.
+/obj/machinery/chem_dispenser/proc/prompt_recipe_name(mob/user)
+	return tgui_input_text(user, "What do you want to name this recipe?", "Recipe Name", max_length = MAX_NAME_LEN, encode = FALSE)
+
+/// The standard dispenser aborts an overwrite only on an explicit refusal.
+/obj/machinery/chem_dispenser/proc/decline_recipe_overwrite(mob/user, recipe_name)
+	return tgui_alert(user, "\"[recipe_name]\" already exists, do you want to overwrite it?",, list("Yes", "No")) == "No"
+
+/// Explain why the current recording cannot be saved.
+/obj/machinery/chem_dispenser/proc/report_missing_reagent(mob/user, reagent)
+	visible_message(span_warning("[src] buzzes."), span_hear("You hear a faint buzz."))
+	to_chat(user, span_warning("[src] cannot find <b>[reagent]</b>!"))
+
+/// Both taps and recorded recipes pass through here after payment. Returns the actual dose.
+/obj/machinery/chem_dispenser/proc/dispense_into(datum/reagents/holder, reagent, volume)
+	return holder.add_reagent(reagent, volume, reagtemp = dispensed_temperature, added_purity = base_reagent_purity)
+
+/// Subtypes with per-recipe controls must check the same entry again after confirmation.
+/obj/machinery/chem_dispenser/proc/delete_saved_recipe(mob/user, recipe_name)
+	if(!is_operational || !istext(recipe_name) || !saved_recipes[recipe_name])
+		return FALSE
+	var/list/original = saved_recipes[recipe_name]
+	if(tgui_alert(user, "Удалить рецепт «[recipe_name]»?", "Свои рецепты", list("Да", "Нет")) != "Да")
+		return FALSE
+	if(QDELETED(src) || !is_operational || !user.can_perform_action(src, ALLOW_SILICON_REACH) || saved_recipes[recipe_name] != original)
+		return FALSE
+	saved_recipes -= recipe_name
+	return TRUE
 
 /// Same as ui_act() but to be used by subtypes exclusively
 /obj/machinery/chem_dispenser/proc/handle_ui_act(action, params, datum/tgui/ui, datum/ui_state/state)
