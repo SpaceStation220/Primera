@@ -1,7 +1,6 @@
 //Corporate Judo Belt
 /datum/storage/security_belt/judo
-	max_slots = 3
-	max_total_storage = 7
+	max_total_storage = 12
 
 /obj/item/storage/belt/judobelt
 	name = "Corporate Judo Belt"
