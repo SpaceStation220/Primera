@@ -44,11 +44,6 @@
 	var/list/markers = list()
 	var/list/blades = list()
 	var/static/list/wave_damage = list(20, 30, 40)
-	var/static/list/wave_sounds = list(
-		'modular_bandastation/weapon/sound/melee/sister_petals_wave.ogg',
-		'modular_bandastation/weapon/sound/melee/sister_petals_wave2.ogg',
-		'modular_bandastation/weapon/sound/melee/sister_petals_finale.ogg',
-	)
 	var/current_wave = 0
 	var/phase_timer
 
@@ -129,7 +124,7 @@
 	QDEL_LIST(blades)
 	current_wave++
 	var/damage = wave_damage[current_wave]
-	playsound(center, wave_sounds[current_wave], 40, FALSE)
+	playsound(center, 'modular_bandastation/weapon/sound/melee/sister_petals_wave.ogg', 40, TRUE)
 	var/list/struck = list()
 	for(var/obj/effect/temp_visual/sister_petals/mark/marker as anything in markers)
 		var/turf/tile = get_turf(marker)

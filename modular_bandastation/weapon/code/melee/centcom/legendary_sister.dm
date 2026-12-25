@@ -236,15 +236,6 @@
 	StartCooldown()
 	return TRUE
 
-/// Only substitute the lit blade's impact while this particular sword sustains Dawn.
-/obj/item/dualsaber/legendary_saber/sister/play_melee_impact_sound(atom/origin, impact_sound, volume)
-	if(impact_sound == hit_wield && isliving(loc))
-		var/mob/living/wielder = loc
-		var/datum/status_effect/sister_dawn/dawn = wielder.has_status_effect(/datum/status_effect/sister_dawn)
-		if(dawn?.saber == src)
-			return ..(origin, 'modular_bandastation/weapon/sound/melee/sister_dawn_hit.ogg', volume)
-	return ..()
-
 /// The extra force and shorter swing delay belong to the wielded blade for the life of its aura.
 /datum/status_effect/sister_dawn
 	id = "sister_dawn"
