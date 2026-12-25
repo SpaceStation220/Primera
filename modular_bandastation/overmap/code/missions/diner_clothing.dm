@@ -5,7 +5,7 @@
 
 /// The shift manager's tailored suit.
 /obj/item/clothing/under/suit/burgundy/diner
-	name = "костюм управляющего «Хряк Форсаж»"
+	name = "diner manager suit"
 	desc = "Тёмно-бирюзовый костюм управляющего закусочной. На левом лацкане блестит фирменный значок."
 	icon = DINER_CLOTHING_ICON
 	worn_icon = DINER_CLOTHING_WORN_ICON
@@ -16,7 +16,7 @@
 
 /// Work shirt and trousers worn under the chef's coat.
 /obj/item/clothing/under/costume/buttondown/diner
-	name = "поварская форма «Хряк Форсаж»"
+	name = "diner chef uniform"
 	desc = "Фирменная рубашка и брюки для долгой смены у гриля. Рукава можно закатать."
 	icon = DINER_CLOTHING_ICON
 	worn_icon = DINER_CLOTHING_WORN_ICON
@@ -27,7 +27,7 @@
 
 /// The diner's chef jacket retains the regular coat's sleeves and storage.
 /obj/item/clothing/suit/toggle/chef/diner
-	name = "поварской китель «Хряк Форсаж»"
+	name = "diner chef coat"
 	desc = "Кремовый китель с двумя рядами бирюзовых пуговиц. На спине вышит розовый хряк с облачком."
 	icon = DINER_CLOTHING_ICON
 	worn_icon = DINER_CLOTHING_WORN_ICON
@@ -38,7 +38,7 @@
 
 /// The chef's matching toque.
 /obj/item/clothing/head/utility/chefhat/diner
-	name = "поварской колпак «Хряк Форсаж»"
+	name = "diner chef hat"
 	desc = "Высокий поварской колпак с фирменным околышем."
 	icon = DINER_CLOTHING_ICON
 	worn_icon = DINER_CLOTHING_WORN_ICON
@@ -49,7 +49,7 @@
 
 /// Dining-room service uniform.
 /obj/item/clothing/under/misc/assistantformal/diner
-	name = "форма официанта «Хряк Форсаж»"
+	name = "diner waiter uniform"
 	desc = "Коралловый жилет поверх кремовой рубашки. На коротком бирюзовом фартуке пришит карман."
 	icon = DINER_CLOTHING_ICON
 	worn_icon = DINER_CLOTHING_WORN_ICON
@@ -60,12 +60,12 @@
 
 /// The guard's work uniform uses the standard bouncer cut.
 /obj/item/clothing/under/misc/bouncer/diner
-	name = "форма охранника «Хряк Форсаж»"
+	name = "diner guard uniform"
 	desc = "Плотная форма вышибалы для долгих смен у входа в закусочную."
 
 /// The janitor's work coveralls.
 /obj/item/clothing/under/rank/civilian/janitor/diner
-	name = "комбинезон уборщика «Хряк Форсаж»"
+	name = "diner janitor jumpsuit"
 	desc = "Бирюзовый рабочий комбинезон с перекрёстными лямками. На штанинах нашиты светлые полосы."
 	icon = DINER_CLOTHING_ICON
 	worn_icon = DINER_CLOTHING_WORN_ICON
