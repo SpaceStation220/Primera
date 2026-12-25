@@ -258,7 +258,6 @@
 	desc = "Поднос для подачи заказов в зале закусочной «Хряк Форсаж»."
 	icon = 'modular_bandastation/overmap/icons/diner_service.dmi'
 	icon_state = "tray"
-	inhand_icon_state = "foodtray"
 	worn_icon_state = "tray"
 	slot_flags = ITEM_SLOT_BELT
 	pickup_sound = SFX_TRAY_PICKUP
