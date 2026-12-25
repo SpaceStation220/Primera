@@ -88,8 +88,6 @@
 		victim.stop_pulling()
 		if(!next || !victim.Move(next, direction, DELAY_TO_GLIDE_SIZE(SISTER_STING_PULL_STEP_TIME)) || victim.loc != next)
 			break
-		if(step_number == 1)
-			playsound(current, 'modular_bandastation/weapon/sound/melee/sister_sting_pull.ogg', 40, FALSE)
 		new /obj/effect/temp_visual/dir_setting/sister_sting_recall(current, direction)
 		current = next
 		sleep(SISTER_STING_PULL_STEP_TIME)
@@ -102,8 +100,7 @@
 			new /obj/effect/temp_visual/dir_setting/sister_sting_recall(current, get_dir(victim, user))
 		victim.visible_message(span_notice("Клинок Светлой Сестры выскальзывает из раны и возвращается к [user.declent_ru(DATIVE)]."), span_notice("Светлая Сестра выскальзывает из вашей раны."))
 		sting.remove_embedding() // Also removes this temporary action.
-		if(user.put_in_hands(sword))
-			playsound(user, 'modular_bandastation/weapon/sound/melee/sister_sting_recall.ogg', 45, FALSE)
+		user.put_in_hands(sword)
 		return
 	returning = FALSE
 	build_all_button_icons(UPDATE_BUTTON_STATUS)

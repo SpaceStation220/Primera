@@ -93,6 +93,7 @@
 	if(origin != landing)
 		var/obj/effect/temp_visual/decoy/fading/halfsecond/echo = new(origin, owner, 150)
 		echo.color = LIGHT_COLOR_DIM_YELLOW
+		new /obj/effect/temp_visual/liar_glint/depart(origin)
 		jump_landing = landing
 		owner.forceMove(landing)
 		jump_landing = null
@@ -108,6 +109,7 @@
 	var/damage = strike(victim, 18, silence_hitsound = TRUE)
 	if(damage > 0)
 		playsound(impact, 'modular_bandastation/weapon/sound/melee/lz_backstep_hit.ogg', 53, FALSE)
+		new /obj/effect/temp_visual/liar_glint/backstab(impact, get_dir(landing, impact))
 	if(QDELETED(src))
 		return
 	if(damage <= 0)
@@ -187,7 +189,7 @@
 	destination = landing
 	required_bond = bond
 	new /obj/effect/temp_visual/decoy/legendary_liar/last_lie_fallen(origin, owner, blade)
-	new /obj/effect/temp_visual/liar_glint(origin)
+	new /obj/effect/temp_visual/liar_glint/vanish(origin)
 	playsound(origin, 'modular_bandastation/weapon/sound/melee/lz_last_lie_vanish.ogg', 50, FALSE)
 	previous_invisibility = owner.invisibility
 	owner.invisibility = INVISIBILITY_MAXIMUM
@@ -241,15 +243,45 @@
 		return
 	var/turf/runner_tile = get_step(landing, escape_direction)
 	new /obj/effect/temp_visual/decoy/legendary_liar/last_lie_runner(runner_tile, wielder, sword, escape_direction)
-	new /obj/effect/temp_visual/liar_glint(landing)
-	new /obj/effect/temp_visual/liar_glint(runner_tile)
+	new /obj/effect/temp_visual/liar_glint/reappear(landing)
+	new /obj/effect/temp_visual/liar_glint/reappear(runner_tile)
 	playsound(landing, 'modular_bandastation/weapon/sound/melee/lz_last_lie_return.ogg', 52, FALSE)
 
 /obj/effect/temp_visual/liar_glint
+	parent_type = /obj/effect/temp_visual/dir_setting
 	name = "золотая искра"
-	icon_state = "mech_sparks"
-	color = LIGHT_COLOR_DIM_YELLOW
+	icon = 'modular_bandastation/weapon/icons/melee/liar_effects.dmi'
+	icon_state = "feint"
+	base_pixel_x = -16
+	base_pixel_y = -16
+	pixel_x = -16
+	pixel_y = -16
 	duration = 0.3 SECONDS
+
+/obj/effect/temp_visual/liar_glint/Initialize(mapload, set_dir)
+	. = ..()
+	flick(icon_state, src)
+
+/obj/effect/temp_visual/liar_glint/depart
+	icon_state = "depart"
+	duration = 0.4 SECONDS
+
+/obj/effect/temp_visual/liar_glint/backstab
+	icon_state = "backstab"
+	duration = 0.35 SECONDS
+
+/obj/effect/temp_visual/liar_glint/vanish
+	icon_state = "vanish"
+
+/obj/effect/temp_visual/liar_glint/reappear
+	icon_state = "return"
+
+/obj/effect/temp_visual/liar_glint/mirror
+	icon_state = "mirror"
+	duration = 0.4 SECONDS
+
+/obj/effect/temp_visual/liar_glint/swing
+	icon_state = "swing"
 
 /// Prefer a full escape lane, then the longest one available. Break ties at random.
 /proc/liar_last_lie_escape_direction(turf/landing, turf/origin)
@@ -355,11 +387,14 @@
 /datum/status_effect/legendary_sword_sequence/liar_four_faces/on_apply(obj/item/dualsaber/legendary_saber/blade, required_bond, list/positions, mob/living/victim, datum/action/cooldown/legendary_sword/liar_four_faces/ability)
 	if(!..() || QDELETED(victim) || QDELETED(ability))
 		return FALSE
+	// Match the owner's flash to every copy so it cannot give away their position.
+	new /obj/effect/temp_visual/liar_glint/mirror(owner.loc)
 	for(var/count in 1 to 3)
 		var/turf/decoy_position = pick_n_take(positions)
 		var/obj/effect/temp_visual/decoy/legendary_liar/illusion = new(decoy_position, owner, saber)
 		illusion.setDir(get_dir(illusion, victim))
 		doubles += illusion
+		new /obj/effect/temp_visual/liar_glint/mirror(decoy_position)
 	playsound(victim, 'modular_bandastation/weapon/sound/melee/lz_four_faces_cast.ogg', 48, FALSE)
 	RegisterSignal(ability, COMSIG_ACTION_REMOVED, PROC_REF(stop_sequence))
 	RegisterSignals(saber, list(COMSIG_ITEM_ATTACK, COMSIG_ITEM_ATTACK_ATOM), PROC_REF(prepare_swing))
@@ -406,6 +441,7 @@
 	var/turf/impact = get_turf(target)
 	if(impact && play_swing_sound)
 		playsound(impact, 'modular_bandastation/weapon/sound/melee/lz_four_faces_hit.ogg', 52, FALSE)
+	new /obj/effect/temp_visual/liar_glint/swing(attacker.loc, get_dir(attacker, target) || attacker.dir)
 	for(var/obj/effect/temp_visual/decoy/legendary_liar/illusion as anything in doubles)
 		if(QDELETED(illusion))
 			continue
@@ -417,6 +453,7 @@
 		illusion.setDir(facing)
 		var/atom/aim = illusion.Adjacent(target) ? target : get_step(illusion, swing_direction)
 		if(aim)
+			new /obj/effect/temp_visual/liar_glint/swing(illusion.loc, swing_direction)
 			illusion.do_attack_animation(aim, used_item = saber, fov_effect = FALSE)
 	if(isliving(target) && force > 0 && can_continue())
 		resolve_copy_hits(target, force)
