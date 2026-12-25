@@ -1,0 +1,900 @@
+.Diner {
+  &--register {
+    --till-dark: hsl(from var(--diner-shadow) 198 58% 10%);
+    --till-rim: hsl(from var(--diner-light) 163 16% 53%);
+    --till-cream: hsl(from var(--diner-amber) 41 98% 80%);
+    --till-mint: hsl(from var(--color-good) 153 72% 75%);
+    overflow: auto;
+    display: block;
+
+    .DinerTill {
+      position: relative;
+      aspect-ratio: 720 / 520;
+      background: url('tgui/assets/diner-till.svg') center / 100% 100% no-repeat;
+    }
+
+    .DinerTill__balance,
+    .DinerTill__indicator,
+    .DinerTill__key.Button,
+    .DinerTill__clips,
+    .DinerTill__money,
+    .DinerTill__shutter,
+    .DinerTill__sign {
+      position: absolute;
+    }
+
+    .DinerTill__balance {
+      inset: 5.96% 32.22% auto 33.47%;
+      height: 12.5%;
+      padding: 1.15cqw 2.15cqw;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 0.3cqw;
+      overflow: hidden;
+      isolation: isolate;
+      font-variant-numeric: tabular-nums;
+      color: var(--readout);
+      text-shadow: none;
+      border-radius: 1px;
+      background: repeating-linear-gradient(#132a25 0 2px, #15342c 2px 3px);
+    }
+
+    .DinerTill__balanceLabel {
+      font-size: 1.7cqw;
+      color: #bcdac2;
+      text-shadow: none;
+    }
+
+    .DinerTill__balanceTotal {
+      font: bold 4.65cqw/1 Consolas, monospace;
+      white-space: nowrap;
+
+      span {
+        font-size: 0.64em;
+      }
+    }
+
+    .DinerTill__pulse {
+      --till-pulse: var(--till-mint);
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      color: var(--till-pulse);
+      text-shadow: 0 0 1.2cqw var(--till-pulse);
+
+      &--payout {
+        --till-pulse: var(--diner-amber);
+      }
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-block: var(--border-thickness-tiny) solid hsl(from var(--till-pulse) h s l / 0.68);
+        background: linear-gradient(
+          108deg,
+          transparent 12%,
+          hsl(from var(--till-pulse) h s 76% / 0.38) 46%,
+          transparent 77%
+        );
+        box-shadow: inset 0 0 2cqw hsl(from var(--till-pulse) h s l / 0.48);
+      }
+
+      span {
+        position: absolute;
+        inset: 0.95cqw auto auto 1.05cqw;
+        font: bold 1.9cqw/1 Consolas, monospace;
+      }
+    }
+
+    .DinerTill__indicator {
+      inset: 6.92% 8.75% auto 73.47%;
+      height: 4.23%;
+      border-radius: 1px;
+      background: repeating-linear-gradient(#132a25 0 2px, #15342c 2px 3px);
+      display: flex;
+      align-items: center;
+      gap: 1cqw;
+      justify-content: center;
+      font: bold 1.8cqw/1 Consolas, monospace;
+      color: #f1d191;
+
+      &::before {
+        content: '';
+        width: 1cqw;
+        height: 1cqw;
+        background: var(--till-cream);
+      }
+
+      &--open {
+        color: var(--readout);
+        &::before { background: var(--till-mint); }
+      }
+
+      &[data-broken='true'] {
+        color: var(--diner-amber);
+        &::before { background: currentColor; }
+      }
+    }
+
+    .DinerTill__key.Button,
+    .DinerTill__pager.Button {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      margin: 0;
+      border: var(--border-thickness-tiny) solid var(--till-rim);
+      border-radius: 0.6cqw;
+      color: var(--diner-enamel);
+      background: linear-gradient(
+        hsl(from var(--diner-hull) 178 23% 38%),
+        hsl(from var(--diner-hull) 189 36% 24%) 46%,
+        hsl(from var(--diner-shadow) 200 47% 17%) 90%
+      );
+      box-shadow:
+        inset 0 0.14cqw hsl(from var(--diner-light) 65 21% 79% / 0.5),
+        inset 0 -0.32cqw var(--till-dark),
+        0 0.31cqw var(--till-dark);
+      font-weight: bold;
+      line-height: 1;
+
+      &:hover:not(.Button--disabled) {
+        filter: brightness(1.17);
+      }
+
+      &:active:not(.Button--disabled) {
+        transform: translateY(0.25cqw);
+        box-shadow: inset 0 0.38cqw 0.52cqw var(--till-dark);
+      }
+    }
+
+    .DinerTill__key.Button {
+      inset: 12.88% 8.33% auto 73.06%;
+      height: 5.19%;
+      padding: 0 0.55cqw;
+      font-size: 1.92cqw;
+      background: #ac413d;
+      color: #fff6e3;
+      box-shadow: var(--red-cap);
+      border-color: #421f25;
+      border-radius: 2px;
+    }
+
+    .DinerTill__money {
+      inset: 35.58% 5% auto;
+      height: 32.3077%;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .DinerTill__clips {
+      inset: 0;
+      pointer-events: none;
+      background: url('tgui/assets/diner-clips.svg') center / 100% 100% no-repeat;
+    }
+
+    .DinerTill__pocket {
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .DinerTill__denomination {
+      padding: 0.7cqw 1.55cqw;
+      border: var(--border-thickness-tiny) solid hsl(from var(--till-rim) h s 33%);
+      border-radius: 0.65cqw;
+      background: hsl(from var(--diner-shadow) 199 48% 11%);
+      box-shadow:
+        inset 0 0.2cqw 0.65cqw var(--till-dark),
+        0 0.22cqw hsl(from var(--till-rim) h s l / 0.52);
+      color: hsl(from var(--diner-light) 171 18% 63%);
+      font: bold 2.55cqw/1 Consolas, monospace;
+    }
+
+    .DinerTill__note.Button {
+      position: absolute;
+      inset: 0 calc((100% - 10cqw) / 2) -2.22cqw;
+      margin: 0;
+      padding: 0;
+      border-radius: 0.55cqw;
+      background: transparent;
+      cursor: var(--cursor-pointer);
+
+      &:hover {
+        background: transparent;
+      }
+
+      &:hover .DinerTill__sheet--top,
+      &:focus-visible .DinerTill__sheet--top {
+        transform: translateY(var(--till-lift, 11%));
+        filter: brightness(1.16)
+          drop-shadow(0 0.52cqw 0.49cqw var(--till-dark));
+      }
+
+      &:active .DinerTill__sheet--top {
+        transform: translateY(var(--till-pull, 14%));
+      }
+
+      &.DinerTill__note--low {
+        --till-lift: 4%;
+        --till-pull: 6%;
+      }
+    }
+
+    .DinerTill__key.Button:focus-visible,
+    .DinerTill__pager.Button:focus-visible,
+    .DinerTill__note.Button:focus-visible {
+      outline: var(--border-thickness-small) solid var(--till-cream);
+      outline-offset: var(--border-thickness-tiny);
+    }
+
+    .DinerTill__bundle {
+      position: absolute;
+      inset: auto 0 0;
+      filter: drop-shadow(0.25cqw 0.55cqw 0.3cqw #040f17bb);
+    }
+
+    .DinerTill__sheet {
+      position: absolute;
+      width: 100%;
+      aspect-ratio: 54 / 126;
+      background: url('tgui/assets/diner-bills.svg') left center / 900% 100% no-repeat;
+      background-position-x: inherit;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        height: 0.42cqw;
+        background:
+          linear-gradient(90deg, #211d27a6, transparent 7%, #fff8cc55 26%, transparent 36% 75%, #221b2577 95%),
+          linear-gradient(#fff6dc 0 31%, #dbc9a6 31% 57%, #806b5e 57% 73%, #211827 73%);
+        opacity: 0.84;
+      }
+
+      &:nth-child(3n)::after {
+        opacity: 0.64;
+      }
+
+      &--top::after {
+        height: 0.17cqw;
+        background: linear-gradient(90deg, #33213280, #ffedc8bd 19%, #fff5da99 70%, #25162280);
+      }
+    }
+
+    .DinerTill__shutter {
+      inset: 30.58% 4.86% 26.15%;
+      border: var(--border-thickness-small) solid var(--till-rim);
+      background: repeating-linear-gradient(#697d80 0 2px, #465963 2px 10px, #314450 10px 12px, #192a34 12px 14px);
+      border-radius: 2px;
+      border-color: #18232c;
+      box-shadow: inset 4px 0 #1c2a35, inset -4px 0 #1c2a35;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 39% 2.78cqw;
+        height: 2.08cqw;
+        border: var(--border-thickness-small) solid var(--till-rim);
+        background: var(--diner-shadow);
+        border-radius: 1px;
+        border-color: #728586;
+        box-shadow: inset 0 4px #0f1822;
+      }
+    }
+
+    // The raised rim belongs to diner-till.svg. Clip the flight to the glass inside it.
+    .DinerTill__sign {
+      --till-flight: 20s;
+      inset: 82.885% 9.722% auto;
+      height: 13.077%;
+      overflow: hidden;
+      pointer-events: none;
+      background: #11232c;
+      border-radius: 1px;
+
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+
+      &::before {
+        left: -100%;
+        background: var(--diner-stars) center / 25% auto repeat-x;
+        opacity: 0.29;
+      }
+
+      &::after {
+        box-shadow:
+          inset 0 0.42cqw 0.65cqw #010a10,
+          inset 0 -0.3cqw 0.4cqw #03171d,
+          inset 0 0 0 1px #91cec434;
+        background: repeating-linear-gradient(#0000 0 2px, #0002 2px 3px);
+      }
+    }
+
+    // Keep the 424 × 64 billboard's original pixel grid. Split off its puff at x=75.
+    .DinerTill__wordmark,
+    .DinerTill__hog::before,
+    .DinerTill__hog::after {
+      position: absolute;
+      background: var(--diner-sign) no-repeat;
+      background-size: 58.889cqw 8.889cqw;
+    }
+
+    .DinerTill__wordmark {
+      top: 14.706%;
+      left: 34.138%;
+      width: 42.778cqw;
+      height: 6.667cqw;
+      background-position: right top;
+      filter: drop-shadow(0 0 0.65cqw #ffb77352);
+    }
+
+    .DinerTill__hog {
+      position: absolute;
+      left: 12.759%;
+      top: -1.47%;
+      width: 15cqw;
+      height: 8.889cqw;
+
+      &::before {
+        content: '';
+        width: 75%;
+        height: 100%;
+        clip-path: polygon(0 0, 100% 0, 100% 48%, 92.59% 48%, 92.59% 100%, 0 100%);
+        filter: drop-shadow(0 0 0.69cqw #ff84a08c);
+      }
+
+      &::after {
+        content: '';
+        left: 69.444%;
+        top: 32.8125%;
+        width: 30.556%;
+        height: 46.875%;
+        background-position: -10.417cqw -2.917cqw;
+        clip-path: polygon(18.18% 0, 100% 0, 100% 100%, 0 100%, 0 30%, 18.18% 30%);
+        transform-origin: left center;
+        filter: drop-shadow(0 0 0.55cqw #78e7ffad);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .DinerTill__sign::before { animation: DinerTillStars var(--till-flight) linear infinite; }
+      .DinerTill__wordmark { animation: DinerTillWordmark var(--till-flight) ease-out infinite; }
+      .DinerTill__hog {
+        animation:
+          DinerTillHover 2.5s ease-in-out infinite,
+          DinerTillFlyby var(--till-flight) linear infinite;
+
+        &::after { animation: DinerTillPuff 1.25s steps(5) infinite; }
+      }
+
+      .DinerTill__jet {
+        position: absolute;
+        top: 23.4375%;
+        left: 69.444%;
+        width: 25cqw;
+        height: 5.833cqw;
+        background: url('tgui/assets/diner-till-jet.svg') center / 100% 100% no-repeat;
+        transform-origin: left center;
+        filter: drop-shadow(0 0 0.63cqw #5be7ffb0);
+        animation: DinerTillJet var(--till-flight) linear infinite;
+      }
+    }
+
+    @keyframes DinerTillHover {
+      0%, 100% { translate: 0 0; }
+      25% { translate: -0.42cqw -0.32cqw; }
+      72% { translate: 0.22cqw 0.29cqw; }
+    }
+
+    @keyframes DinerTillPuff {
+      0%, 100% { transform: scale(0.82); opacity: 0.74; }
+      34% { transform: scale(1.09); opacity: 1; }
+      69% { transform: translateX(0.64cqw) scale(0.95); opacity: 0.62; }
+    }
+
+    // Pull back, launch left, then wrap only once the entire jet has cleared the rim.
+    @keyframes DinerTillFlyby {
+      0%, 80%, 94.5%, 100% { transform: none; }
+      82.5% { transform: translateX(1.8cqw) scaleX(0.94); animation-timing-function: ease-in; }
+      85.25% { transform: translateX(-48cqw); animation-timing-function: step-end; }
+      85.3% { transform: translateX(71cqw); }
+      89% { transform: translateX(21cqw); animation-timing-function: ease-out; }
+      91.5% { transform: translateX(-3.3cqw); animation-timing-function: ease-in-out; }
+      93% { transform: translateX(0.6cqw); }
+    }
+
+    @keyframes DinerTillJet {
+      0%, 81.5%, 92%, 100% { transform: scaleX(0); opacity: 0; }
+      82.5% { transform: scaleX(0.38); opacity: 1; }
+      84%, 89% { transform: scaleX(1); opacity: 1; }
+      90% { transform: scaleX(0.75); opacity: 1; }
+      91.5% { transform: scaleX(0.24); opacity: 1; }
+    }
+
+    @keyframes DinerTillStars {
+      0% { transform: none; opacity: 0.29; }
+      80% { transform: translateX(11%); opacity: 0.29; }
+      85% { transform: translateX(21%); opacity: 1; }
+      90% { transform: translateX(44%); opacity: 1; }
+      93% { transform: translateX(49%); opacity: 0.29; }
+      100% { transform: translateX(50%); opacity: 0.29; }
+    }
+
+    @keyframes DinerTillWordmark {
+      0%, 81%, 94%, 100% { transform: none; opacity: 1; }
+      83%, 91% { transform: translateX(3.33cqw); opacity: 0; }
+    }
+
+    .DinerTill__announcer {
+      position: relative;
+      margin: -0.8cqw 1.65cqw 0;
+      min-height: 15.28cqw;
+      padding: 0 2.25cqw 1.2cqw;
+      border-radius: 3px;
+      border: 2px solid #131f28;
+      background: #c9c1ae;
+      box-shadow: inset 0 2px #efe9d8, inset 0 -4px #938d7e, 0 2px #0b151d;
+
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        top: 8cqw;
+        left: 0.46cqw;
+        width: 1.32cqw;
+        height: 1.32cqw;
+        border-radius: 50%;
+        background: linear-gradient(134deg, transparent 39%, #182426 40% 53%, transparent 54%), linear-gradient(#bac7b8, #465b61);
+        box-shadow: 0 1px #fff3cc, 0 0 0 1px #45362c;
+      }
+
+      &::after { left: auto; right: 0.46cqw; transform: rotate(65deg); }
+    }
+
+    .DinerTill__announcerLabel {
+      display: flex;
+      align-items: center;
+      gap: 1.2cqw;
+      height: 3.65cqw;
+      font: bold 1.61cqw/1 Verdana, sans-serif;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: #47342c;
+      text-shadow: none;
+
+      &::before, &::after {
+        content: '';
+        flex: 1;
+      }
+
+      &::before { flex: 0 0 4cqw; height: 4px; background: #ad4439; }
+    }
+
+    .DinerTill__line {
+      order: 1;
+      display: flex;
+      align-items: center;
+      gap: 0.7cqw;
+      font-size: 1.3cqw;
+
+      span {
+        position: relative;
+        overflow: hidden;
+        width: 11cqw;
+        height: 1.65cqw;
+        border: 0.3cqw solid #192a28;
+        background: repeating-linear-gradient(90deg, #445750 0 0.44cqw, #122524 0.44cqw 0.7cqw);
+        border-radius: 1px;
+        box-shadow: none;
+
+        &::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          transform: scaleX(0);
+          transform-origin: left;
+          background: repeating-linear-gradient(90deg, transparent 0 0.44cqw, #122524 0.44cqw 0.7cqw),
+            linear-gradient(90deg, #85ffc4 60%, #ffcd5e 60% 83%, #ff704c 83%);
+        }
+      }
+    }
+
+    .DinerTill__pagers {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      padding: 0.46cqw;
+      gap: 0.7cqw;
+      border-radius: 1px;
+      box-shadow: 0 -1px #807865, 0 1px #e8dfc7;
+      background: #14212a;
+    }
+
+    .DinerTill__pager.Button {
+      display: block;
+      align-content: start;
+      min-width: 0;
+      height: 8.68cqw;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+
+      .Button__content { display: block; width: 100%; }
+
+      &:not(.Button--disabled):hover .DinerTill__cap { filter: brightness(1.09); }
+      &:not(.Button--disabled):active .DinerTill__cap { transform: translateY(0.65cqw); }
+
+      &.Button--disabled {
+        --button-background-disabled: transparent;
+        opacity: 1;
+      }
+
+      &.is-calling {
+        .DinerTill__cap {
+          transform: translateY(0.45cqw);
+          background: #97d6b7;
+          box-shadow: 0 3px #39675e, inset 0 2px #daefd2;
+        }
+
+        .DinerTill__lens { background: #ffc565; box-shadow: inset 0 2px #ffecad, inset 0 -2px #c0853e; }
+      }
+
+      &.Button--disabled:not(.is-calling) {
+        .DinerTill__cap {
+          transform: translateY(0.45cqw);
+          color: #9cb1a9;
+          text-shadow: 0 -1px #0e222a;
+          background: #3a515c;
+          box-shadow: inset 0 2px #63787c, 0 0.33cqw #263c46;
+        }
+
+        .DinerTill__lens { background: #263c46; box-shadow: none; border-color: #1f3038; }
+      }
+    }
+
+    .DinerTill__cap {
+      position: relative;
+      display: grid;
+      align-content: end;
+      height: 7.7cqw;
+      padding: 0 0.9cqw 0.72cqw;
+      color: #263d40;
+      text-shadow: 0 1px #fff9dc;
+      border-radius: 2px;
+      background: #e2d9bf;
+      box-shadow: inset 0 2px #fff2d6, 0 0.56cqw #958577, 0 0.83cqw #514d48;
+    }
+
+    .DinerTill__lens {
+      position: absolute;
+      top: 1.3cqw;
+      right: 1.2cqw;
+      width: 1.85cqw;
+      height: 1.85cqw;
+      overflow: hidden;
+      border-radius: 1px;
+      background: #7ce6b8;
+      box-shadow: inset 0 2px #bde9cd, inset 0 -2px #3a886f;
+      border: 2px solid #1d383e;
+    }
+
+    .DinerTill__pagerNumber {
+      text-align: left;
+      margin-left: 0.7cqw;
+      font: bold 3.42cqw/1.16 Consolas, monospace;
+      letter-spacing: -0.04em;
+    }
+
+    .DinerTill__pagerGuest {
+      min-width: 0;
+      height: 2.36cqw;
+      padding-inline: 0.4cqw;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      background: repeating-linear-gradient(#0002 0 1px, transparent 1px 3px), #162c2c;
+      font: bold 1.75cqw/2.36cqw var(--diner-type);
+      text-align: center;
+      border-radius: 1px;
+      box-shadow: none;
+      color: #f1d89d;
+      text-shadow: none;
+    }
+
+    .DinerTill__cap.is-sending { animation: DinerTillCall 920ms ease-out; }
+    .DinerTill__line .is-sending::before { animation: DinerTillTransmit 920ms steps(15); }
+
+    @keyframes DinerTillTransmit {
+      0%, 100% { transform: scaleX(0); }
+      16%, 51% { transform: scaleX(1); }
+      35% { transform: scaleX(0.32); }
+    }
+
+    @keyframes DinerTillCall {
+      12%, 48% { background: linear-gradient(#fffbe1, #ffcc77); box-shadow: inset 0 0 2cqw #77ffc5, 0 0 1.5cqw #61ffbd; }
+      30%, 100% { box-shadow: inset 0 0 1cqw #fff9db, 0 0.6cqw #896942; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .DinerTill__line .is-sending::before { animation: none; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .DinerTill__cap.is-sending::after {
+        content: '';
+        position: absolute;
+        top: 0.4cqw;
+        right: 0.3cqw;
+        width: 3.65cqw;
+        height: 3.65cqw;
+        border-radius: 50%;
+        background: repeating-radial-gradient(circle closest-side, transparent 0 32%, #165449 34% 45%, transparent 47% 60%);
+        mask-image: conic-gradient(transparent 55%, black 57% 92%, transparent 94%);
+        animation: DinerTillRadio 460ms ease-out 2 both;
+      }
+
+      @keyframes DinerTillRadio {
+        0% { opacity: 0; transform: scale(0.65); }
+        27% { opacity: 1; transform: scale(1.6); }
+        100% { opacity: 0; transform: scale(2.2); }
+      }
+      .DinerTill__cap { transition: transform 75ms ease-out; }
+    }
+
+    .DinerTill__selector {
+      display: flex;
+      order: 1;
+      gap: 0.4cqw;
+      align-items: center;
+      color: #ffdd9c;
+      padding: 0.22cqw 0.35cqw;
+      font: bold 1.8cqw/1 Consolas, monospace;
+      text-shadow: none;
+      letter-spacing: 0;
+      border-radius: 1px;
+      box-shadow: none;
+      background: #14272c;
+    }
+
+    .DinerTill__find {
+      display: flex;
+      align-items: center;
+      height: 2.47cqw;
+      padding-left: 0.56cqw;
+      gap: 0.48cqw;
+      color: var(--till-mint);
+      border-radius: 1px;
+      box-shadow: none;
+      background: #14272c;
+
+      &:focus-within { outline: 1px solid var(--till-mint); }
+
+      input {
+        width: 15cqw;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: #efffd3;
+        font: inherit;
+        color-scheme: dark;
+        &::placeholder { color: #b6cdc4; }
+      }
+    }
+
+    .DinerTill__counter {
+      min-width: 7cqw;
+      text-align: center;
+    }
+
+    .DinerTill__step.Button {
+      --button-background-disabled: #263d43;
+      margin: 0;
+      padding: 0;
+      height: 2.4cqw;
+      width: 4.65cqw;
+      color: #fff1ca;
+      font: bold 1.4cqw/2.4cqw Verdana, sans-serif;
+      text-align: center;
+      border-radius: 1px;
+      box-shadow: none;
+      background: var(--keys);
+      &:hover:not(.Button--disabled) { filter: brightness(1.3); }
+      &:active:not(.Button--disabled) { transform: translateY(1px); }
+      &:focus-visible { outline: 1px solid var(--till-mint); }
+    }
+
+    .DinerTill__pager.Button.is-found .DinerTill__cap {
+      outline: 0.37cqw solid #ff8749;
+      outline-offset: -0.24cqw;
+    }
+
+    .DinerTill__pagerNumber.is-long {
+      font-size: 2.4cqw;
+      line-height: 3.96cqw;
+    }
+
+    .DinerTill__pagers.is-sealed {
+      position: relative;
+
+      .DinerTill__pager.Button {
+        pointer-events: none;
+        filter: brightness(0.82) saturate(0.65);
+      }
+    }
+
+    .DinerTill__cover {
+      position: absolute;
+      inset: -0.15cqw;
+      display: grid;
+      place-items: center;
+      border: 0.22cqw solid #82a2a3;
+      border-radius: 1px;
+      box-shadow: none;
+      background: repeating-linear-gradient(120deg, #13232c55 0 70px, #8aa4ac22 70px 82px, #13232c55 82px 150px);
+    }
+
+    .DinerTill__seal {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 1cqw;
+      padding: 0.68cqw 2.9cqw;
+      font: bold 1.52cqw/1.35 Verdana, sans-serif;
+      background: #ebdfc3;
+      color: #4c352a;
+      border-radius: 1px;
+      border: 2px solid #fff3d4;
+      box-shadow: 0 2px #101c24;
+      transform: none;
+
+      strong {
+        display: block;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: 1.58cqw;
+        color: #812f2a;
+      }
+
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 1.7cqw;
+      }
+      &::after { left: auto; right: 0; background: repeating-linear-gradient(-45deg, #ad4439 0 5px, transparent 5px 10px); }
+    }
+
+    .DinerTill__padlock {
+      position: relative;
+      border-radius: 0;
+      background: var(--diner-lock) center / contain no-repeat;
+      image-rendering: pixelated;
+      box-shadow: none;
+      width: clamp(20px, 4.2cqw, 30px);
+      height: clamp(20px, 4.2cqw, 30px);
+    }
+
+    .DinerTill__blank {
+      min-height: 7.55cqw;
+      display: grid;
+      place-items: center;
+      border: var(--border-thickness-tiny) solid var(--till-rim);
+      border-radius: 0.65cqw;
+      background: repeating-linear-gradient(
+        var(--till-dark) 0 0.42cqw,
+        var(--diner-shadow) 0.42cqw 0.74cqw
+      );
+      box-shadow: inset 0 0.45cqw 0.65cqw var(--till-dark);
+      color: var(--diner-light);
+      font: bold 1.55cqw/1.2 Verdana, sans-serif;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .DinerTill__sheet--top {
+        transition: transform 155ms ease-out, filter 135ms ease-out;
+      }
+
+      .DinerTill__pulse {
+        animation: DinerTillEcho 1.45s ease-out both;
+      }
+
+      .DinerTill__pulse::before {
+        animation: DinerTillSweep 0.69s cubic-bezier(0.19, 0.75, 0.33, 1) both;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .DinerTill__note.Button:hover .DinerTill__sheet--top,
+      .DinerTill__note.Button:focus-visible .DinerTill__sheet--top,
+      .DinerTill__note.Button:active .DinerTill__sheet--top,
+      .DinerTill__key.Button:active,
+      .DinerTill__pager.Button:active {
+        transform: none;
+      }
+    }
+
+    @keyframes DinerTillEcho {
+      0% { opacity: 0; }
+      10%, 65% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes DinerTillSweep {
+      0% {
+        opacity: 0;
+        transform: translateX(-51%) skewX(-17deg);
+      }
+      26% {
+        opacity: 0.95;
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(58%) skewX(-17deg);
+      }
+    }
+
+    .DinerTill__keypad {
+      display: grid;
+      position: absolute;
+      inset: 5.6% 70.7% auto 8.7%;
+      height: 13.6%;
+      padding: 0.42cqw 0.62cqw 0.82cqw;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: 2cqw 1fr 1fr;
+      gap: 0.47cqw;
+      border-radius: 2px;
+      background: #1b2b35;
+    }
+    .DinerTill__keypad::before {
+      content: 'СНЯТЬ';
+      grid-column: span 3;
+      color: #d5d4c2;
+      letter-spacing: 0.18em;
+      text-indent: 0.18em;
+      font: 700 1.55cqw/2cqw var(--diner-type);
+      text-align: center;
+    }
+    .DinerTill__keypad button {
+      min-width: 0;
+      padding: 0;
+      color: #1e2831;
+      background: #d5d4c7;
+      font: bold 2cqw/1 Consolas, monospace;
+      border: 0;
+      border-radius: 1px;
+      box-shadow: inset 0 1px #fff8df, 0 2px #8f897e, 0 3px #16212a;
+      cursor: pointer;
+      position: relative;
+    }
+    .DinerTill__keypad button:disabled {
+      color: #939e9e;
+      background: #3a494e;
+      box-shadow: inset 0 1px #627477, 0 0.22cqw #1c2a33;
+      cursor: default;
+    }
+    .DinerTill__keypad button:enabled:is(:hover, :focus-visible) { background: var(--amber-key); }
+    .DinerTill__keypad button:enabled:active { translate: 0 0.31cqw; box-shadow: inset 0 1px #97512f; }
+    .DinerTill__keypad button:nth-child(-n+3) { margin-inline: 0.19cqw; }
+    .DinerTill__announcerLabel::after { height: 4px; background: #ad4439; }
+    .DinerTill__seal::before { background: repeating-linear-gradient(-45deg, #ad4439 0 5px, transparent 5px 10px); }
+
+    // Drawer notes and keypad buttons follow the same denomination order.
+    @for $i from 1 through 6 {
+      .DinerTill__keypad:has(button:nth-child(#{$i}):enabled:is(:hover, :focus-visible))
+      ~ .DinerTill__money .DinerTill__pocket:nth-child(#{$i}) .DinerTill__sheet--top {
+        filter: brightness(1.15) drop-shadow(0 3px 4px #06141b);
+        @media (prefers-reduced-motion: no-preference) {
+          transform: translateY(var(--till-lift, 11%));
+        }
+      }
+    }
+  }
+}

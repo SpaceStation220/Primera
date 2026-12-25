@@ -198,13 +198,17 @@
 /obj/item/reagent_containers/cup/bowl/Initialize(mapload)
 	. = ..()
 	RegisterSignal(src, COMSIG_ATOM_REAGENT_EXAMINE, PROC_REF(reagent_special_examine))
-	AddComponent(/datum/component/ingredients_holder, /obj/item/food/salad/empty, CUSTOM_INGREDIENT_ICON_FILL, max_ingredients = 6)
+	add_salad_holder()
 	AddComponent( \
 		/datum/component/takes_reagent_appearance, \
 		on_icon_changed = CALLBACK(src, PROC_REF(on_cup_change)), \
 		on_icon_reset = CALLBACK(src, PROC_REF(on_cup_reset)), \
 		base_container_type = /obj/item/reagent_containers/cup/bowl, \
 	)
+
+/// A custom bowl can supply its own ingredient text without replacing the soup component.
+/obj/item/reagent_containers/cup/bowl/proc/add_salad_holder()
+	AddComponent(/datum/component/ingredients_holder, /obj/item/food/salad/empty, CUSTOM_INGREDIENT_ICON_FILL, max_ingredients = 6)
 
 /obj/item/reagent_containers/cup/bowl/on_cup_change(datum/glass_style/style)
 	. = ..()
@@ -228,7 +232,7 @@
 	var/list/soups_found = list()
 	for(var/datum/reagent/current_reagent as anything in reagents.reagent_list)
 		if(istype(current_reagent, /datum/reagent/consumable/nutriment/soup))
-			soups_found += "&bull; [round(current_reagent.volume, 0.01)] units of [current_reagent.name]"
+			soups_found += current_reagent
 		else
 			unknown_volume += current_reagent.volume
 
@@ -236,12 +240,16 @@
 		// There was no soup in the pot, do normal examine
 		return
 
+	describe_soups(examine_list, soups_found, unknown_volume)
+	return STOP_GENERIC_REAGENT_EXAMINE
+
+/// Only identified soups reach the presentation step. Other contents stay anonymous.
+/obj/item/reagent_containers/cup/bowl/proc/describe_soups(list/examine_list, list/soups_found, unknown_volume)
 	examine_list += "Inside, you can see:"
-	examine_list += soups_found
+	for(var/datum/reagent/soup as anything in soups_found)
+		examine_list += "&bull; [round(soup.volume, 0.01)] units of [soup.name]"
 	if(unknown_volume > 0)
 		examine_list += "&bull; [round(unknown_volume, 0.01)] units of unknown reagents"
-
-	return STOP_GENERIC_REAGENT_EXAMINE
 
 // empty salad for custom salads
 /obj/item/food/salad/empty
