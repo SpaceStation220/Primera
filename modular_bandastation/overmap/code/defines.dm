@@ -1,3 +1,7 @@
+#define ACCESS_HERMES "hermes"
+#define ACCESS_HERMES_ARMORY "hermes_armory"
+#define ACCESS_HERMES_ENGINEER "hermes_engineer"
+
 /// Astronomical units per sector unit, for crew-facing distances.
 #define OVERMAP_SPACE_AU_SCALE 0.001
 /// Refresh interval for the gunnery chart and maximum age of shared chart data.
@@ -128,3 +132,79 @@
 
 /// Local to the Comet's doors and standard ship equipment.
 #define ACCESS_COMET_CREW "comet_crew"
+/// Contract states, reputation changes, offer cadence and shared booking limits.
+// Display-only cache lifetimes. Server-side effects must validate fresh state.
+#define FREIGHT_INFRASTRUCTURE_CACHE_TTL (2 SECONDS)
+#define FREIGHT_ROUTE_CACHE_TTL (2 SECONDS)
+#define FREIGHT_CAMERA_CACHE_TTL (2 SECONDS)
+#define FREIGHT_CAMERA_VIEW_CACHE_TTL (1 SECONDS)
+#define TRADE_HUB_PAD_CACHE_TTL (1 SECONDS)
+/// Ship data changed. Optional scope is "bank" or "freight", null refreshes both.
+#define COMSIG_OVERMAP_SHIP_UI_CHANGED "overmap_ship_ui_changed"
+#define FREIGHT_CREW_CACHE_TTL (5 SECONDS)
+
+#define ACCESS_FREIGHT_PASSENGER "freight_passenger"
+
+#define FREIGHT_KIND_CRATE "crate"
+#define FREIGHT_KIND_HEAVY "heavy"
+#define FREIGHT_KIND_PASSENGER "passenger"
+
+#define FREIGHT_CONTRACT_ACTIVE "active"
+#define FREIGHT_CONTRACT_FAILED "failed"
+#define FREIGHT_CONTRACT_COMPLETED "completed"
+#define FREIGHT_CONTRACT_NEUTRALIZED "neutralized"
+#define FREIGHT_CONTRACT_HISTORY (5 MINUTES)
+#define FREIGHT_REPUTATION_NEUTRAL 50
+#define FREIGHT_REPUTATION_NEUTRAL_MIN 40
+#define FREIGHT_REPUTATION_SUCCESS 10
+#define FREIGHT_REPUTATION_FAILURE 15
+#define FREIGHT_PATROL_BOUNTY 2000
+#define FREIGHT_PASSENGER_REPUTATION_FAILURE 25
+#define FREIGHT_EXPRESS_CHANCE 25
+#define FREIGHT_ROUTE_BONUS 50
+#define FREIGHT_DISTANCE_STEP 600
+#define FREIGHT_DISTANCE_MAX_STEPS 4
+#define FREIGHT_STANDARD_DURATION (20 MINUTES)
+#define FREIGHT_EXPRESS_DURATION (10 MINUTES)
+#define FREIGHT_OFFER_REFRESH (5 MINUTES)
+/// Lifetime of a single board offer; each slot expires and refills independently.
+#define FREIGHT_OFFER_LIFETIME_MIN (5 MINUTES)
+#define FREIGHT_OFFER_LIFETIME_MAX (15 MINUTES)
+/// Delay before a consumed board slot is refilled with the next candidate.
+#define FREIGHT_BOARD_REFILL_MIN (1 MINUTES)
+#define FREIGHT_BOARD_REFILL_MAX (5 MINUTES)
+/// Bank permissions must never be overwritten by the logistics app.
+#define FREIGHT_BANK_PERMISSIONS list("FINANCE_VIEW", "PAYROLL", "PURCHASE")
+/// Ship-wide cooldown between taking freight orders.
+#define FREIGHT_OFFER_ACCEPT_COOLDOWN (5 SECONDS)
+/// Simultaneous floor markings required for the minor vandalism objective.
+#define FREIGHT_MESS_GOAL 18
+#define FREIGHT_AUDIT_INTERVAL (2 SECONDS)
+/// Starting number of simultaneous contracts (including reservations) and the progression ceiling.
+#define FREIGHT_BASE_ACTIVE_CONTRACTS 4
+#define FREIGHT_MAX_ACTIVE_CONTRACTS 10
+/// Average standing across all corporate and passenger scales unlocks one extra contract slot per step.
+#define FREIGHT_CAPACITY_THRESHOLD_FIRST 55
+#define FREIGHT_CAPACITY_THRESHOLD_STEP 5
+#define FREIGHT_CAPACITY_THRESHOLD_LAST 80
+
+/// Passenger contracts get more time for manual boarding and terminal handoff.
+#define FREIGHT_PASSENGER_STANDARD_DURATION (40 MINUTES)
+#define FREIGHT_PASSENGER_EXPRESS_DURATION (20 MINUTES)
+/// One percentile roll per consignment. Quiet legs only expand the minor tier.
+#define FREIGHT_MAJOR_CHANCE 5
+#define FREIGHT_BONUS_CHANCE 5
+#define FREIGHT_MINOR_CHANCE 35
+#define FREIGHT_FULL_CREW_MIN 3
+#define FREIGHT_SMALL_CREW_DIVISOR 5
+#define FREIGHT_STOWAWAY_POLL_TIME (20 SECONDS)
+#define FREIGHT_INCIDENT_DELAY_MIN (15 SECONDS)
+#define FREIGHT_INCIDENT_DELAY_MAX (75 SECONDS)
+#define FREIGHT_INCIDENT_SPACING (30 SECONDS)
+#define FREIGHT_MAX_ALARMS 2
+/// Standing loss for failing one minor cargo minigame.
+#define FREIGHT_MINIGAME_REPUTATION_PENALTY 3
+
+/// A free delivery-board notice leaves the board unless its author extends it.
+#define DELIVERY_ORDER_LIFETIME (30 MINUTES)
+#define DELIVERY_ORDER_EXTENSION (30 MINUTES)
