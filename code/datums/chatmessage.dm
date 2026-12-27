@@ -322,7 +322,6 @@
 	SIGNAL_HANDLER
 	SET_PLANE(message, RUNECHAT_PLANE, new_turf)
 
-/// Optional sprite bounds for speakers whose text should sit above the entire frame.
 /atom/proc/get_runechat_dimensions()
 	return null
 

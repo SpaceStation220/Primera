@@ -323,7 +323,6 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 
 	var/atom/movable/speech_origin = get_speech_origin()
 	if(speech_origin != src)
-		// Radio delivery may still hold the original modifiers.
 		message_mods = message_mods.Copy()
 		message_mods[MODE_SPEECH_ORIGIN] = speech_origin
 
@@ -345,7 +344,6 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 	return TRUE
 
 
-/// Where local speech is emitted. The mob remains the speaker for identity and language.
 /mob/living/proc/get_speech_origin()
 	return src
 

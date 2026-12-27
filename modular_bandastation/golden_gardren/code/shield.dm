@@ -23,7 +23,6 @@
 	forward_grid.pixel_w = overlay_offset_w
 	forward_grid.pixel_z = overlay_offset_z
 
-	// Durand's north frame only has a rim. Fill it behind the hull up to the original crest.
 	var/static/icon/full_grid = icon('icons/mob/effects/durand_shield.dmi', "shield", SOUTH)
 	rear_grid = mutable_appearance(full_grid)
 	rear_grid.transform = matrix().Scale(overlay_scale, overlay_scale * 38 / 32)

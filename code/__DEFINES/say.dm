@@ -88,7 +88,6 @@
 #define MODE_SPEAKER_NAME_OVERRIDE "speaker_name_override"
 /// Override the mob's gender
 #define MODE_SPEAKER_GENDER_OVERRIDE "speaker_gender_override"
-/// Physical origin of local speech when the speaker is controlling a remote device.
 #define MODE_SPEECH_ORIGIN "speech_origin"
 
 // BANDASTATION ADDITION START - TTS

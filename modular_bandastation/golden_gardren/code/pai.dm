@@ -261,7 +261,6 @@
 	if(was_installed && !QDELETED(ejected) && drop_turf)
 		ejected.forceMove(drop_turf)
 
-/// The installer operates the host port. Dragging from outside also requires reaching the other chassis.
 /datum/golden_gardren_pai/proc/can_pair_with(obj/vehicle/sealed/mecha/golden_gardren_base/neighbor, mob/living/user, automatic)
 	if(QDELETED(src) || QDELETED(host) || host.pai_link != src || combined || transferring || (golden && gardren) || (automatic && !usable()))
 		return FALSE
