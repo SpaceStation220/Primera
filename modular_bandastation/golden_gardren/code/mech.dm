@@ -47,6 +47,9 @@
 	RegisterSignal(src, COMSIG_CLICK_ALT_SECONDARY, PROC_REF(on_crew_eject_pai))
 	RegisterSignal(src, COMSIG_MOUSEDROPPED_ONTO, PROC_REF(on_crew_link_pai))
 
+/obj/vehicle/sealed/mecha/golden_gardren_base/get_runechat_dimensions()
+	return get_icon_dimensions(icon)
+
 /obj/vehicle/sealed/mecha/golden_gardren_base/update_overlays()
 	. = ..()
 	if(length(occupants) && COOLDOWN_FINISHED(src, transformation_cooldown))
