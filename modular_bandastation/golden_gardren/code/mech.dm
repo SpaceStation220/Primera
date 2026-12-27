@@ -50,9 +50,14 @@
 /obj/vehicle/sealed/mecha/golden_gardren_base/get_runechat_dimensions()
 	return get_icon_dimensions(icon)
 
+/obj/vehicle/sealed/mecha/golden_gardren_base/get_mecha_occupancy_state()
+	if(pai_link?.controlled == src)
+		return base_icon_state
+	return ..()
+
 /obj/vehicle/sealed/mecha/golden_gardren_base/update_overlays()
 	. = ..()
-	if(length(occupants) && COOLDOWN_FINISHED(src, transformation_cooldown))
+	if(icon_state == base_icon_state && COOLDOWN_FINISHED(src, transformation_cooldown))
 		. += emissive_appearance(icon, "[base_icon_state]-glow", src, alpha = src.alpha)
 	if(summon_jets_active)
 		var/mutable_appearance/jets = mutable_appearance('modular_bandastation/golden_gardren/icons/summon_jets.dmi', base_icon_state)

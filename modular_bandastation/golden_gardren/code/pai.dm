@@ -152,6 +152,10 @@
 		to_chat(pai, span_notice("Управление передано вам: [target.name][target == combined ? (flags & VEHICLE_CONTROL_DRIVE ? " — пилот" : " — стрелок") : ""]."))
 	if(!QDELETED(previous))
 		previous.drop_unmanned_systems()
+		if(previous != controlled)
+			previous.update_appearance(UPDATE_ICON)
+	if(controlled && controlled != previous)
+		controlled.update_appearance(UPDATE_ICON)
 	update_eye()
 
 /datum/golden_gardren_pai/proc/update_eye()
