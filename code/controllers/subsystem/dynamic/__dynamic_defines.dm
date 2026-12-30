@@ -8,14 +8,21 @@
 /// Configuring "latejoin" type rulesets
 #define LATEJOIN "latejoin"
 
-/// Lower end for how many of a ruleset type can be selected
-#define LOW_END "low"
-/// Upper end for how many of a ruleset type can be selected
-#define HIGH_END "high"
-/// Population threshold for ruleset types - below this, only a quarter of the low to high end is used
-#define HALF_RANGE_POP_THRESHOLD "half_range_pop_threshold"
-/// Population threshold for ruleset types - below this, only a half of the low to high end is used
-#define FULL_RANGE_POP_THRESHOLD "full_range_pop_threshold"
+// Budget pools use stable balance keys independent of ruleset scheduling categories.
+/// Opening points for purchases prepared before job distribution.
+#define DYNAMIC_BUDGET_ROUNDSTART "roundstart"
+/// Accrued points shared by light and heavy midround purchases.
+#define DYNAMIC_BUDGET_MIDROUND "midround"
+/// Arrival points and roundstart rollover, also available for midround shortfalls.
+#define DYNAMIC_BUDGET_LATEJOIN "latejoin"
+
+/// A defeated wizard supplies news when no team has a result.
+#define DYNAMIC_RESULT_WIZARD 1
+/// A cult's outcome takes precedence over individual defeats.
+#define DYNAMIC_RESULT_CULT 2
+/// Nuclear operations take precedence over other Dynamic outcomes.
+#define DYNAMIC_RESULT_NUCLEAR 3
+
 /// Round time threshold for which a ruleset type will be selected
 #define TIME_THRESHOLD "time_threshold"
 /// Lower end for cooldown duration for a ruleset type
@@ -46,16 +53,41 @@
 /// Applied to rulesets which intentionally share a pref_flag with another rulesets
 /// Denotes multiple rulesets which abide by the same preference, but are each a variation of some base ruleset
 #define RULESET_VARIATION (1<<3)
+/// Individual roundstart role eligible for the shared mass purchase draw.
+#define RULESET_MASS_PURCHASABLE (1<<4)
+/// Administrators may grant this roundstart role to an existing crew member during play.
+#define RULESET_LIVE_RECRUITMENT (1<<5)
 
 /// Href for cancelling midround rulesets before execution
-#define MIDROUND_CANCEL_HREF(...) "(<a href='byond://?src=[REF(src)];admin_cancel_midround=[REF(picked_ruleset)]'>CANCEL</a>)"
+#define MIDROUND_CANCEL_HREF(purchase) "(<a href='byond://?src=[REF(src)];admin_cancel_midround=[REF(purchase)]'>CANCEL</a>)"
 /// Href for rerolling midround rulesets before execution
-#define MIDROUND_REROLL_HREF(rulesets) "[length(rulesets) \
-	? "(<a href='byond://?src=[REF(src)];admin_reroll=[REF(picked_ruleset)]'>SOMETHING ELSE</a>)" \
+#define MIDROUND_REROLL_HREF(purchase, rulesets) "[length(rulesets) > 1 \
+	? "(<a href='byond://?src=[REF(src)];admin_reroll=[REF(purchase)]'>SOMETHING ELSE</a>)" \
 	: "([span_tooltip("There are no more rulesets to pick from!", "NOTHING ELSE")])"\
 ]"
 
+/// Value returned when an administrator cancels purchase configuration.
 #define RULESET_CONFIG_CANCEL "Cancel"
 
 /// Used to easily get a config entry for a dynamic ruleset or tier
 #define GET_DYNAMIC_CONFIG(some_typepath, var_name) SSdynamic.get_config_value(some_typepath, NAMEOF(some_typepath, ##var_name), some_typepath::##var_name)
+
+/// Delivery failed without leaving a live deployment.
+#define DYNAMIC_REFUND 0
+/// Delivery met the strategy's requirements.
+#define DYNAMIC_COMMIT 1
+/// A partial team could not be safely rolled back.
+#define DYNAMIC_COMMIT_DEGRADED 2
+
+/// The attempt is waiting for selection, scheduling or funding.
+#define PURCHASE_PENDING "pending"
+/// Candidate collection and reservation are underway.
+#define PURCHASE_PREPARING "preparing"
+/// The roster is reserved and waiting for execution.
+#define PURCHASE_PREPARED "prepared"
+/// Final validation and role delivery are underway.
+#define PURCHASE_EXECUTING "executing"
+/// Delivery has committed and the final charge has been settled.
+#define PURCHASE_COMPLETED "completed"
+/// The attempt ended without a charge and released its reservation.
+#define PURCHASE_CANCELLED "cancelled"

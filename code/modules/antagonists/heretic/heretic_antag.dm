@@ -58,8 +58,6 @@
 	var/unlimited_blades = FALSE
 	/// Whether we are allowed to ascend
 	var/feast_of_owls = FALSE
-	/// Whether we give this antagonist objectives on gain.
-	var/give_objectives = TRUE
 	/// Whether we've ascended! (Completed one of the final rituals)
 	var/ascended = FALSE
 	/// Whether we're drawing a rune or not
@@ -349,11 +347,15 @@
 			path_info += list(path.get_ui_data(src, HERETIC_KNOWLEDGE_START))
 			qdel(path)
 
-	if(give_objectives)
-		var/datum/objective/pick_path/pick_a_path = new()
-		pick_a_path.owner = owner
-		objectives += pick_a_path
+	return ..()
 
+/datum/antagonist/heretic/forge_objectives()
+	// Choosing a path replaces this prompt with the path's primary objectives.
+	var/datum/objective/pick_path/pick_a_path = new
+	pick_a_path.owner = owner
+	objectives += pick_a_path
+
+/datum/antagonist/heretic/on_objectives_ready()
 	for(var/starting_knowledge in GLOB.heretic_start_knowledge)
 		gain_knowledge(starting_knowledge, HERETIC_KNOWLEDGE_START, update = FALSE)
 
@@ -361,8 +363,6 @@
 
 	ADD_TRAIT(owner, TRAIT_SEE_BLESSED_TILES, REF(src))
 	addtimer(CALLBACK(src, PROC_REF(passive_influence_gain)), passive_gain_timer) // Gain +1 knowledge every 20 minutes.
-
-	return ..()
 
 /datum/antagonist/heretic/on_removal()
 	if(owner.current)

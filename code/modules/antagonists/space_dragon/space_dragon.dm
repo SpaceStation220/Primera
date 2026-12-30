@@ -66,7 +66,6 @@
 	summon.update_explanation_text()
 
 /datum/antagonist/space_dragon/on_gain()
-	forge_objectives()
 	rift_ability = new()
 	locate_rift_ability = new()
 	owner.set_assigned_role(SSjob.get_job_type(/datum/job/space_dragon))

@@ -13,10 +13,6 @@
 	/// consume count for statistics
 	var/consume_count = 0
 
-/datum/antagonist/slaughter/on_gain()
-	forge_objectives()
-	. = ..()
-
 /datum/antagonist/slaughter/greet()
 	. = ..()
 	owner.announce_objectives()

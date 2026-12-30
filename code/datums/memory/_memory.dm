@@ -301,8 +301,8 @@
 
 	// This can be signalized or something in the future
 	var/datum/antagonist/obsessed/creeper = memorizer_mind.has_antag_datum(/datum/antagonist/obsessed)
-	if(creeper && creeper.trauma.obsession)
-		crew_member = creeper.trauma.obsession //ALWAYS ENGRAVE MY OBSESSION!
+	if(creeper && creeper.obsession)
+		crew_member = creeper.obsession //ALWAYS ENGRAVE MY OBSESSION!
 
 	// Get a random crewmember
 	else

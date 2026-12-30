@@ -48,6 +48,17 @@
 		return FALSE
 	return TRUE
 
+/**
+ * Process lobby requests to refresh, cancel or select a token role.
+ *
+ * Rechecks the active selection after account and ban lookups. A successful selection records a preference for Dynamic to consider at roundstart.
+ *
+ * Arguments:
+ * * action - Action sent by the panel.
+ * * params - Parameters supplied with the action.
+ * * ui - Existing TGUI session, if one is open.
+ * * state - Access policy for this TGUI session.
+ */
 /datum/controller/subsystem/central/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -86,10 +97,8 @@
 				antag_token_selecting -= player_ckey
 				return TRUE
 			var/role_type = antag_token_roles[role_id]
-			var/datum/dynamic_ruleset/roundstart/role = new role_type(SSdynamic.get_config())
-			role.antag_token_ckey = player_ckey
-			var/eligible = !(role.type in SSdynamic.admin_disabled_rulesets) && length(role.trim_candidates(list(player)))
-			qdel(role)
+			var/datum/dynamic_ruleset/roundstart/role = SSdynamic.get_ruleset(role_type)
+			var/eligible = !(role.type in SSdynamic.admin_disabled_rulesets) && length(role.trim_candidates(list(player), explicit_opt_in = TRUE))
 			if(antag_token_selecting[player_ckey] != selection_id)
 				return TRUE
 			// Role bans can query SQL and yield; the lobby and global switch must still agree.

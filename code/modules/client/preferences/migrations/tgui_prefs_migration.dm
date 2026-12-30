@@ -30,12 +30,14 @@
 
 	key_bindings = new_key_bindings
 
-// Before tgui preferences menu, "traitor" would handle both roundstart, midround, and latejoin.
-// These were split apart.
+/**
+ * Expand legacy role preferences into their separate recruitment categories.
+ *
+ * Players who opted into a combined role retain its corresponding midround or latejoin preferences.
+ */
 /datum/preferences/proc/migrate_antagonists()
 	migrate_antagonist(ROLE_MALF, list(ROLE_MALF_MIDROUND))
 	migrate_antagonist(ROLE_OPERATIVE, list(ROLE_OPERATIVE_MIDROUND, ROLE_LONE_OPERATIVE))
-	migrate_antagonist(ROLE_REV_HEAD, list(ROLE_PROVOCATEUR))
 	migrate_antagonist(ROLE_TRAITOR, list(ROLE_SYNDICATE_INFILTRATOR, ROLE_SLEEPER_AGENT))
 	migrate_antagonist(ROLE_WIZARD, list(ROLE_WIZARD_MIDROUND))
 

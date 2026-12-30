@@ -19,8 +19,6 @@
 	return preview
 
 /datum/antagonist/shadow_demon/on_gain()
-	if(!length(objectives))
-		forge_objectives()
 	owner.set_assigned_role(SSjob.get_job_type(/datum/job/shadow_demon))
 	return ..()
 
@@ -33,6 +31,9 @@
 	owner.announce_objectives()
 
 /datum/antagonist/shadow_demon/forge_objectives()
+	if(length(objectives))
+		return
+
 	var/datum/objective/shadow_demon/objective = new
 	objective.owner = owner
 	objectives += objective

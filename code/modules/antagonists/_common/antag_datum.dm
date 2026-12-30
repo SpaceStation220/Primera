@@ -22,6 +22,8 @@ GLOBAL_LIST_EMPTY(antagonists)
 	var/replace_banned = TRUE
 	///List of the objective datums that this role currently has, completing all objectives at round-end will cause this antagonist to greentext.
 	var/list/objectives = list()
+	/// Whether the base on_gain() calls forge_objectives() before greeting the player.
+	var/give_objectives = TRUE
 	///String dialogue that is added to the player's in-round notes and memories regarding specifics of that antagonist, eg. the nuke code for nuke ops, or your unlock code for traitors.
 	var/antag_memory = ""
 	///typepath of moodlet that the mob will gain when granted this antagonist type.
@@ -254,6 +256,18 @@ GLOBAL_LIST_EMPTY(antagonists)
 		CRASH("[src] ran on_gain() without a mind")
 	if(!owner.current)
 		CRASH("[src] ran on_gain() on a mind without a mob")
+
+	// Objective generation and role setup can suspend while polling or loading a map.
+	var/mob/living/recipient = owner.current
+	if(give_objectives)
+		forge_objectives()
+		if(QDELETED(src) || QDELETED(recipient) || owner?.current != recipient)
+			return
+
+	on_objectives_ready()
+	if(QDELETED(src) || QDELETED(recipient) || owner?.current != recipient)
+		return
+
 	if(ui_name)//in the future, this should entirely replace greet.
 		info_button = new(src)
 		if(antag_flags & ANTAG_OBSERVER_VISIBLE_PANEL)
@@ -595,8 +609,13 @@ GLOBAL_LIST_EMPTY(antagonists)
 		objective_count++
 	return objective_data
 
-/// Used to create objectives for the antagonist.
+/// Generate initial objectives after owner validation and before the greeting and info panel.
+/// Roles that require a different stage or external input disable the automatic call with give_objectives.
 /datum/antagonist/proc/forge_objectives()
+	return
+
+/// Finish role setup before the greeting and info panel, even when automatic objectives are disabled.
+/datum/antagonist/proc/on_objectives_ready()
 	return
 
 /**

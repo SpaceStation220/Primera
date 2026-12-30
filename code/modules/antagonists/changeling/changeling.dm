@@ -18,8 +18,6 @@
 	hardcore_random_bonus = TRUE
 	stinger_sound = 'sound/music/antag/ling_alert.ogg'
 
-	/// Whether to give this changeling objectives or not
-	var/give_objectives = TRUE
 	/// Weather we assign objectives which compete with other lings
 	var/competitive_objectives = FALSE
 
@@ -128,8 +126,6 @@
 	create_emporium()
 	create_innate_actions()
 	create_initial_profile()
-	if(give_objectives)
-		forge_objectives()
 	owner.current.get_language_holder().omnitongue = TRUE
 	return ..()
 

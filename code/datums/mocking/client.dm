@@ -39,6 +39,9 @@
 	var/typing_indicators
 	var/window_scaling
 
+	/// Whether the mock account is restricted to an interview.
+	var/interviewee = FALSE
+
 	var/fully_created = FALSE
 
 	var/static/mock_client_uid = 0
@@ -76,6 +79,10 @@
 
 /datum/client_interface/proc/IsByondMember()
 	return FALSE
+
+/// Mock accounts meet age requirements unless a fixture overrides this check.
+/datum/client_interface/proc/get_remaining_days(days_needed)
+	return 0
 
 /datum/client_interface/proc/set_macros()
 	return

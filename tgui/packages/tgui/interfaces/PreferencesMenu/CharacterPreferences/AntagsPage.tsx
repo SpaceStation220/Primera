@@ -98,8 +98,9 @@ function AntagSelection(props: AntagSelectionProps) {
     >
       <Stack className={className} wrap>
         {props.antagonists.map((antagonist) => {
-          const isBanned =
-            data.antag_bans && data.antag_bans.indexOf(antagonist.key) !== -1;
+          const isBanned = data.antag_bans?.includes(
+            antagonist.banKey ?? antagonist.key,
+          );
 
           const daysLeft = data.antag_days_left?.[antagonist.key] || 0;
 

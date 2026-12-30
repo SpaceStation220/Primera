@@ -122,7 +122,7 @@
 	QDEL_NULL(antag_hud)
 	QDEL_LIST_ASSOC_VAL(memories)
 	QDEL_NULL(memory_panel)
-	QDEL_LIST(antag_datums)
+	QDEL_LAZYLIST(antag_datums)
 	set_current(null)
 	return ..()
 

@@ -21,6 +21,8 @@
 #define COMSIG_GLOB_MOB_CREATED "!mob_created"
 /// BANDASTATION ADDITION: sent before cryogenic storage or AI unloading removes a character: (datum/mind/departing_mind)
 #define COMSIG_GLOB_MIND_ENTERED_CRYO "!mind_entered_cryo"
+/// Sent when an observer confirms DNR, before detaching from the character: (datum/mind/departing_mind)
+#define COMSIG_GLOB_MIND_DNR "!mind_dnr"
 /// mob died somewhere : (mob/living, gibbed)
 #define COMSIG_GLOB_MOB_DEATH "!mob_death"
 /// global living say plug - use sparingly: (mob/speaker , message)

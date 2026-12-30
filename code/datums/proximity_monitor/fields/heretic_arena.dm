@@ -291,10 +291,6 @@ GLOBAL_LIST_EMPTY(heretic_arenas)
 	antag_hud_name = "brainwashed"
 	antag_flags = ANTAG_FAKE
 
-/datum/antagonist/heretic_arena_participant/on_gain()
-	forge_objectives()
-	return ..()
-
 /datum/antagonist/heretic_arena_participant/forge_objectives()
 	var/datum/objective/survive = new /datum/objective
 	survive.owner = owner

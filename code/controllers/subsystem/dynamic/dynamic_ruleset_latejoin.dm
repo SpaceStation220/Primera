@@ -1,28 +1,51 @@
+/**
+ * Offers an individual role to a character entering the round.
+ *
+ * Each attempt checks the arriving player's assigned job before delivery.
+ */
 /datum/dynamic_ruleset/latejoin
-	min_antag_cap = 1
-	max_antag_cap = 1
 	repeatable = TRUE
 
-/datum/dynamic_ruleset/latejoin/set_config_value(nvar, nval)
-	if(nvar == NAMEOF(src, min_antag_cap) || nvar == NAMEOF(src, max_antag_cap))
-		return FALSE
-	return ..()
-
-/datum/dynamic_ruleset/latejoin/vv_edit_var(var_name, var_value)
-	if(var_name == NAMEOF(src, min_antag_cap) || var_name == NAMEOF(src, max_antag_cap))
-		return FALSE
-	return ..()
-
+/**
+ * Require a mind and an assigned job outside the role blacklist.
+ *
+ * Arguments:
+ * * candidate - Player being evaluated for the role.
+ * * candidate_client - Client associated with the candidate during validation.
+ */
 /datum/dynamic_ruleset/latejoin/is_valid_candidate(mob/candidate, client/candidate_client)
-	if(isnull(candidate.mind))
+	if(!candidate.mind?.assigned_role)
 		return FALSE
 	if(candidate.mind.assigned_role.title in get_blacklisted_roles())
 		return FALSE
 	return ..()
 
+/datum/dynamic_ruleset/latejoin/passes_candidate_roll(mob/candidate)
+	if(!CONFIG_GET(flag/antag_weighted_selection))
+		return TRUE
+
+	var/base_weight = CONFIG_GET(number/antag_base_weight)
+	var/candidate_key = candidate.ckey
+	var/current_weight = get_candidate_weight(candidate_key)
+	var/selection_chance = 100 * current_weight / base_weight
+
+	if(prob(selection_chance))
+		return TRUE
+
+	if(CONFIG_GET(flag/log_antag_candidate_weight))
+		log_dynamic("[config_tag]: Candidate [candidate_key] failed latejoin weight check ([selection_chance]%)")
+
+	return FALSE
+
+/**
+ * Offers the traitor role to an eligible arrival.
+ *
+ * Uses the infiltrator preference and the traitor job ban.
+ */
 /datum/dynamic_ruleset/latejoin/traitor
 	name = "Traitor"
 	config_tag = "Latejoin Traitor"
+	cost = 10
 	preview_antag_datum = /datum/antagonist/traitor
 	pref_flag = ROLE_SYNDICATE_INFILTRATOR
 	jobban_flag = ROLE_TRAITOR
@@ -32,12 +55,24 @@
 		JOB_HEAD_OF_PERSONNEL,
 	)
 
+/**
+ * Grant the arriving player the traitor role.
+ *
+ * Arguments:
+ * * candidate - Selected mind for this assignment.
+ */
 /datum/dynamic_ruleset/latejoin/traitor/assign_role(datum/mind/candidate)
 	candidate.add_antag_datum(/datum/antagonist/traitor)
 
+/**
+ * Offers an eligible arrival the changeling role.
+ *
+ * The purchase uses the latejoin pool.
+ */
 /datum/dynamic_ruleset/latejoin/changeling
 	name = "Changeling"
 	config_tag = "Latejoin Changeling"
+	cost = 15
 	preview_antag_datum = /datum/antagonist/changeling
 	pref_flag = ROLE_STOWAWAY_CHANGELING
 	jobban_flag = ROLE_CHANGELING
@@ -47,66 +82,46 @@
 		JOB_HEAD_OF_PERSONNEL,
 	)
 
+/**
+ * Grant the arriving player the changeling role.
+ *
+ * Arguments:
+ * * candidate - Selected mind for this assignment.
+ */
 /datum/dynamic_ruleset/latejoin/changeling/assign_role(datum/mind/candidate)
 	candidate.add_antag_datum(/datum/antagonist/changeling)
 
-/datum/dynamic_ruleset/latejoin/revolution
-	name = "Revolution"
-	config_tag = "Latejoin Revolution"
-	preview_antag_datum = /datum/antagonist/rev/head
-	pref_flag = ROLE_PROVOCATEUR
-	jobban_flag = ROLE_REV_HEAD
-	ruleset_flags = RULESET_HIGH_IMPACT
-	weight = 1
-	min_pop = 30
-	repeatable = FALSE
-	/// How many heads of staff are required to be on the station for this to be selected
-	var/heads_necessary = 3
+/**
+ * Offers an eligible arrival the vampire role.
+ *
+ * The character's actual species determines compatibility.
+ */
+/datum/dynamic_ruleset/latejoin/vampire
+	name = "Vampire"
+	config_tag = "Latejoin Vampire"
+	cost = 15
+	preview_antag_datum = /datum/antagonist/vampire
+	pref_flag = ROLE_VAMPIRE_LATEJOIN
+	jobban_flag = ROLE_VAMPIRE
+	weight = 3
+	min_pop = 3
+	blacklisted_roles = list(JOB_CHAPLAIN, JOB_HEAD_OF_PERSONNEL)
 
-/datum/dynamic_ruleset/latejoin/revolution/can_be_selected()
-	if(GLOB.revolution_handler)
-		return FALSE
-	var/head_check = 0
-	for(var/mob/player as anything in get_active_player_list(alive_check = TRUE, afk_check = TRUE))
-		if (player.mind.assigned_role.job_flags & JOB_HEAD_OF_STAFF)
-			head_check++
-	return head_check >= heads_necessary
+/**
+ * Require a compatible human body as well as normal latejoin eligibility.
+ *
+ * Arguments:
+ * * candidate - Player being evaluated for the role.
+ * * candidate_client - Client associated with the candidate during validation.
+ */
+/datum/dynamic_ruleset/latejoin/vampire/is_valid_candidate(mob/living/carbon/human/candidate, client/candidate_client)
+	return istype(candidate) && candidate.dna?.species?.is_vampire_compatible() && ..()
 
-/datum/dynamic_ruleset/latejoin/revolution/get_always_blacklisted_roles()
-	. = ..()
-	for(var/datum/job/job as anything in SSjob.all_occupations)
-		if(job.job_flags & JOB_HEAD_OF_STAFF)
-			. |= job.title
-
-/datum/dynamic_ruleset/latejoin/revolution/assign_role(datum/mind/candidate)
-	LAZYADD(candidate.special_roles, "Dormant Head Revolutionary")
-	addtimer(CALLBACK(src, PROC_REF(reveal_head), candidate), 1 MINUTES, TIMER_DELETE_ME)
-
-/datum/dynamic_ruleset/latejoin/revolution/proc/reveal_head(datum/mind/candidate)
-	LAZYREMOVE(candidate.special_roles, "Dormant Head Revolutionary")
-
-	var/head_check = 0
-	for(var/mob/player as anything in get_active_player_list(alive_check = TRUE, afk_check = TRUE))
-		if(player.mind?.assigned_role.job_flags & JOB_HEAD_OF_STAFF)
-			head_check++
-
-	if(head_check < heads_necessary - 1) // little bit of leeway
-		SSdynamic.unreported_rulesets += src
-		name += " (Canceled)"
-		log_dynamic("[config_tag]: Not enough heads of staff were present to start a revolution.")
-		return
-
-	if(!can_be_headrev(candidate))
-		SSdynamic.unreported_rulesets += src
-		name += " (Canceled)"
-		log_dynamic("[config_tag]: [key_name(candidate)] was ineligible after the timer expired. Ruleset canceled.")
-		message_admins("[config_tag]: [key_name(candidate)] was ineligible after the timer expired. Ruleset canceled.")
-		return
-
-	GLOB.revolution_handler ||= new()
-	var/datum/antagonist/rev/head/new_head = new()
-	new_head.give_flash = TRUE
-	new_head.give_hud = TRUE
-	new_head.remove_clumsy = TRUE
-	candidate.add_antag_datum(new_head, GLOB.revolution_handler.revs)
-	GLOB.revolution_handler.start_revolution()
+/**
+ * Grant the arriving player the vampire role.
+ *
+ * Arguments:
+ * * candidate - Selected mind for this assignment.
+ */
+/datum/dynamic_ruleset/latejoin/vampire/assign_role(datum/mind/candidate)
+	candidate.add_antag_datum(/datum/antagonist/vampire)

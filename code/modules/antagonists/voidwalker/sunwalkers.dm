@@ -15,11 +15,6 @@
 	. = ..()
 	owner.announce_objectives()
 
-/datum/antagonist/sunwalker/on_gain()
-	. = ..()
-
-	forge_objectives()
-
 /datum/antagonist/sunwalker/forge_objectives()
 	var/datum/objective/sunwalker/objective = new
 	objective.owner = owner

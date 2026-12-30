@@ -50,7 +50,13 @@
 	for(var/recipe_type in cult_recipes)
 		owner.teach_crafting_recipe(recipe_type)
 
+/datum/antagonist/cult/Destroy()
+	clear_leadership()
+	cult_team = null
+	return ..()
+
 /datum/antagonist/cult/on_removal()
+	clear_leadership()
 	for(var/recipe_type in cult_recipes)
 		owner.forget_crafting_recipe(recipe_type)
 
@@ -224,15 +230,24 @@
 
 	return TRUE
 
-///Admin-only helper to demote someone from Cult leader, taking away their HUD, abilities, and deathrattle
-/datum/antagonist/cult/proc/demote_from_leader()
-	if(!cult_team.cult_leader_datum)
+/// Release the leader slot on demotion, role removal or direct deletion of the owning mind.
+/datum/antagonist/cult/proc/clear_leadership()
+	PRIVATE_PROC(TRUE)
+	if(cult_team?.cult_leader_datum != src)
 		return FALSE
 	cult_team.cult_leader_datum = null
-
 	antag_hud_name = initial(antag_hud_name)
+	if(owner?.current)
+		UnregisterSignal(owner.current, COMSIG_MOB_STATCHANGE)
+	return TRUE
+
+/// Demote the leader while keeping the rest of their Cult abilities.
+/datum/antagonist/cult/proc/demote_from_leader()
+	if(!clear_leadership())
+		return FALSE
+	if(!owner?.current)
+		return TRUE
 	add_team_hud(owner.current)
-	UnregisterSignal(owner.current, COMSIG_MOB_STATCHANGE)
 
 	var/datum/action/innate/cult/master/finalreck/reckoning = locate() in owner.current.actions
 	if(reckoning)

@@ -109,27 +109,6 @@ GLOBAL_DATUM_INIT(objective_replacement_handler, /datum/objective_replacement_ha
 /datum/antagonist/proc/replace_unavailable_objectives(datum/mind/old_target)
 	return FALSE
 
-/// The trauma and all its tasks must refer to the same new obsession.
-/datum/antagonist/obsessed/replace_unavailable_objectives(datum/mind/old_target)
-	if(QDELETED(trauma))
-		return FALSE
-	return trauma.replace_unavailable_obsession(old_target)
-
-/datum/brain_trauma/special/obsessed/proc/replace_unavailable_obsession(datum/mind/old_target)
-	if(obsession?.mind != old_target || QDELETED(antagonist))
-		return FALSE
-	var/mob/living/new_obsession = find_obsession(blacklist = list(old_target))
-	if(!new_obsession)
-		QDEL_LIST(antagonist.objectives)
-		to_chat(owner, span_userdanger("Ваш объект одержимости покинул раунд. Нового найти не удалось. Задания отменены, одержимость прекращается."))
-		qdel(src)
-		return TRUE
-
-	set_obsession(new_obsession, blacklist = list(old_target))
-	to_chat(owner, span_userdanger("Ваш объект одержимости покинул раунд. Теперь вы одержимы [obsession.declent_ru(INSTRUMENTAL)]. Все задания одержимости обновлены!"))
-	log_game("[key_name(owner)] has changed their obsession from [key_name(old_target)] to [key_name(obsession)] after a cryo departure.")
-	return TRUE
-
 /// A paired maroon task must follow the identity selected for the escape task.
 /datum/antagonist/changeling/replace_unavailable_objectives(datum/mind/old_target)
 	// Normal generation creates at most one identity task and one maroon task.

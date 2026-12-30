@@ -37,7 +37,6 @@
 	return fugitive_icon
 
 /datum/antagonist/fugitive/on_gain()
-	forge_objectives()
 	. = ..()
 	owner.set_assigned_role(SSjob.get_job_type(/datum/job/fugitive))
 

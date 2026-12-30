@@ -73,3 +73,24 @@
 	cult_a.ClickOn(convert_rune)
 	TEST_ASSERT(IS_CULTIST(new_cultist), "New cultist did not become a cultist after being converted by two people.")
 	TEST_ASSERT_EQUAL(length(cult_team.members), 3, "Expected cult to have 3 members after the cultists convert the new cultist.")
+
+/// Initial personal objectives are generated once and can be disabled without losing supplied objectives.
+/datum/unit_test/antag_personal_objectives/Run()
+	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human/consistent)
+	recipient.mind_initialize()
+	var/datum/antagonist/imp/automatic = recipient.mind.add_antag_datum(/datum/antagonist/imp)
+	TEST_ASSERT_NOTNULL(automatic, "The Imp role was rejected")
+	TEST_ASSERT_EQUAL(length(automatic.objectives), 1, "Expected one automatically generated Imp objective")
+	var/datum/objective/generated = automatic.objectives[1]
+	TEST_ASSERT_EQUAL(generated.owner, recipient.mind, "The generated objective belongs to the wrong mind")
+
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human/consistent)
+	other.mind_initialize()
+	var/datum/antagonist/imp/manual = allocate(__IMPLIED_TYPE__)
+	manual.give_objectives = FALSE
+	var/datum/objective/custom/supplied = allocate(__IMPLIED_TYPE__)
+	supplied.owner = other.mind
+	manual.objectives += supplied
+	TEST_ASSERT_EQUAL(other.mind.add_antag_datum(manual), manual, "The configured Imp role was rejected")
+	TEST_ASSERT_EQUAL(length(manual.objectives), 1, "Disabling automatic objectives changed the supplied list")
+	TEST_ASSERT_EQUAL(manual.objectives[1], supplied, "The supplied objective was replaced")

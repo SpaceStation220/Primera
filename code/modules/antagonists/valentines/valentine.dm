@@ -16,8 +16,6 @@
 	objectives += objective
 
 /datum/antagonist/valentine/on_gain()
-	forge_objectives()
-
 	if(isAI(owner.current))
 		var/mob/living/silicon/ai/ai_lover = owner.current
 		ai_lover.laws.set_zeroth_law(

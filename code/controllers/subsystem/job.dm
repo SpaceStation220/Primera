@@ -767,11 +767,18 @@ SUBSYSTEM_DEF(job)
 			return 1
 	return 0
 
+/**
+ * Remove an unassigned player from this job draw unless Dynamic has reserved their mind.
+ *
+ * A preliminary draw leaves lobby readiness unchanged. A committed rejection returns the player to the lobby.
+ *
+ * Arguments:
+ * * player - Lobby player who failed to receive a preferred job.
+ */
 /datum/controller/subsystem/job/proc/try_reject_player(mob/dead/new_player/player)
-	for(var/datum/dynamic_ruleset/roundstart/ruleset in SSdynamic.queued_rulesets)
-		if(player.mind in ruleset.selected_minds)
-			job_debug("RJCT: Player unable to be rejected due to being selected by dynamic, Player: [player], Ruleset: [ruleset]")
-			return FALSE
+	if(SSdynamic.roundstart_claimed(player.mind))
+		job_debug("RJCT: Player unable to be rejected due to being selected by dynamic, Player: [player]")
+		return FALSE
 
 	job_debug("RJCT: Player rejected, Player: [player]")
 	unassigned -= player

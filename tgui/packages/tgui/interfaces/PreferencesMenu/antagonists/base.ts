@@ -22,6 +22,8 @@ export type Antagonist = {
   // the antag_flag, made lowercase, and with non-alphanumerics removed.
   // or from non_ruleset_antagonists
   key: string;
+  // Shared role ban when the ruleset has its own opt-in.
+  banKey?: string;
 
   name: string;
   description: string[];

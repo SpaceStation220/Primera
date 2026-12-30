@@ -6,10 +6,6 @@
 	show_name_in_check_antagonists = TRUE
 	show_to_ghosts = TRUE
 
-/datum/antagonist/venus_human_trap/on_gain()
-	forge_objectives()
-	. = ..()
-
 /datum/antagonist/venus_human_trap/greet()
 	. = ..()
 	owner.announce_objectives()

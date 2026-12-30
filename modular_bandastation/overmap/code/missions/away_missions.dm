@@ -109,7 +109,15 @@
 			return mission
 	return null
 
-/// Draw from the crewable mission pool after reserving priority station positions.
+/**
+ * Fill eligible away missions after reserving priority station positions.
+ *
+ * Excludes minds held by active Dynamic roundstart purchases, including token buyers.
+ *
+ * Arguments:
+ * * allow_all - Whether to bypass the population cap when filling seats.
+ * * pending_templates - Shared list passed to ship loading to track pending templates.
+ */
 /datum/controller/subsystem/job/proc/assign_roundstart_away_missions(allow_all, list/pending_templates)
 	if(!SSmapping.current_map?.overmap || !SSovermap.initialized)
 		return
@@ -126,9 +134,7 @@
 	if(automatic)
 		shuffle_inplace(mission_pool)
 	var/missions_remaining = automatic ? 2 : length(mission_pool)
-	var/list/antagonist_minds = list()
-	for(var/datum/dynamic_ruleset/roundstart/ruleset as anything in SSdynamic.queued_rulesets | SSdynamic.antag_token_rulesets)
-		antagonist_minds |= ruleset.selected_minds
+	var/list/antagonist_minds = SSdynamic.roundstart_minds()
 	var/list/optional_assignments = list()
 	for(var/datum/roundstart_away_mission/mission as anything in mission_pool)
 		if(!allow_all && popcap_reached())

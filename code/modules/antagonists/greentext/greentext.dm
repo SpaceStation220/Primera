@@ -11,7 +11,3 @@
 	succeed_objective.completed = TRUE //YES!
 	succeed_objective.owner = owner
 	objectives += succeed_objective
-
-/datum/antagonist/greentext/on_gain()
-	forge_objectives()
-	. = ..()

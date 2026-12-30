@@ -26,12 +26,19 @@
 		qdel(src)
 		return
 
-	var/datum/objective/obey_master = new
-	obey_master.explanation_text = "Подчиняйтесь приказам [master.owner.current] и защищайте [master.owner.current.ru_p_them()]."
-	obey_master.completed = TRUE
-	objectives = list(obey_master)
 	master.add_thrall(src)
 	return ..()
+
+/datum/antagonist/vampire_thrall/forge_objectives()
+	var/datum/antagonist/vampire/master = get_master()
+	if(!master?.owner?.current)
+		return
+
+	var/datum/objective/obey_master = new
+	obey_master.owner = owner
+	obey_master.explanation_text = "Подчиняйтесь приказам [master.owner.current] и защищайте [master.owner.current.ru_p_them()]."
+	obey_master.completed = TRUE
+	objectives += obey_master
 
 /datum/antagonist/vampire_thrall/on_removal()
 	get_master()?.remove_thrall(src)

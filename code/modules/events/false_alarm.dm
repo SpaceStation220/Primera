@@ -23,6 +23,14 @@
 	/// Admin's pick of fake event (wow! you picked blob!! you're so creative and smart!)
 	var/forced_type
 
+/**
+ * Send a false alarm for an eligible event or a midround ruleset.
+ *
+ * A Dynamic alarm uses the shared definition to announce the threat without starting a purchase.
+ *
+ * Arguments:
+ * * fake - Whether this alarm was itself requested as a fake event, in which case it is skipped.
+ */
 /datum/round_event/falsealarm/announce(fake)
 	if(fake) //What are you doing
 		return
@@ -30,7 +38,7 @@
 	var/players_amt = get_active_player_count(alive_check = TRUE, afk_check = TRUE, human_check = TRUE)
 	var/picked_trigger = forced_type
 	if(ispath(forced_type, /datum/dynamic_ruleset/midround))
-		picked_trigger = new forced_type()
+		picked_trigger = SSdynamic.get_ruleset(forced_type)
 
 	var/list/event_pool = get_potential_false_alarm()
 
@@ -43,11 +51,10 @@
 				break
 
 		else if(ispath(potential_trigger, /datum/dynamic_ruleset/midround))
-			var/datum/dynamic_ruleset/midround/ruleset = new potential_trigger(SSdynamic.get_config())
-			if(ruleset.can_be_selected(players_amt))
+			var/datum/dynamic_ruleset/midround/ruleset = SSdynamic.get_ruleset(potential_trigger)
+			if(ruleset.can_be_selected())
 				picked_trigger = ruleset
 				break
-			qdel(ruleset)
 
 		else
 			stack_trace("Unknown false alarm candidate type: [potential_trigger || "null"]")
@@ -63,7 +70,6 @@
 		var/datum/dynamic_ruleset/midround/ruleset = picked_trigger
 		message_admins("False Alarm: [ruleset]")
 		ruleset.false_alarm()
-		qdel(ruleset)
 
 /proc/get_potential_false_alarm()
 	. = list()

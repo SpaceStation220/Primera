@@ -166,8 +166,15 @@ GLOBAL_DATUM(revolution_handler, /datum/revolution_handler)
 
 	return objective_complete
 
-/// Checks if someone is valid to be a headrev
-/proc/can_be_headrev(datum/mind/candidate, roundstart = FALSE)
+/**
+ * Check whether a living player can become a head revolutionary.
+ *
+ * Requires the head revolutionary preference and excludes existing antagonists, command staff and unconvertible characters.
+ *
+ * Arguments:
+ * * candidate - Mind to evaluate at the time of promotion.
+ */
+/proc/can_be_headrev(datum/mind/candidate)
 	var/turf/head_turf = get_turf(candidate.current)
 	if(considered_afk(candidate))
 		return FALSE
@@ -178,7 +185,7 @@ GLOBAL_DATUM(revolution_handler, /datum/revolution_handler)
 	if(candidate.current.is_antag())
 		return FALSE
 	var/client/candidate_client = GET_CLIENT(candidate.current)
-	if(!(ROLE_REV_HEAD in candidate_client.prefs.be_special) && (roundstart || !(ROLE_PROVOCATEUR in candidate_client.prefs.be_special)))
+	if(!candidate_client || !(ROLE_REV_HEAD in candidate_client.prefs.be_special))
 		return FALSE
 	if(candidate.assigned_role.job_flags & JOB_HEAD_OF_STAFF)
 		return FALSE

@@ -11,11 +11,7 @@
 	ui_name = "AntagInfoDemon"
 	antagpanel_category = ANTAG_GROUP_WIZARDS
 
-/datum/antagonist/imp/on_gain()
-	. = ..()
-	give_objectives()
-
-/datum/antagonist/imp/proc/give_objectives()
+/datum/antagonist/imp/forge_objectives()
 	var/datum/objective/newobjective = new
 	newobjective.explanation_text = "Try to get a promotion to a higher devilish rank."
 	newobjective.owner = owner

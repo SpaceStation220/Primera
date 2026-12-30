@@ -11,7 +11,6 @@
 	objectives += hijack
 
 /datum/antagonist/wishgranter/on_gain()
-	forge_objectives()
 	. = ..()
 	give_powers()
 

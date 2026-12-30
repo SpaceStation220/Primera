@@ -38,7 +38,6 @@
 	objectives += elimination_objective
 
 /datum/antagonist/highlander/on_gain()
-	forge_objectives()
 	give_equipment()
 	. = ..()
 

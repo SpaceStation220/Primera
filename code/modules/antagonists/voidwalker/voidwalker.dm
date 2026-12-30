@@ -15,11 +15,6 @@
 	. = ..()
 	owner.announce_objectives()
 
-/datum/antagonist/voidwalker/on_gain()
-	. = ..()
-
-	forge_objectives()
-
 /datum/antagonist/voidwalker/get_preview_icon()
 	var/mob/living/basic/voidwalker/walker_type = /mob/living/basic/voidwalker
 	var/datum/universal_icon/icon = uni_icon(walker_type::icon, walker_type::icon_state)

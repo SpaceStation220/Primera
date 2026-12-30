@@ -23,10 +23,6 @@
 	show_to_ghosts = TRUE
 	var/datum/team/xeno/xeno_team
 
-/datum/antagonist/xeno/on_gain()
-	forge_objectives()
-	. = ..()
-
 /datum/antagonist/xeno/create_team(datum/team/xeno/new_team)
 	if(!new_team)
 		for(var/datum/antagonist/xeno/X in GLOB.antagonists)

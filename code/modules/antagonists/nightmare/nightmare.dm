@@ -14,7 +14,6 @@
 	owner.announce_objectives()
 
 /datum/antagonist/nightmare/on_gain()
-	forge_objectives()
 	. = ..()
 	owner.set_assigned_role(SSjob.get_job_type(/datum/job/nightmare))
 
