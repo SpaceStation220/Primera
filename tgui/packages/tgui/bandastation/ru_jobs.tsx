@@ -78,6 +78,55 @@ export const JOBS_RU = {
   'Nanotrasen Navy Junior Officer': 'Младший офицер Центрального командования',
 };
 
+const TEMPLATE_LABELS: Record<string, string> = {
+  Busser: 'Помощник бармена',
+  'assistant PDA': JOBS_RU.Assistant,
+  'atmospherics PDA': JOBS_RU['Atmospheric Technician'],
+  'bartender PDA': JOBS_RU.Bartender,
+  'bit runner PDA': JOBS_RU.Bitrunner,
+  'blueshield PDA': JOBS_RU.Blueshield,
+  'botanist PDA': JOBS_RU.Botanist,
+  'captain PDA': JOBS_RU.Captain,
+  'cargo technician PDA': JOBS_RU['Cargo Technician'],
+  'chaplain PDA': JOBS_RU.Chaplain,
+  'chemist PDA': JOBS_RU.Chemist,
+  'chief engineer PDA': JOBS_RU['Chief Engineer'],
+  'chief medical officer PDA': JOBS_RU['Chief Medical Officer'],
+  'clown PDA': JOBS_RU.Clown,
+  'cook PDA': JOBS_RU.Cook,
+  'coroner PDA': JOBS_RU.Coroner,
+  'curator PDA': JOBS_RU.Curator,
+  'detective PDA': JOBS_RU.Detective,
+  'engineering PDA': JOBS_RU['Station Engineer'],
+  'explorer PDA': JOBS_RU.Explorer,
+  'geneticist PDA': JOBS_RU.Geneticist,
+  'head of personnel PDA': JOBS_RU['Head of Personnel'],
+  'head of security PDA': JOBS_RU['Head of Security'],
+  'janitor PDA': JOBS_RU.Janitor,
+  'lawyer PDA': JOBS_RU.Lawyer,
+  'magistrate PDA': JOBS_RU.Magistrate,
+  'medical PDA': JOBS_RU['Medical Doctor'],
+  'mime PDA': JOBS_RU.Mime,
+  'nanotrasen representative PDA': JOBS_RU['Nanotrasen Representative'],
+  'paramedic PDA': JOBS_RU.Paramedic,
+  'psychologist PDA': JOBS_RU.Psychologist,
+  'quartermaster PDA': JOBS_RU.Quartermaster,
+  'research director PDA': JOBS_RU['Research Director'],
+  'roboticist PDA': JOBS_RU.Roboticist,
+  'scientist PDA': JOBS_RU.Scientist,
+  'security PDA': JOBS_RU['Security Officer'],
+  'shaft miner PDA': JOBS_RU['Shaft Miner'],
+  'warden PDA': JOBS_RU.Warden,
+};
+
+export function getTemplateOptions(values: string[]) {
+  // The server identifies templates by name, so identical values send the same action.
+  return Array.from(new Set(values), (value) => ({
+    value,
+    displayText: TEMPLATE_LABELS[value] || JOBS_RU[value] || value,
+  })).sort((a, b) => a.displayText.localeCompare(b.displayText, 'ru'));
+}
+
 const REVERSED_JOBS_RU = Object.entries(JOBS_RU).reduce(
   (reversed_jobs, [key, value]) => {
     reversed_jobs[value] = key;

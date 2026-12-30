@@ -1,48 +1,57 @@
 import { Button, Dropdown, Section, Stack } from 'tgui-core/components';
 
 import { useBackend, useSharedState } from '../backend';
+import { getTemplateOptions } from '../bandastation/ru_jobs';
 import { Window } from '../layouts';
+
+const usePainterSelection = (key, presets) => {
+  const values = Object.values(presets);
+  const [selection, onSelected] = useSharedState(key, values[0]);
+  const options = getTemplateOptions(values);
+  const current = options.find((option) => option.value === selection);
+  return {
+    options,
+    selected: current?.value,
+    displayText: current?.displayText,
+    onSelected,
+  };
+};
 
 export const PaintingMachine = (props) => {
   const { act, data } = useBackend();
 
   const { pdaTypes, cardTrims, hasPDA, pdaName, hasID, idName } = data;
 
-  const [selectedPDA] = useSharedState(
-    'pdaSelection',
-    pdaTypes[Object.keys(pdaTypes)[0]],
-  );
-
-  const [selectedTrim] = useSharedState(
-    'trimSelection',
-    cardTrims[Object.keys(cardTrims)[0]],
-  );
+  const pda = usePainterSelection('pdaSelection', pdaTypes);
+  const trim = usePainterSelection('trimSelection', cardTrims);
 
   return (
-    <Window width={500} height={620}>
+    <Window title="Покрасчик КПК и ID-карт" width={500} height={620}>
       <Window.Content scrollable>
         <Section
-          title="PDA Painter"
+          title="КПК"
           buttons={
             <>
               <Button.Confirm
-                disabled={!hasPDA}
-                content="Paint PDA"
-                confirmContent="Confirm?"
+                disabled={!hasPDA || !pda.selected}
+                confirmContent="Подтвердить?"
                 onClick={() =>
                   act('trim_pda', {
-                    selection: selectedPDA,
+                    selection: pda.selected,
                   })
                 }
-              />
+              >
+                Покрасить
+              </Button.Confirm>
               <Button.Confirm
                 disabled={!hasPDA}
-                content="Reset Imprint"
-                confirmContent="Confirm?"
+                confirmContent="Подтвердить?"
                 onClick={() => {
                   act('reset_pda');
                 }}
-              />
+              >
+                Сбросить владельца
+              </Button.Confirm>
             </>
           }
         >
@@ -54,35 +63,36 @@ export const PaintingMachine = (props) => {
               />
             </Stack.Item>
             <Stack.Item height="100%">
-              <PainterDropdown stateKey="pdaSelection" options={pdaTypes} />
+              <PainterDropdown {...pda} />
             </Stack.Item>
           </Stack>
         </Section>
         <Section
-          title="ID Trim Imprinter"
+          title="ID-карта"
           buttons={
             <>
               <Button.Confirm
                 disabled={!hasID}
-                content="Reset ID Account"
-                confirmContent="Confirm?"
+                confirmContent="Подтвердить?"
                 onClick={() => act('reset_card')}
-              />
+              >
+                Сбросить счёт
+              </Button.Confirm>
               <Button.Confirm
-                disabled={!hasID}
-                content="Imprint ID Trim"
-                confirmContent="Confirm?"
-                onClick={(sel) =>
+                disabled={!hasID || !trim.selected}
+                confirmContent="Подтвердить?"
+                onClick={() =>
                   act('trim_card', {
-                    selection: selectedTrim,
+                    selection: trim.selected,
                   })
                 }
-              />
+              >
+                Нанести оформление
+              </Button.Confirm>
               <Button
                 icon="question-circle"
                 tooltip={
-                  'WARNING: This is destructive' +
-                  ' and will wipe ALL access on the card.'
+                  'Внимание: нанесение оформления удалит ВСЕ доступы с карты.'
                 }
                 tooltipPosition="left"
               />
@@ -97,7 +107,7 @@ export const PaintingMachine = (props) => {
               />
             </Stack.Item>
             <Stack.Item height="100%">
-              <PainterDropdown stateKey="trimSelection" options={cardTrims} />
+              <PainterDropdown {...trim} />
             </Stack.Item>
           </Stack>
         </Section>
@@ -121,21 +131,16 @@ export const EjectButton = (props) => {
 };
 
 export const PainterDropdown = (props) => {
-  const { stateKey, options } = props;
-
-  const [selectedOption, setSelectedOption] = useSharedState(
-    stateKey,
-    options[Object.keys(options)[0]],
-  );
+  const { options } = props;
 
   return (
     <Dropdown
+      {...props}
       width="100%"
-      selected={selectedOption}
-      options={Object.keys(options).map((path) => {
-        return options[path];
-      })}
-      onSelected={(sel) => setSelectedOption(sel)}
+      disabled={!options.length}
+      placeholder={
+        options.length ? 'Выбрать оформление...' : 'Нет доступных оформлений'
+      }
     />
   );
 };
