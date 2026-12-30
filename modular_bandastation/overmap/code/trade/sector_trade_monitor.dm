@@ -1,14 +1,18 @@
 /// Delay between requests for a fresh station-sector trade report.
 #define SECTOR_TRADE_REPORT_INTERVAL (5 MINUTES)
+/// Maximum age of an unchanged private display projection.
+#define SECTOR_TRADE_PROJECTION_INTERVAL (3 SECONDS)
 
 /datum/overmap/sector/space
 	/// Last collected trade report, shared by the station's consoles.
 	var/list/trade_report
 	/// World time at which the last report was collected.
 	var/trade_report_at
+	/// Increment for each newly collected shared snapshot.
+	var/trade_report_revision = 0
 
 /// Fixed items in one shipment. For generated assortments the supplier description is the manifest.
-/datum/supply_pack/proc/trade_manifest()
+/datum/supply_pack/proc/trade_manifest(list/demand, list/matches)
 	var/static/list/variable_packs = typecacheof(list(
 		/datum/supply_pack/costumes_toys/randomised,
 		/datum/supply_pack/costumes_toys/costume,
@@ -21,6 +25,7 @@
 	if(is_type_in_typecache(src, variable_packs))
 		return manifest
 	var/list/quantities = list()
+	var/list/matched_units = list()
 	for(var/atom/movable/item_type as anything in contains)
 		// Spawners resolve at delivery, and livestock packs can replace or add animals in generate().
 		if(ispath(item_type, /obj/effect/spawner) || ispath(item_type, /mob))
@@ -32,6 +37,13 @@
 		var/item_name = format_text(initial(item_type.name))
 		var/display_name = declent_ru_initial(item_name, override_backup = item_name)
 		quantities[display_name] += amount
+		// Match the pad's subtype check before names are translated and merged.
+		for(var/request_id, accepted_type in demand)
+			if(ispath(item_type, accepted_type))
+				matched_units[request_id] += amount
+	// A later spawner can invalidate the entire manifest.
+	if(length(matched_units))
+		matches += matched_units
 	for(var/item_name, amount in quantities)
 		manifest += list(list(
 			"name" = item_name,
@@ -56,6 +68,7 @@
 	)
 	var/list/hubs = list()
 	var/list/manifests = list()
+	var/list/demand = list()
 	for(var/obj/machinery/trade_hub_core/core as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/trade_hub_core))
 		if(QDELETED(core))
 			continue
@@ -69,18 +82,17 @@
 			for(var/pack_id in core.stock)
 				var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
 				if(pack)
-					manifests[pack_id] ||= pack.trade_manifest()
-					// A random assortment only guarantees the container.
-					var/preview_type = length(manifests[pack_id]) ? pack.contains[1] : (pack.storage_override || pack.crate_type)
+					manifests[pack_id] ||= list()
 					offers[pack_id] = list(
 						"stock" = core.stock[pack_id], "price" = pack.get_cost(),
-						"preview" = trade_report_preview(preview_type),
-						"contents" = manifests[pack_id],
+						"manifest" = manifests[pack_id],
 					)
 
 		var/list/requests = list()
 		for(var/request_type in core.requests)
 			var/datum/trade_hub_request/request = core.requests[request_type]
+			if(request.high_demand)
+				demand["[request_type]"] = request.item_type
 			var/status = "open"
 			if(request.renew_at || (!isnull(request.remaining) && request.remaining <= 0))
 				status = "renewing"
@@ -114,14 +126,28 @@
 			"offers" = offers,
 			"requests" = requests,
 		))
+	// All buyers are known now. Resolve each pack once, even if several hubs sell it.
+	for(var/pack_id in manifests)
+		var/list/manifest = manifests[pack_id]
+		var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
+		var/list/matches = list()
+		manifest["contents"] = pack.trade_manifest(demand, matches)
+		var/preview_type = length(manifest["contents"]) ? pack.contains[1] : (pack.storage_override || pack.crate_type)
+		manifest["preview"] = trade_report_preview(preview_type)
+		manifest["matches"] = matches
 	trade_report = hubs
 	trade_report_at = world.time
+	trade_report_revision++
 	return TRUE
 
-/** Apply current operator credentials to a private copy of the last sector snapshot. */
-/datum/overmap/sector/space/proc/trade_report_for(mob/user)
-	if(isnull(trade_report))
-		return null
+/// Collect live display eligibility before building rich rows. Never use this context for a purchase.
+/// The key stores values only, not references to another viewer's private report.
+/datum/overmap/sector/space/proc/trade_report_projection_context(mob/user)
+	var/list/key = list(REF(src), trade_report_revision, trade_report_at, isnull(trade_report), user ? REF(user) : null, user?.mind ? REF(user.mind) : null, user?.mind?.assigned_role?.type)
+	var/list/rows = list()
+	var/list/context = list("key" = key, "rows" = rows)
+	if(!length(trade_report))
+		return context
 	var/list/department_hubs = list()
 	for(var/obj/machinery/computer/trade_hub/terminal as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/computer/trade_hub))
 		if(!trade_outpost_names["[terminal.z]"] || trade_hub_cargo_payment_reason(user, terminal))
@@ -131,7 +157,10 @@
 			department_hubs[core] = TRUE
 
 	var/list/personal_access = trade_hub_cash_access(user)
-	var/list/hubs = list()
+	// Null access and an empty access list have different meanings to can_trade_pack().
+	key += list(isnull(personal_access), length(personal_access))
+	for(var/access_value in personal_access)
+		key += list(access_value)
 	for(var/list/snapshot as anything in trade_report)
 		var/datum/weakref/core_ref = snapshot["core"]
 		var/obj/machinery/trade_hub_core/core = core_ref.resolve()
@@ -139,18 +168,41 @@
 			continue
 		var/reputation = core.get_reputation(user)
 		var/list/access = department_hubs[core] ? null : personal_access
-		var/list/offers = list()
+		var/list/visible_packs = list()
 		var/list/stock = snapshot["offers"]
 		for(var/pack_id in stock)
 			var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
-			if(!(pack_id in core.stock) || !core.can_trade_pack(pack, access, reputation))
-				continue
+			if((pack_id in core.stock) && core.can_trade_pack(pack, access, reputation))
+				visible_packs += pack_id
+		// Check the actual eligible set, not just the ID: live pack unlock flags can change.
+		key += list(REF(core), reputation, !!department_hubs[core], length(visible_packs))
+		key += visible_packs
+		rows += list(list("snapshot" = snapshot, "core" = core, "reputation" = reputation, "visible_packs" = visible_packs))
+	return context
+
+/** Apply current operator credentials to a private copy of the last sector snapshot. */
+/datum/overmap/sector/space/proc/trade_report_for(mob/user, list/context)
+	if(isnull(trade_report))
+		return null
+	if(!context)
+		context = trade_report_projection_context(user)
+	var/list/hubs = list()
+	for(var/list/row as anything in context["rows"])
+		var/list/snapshot = row["snapshot"]
+		var/obj/machinery/trade_hub_core/core = row["core"]
+		var/reputation = row["reputation"]
+		var/list/offers = list()
+		var/list/stock = snapshot["offers"]
+		for(var/pack_id in row["visible_packs"])
+			var/datum/supply_pack/pack = SSshuttle.trade_hub_supply_packs[pack_id]
 			var/list/offer = stock[pack_id]
+			var/list/manifest = offer["manifest"]
 			offers += list(list(
 				"id" = "[pack_id]", "name" = pack.name, "group" = core.groups[pack_id],
 				"stock" = offer["stock"], "price" = core.purchase_price(offer["price"], reputation),
-				"preview" = offer["preview"],
-				"description" = pack.desc, "contents" = offer["contents"],
+				"preview" = manifest["preview"],
+				"description" = pack.desc, "contents" = manifest["contents"],
+				"matches" = manifest["matches"],
 			))
 		var/list/requests = list()
 		for(var/list/request as anything in snapshot["requests"])
@@ -164,6 +216,50 @@
 			"offers" = offers, "requests" = requests,
 		))
 	return hubs
+
+/datum/tgui
+	/// Last eligibility key sent to this window only. No cached authorization or shared private rows.
+	var/list/sector_trade_projection_key
+	var/sector_trade_projection_until = 0
+
+/datum/tgui/proc/reset_sector_trade_projection()
+	sector_trade_projection_key = null
+	sector_trade_projection_until = 0
+
+/datum/tgui/proc/sector_trade_projection_matches(list/key)
+	if(!sector_trade_projection_key || length(sector_trade_projection_key) != length(key))
+		return FALSE
+	for(var/index in 1 to length(key))
+		if(sector_trade_projection_key[index] != key[index])
+			return FALSE
+	return TRUE
+
+/// Normal ticks still check live access, reputation and the eligible offer set.
+/// Only rich report rows have a slower fallback; countdown metadata remains independent.
+/datum/overmap/sector/space/proc/trade_report_view_data(mob/user, datum/tgui/ui, can_refresh)
+	var/list/data = list(
+		"denied" = FALSE,
+		"sector" = name,
+		"can_refresh" = can_refresh,
+		"age_seconds" = isnull(trade_report_at) ? null : floor((world.time - trade_report_at) / (1 SECONDS)),
+		"refresh_seconds" = isnull(trade_report_at) ? 0 : max(0, ceil((trade_report_at + SECTOR_TRADE_REPORT_INTERVAL - world.time) / (1 SECONDS))),
+	)
+	var/list/context = trade_report_projection_context(user)
+	var/list/key = context["key"]
+	key += list(can_refresh)
+	// Initial payload is sent before SStgui.on_open registers the window.
+	if(!ui || !ui.initialized || world.time >= ui.sector_trade_projection_until || !ui.sector_trade_projection_matches(key))
+		data["hubs"] = trade_report_for(user, context)
+		if(ui && ui.initialized)
+			ui.sector_trade_projection_key = key
+			ui.sector_trade_projection_until = world.time + SECTOR_TRADE_PROJECTION_INTERVAL
+	// When unchanged, omit hubs: the TGUI backend preserves the last array on a partial update.
+	return data
+
+/// Explicitly replace the previous projection; TGUI updates shallow-merge their data.
+/proc/empty_sector_trade_report(datum/tgui/ui, denied = FALSE)
+	ui?.reset_sector_trade_projection()
+	return list("denied" = denied, "sector" = null, "hubs" = null, "can_refresh" = FALSE, "age_seconds" = null, "refresh_seconds" = 0)
 
 /** Board used to repair or rebuild the station's trade monitor. */
 /obj/item/circuitboard/computer/sector_trade_monitor
@@ -211,18 +307,20 @@
 	return overmap_console_status(user, ..())
 
 /obj/machinery/computer/sector_trade_monitor/ui_data(mob/user)
+	var/datum/tgui/ui = SStgui.get_open_ui(user, src)
 	var/status = ui_status(user, ui_state(user))
 	if(status < UI_UPDATE)
-		return list()
+		return empty_sector_trade_report(ui, TRUE)
 	var/datum/overmap/sector/space/sector = resolve_station_sector()
-	var/report_at = sector?.trade_report_at
-	return list(
-		"sector" = sector?.name,
-		"hubs" = sector?.trade_report_for(user),
-		"can_refresh" = status == UI_INTERACTIVE && allowed(user),
-		"age_seconds" = isnull(report_at) ? null : floor((world.time - report_at) / (1 SECONDS)),
-		"refresh_seconds" = isnull(report_at) ? 0 : max(0, ceil((report_at + SECTOR_TRADE_REPORT_INTERVAL - world.time) / (1 SECONDS))),
-	)
+	if(!sector)
+		return empty_sector_trade_report(ui)
+	return sector.trade_report_view_data(user, ui, status == UI_INTERACTIVE && allowed(user))
+
+/obj/machinery/computer/sector_trade_monitor/ui_static_data(mob/user)
+	// A full TGUI refresh can rebuild the frontend store. Force a complete next data update.
+	var/datum/tgui/ui = SStgui.get_open_ui(user, src)
+	ui?.reset_sector_trade_projection()
+	return ..()
 
 /obj/machinery/computer/sector_trade_monitor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	if(..())
@@ -232,4 +330,70 @@
 	var/datum/overmap/sector/space/sector = resolve_station_sector()
 	return sector?.refresh_trade_report()
 
+/// Shipboard PDA version of the trade report, issued only to the Hermes trade crew.
+/datum/computer_file/program/trader_trade_monitor
+	filename = "trader_monitor"
+	filedesc = "Торговая сводка"
+	extended_desc = "Спрос, закупочные и отпускные цены торговых узлов текущего сектора."
+	program_flags = NONE
+	can_run_on_flags = PROGRAM_PDA
+	size = 1
+	tgui_id = "NtosSectorTradeMonitor"
+	program_icon = "chart-line"
+
+/// Only a registered Hermes crew member may use this shipboard app.
+/datum/computer_file/program/trader_trade_monitor/proc/hermes_ship(mob/user)
+	if(!isliving(user) || QDELETED(user) || QDELETED(user.mind) || user.mind.current != user || user.stat == DEAD)
+		return null
+	var/obj/docking_port/mobile/overmap_ship/hull = user.mind.away_mission_ship?.resolve()
+	if(!istype(hull, /obj/docking_port/mobile/overmap_ship/hermes) || !overmap_freight_crew_member(user.mind, hull))
+		return null
+	var/datum/overmap/ship/ship = hull.overmap_ship
+	if(QDELETED(ship) || !ship.is_registered() || ship.navigation?.vessel != hull)
+		return null
+	return ship
+
+/datum/computer_file/program/trader_trade_monitor/proc/active_trade_sector(mob/user)
+	if(QDELETED(computer) || !computer.enabled || computer.active_program != src || !isliving(user) || !user.contains(computer))
+		return null
+	var/datum/overmap/ship/ship = hermes_ship(user)
+	var/datum/overmap/sector/space/sector = ship?.navigation?.sector
+	return istype(sector) ? sector : null
+
+/datum/computer_file/program/trader_trade_monitor/can_run(mob/user, loud = FALSE, access_to_check, downloading = FALSE, list/access)
+	if(downloading || !hermes_ship(user))
+		if(loud && user)
+			to_chat(user, span_warning("Торговая сводка доступна только экипажу торгового судна класса «Гермес»."))
+		return FALSE
+	return ..()
+
+/datum/computer_file/program/trader_trade_monitor/ui_interact(mob/user, datum/tgui/ui)
+	// Reused PDA windows may have displayed another app since the last projection.
+	ui?.reset_sector_trade_projection()
+
+/datum/computer_file/program/trader_trade_monitor/ui_static_data(mob/user)
+	var/datum/tgui/ui = SStgui.get_open_ui(user, computer)
+	ui?.reset_sector_trade_projection()
+	return ..()
+
+/datum/computer_file/program/trader_trade_monitor/ui_data(mob/user)
+	var/datum/tgui/ui = SStgui.get_open_ui(user, computer)
+	var/datum/overmap/sector/space/sector = active_trade_sector(user)
+	if(!sector)
+		return empty_sector_trade_report(ui, TRUE)
+	return sector.trade_report_view_data(user, ui, TRUE)
+
+/datum/computer_file/program/trader_trade_monitor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(action != "refresh")
+		return FALSE
+	var/datum/overmap/sector/space/sector = active_trade_sector(ui?.user)
+	if(!sector)
+		return FALSE
+	sector.refresh_trade_report()
+	return TRUE
+
+#undef SECTOR_TRADE_PROJECTION_INTERVAL
 #undef SECTOR_TRADE_REPORT_INTERVAL

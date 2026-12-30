@@ -1,4 +1,11 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/cable,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/mineral/plastitanium/pod/light,
+/area/shuttle/overmap_ship/mule/cargo)
 "ae" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -121,6 +128,9 @@
 "cU" = (
 /obj/structure/cable,
 /obj/machinery/firealarm/directional/east,
+/obj/machinery/camera/freight_contract{
+	dir = 4
+	},
 /turf/open/floor/mineral/plastitanium/pod/light,
 /area/shuttle/overmap_ship/mule/cargo)
 "di" = (
@@ -259,13 +269,6 @@
 	},
 /turf/open/floor/mineral/plastitanium/pod/light,
 /area/shuttle/overmap_ship/mule/passage)
-"gN" = (
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/structure/cable,
-/obj/effect/decal/cleanable/dirt,
-/turf/open/floor/mineral/plastitanium/pod/light,
-/area/shuttle/overmap_ship/mule/cargo)
 "gS" = (
 /obj/effect/turf_decal/tile/red/anticorner/contrasted{
 	dir = 8
@@ -303,16 +306,10 @@
 /turf/open/floor/mineral/plastitanium/pod/light,
 /area/shuttle/overmap_ship/mule/eva)
 "hu" = (
-/obj/structure/bed{
-	pixel_x = 1
-	},
 /obj/item/bedsheet/pirate,
-/obj/structure/bed{
-	pixel_x = 1;
-	pixel_y = 11
-	},
 /obj/item/bedsheet/pirate/upper,
 /obj/machinery/light/directional/west,
+/obj/structure/bed/hermes_bunk,
 /turf/open/floor/mineral/plastitanium/pod/dark,
 /area/shuttle/overmap_ship/mule/barracks)
 "hH" = (
@@ -363,15 +360,9 @@
 /turf/open/floor/mineral/plastitanium,
 /area/shuttle/overmap_ship/mule/cargo)
 "ip" = (
-/obj/structure/bed{
-	pixel_x = 1
-	},
 /obj/item/bedsheet/pirate,
-/obj/structure/bed{
-	pixel_x = 1;
-	pixel_y = 11
-	},
 /obj/item/bedsheet/pirate/upper,
+/obj/structure/bed/hermes_bunk,
 /turf/open/floor/mineral/plastitanium/pod/dark,
 /area/shuttle/overmap_ship/mule/barracks)
 "iq" = (
@@ -975,8 +966,10 @@
 /obj/effect/turf_decal/stripes/line{
 	dir = 10
 	},
-/obj/machinery/loot_locator,
 /obj/effect/turf_decal/tile/red/anticorner/contrasted{
+	dir = 8
+	},
+/obj/machinery/computer/camera_advanced/freight_contract{
 	dir = 8
 	},
 /turf/open/floor/mineral/plastitanium/pod/light,
@@ -2224,6 +2217,88 @@
 /obj/structure/barricade/sandbags,
 /turf/open/floor/mineral/plastitanium,
 /area/shuttle/overmap_ship/mule/cargo)
+"ab" = (
+/obj/machinery/door/airlock{
+	name = "Грузовой отсек";
+	req_one_access = list("syndicate")
+	},
+/obj/machinery/door/firedoor,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/effect/mapping_helpers/airlock/access/any/away/freight_passenger,
+/turf/open/floor/mineral/plastitanium/pod/light,
+/area/shuttle/overmap_ship/mule/passage)
+"ac" = (
+/obj/machinery/door/airlock{
+	name = "Шлюзовой отсек";
+	req_one_access = list("syndicate")
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/cable,
+/obj/machinery/door/firedoor,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/effect/mapping_helpers/airlock/access/any/away/freight_passenger,
+/turf/open/floor/mineral/plastitanium/pod/light,
+/area/shuttle/overmap_ship/mule/eva)
+"ad" = (
+/obj/machinery/door/airlock/overmap_docking/ship{
+	dir = 4;
+	name = "Правый стыковочный шлюз";
+	req_one_access = list("syndicate")
+	},
+/obj/structure/fans/tiny,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/effect/mapping_helpers/airlock/access/any/away/freight_passenger,
+/turf/open/floor/mineral/plastitanium/pod/light,
+/area/shuttle/overmap_ship/mule/eva)
+"af" = (
+/obj/machinery/door/airlock/overmap_docking/ship{
+	dir = 8;
+	name = "Левый стыковочный шлюз";
+	req_one_access = list("syndicate")
+	},
+/obj/structure/fans/tiny,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/effect/mapping_helpers/airlock/access/any/away/freight_passenger,
+/turf/open/floor/mineral/plastitanium/pod/light,
+/area/shuttle/overmap_ship/mule/cargo)
+"ag" = (
+/obj/machinery/door/airlock{
+	name = "Кают-компания";
+	req_one_access = list("syndicate")
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/cable,
+/obj/machinery/door/firedoor,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/effect/mapping_helpers/airlock/access/any/away/freight_passenger,
+/turf/open/floor/mineral/plastitanium/pod/light,
+/area/shuttle/overmap_ship/mule/mess)
+"ah" = (
+/obj/structure/bed{
+	pixel_x = 1
+	},
+/obj/item/bedsheet/pirate,
+/obj/structure/bed{
+	pixel_x = 1;
+	pixel_y = 11
+	},
+/obj/item/bedsheet/pirate/upper,
+/turf/open/floor/mineral/plastitanium/pod/dark,
+/area/shuttle/overmap_ship/mule/barracks)
+"aj" = (
+/obj/structure/bed{
+	pixel_x = 1
+	},
+/obj/item/bedsheet/pirate,
+/obj/structure/bed{
+	pixel_x = 1;
+	pixel_y = 11
+	},
+/obj/item/bedsheet/pirate/upper,
+/obj/machinery/light/directional/west,
+/turf/open/floor/mineral/plastitanium/pod/dark,
+/area/shuttle/overmap_ship/mule/barracks)
 
 (1,1,1) = {"
 jr
@@ -2236,7 +2311,7 @@ rW
 rW
 PF
 PF
-pH
+af
 PF
 Pa
 Pa
@@ -2343,7 +2418,7 @@ EJ
 bZ
 lt
 Vq
-gN
+aa
 gj
 VK
 ae
@@ -2373,7 +2448,7 @@ ZJ
 Ia
 Kx
 uM
-gN
+aa
 Zv
 cU
 Sc
@@ -2401,7 +2476,7 @@ ed
 ed
 ed
 en
-OW
+ab
 Qg
 Qg
 Qg
@@ -2423,9 +2498,9 @@ qG
 ai
 Mn
 ed
-ip
-hu
-ip
+ah
+aj
+ah
 ed
 FC
 vy
@@ -2474,7 +2549,7 @@ PZ
 lN
 my
 rN
-he
+ag
 FC
 ZS
 ed
@@ -2563,7 +2638,7 @@ Ls
 Yv
 Yv
 rO
-XV
+ac
 Nq
 Gj
 wU
@@ -2725,7 +2800,7 @@ rW
 rW
 rR
 rR
-Ys
+ad
 rR
 FT
 rR

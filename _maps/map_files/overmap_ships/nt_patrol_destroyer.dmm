@@ -322,6 +322,10 @@
 	},
 /obj/structure/table/reinforced,
 /obj/machinery/recharger,
+/obj/item/storage/box/freight_scanners{
+	pixel_x = -11;
+	pixel_y = 4
+	},
 /obj/item/storage/box/handcuffs{
 	pixel_y = 3;
 	pixel_x = 14
@@ -1517,6 +1521,7 @@
 /obj/docking_port/mobile/overmap_ship{
 	name = "Патрульный эсминец НТ";
 	shuttle_id = "nt_patrol_destroyer";
+	ship_bank = 1;
 	combat_power_managed = 1;
 	area_type = /area/shuttle/overmap_ship/nt_patrol;
 	spawn_sector_x = 380;

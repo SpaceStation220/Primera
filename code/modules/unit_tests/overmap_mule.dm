@@ -29,6 +29,8 @@
 	var/datum/pirate_crew_selection/selection = allocate(/datum/pirate_crew_selection, list())
 	var/obj/docking_port/mobile/overmap_ship/vessel = SSovermap.create_ship_from_template(mission.map_path, attach_to_sector = TRUE, place_ship = CALLBACK(selection, TYPE_PROC_REF(/datum/pirate_crew_selection, place_ship)), pending_templates = templates)
 	TEST_ASSERT_NOTNULL(vessel, "The actual event hull must load at a jump point.")
+	var/obj/item/modular_computer/pda/crew/mule/mule_pda = allocate(__IMPLIED_TYPE__, get_turf(vessel))
+	TEST_ASSERT(istype(mule_pda.find_file_by_name("freight_manager"), /datum/computer_file/program/freight_manager), "Every Mule crew PDA includes the freight app by default.")
 	var/list/spawns = mission.find_crew_spawns(vessel)
 	for(var/job_type in mission.crew_jobs)
 		var/datum/job/away_mission/mule/job = SSjob.get_job_type(job_type)
