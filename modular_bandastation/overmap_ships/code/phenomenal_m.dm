@@ -28,7 +28,7 @@
 
 /obj/item/circuitboard/computer/overmap_transponder/phenomenal
 	registration_faction = "Независимые"
-	callsign = "Phenomenal"
+	callsign = "Феноменал"
 	build_path = /obj/machinery/computer/overmap_transponder/phenomenal
 
 /obj/machinery/computer/overmap_transponder/phenomenal
