@@ -1,7 +1,7 @@
 /datum/martial_art/judo
 	name = "Corporate Judo"
 	id = "corporate judo"
-	help_verb = /mob/living/proc/judo_help
+	help_verb = "Вспомнить основы"
 	display_combos = TRUE
 	max_streak_length = 12
 	combo_timer = 15 SECONDS
@@ -22,7 +22,6 @@
 		check_baton(equipped_item = item, slot = ITEM_SLOT_HANDS)
 
 	to_chat(new_holder, span_userdanger("Наниты, содержащиеся в поясе, наделяют вас мастерством обладателя черного пояса по корпоративному дзюдо!"))
-	to_chat(new_holder, span_notice("Вы можете посмотреть приёмы во вкладке IC."))
 	discombobulate.Grant(new_holder)
 
 /datum/martial_art/judo/deactivate_style(mob/living/remove_from)
@@ -203,7 +202,7 @@
 
 /datum/martial_art/judo/proc/discombobulate(mob/living/attacker, mob/living/defender)
 	defender.visible_message(
-		span_warning("[attacker.declent_ru(NOMINATIVE)] бьёт [attacker.declent_ru(ACCUSATIVE)] ладонью по голове!"),
+		span_warning("[attacker.declent_ru(NOMINATIVE)] бьёт [defender.declent_ru(ACCUSATIVE)] ладонью по голове!"),
 		span_userdanger("[attacker.declent_ru(NOMINATIVE)] ударяет вас ладонью!")
 	)
 	playsound_quiet_impact(get_turf(attacker), 'sound/items/weapons/slap.ogg', 40)
@@ -236,3 +235,17 @@
 			span_bolditalic("Ваш следующий приём - «сбить с толку».")
 		)
 		source.streak = DISCOMBOBULATE_COMBO
+
+/datum/martial_art/judo/get_style_help()
+	. = list()
+
+	. += "<b><i>Вы пытаетесь вспомнить некоторые основы Корпоративного Дзюдо.</i></b>"
+
+	. += "[span_notice("Бросок")]: Захват Толчок."
+	. += "[span_notice("Рычаг")]: Толчок Толчок Захват."
+	. += "[span_notice("Большое колесо")]: Захват Толчок Удар."
+	. += "[span_notice("Тычок в глаза")]: Толчок Удар."
+	. += "[span_notice("Золотой взрыв")]: Помощь Толчок Помощь Захват Толчок Толчок Захват Помощь Толчок Толчок Захват Помощь."
+
+	. += "<b><i>Приемы Бросок Рычаг Большое колесо можно выполнить последовательно без прерывания комбинации.</i></b>"
+	return .
