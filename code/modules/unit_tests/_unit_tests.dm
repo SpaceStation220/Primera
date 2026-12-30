@@ -288,6 +288,7 @@
 #include "mutant_organs.dm"
 #include "neurine_trauma_cleanup.dm"
 #include "novaflower_burn.dm"
+#include "ntnet_site_validation.dm"
 #include "nuke_cinematic.dm"
 #include "omnitools.dm"
 #include "operating_table.dm"

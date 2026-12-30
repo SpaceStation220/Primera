@@ -18,6 +18,13 @@ SUBSYSTEM_DEF(modular_computers)
 	///List of all chat channels created by Chat Client.
 	var/list/chat_channels = list()
 
+	/// Round-local NTnet websites, indexed by normalized address.
+	var/list/ntnet_sites = list()
+	/// Monotonic site ID and per-owner creation cooldowns.
+	var/ntnet_site_sequence = 0
+	var/list/ntnet_site_creation_cooldowns = list()
+
+
 	///Boolean on whether the IDS warning system is enabled
 	var/intrusion_detection_enabled = TRUE
 	///Boolean to show a message warning if there's an active intrusion for Wirecarp users.
