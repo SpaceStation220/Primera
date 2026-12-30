@@ -1,0 +1,212 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/turf/open/space/basic,
+/area/space)
+"ab" = (
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"ad" = (
+/turf/closed/wall/mineral/plastitanium,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"ag" = (
+/obj/structure/cable/layer1,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"ah" = (
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "combat_s_shutters"
+	},
+/obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"ai" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 1
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"aj" = (
+/obj/machinery/ship_engine/thruster/directional/west,
+/obj/machinery/ship_engine/thruster/directional/northwest,
+/obj/machinery/computer/overmap_transponder/kleshch_combat_s{
+	dir = 4
+	},
+/obj/machinery/light/cold/directional/west,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"ak" = (
+/obj/machinery/power/smes/engineering{
+	cable_layer = 1
+	},
+/obj/structure/cable/layer1,
+/obj/machinery/ship_engine/thruster/directional/west,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"am" = (
+/obj/machinery/computer/overmap_navigation{
+	dir = 2
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"an" = (
+/obj/machinery/button/door{
+	id = "combat_s_shutters";
+	name = "Exterior Windows";
+	pixel_x = 7;
+	pixel_y = -7
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"ao" = (
+/obj/docking_port/mobile/overmap_ship{
+	name = "Клещ";
+	shuttle_id = "kleshch_combat_s";
+	ship_class = "small";
+	area_type = /area/shuttle/overmap_ship/kleshch_combat_s;
+	spawn_sector_x = 280;
+	spawn_sector_y = 80
+	},
+/obj/machinery/holopad/ship,
+/obj/structure/cable/layer1,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"ap" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/components/unary/portables_connector/visible,
+/obj/machinery/portable_atmospherics/canister/plasma,
+/obj/machinery/power/terminal{
+	cable_layer = 2;
+	dir = 8
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"aq" = (
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/machinery/door/airlock/overmap_docking/ship{
+	dir = 8
+	},
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"at" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/components/unary/portables_connector/visible,
+/obj/machinery/portable_atmospherics/canister/plasma,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"au" = (
+/obj/machinery/atmospherics/components/unary/ship_engine_heater{
+	dir = 2
+	},
+/obj/structure/cable,
+/obj/structure/window/reinforced/spawner/directional/south,
+/obj/structure/window/reinforced/spawner/directional/north,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"av" = (
+/obj/machinery/power/shuttle_engine/propulsion/standard,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"ax" = (
+/obj/machinery/computer/overmap_weapon_console,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"aA" = (
+/obj/machinery/overmap_autocannon/laser{
+	dir = 1
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"aC" = (
+/obj/machinery/ship_engine/thruster/directional/east,
+/obj/machinery/atmospherics/components/tank/air/layer4{
+	dir = 1
+	},
+/obj/machinery/ship_engine/thruster/directional/northeast,
+/obj/machinery/light/cold/directional/east,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"aD" = (
+/obj/machinery/power/apc/auto_name/directional/east{
+	cable_layer = 1
+	},
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 1
+	},
+/obj/structure/cable/layer1,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"iR" = (
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "combat_s_shutters";
+	dir = 1
+	},
+/obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+"Ie" = (
+/obj/machinery/power/port_gen/pacman/ship{
+	active = 1;
+	anchored = 1;
+	sheets = 40
+	},
+/obj/structure/cable,
+/obj/item/stack/sheet/mineral/plasma/fifty,
+/obj/structure/closet/wall/directional/south,
+/obj/machinery/ship_engine/thruster/directional/east,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/kleshch_combat_s)
+
+(1,1,1) = {"
+aa
+ad
+ab
+aq
+ad
+ad
+aa
+"}
+(2,1,1) = {"
+aA
+an
+aj
+ag
+ak
+ab
+ad
+"}
+(3,1,1) = {"
+iR
+am
+ai
+ao
+ap
+au
+av
+"}
+(4,1,1) = {"
+iR
+ax
+ai
+ag
+at
+au
+av
+"}
+(5,1,1) = {"
+aA
+ah
+aC
+aD
+Ie
+ab
+ad
+"}
+(6,1,1) = {"
+aa
+ad
+ab
+ab
+ad
+ad
+aa
+"}
