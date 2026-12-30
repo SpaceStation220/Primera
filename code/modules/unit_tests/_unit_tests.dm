@@ -314,6 +314,7 @@
 #include "overmap_thruster.dm"
 #include "oxyloss_suffocation.dm"
 #include "paintings.dm"
+#include "paper_plane.dm"
 #include "pills.dm"
 #include "placing_on_space.dm"
 #include "plane_double_transform.dm"
