@@ -13,6 +13,7 @@ export type PaperContext = {
 
   // ui_data
   held_item_details?: WritingImplement;
+  diner_receipt?: 'whole' | 'guest' | 'kitchen';
   advanced_html_user: boolean;
   replacements?: PaperReplacement[];
 };

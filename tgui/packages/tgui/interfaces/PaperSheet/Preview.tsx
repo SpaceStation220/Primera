@@ -63,6 +63,12 @@ const FIELD_REGEX: RegExp = /\[input_field(?:\]|\s+autofill_type=(\w+)\])/gi;
 const CHILD_INPUT_REGEX: RegExp = /\[child_(\d+)\]/gi;
 const SPECIAL_TOKEN_REGEX: RegExp = /\[(\w+)[^[]*?\]/gi;
 
+const DINER_RECEIPT_LABEL = {
+  whole: 'Чек заказа',
+  guest: 'Чек гостя',
+  kitchen: 'Кухонная копия',
+};
+
 const DOCUMENT_END_BUTTON_ID = 'document_end';
 const INPUT_FIELD_BUTTON_AUTOFILL_TYPE_ATTRIBUTE = 'autofill-type';
 
@@ -98,6 +104,7 @@ export function PreviewView(props: PreviewViewProps) {
     held_item_details,
     advanced_html_user,
     paper_color,
+    diner_receipt,
     replacements,
   } = paperContext;
 
@@ -472,18 +479,45 @@ export function PreviewView(props: PreviewViewProps) {
       fitted
       scrollable
       ref={scrollableRef}
+      className={diner_receipt ? 'Paper__DinerReceiptStage' : undefined}
       onScroll={handleOnScroll as any}
     >
-      <Box
-        fillPositionedParent
-        position="relative"
-        bottom="100%"
-        minHeight="100%"
-        backgroundColor={paper_color}
-        className="Paper__Page"
-        dangerouslySetInnerHTML={textHTML}
-        p="10px"
-      />
+      {diner_receipt ? (
+        <Box
+          className={`Paper__DinerReceipt Paper__DinerReceipt--${diner_receipt}`}
+        >
+          <header className="Paper__DinerReceiptHeader">
+            <div
+              aria-label="Хряк Форсаж"
+              className="Paper__DinerReceiptLogo"
+              role="img"
+            />
+            <div className="Paper__DinerReceiptRole">
+              {DINER_RECEIPT_LABEL[diner_receipt]}
+            </div>
+          </header>
+          <Box
+            className="Paper__Page Paper__DinerReceiptText"
+            dangerouslySetInnerHTML={textHTML}
+          />
+          {diner_receipt === 'whole' && (
+            <footer className="Paper__DinerReceiptCounterfoil">
+              Кухонная копия
+            </footer>
+          )}
+        </Box>
+      ) : (
+        <Box
+          fillPositionedParent
+          position="relative"
+          bottom="100%"
+          minHeight="100%"
+          backgroundColor={paper_color}
+          className="Paper__Page"
+          dangerouslySetInnerHTML={textHTML}
+          p="10px"
+        />
+      )}
       <StampView />
     </Section>
   );

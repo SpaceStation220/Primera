@@ -25,6 +25,8 @@
 
 	///The type of storage interface this datum uses.
 	var/datum/storage_interface/storage_type = /datum/storage_interface
+	/// Items also shown in the world via vis_contents must keep their pixel hit area.
+	var/preserve_item_pixels = FALSE
 	/// Associated list that keeps track of all storage UI datums per person.
 	VAR_PRIVATE/list/datum/storage_interface/storage_interfaces
 
