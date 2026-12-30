@@ -64,6 +64,10 @@
 	var/list/papersack_designs = list()
 	///What design from papersack_designs we are currently using.
 	var/design_choice = "None"
+	/// Feedback for the shared drawing menu.
+	var/design_changed_message = "modified"
+	var/empty_first_message = "items inside!"
+	var/needs_pen_message = "needs pen!"
 
 /obj/item/storage/box/papersack/Initialize(mapload)
 	. = ..()
@@ -105,7 +109,7 @@
 		if(!choice || choice == design_choice)
 			return ITEM_INTERACT_BLOCKING
 		design_choice = choice
-		balloon_alert(user, "modified")
+		balloon_alert(user, design_changed_message)
 		update_appearance()
 		return ITEM_INTERACT_SUCCESS
 	if(tool.get_sharpness() && !contents.len)
@@ -134,10 +138,10 @@
 	if(user.incapacitated)
 		return FALSE
 	if(contents.len)
-		balloon_alert(user, "items inside!")
+		balloon_alert(user, empty_first_message)
 		return FALSE
 	if(!P || !user.is_holding(P))
-		balloon_alert(user, "needs pen!")
+		balloon_alert(user, needs_pen_message)
 		return FALSE
 	return TRUE
 
