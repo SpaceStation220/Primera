@@ -37,6 +37,13 @@
 	apply()
 
 /datum/view_data/proc/afterViewChange()
+	if(isobserver(chief?.mob))
+		var/mob/dead/observer/ghost = chief.mob
+		if(!isnull(ghost.cameraman?.tile_scale))
+			if(!ghost.cameraman.updating_view)
+				INVOKE_ASYNC(ghost.cameraman, TYPE_PROC_REF(/datum/cameraman, update_zoom))
+			SEND_SIGNAL(ghost, COMSIG_VIEWDATA_UPDATE, getView())
+			return
 	if(isZooming())
 		assertFormat()
 	else
@@ -49,6 +56,11 @@
 	zoom = 0
 
 /datum/view_data/proc/resetFormat()//Cuck
+	if(isobserver(chief?.mob))
+		var/mob/dead/observer/ghost = chief.mob
+		if(!isnull(ghost.cameraman?.tile_scale))
+			INVOKE_ASYNC(ghost.cameraman, TYPE_PROC_REF(/datum/cameraman, update_zoom))
+			return
 	zoom = chief?.prefs.read_preference(/datum/preference/numeric/pixel_size)
 	winset(chief, SKIN_MAPWINDOW_MAP, "zoom=[zoom]")
 	chief?.attempt_auto_fit_viewport() // If you change zoom mode, fit the viewport

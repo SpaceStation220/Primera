@@ -1,0 +1,28 @@
+{
+	"config": {
+		"interface": { "name": "Cameraman" },
+		"title": "Cameraman",
+		"window": { "size": [420, 700] }
+	},
+	"data": {
+		"hide_ghosts": 0,
+		"clean_frame": 0,
+		"following": null,
+		"choosing_target": 0,
+		"presets": [0, 1, 0],
+		"hidden": 0,
+		"huds": 1,
+		"wallhack": 1,
+		"night_vision": 0,
+		"interface": 1,
+		"stat_panel": 1,
+		"position_tts": 1,
+		"speed": 100,
+		"tile_scale": 1,
+		"view_range": 7,
+		"view_locked": 0,
+		"view_capped": 0
+	},
+	"static_data": { "max_view": 15 },
+	"shared": {}
+}

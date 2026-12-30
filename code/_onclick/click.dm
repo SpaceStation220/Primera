@@ -52,9 +52,10 @@
 	if(flags_1 & INITIALIZED_1)
 		usr.DblClickOn(src,params)
 
+/// Forwards the control ID so map wheel actions can stay separate from panel scrolling.
 /atom/MouseWheel(delta_x,delta_y,location,control,params)
 	if(flags_1 & INITIALIZED_1)
-		usr.MouseWheelOn(src, delta_x, delta_y, params)
+		usr.MouseWheelOn(src, delta_x, delta_y, params, control)
 
 /**
  * Standard mob ClickOn()
@@ -508,11 +509,20 @@
 	. = 1
 
 /// MouseWheelOn
-/mob/proc/MouseWheelOn(atom/A, delta_x, delta_y, params)
+/mob/proc/MouseWheelOn(atom/A, delta_x, delta_y, params, control)
 	SEND_SIGNAL(src, COMSIG_MOUSE_SCROLL_ON, A, delta_x, delta_y, params)
 
-/mob/dead/observer/MouseWheelOn(atom/A, delta_x, delta_y, params)
+/// Uses the active camera on the game map; other scrolling keeps normal ghost behavior.
+/mob/dead/observer/MouseWheelOn(atom/A, delta_x, delta_y, params, control)
 	var/list/modifiers = params2list(params)
+	if(cameraman && control == SKIN_MAPWINDOW_MAP)
+		if(!delta_y)
+			return
+		if(LAZYACCESS(modifiers, SHIFT_CLICK))
+			cameraman.set_view_range(cameraman.base_view_width / 2 + GHOST_MIN_VIEW_RANGE + (delta_y > 0 ? -1 : 1))
+		else
+			cameraman.set_tile_scale(cameraman.tile_scale + (delta_y > 0 ? 0.1 : -0.1))
+		return
 	if(LAZYACCESS(modifiers, SHIFT_CLICK))
 		var/view = 0
 		if(delta_y > 0)
