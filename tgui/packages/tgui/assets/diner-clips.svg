@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="260" viewBox="0 0 360 260" shape-rendering="crispEdges">
+  <defs>
+    <g id="hook">
+      <path fill="#0e1620" d="M-11 84h22v11H8v7h1v12H-9v-12h1v-7h-3z"/>
+      <path fill="#253641" d="M-8 91H8v20H-8z"/>
+      <path fill="#62747b" d="M-9 85H9v8H-9z"/>
+      <path fill="#c4cabc" d="M-9 86H9v2H-9z"/>
+      <path fill="#172732" d="M-7 85h1v8h-1zM6 85h1v8H6z"/>
+      <path fill="#667a80" d="M-6 92H6v17H-6z"/>
+      <path fill="#b9c3bc" d="M-5 92h2v17h-2zM3 92h1v17H3z"/>
+      <path fill="#2f414d" d="M-2 94h4v14h-4z"/>
+      <path fill="#718487" d="M-8 108H8v5H-8z"/>
+      <path fill="#d2d7c6" d="M-8 108H8v1H-8z"/>
+      <path fill="#48575e" d="M-8 111H8v2H-8z"/>
+    </g>
+  </defs>
+  <path fill="#0a151d" d="M17 84h326v7H17z"/>
+  <path fill="#788886" d="M18 85h324v4H18z"/>
+  <path fill="#c7cdbc" d="M18 85h324v1H18z"/>
+  <path fill="#334754" d="M18 88h324v2H18z"/>
+  <use href="#hook" x="45"/><use href="#hook" x="99"/><use href="#hook" x="153"/>
+  <use href="#hook" x="207"/><use href="#hook" x="261"/><use href="#hook" x="315"/>
+</svg>
