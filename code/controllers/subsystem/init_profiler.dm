@@ -6,9 +6,11 @@ SUBSYSTEM_DEF(init_profiler)
 	name = "Init Profiler"
 	init_stage = INITSTAGE_LAST
 	ss_flags = SS_NO_FIRE
+	/// Whether init_profiler.json was written during initialization.
+	var/init_profile_written = FALSE
 
 /datum/controller/subsystem/init_profiler/Initialize()
-	if(CONFIG_GET(flag/auto_profile))
+	if(SSprofiler.should_auto_profile())
 		write_init_profile()
 	return SS_INIT_SUCCESS
 
@@ -22,6 +24,7 @@ SUBSYSTEM_DEF(init_profiler)
 	if(fexists(prof_file))
 		fdel(prof_file)
 	WRITE_FILE(prof_file, current_profile_data)
+	init_profile_written = TRUE
 	world.Profile(PROFILE_CLEAR) //Now that we're written this data out, dump it. We don't want it getting mixed up with our current round data
 
 #undef INIT_PROFILE_NAME

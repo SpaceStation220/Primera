@@ -14,7 +14,8 @@
 /datum/controller/subsystem/dbcore/CheckSchemaVersion()
 	. = ..()
 	if(CONFIG_GET(flag/sql_enabled) && IsConnected())
-		var/datum/db_query/query_db_version = NewQuery("SELECT major, minor FROM [format_table_name("schema_revision_220")] ORDER BY date DESC LIMIT 1")
+		// Consecutive migrations can share the same second.
+		var/datum/db_query/query_db_version = NewQuery("SELECT major, minor FROM [format_table_name("schema_revision_220")] ORDER BY date DESC, major DESC, minor DESC LIMIT 1")
 		query_db_version.Execute()
 		if(query_db_version.NextRow())
 			db_major_220 = text2num(query_db_version.item[1])

@@ -253,6 +253,8 @@ ADMIN_VERB(check_bomb_impacts, R_DEBUG, "Check Bomb Impact", "See what the effec
 	var/atom/location = isturf(origin) ? origin : origin.loc
 	if(SEND_SIGNAL(origin, COMSIG_ATOM_EXPLODE, arguments) & COMSIG_CANCEL_EXPLOSION)
 		return // Signals are incompatible with `arglist(...)` so we can't actually use that for these. Additionally,
+	if(devastation_range >= 2 || heavy_impact_range >= 5)
+		SSperf_analytics?.record_event("explosion", "major_explosion", "dev=[devastation_range],heavy=[heavy_impact_range],light=[light_impact_range]")
 
 	while(location)
 		var/next_loc = location.loc

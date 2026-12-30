@@ -29,6 +29,8 @@ SUBSYSTEM_DEF(dbcore)
 	var/queries_active_num = 0
 	/// Number of standby queries, reset to 0 when logged in SStime_track. Used by SStime_track
 	var/queries_standby_num = 0
+	/// Monotonic counter of created queries during this round, never reset by SStime_track.
+	var/total_queries_count = 0
 
 	/// All the current queries that exist.
 	var/list/all_queries = list()
@@ -575,6 +577,7 @@ Ignore_errors instructes mysql to continue inserting rows if some of them have e
 /datum/db_query/New(connection, sql, arguments)
 	SSdbcore.all_queries += src
 	SSdbcore.all_queries_num++
+	SSdbcore.total_queries_count++
 	Activity("Created")
 	item = list()
 

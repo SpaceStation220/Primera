@@ -15,6 +15,8 @@ SUBSYSTEM_DEF(lag_switch)
 	var/veto_timer_id
 	/// Cooldown between say verb uses when slowmode is enabled
 	var/slowmode_cooldown = 3 SECONDS
+	/// Suppresses per-measure perf events during bulk set_all_measures toggles.
+	var/perf_bulk_toggle = FALSE
 
 /datum/controller/subsystem/lag_switch/Initialize()
 	for(var/i in 1 to measures.len)
@@ -127,6 +129,8 @@ SUBSYSTEM_DEF(lag_switch)
 			else
 				to_chat(world, span_boldannounce("Footstep sounds have been re-enabled."))
 
+	if(!perf_bulk_toggle)
+		SSperf_analytics?.record_event("lag_switch", state ? "measure_on" : "measure_off", "key=[measure_key]")
 	return TRUE
 
 /// Helper to loop over all measures for mass changes
@@ -139,10 +143,16 @@ SUBSYSTEM_DEF(lag_switch)
 		message_admins("Lag Switch enabling automatic measures now.")
 		log_admin("Lag Switch enabling automatic measures now.")
 		veto_timer_id = null
+		perf_bulk_toggle = TRUE
 		for(var/i in 1 to auto_measures.len)
 			set_measure(auto_measures[i], state)
+		perf_bulk_toggle = FALSE
+		SSperf_analytics?.record_event("lag_switch", state ? "all_on" : "all_off", "auto")
 		return TRUE
 
+	perf_bulk_toggle = TRUE
 	for(var/i in 1 to measures.len)
 		set_measure(i, state)
+	perf_bulk_toggle = FALSE
+	SSperf_analytics?.record_event("lag_switch", state ? "all_on" : "all_off", "manual")
 	return TRUE
