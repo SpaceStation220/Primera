@@ -99,10 +99,13 @@ if len(output_hash) == 0:
     sys.exit(1)
 
 # Execute cutter
-if platform.system() == "Windows":
-    subprocess.run(f"{path_to_us}\\..\\build\\build.bat --force-recut --ci icon-cutter")
-else:
-    subprocess.run(f"{path_to_us}/../build/build.sh --force-recut --ci icon-cutter", shell = True)
+build_script = os.path.join(
+    path_to_us,
+    "..",
+    "build",
+    "build.bat" if platform.system() == "Windows" else "build.sh",
+)
+subprocess.run([build_script, "--force-recut", "--ci", "icon-cutter"])
 
 for output_name in output_hash:
     old_hash, old_metadata, old_icon_hash = output_hash[output_name]

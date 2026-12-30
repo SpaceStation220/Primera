@@ -66,7 +66,7 @@ jobs:
           if [ -n "$ENABLER_SECRET" ]; then SECRET_EXISTS=true ; fi
           echo "SECRETS_ENABLED=$SECRET_EXISTS" >> $GITHUB_OUTPUT
       - name: Send Discord notification
-        uses: tgstation/discord-notify@main
+        uses: tgstation/discord-notify@4f08711eddcb3641755996e0940a3a948e0a1ce6 # main
         if: >
           steps.secrets_set.outputs.SECRETS_ENABLED
         with:

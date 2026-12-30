@@ -12,7 +12,7 @@ node tools/agents/mcp/maps-mcp.cjs --check
 node tools/agents/tests/test-maps-mcp.cjs
 ```
 
-Установщик закрепляет SDK 1.29.0 и Windows `dmm-tools` suite-1.12, проверяет SHA256 renderer и `icon-smoothing-2025`. Каталоги `maps` и `renderer` в `%LOCALAPPDATA%/BandaStation/agent-tools/v2/` разделены по хешам. Вызовы MCP ничего не скачивают. Если кэш проектного Python ещё не подготовлен, выполните `tools/bootstrap/python.bat -c "import bidict, PIL, yaml"` до установки.
+Установщик закрепляет SDK 1.32.3 и Windows `dmm-tools` suite-1.12, проверяет SHA256 renderer и `icon-smoothing-2025`. Каталоги `maps` и `renderer` в `%LOCALAPPDATA%/BandaStation/agent-tools/v2/` разделены по хешам. Вызовы MCP ничего не скачивают. Если кэш проектного Python ещё не подготовлен, выполните `tools/bootstrap/python.bat -c "import bidict, PIL, yaml"` до установки.
 
 Setup обновляет только `[mcp_servers.bandastation-maps]` в локальном `.codex/config.toml`, сохраняя другие таблицы. `-ConfigOnly` не ставит зависимости. Глобальная конфигурация, Git hooks/excludes и игровые версии не меняются. Standalone smoke и доступность инструментов именно в открытом чате проверяются отдельно. После установки при необходимости переоткройте проект/подключение MCP и проверьте список tools.
 

@@ -115,12 +115,82 @@
 	if(update_ui)
 		SStgui.update_uis(src)
 
-/// Adds message to ticket. Allows HTML tags from both sides and parses emoji
+/datum/ticket_manager/proc/normalize_ticket_attachments(raw_attachments)
+	if(!islist(raw_attachments))
+		return null
+
+	var/static/regex/invalid_url_chars_regex = regex(@"[\s<>'\x22`]")
+	var/static/regex/link_url_regex = regex(@"^https?://([^/?#]+)", "i")
+	var/static/regex/media_url_regex = regex(@"^https://([^/?#@]+)", "i")
+	var/static/regex/port_suffix_regex = regex(@":[0-9]+$")
+	var/static/list/blocked_hosts = list("localhost", "0.0.0.0", "\[::1\]", "\[::\]")
+	var/list/normalized = list()
+
+	for(var/entry in raw_attachments)
+		if(length(normalized) >= TICKET_MAX_ATTACHMENTS)
+			break
+		if(!islist(entry))
+			continue
+
+		var/list/entry_list = entry
+		var/attach_type = entry_list["type"]
+		var/attach_url = entry_list["url"]
+		if(!istext(attach_type) || !istext(attach_url))
+			continue
+
+		attach_url = trim(sanitize_text(attach_url))
+		if(!attach_url || length(attach_url) > TICKET_MAX_ATTACHMENT_URL_LEN)
+			continue
+		if(invalid_url_chars_regex.Find(attach_url))
+			continue
+
+		switch(attach_type)
+			if("link")
+				if(!link_url_regex.Find(attach_url))
+					continue
+			if("image", "audio")
+				if(!media_url_regex.Find(attach_url))
+					continue
+				var/host = LOWER_TEXT(port_suffix_regex.Replace(media_url_regex.group[1], ""))
+				if(!host || (host in blocked_hosts))
+					continue
+				if(copytext(host, 1, 5) == "127." || (length(host) > 10 && copytext(host, length(host) - 9) == ".localhost"))
+					continue
+			else
+				continue
+
+		normalized += list(list(
+			"type" = attach_type,
+			"url" = attach_url,
+		))
+
+	return length(normalized) ? normalized : null
+
+/datum/ticket_manager/proc/format_ticket_attachments_text(list/attachments)
+	if(!length(attachments))
+		return ""
+
+	var/list/lines = list()
+	for(var/list/attachment as anything in attachments)
+		var/label = "Вложение"
+		switch(attachment["type"])
+			if("image")
+				label = "Изображение"
+			if("audio")
+				label = "Аудио"
+			if("link")
+				label = "Ссылка"
+		lines += "\[[label]: [attachment["url"]]\]"
+
+	return lines.Join("\n")
+
+/// Adds message to ticket and parses emoji
 /// Will send chat message about new ticket message to admin, if reply from ticket initiator
 /// and message to player if replies someone from admins
-/datum/ticket_manager/proc/add_ticket_message(client/sender, datum/help_ticket/needed_ticket, message)
-	message = trim(sanitize_text(message), MAX_MESSAGE_LEN)
-	if(!message || !can_send_message(sender, needed_ticket))
+/datum/ticket_manager/proc/add_ticket_message(client/sender, datum/help_ticket/needed_ticket, message, raw_attachments = null)
+	message = istext(message) ? trim(sanitize_text(message), MAX_MESSAGE_LEN) : ""
+	var/list/attachments = normalize_ticket_attachments(raw_attachments)
+	if((!message && !length(attachments)) || !can_send_message(sender, needed_ticket))
 		return FALSE
 
 	if(needed_ticket.has_staff_access(sender))
@@ -132,17 +202,25 @@
 	if(sender != initiator && !needed_ticket.admin_replied)
 		needed_ticket.admin_replied = TRUE
 
+	var/chat_message = message
+	if(length(attachments))
+		var/attachments_text = format_ticket_attachments_text(attachments)
+		chat_message = chat_message ? "[chat_message]\n[attachments_text]" : attachments_text
+
 	if(sender == initiator)
-		send_chat_message_to_admin(sender, needed_ticket, message)
+		send_chat_message_to_admin(sender, needed_ticket, chat_message)
 	else
-		send_chat_message_to_player(sender, needed_ticket, message)
+		send_chat_message_to_player(sender, needed_ticket, chat_message)
 
 	remove_from_ticket_writers(sender, needed_ticket, FALSE)
-	needed_ticket.messages += list(list(
+	var/list/message_entry = list(
 		"sender" = sender.key,
-		"message" = emoji_parse(message),
+		"message" = message ? emoji_parse(check_rights_for(sender, R_SERVER | R_DEBUG) ? message : html_encode(message)) : "",
 		"time" = TIMESTAMP(),
-	))
+	)
+	if(length(attachments))
+		message_entry["attachments"] = attachments
+	needed_ticket.messages += list(message_entry)
 
 	deltimer(needed_ticket.ticket_autoclose_timer_id)
 	if(needed_ticket.ticket_type_hidden != TICKET_TYPE_HIDDEN_PM)

@@ -3,6 +3,7 @@ export const DISCONNECTED = 'CLIENT_DISCONNECTED';
 export const TICKET_LOG = 'ADMIN_TICKET_LOG';
 
 export const TYPING_TIMEOUT = 5000;
+export const MAX_TICKET_ATTACHMENTS = 5;
 
 export const USER_TYPES = ['Игрок', 'Ментор', 'Админ'];
 

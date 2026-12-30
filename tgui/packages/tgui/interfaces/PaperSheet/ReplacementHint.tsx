@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { Box, Button, Stack } from 'tgui-core/components';
 
+import { sanitizeText } from '../../sanitize';
 import type { PaperReplacement } from './types';
 
 type ReplacementHintProps = {
@@ -30,16 +31,18 @@ export function ReplacementHint(props: ReplacementHintProps) {
               selected={index === selectedHintButtonId}
               onClick={() => onHintButtonClick(value.key)}
             >
-              <Box
-                className="Paper__Hints--button--content"
-                dangerouslySetInnerHTML={{
-                  __html: `
-                    <span class='key'>[${value.key}]</span> - <span class='value'>${value.value}</span>
-                    <br>
-                    <span class='desc'>${value.name}</span>
-                  `,
-                }}
-              />
+              <Box className="Paper__Hints--button--content">
+                <span className="key">[{value.key}]</span>
+                {' - '}
+                <span
+                  className="value"
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeText(value.value),
+                  }}
+                />
+                <br />
+                <span className="desc">{value.name}</span>
+              </Box>
             </Button>
           </Stack.Item>
         );

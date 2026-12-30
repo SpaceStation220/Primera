@@ -70,7 +70,7 @@ GLOBAL_VAR_INIT(ticket_manager_ref, REF(GLOB.ticket_manager))
 			return TRUE
 
 		if("reply")
-			return add_ticket_message(user, needed_ticket, params["message"])
+			return add_ticket_message(user, needed_ticket, params["message"], params["attachments"])
 
 	if(!needed_ticket.has_staff_access(user))
 		return FALSE

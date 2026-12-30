@@ -190,7 +190,7 @@
  * If persist is TRUE, the notice is saved to TITLE_NOTICE_FILE and restored next rounds.
  */
 /datum/controller/subsystem/title/proc/set_notice(new_notice, persist = FALSE)
-	notice = emoji_parse(sanitize_text(new_notice)) || null
+	notice = emoji_parse(html_encode(html_decode(sanitize_text(new_notice)))) || null
 	title_output_to_all(notice, "updateNotice")
 	if(persist)
 		rustg_file_write(new_notice, TITLE_NOTICE_FILE)

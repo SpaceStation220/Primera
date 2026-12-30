@@ -10,12 +10,16 @@ import { classes } from 'tgui-core/react';
 
 import { useBackend } from '../../backend';
 import { ChatInput } from '../common/ChatInput';
-import { TICKET_STATE, TYPING_TIMEOUT } from './constants';
+import {
+  MAX_TICKET_ATTACHMENTS,
+  TICKET_STATE,
+  TYPING_TIMEOUT,
+} from './constants';
 import { TicketAdminInteractions, TicketInteractions } from './Ticket';
 import { TicketMessage } from './TicketMessage';
 import { TicketPanelEmbed } from './TicketPanelEmbed';
 import { TicketPanelEmoji } from './TicketPanelEmoji';
-import type { ManagerData, TicketProps } from './types';
+import type { ManagerData, TicketAttachment, TicketProps } from './types';
 
 type TicketPanelProps = {
   selectedTicket: TicketProps;
@@ -38,8 +42,10 @@ export function TicketPanel(props: TicketPanelProps) {
   } = selectedTicket;
 
   const ticketOpen = state === TICKET_STATE.Open;
+  const inputDisabled = !ticketOpen || (!userHasStaffAccess && !linkedAdmin);
 
   const [inputMessage, setInputMessage] = useState('');
+  const [attachments, setAttachments] = useState<TicketAttachment[]>([]);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -65,7 +71,32 @@ export function TicketPanel(props: TicketPanelProps) {
     }, TYPING_TIMEOUT);
   }
 
+  function handleAddAttachment(attachment: TicketAttachment) {
+    setAttachments((prev) => {
+      if (prev.length >= MAX_TICKET_ATTACHMENTS) {
+        return prev;
+      }
+      if (
+        prev.some(
+          (item) =>
+            item.type === attachment.type && item.url === attachment.url,
+        )
+      ) {
+        return prev;
+      }
+      return [...prev, attachment];
+    });
+  }
+
+  function handleRemoveAttachment(index: number) {
+    setAttachments((prev) => prev.filter((_, itemIndex) => itemIndex !== index));
+  }
+
   function handleEnter(value: string) {
+    if (!value.trim() && attachments.length === 0) {
+      return;
+    }
+
     if (isWritingRef.current) {
       isWritingRef.current = false;
     }
@@ -74,8 +105,13 @@ export function TicketPanel(props: TicketPanelProps) {
       clearTimeout(typingTimeoutRef.current);
     }
 
-    act('reply', { ticketId: number, message: value });
+    act('reply', {
+      ticketId: number,
+      message: value,
+      attachments: attachments.length > 0 ? attachments : undefined,
+    });
     setInputMessage('');
+    setAttachments([]);
   }
 
   function scrollToBottom(ignoreBottom?: boolean, nonSmooth?: boolean) {
@@ -110,6 +146,10 @@ export function TicketPanel(props: TicketPanelProps) {
       section.removeEventListener('scroll', handleScroll);
     };
   });
+
+  useEffect(() => {
+    setAttachments([]);
+  }, [number]);
 
   useEffect(() => {
     const nonSmooth = firstRender.current;
@@ -160,12 +200,34 @@ export function TicketPanel(props: TicketPanelProps) {
       <Stack.Item style={{ zIndex: 1 }}>
         <Section>
           <TypingIndicator writers={writers} userKey={userKey} />
+          {attachments.length > 0 && (
+            <Stack wrap g={0.5} className="TicketPanel__Attachments">
+              {attachments.map((attachment, index) => (
+                <Stack.Item key={`${attachment.type}-${attachment.url}`}>
+                  <Button
+                    icon="times"
+                    tooltip={attachment.url}
+                    onClick={() => handleRemoveAttachment(index)}
+                  >
+                    <span className="TicketPanel__AttachmentLabel">
+                      {attachment.type === 'image'
+                        ? 'Изображение'
+                        : attachment.type === 'audio'
+                          ? 'Аудио'
+                          : 'Ссылка'}
+                      : {attachment.url}
+                    </span>
+                  </Button>
+                </Stack.Item>
+              ))}
+            </Stack>
+          )}
           <ChatInput
             value={inputMessage}
             placeholder={ticketOpen ? 'Введите сообщение...' : 'Тикет закрыт!'}
             maxLength={maxMessageLength}
             cooldown={!userHasStaffAccess && replyCooldown}
-            disabled={!ticketOpen || (!userHasStaffAccess && !linkedAdmin)}
+            disabled={inputDisabled}
             onChange={(value) => {
               setInputMessage(value);
               handleTyping();
@@ -174,9 +236,11 @@ export function TicketPanel(props: TicketPanelProps) {
             buttons={
               <>
                 <TicketPanelEmbed
-                  insertEmbed={(embed) => {
-                    setInputMessage((prev) => prev + embed);
-                  }}
+                  disabled={
+                    inputDisabled ||
+                    attachments.length >= MAX_TICKET_ATTACHMENTS
+                  }
+                  onAddAttachment={handleAddAttachment}
                 />
                 <TicketPanelEmoji
                   insertEmoji={(emoji) => {

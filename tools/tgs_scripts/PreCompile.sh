@@ -29,7 +29,7 @@ fi
 
 if [ "$NEED_BUN_INSTALL" = "1" ]; then
 	echo "Installing Bun $BUN_VERSION..."
-	curl -fsSL https://bun.sh/install | bash
+	curl --proto '=https' --tlsv1.2 -fsSL https://bun.sh/install | bash -s "bun-v$BUN_VERSION"
 
 	if [ -x "$HOME/.bun/bin/bun" ]; then
 		export PATH="$HOME/.bun/bin:$PATH"
