@@ -235,6 +235,7 @@
 #include "icons_missing.dm"
 #include "id_access.dm"
 #include "id_card.dm"
+#include "ingredients_holder.dm"
 #include "interaction_door.dm"
 #include "interaction_silicon.dm"
 #include "interaction_structures.dm"
