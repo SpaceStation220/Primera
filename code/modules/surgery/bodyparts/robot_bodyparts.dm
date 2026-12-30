@@ -11,6 +11,86 @@
 //The complete sprite (displayed when the limb is on the ground) should be named "borg_l_arm".
 //Failure to follow this pattern will cause the hand's icons to be missing due to the way get_limb_icon() works to generate the mob's icons using the aux_zone var.
 
+/obj/item/bodypart
+	/// Tracks only the digitigrade component created by the standard prosthesis adapter.
+	VAR_PRIVATE/datum/weakref/standard_prosthesis_digitigrade
+
+/// Registers the species change hook for an owned, exact standard prosthesis.
+/obj/item/bodypart/proc/apply_standard_prosthesis_appearance(mob/living/carbon/new_owner)
+	if(!ishuman(new_owner))
+		return
+	RegisterSignal(new_owner, COMSIG_SPECIES_GAIN, PROC_REF(on_standard_prosthesis_species_gain))
+	if(istype(src, /obj/item/bodypart/leg))
+		RegisterSignal(new_owner, COMSIG_CARBON_POST_ATTACH_LIMB, PROC_REF(on_standard_prosthesis_post_attach))
+	update_standard_prosthesis_appearance(new_owner.dna?.species)
+
+/// Removes the species hook and restores the original appearance before losing ownership.
+/obj/item/bodypart/proc/clear_standard_prosthesis_appearance(mob/living/carbon/old_owner)
+	if(ishuman(old_owner))
+		UnregisterSignal(old_owner, list(COMSIG_SPECIES_GAIN, COMSIG_CARBON_POST_ATTACH_LIMB))
+	update_standard_prosthesis_appearance(null)
+
+/// Selects the species sprite resource and maintains the leg's digitigrade component.
+/// Returns TRUE when the appearance or anatomical flags need refreshing.
+/obj/item/bodypart/proc/update_standard_prosthesis_appearance(datum/species/species)
+	var/use_vulpkanin = istype(species, /datum/species/vulpkanin)
+	if(istype(src, /obj/item/bodypart/leg))
+		var/datum/component/digitigrade_limb/digitigrade = GetComponent(/datum/component/digitigrade_limb)
+		var/datum/component/digitigrade_limb/owned_component = standard_prosthesis_digitigrade?.resolve()
+		if(QDELETED(owned_component) || owned_component != digitigrade)
+			standard_prosthesis_digitigrade = null
+			owned_component = null
+
+		// An existing foreign component keeps its own appearance and lifecycle.
+		if(use_vulpkanin && isnull(digitigrade))
+			owned_component = AddComponent(/datum/component/digitigrade_limb, BODYPART_ID_ROBOTIC, BODYPART_ID_ROBOTIC, initial(icon_static), 'icons/mob/augmentation/vulpkanin_augments.dmi')
+			standard_prosthesis_digitigrade = WEAKREF(owned_component)
+			return !QDELETED(owned_component)
+		if(!use_vulpkanin && owned_component)
+			standard_prosthesis_digitigrade = null
+			qdel(owned_component)
+			return TRUE
+		return FALSE
+
+	return set_bodypart_static_icon(use_vulpkanin ? 'icons/mob/augmentation/vulpkanin_augments.dmi' : initial(icon_static))
+
+/// Recheck footwear against the completed anatomy and rebuild affected clothing layers.
+/obj/item/bodypart/proc/refresh_standard_prosthesis_wear(mob/living/carbon/human/wearer, check_footwear)
+	if(check_footwear && (wearer.bodytype & BODYTYPE_DIGITIGRADE))
+		var/obj/item/shoes = wearer.shoes
+		if(shoes && !shoes.mob_can_equip(wearer, ITEM_SLOT_FEET, bypass_equip_delay_self = TRUE, ignore_equipped = TRUE))
+			wearer.dropItemToGround(shoes, force = TRUE)
+
+	// Dropping incompatible shoes can unsquash the legs; refresh using the resulting shape.
+	for(var/obj/item/thing as anything in wearer.get_equipped_items(INCLUDE_PROSTHETICS|INCLUDE_ABSTRACT))
+		if((thing.supports_variations_flags & DIGITIGRADE_VARIATIONS) || (wearer.get_slot_by_item(thing) & (ITEM_SLOT_ICLOTHING|ITEM_SLOT_OCLOTHING|ITEM_SLOT_FEET)))
+			thing.update_slot_icon()
+	wearer.update_body()
+
+/// The post-attach signal runs after add_bodypart() has updated leg counts and body flags.
+/obj/item/bodypart/proc/on_standard_prosthesis_post_attach(mob/living/carbon/human/source, obj/item/bodypart/new_limb, special, lazy)
+	SIGNAL_HANDLER
+
+	if(lazy || new_limb != src || source != owner || QDELETED(source) || !standard_prosthesis_digitigrade?.resolve())
+		return
+	refresh_standard_prosthesis_wear(source, check_footwear = TRUE)
+
+/// Handles existing prostheses surviving a species change via BP_BLOCK_CHANGE_SPECIES.
+/obj/item/bodypart/proc/on_standard_prosthesis_species_gain(mob/living/carbon/human/source, datum/species/new_species)
+	SIGNAL_HANDLER
+
+	if(source != owner || QDELETED(source) || source.dna?.species != new_species)
+		return
+	var/old_bodytype = source.bodytype
+	if(!update_standard_prosthesis_appearance(new_species))
+		return
+
+	source.synchronize_bodytypes()
+	source.synchronize_bodyshapes()
+	// The normal species fit check was dispatched before the adapter changed anatomy.
+	// Recheck only footwear, synchronously, rather than queueing another broad fit check.
+	refresh_standard_prosthesis_wear(source, check_footwear = !(old_bodytype & BODYTYPE_DIGITIGRADE))
+
 /obj/item/bodypart/arm/left/robot
 	name = "cyborg left arm"
 	desc = "A skeletal limb wrapped in pseudomuscles, with a low-conductivity case."
@@ -46,6 +126,16 @@
 	disabling_threshold_percentage = 1
 	bodypart_flags = BODYPART_UNHUSKABLE
 	butcher_replacement = null
+
+/obj/item/bodypart/arm/left/robot/apply_ownership(mob/living/carbon/new_owner)
+	. = ..()
+	if(type == /obj/item/bodypart/arm/left/robot)
+		apply_standard_prosthesis_appearance(new_owner)
+
+/obj/item/bodypart/arm/left/robot/clear_ownership(mob/living/carbon/old_owner)
+	if(type == /obj/item/bodypart/arm/left/robot)
+		clear_standard_prosthesis_appearance(old_owner)
+	return ..()
 
 /obj/item/bodypart/arm/left/robot/generate_icon_key()
 	. = ..()
@@ -89,6 +179,16 @@
 	bodypart_flags = BODYPART_UNHUSKABLE
 	butcher_replacement = null
 
+/obj/item/bodypart/arm/right/robot/apply_ownership(mob/living/carbon/new_owner)
+	. = ..()
+	if(type == /obj/item/bodypart/arm/right/robot)
+		apply_standard_prosthesis_appearance(new_owner)
+
+/obj/item/bodypart/arm/right/robot/clear_ownership(mob/living/carbon/old_owner)
+	if(type == /obj/item/bodypart/arm/right/robot)
+		clear_standard_prosthesis_appearance(old_owner)
+	return ..()
+
 /obj/item/bodypart/arm/right/robot/generate_icon_key()
 	. = ..()
 	if(limb_id == BODYPART_ID_ROBOTIC)
@@ -131,6 +231,16 @@
 	damage_examines = list(BRUTE = ROBOTIC_BRUTE_EXAMINE_TEXT, BURN = ROBOTIC_BURN_EXAMINE_TEXT)
 	bodypart_flags = BODYPART_UNHUSKABLE
 	butcher_replacement = null
+
+/obj/item/bodypart/leg/left/robot/apply_ownership(mob/living/carbon/new_owner)
+	. = ..()
+	if(type == /obj/item/bodypart/leg/left/robot)
+		apply_standard_prosthesis_appearance(new_owner)
+
+/obj/item/bodypart/leg/left/robot/clear_ownership(mob/living/carbon/old_owner)
+	if(type == /obj/item/bodypart/leg/left/robot)
+		clear_standard_prosthesis_appearance(old_owner)
+	return ..()
 
 /obj/item/bodypart/leg/left/robot/generate_icon_key()
 	. = ..()
@@ -188,6 +298,16 @@
 	damage_examines = list(BRUTE = ROBOTIC_BRUTE_EXAMINE_TEXT, BURN = ROBOTIC_BURN_EXAMINE_TEXT)
 	bodypart_flags = BODYPART_UNHUSKABLE
 	butcher_replacement = null
+
+/obj/item/bodypart/leg/right/robot/apply_ownership(mob/living/carbon/new_owner)
+	. = ..()
+	if(type == /obj/item/bodypart/leg/right/robot)
+		apply_standard_prosthesis_appearance(new_owner)
+
+/obj/item/bodypart/leg/right/robot/clear_ownership(mob/living/carbon/old_owner)
+	if(type == /obj/item/bodypart/leg/right/robot)
+		clear_standard_prosthesis_appearance(old_owner)
+	return ..()
 
 /obj/item/bodypart/leg/right/robot/generate_icon_key()
 	. = ..()
