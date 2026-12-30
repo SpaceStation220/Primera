@@ -54,7 +54,7 @@
 /// Watches the entrance and keeps order in the dining room.
 /datum/job/away_mission/diner/guard
 	title = "Охранник закусочной"
-	description = "Следите за порядком у входа и в зале «Хряка Форсаж». Улаживайте споры, провожайте дебоширов к выходу и оказывайте первую помощь пострадавшим."
+	description = "Следите за порядком у входа и в зале закусочной «Хряк Форсаж». Улаживайте споры, провожайте дебоширов к выходу и оказывайте первую помощь пострадавшим."
 	tgui_icon = FA_ICON_SHIELD_ALT
 	outfit = /datum/outfit/job/diner/guard
 	plasmaman_outfit = /datum/outfit/plasmaman/diner/guard
@@ -104,10 +104,24 @@
 
 /// Branded credential issued to the diner staff.
 /obj/item/card/id/advanced/diner
-	name = "пропуск закусочной «Хряк Форсаж»"
+	name = "diner staff pass"
 	desc = "Пропуск закусочной «Хряк Форсаж». На тёмно-бирюзовом пластике красуются розовый хряк с облачком и значок должности владельца."
 	icon = 'modular_bandastation/overmap/icons/diner_id.dmi'
 	icon_state = "card_diner"
+
+/// Keep the owner's name, honorific and assignment formatted by the standard ID card.
+/obj/item/card/id/advanced/diner/update_label()
+	. = ..()
+	var/base_name = initial(name)
+	var/blank = findtextEx(name, base_name) == 1
+	var/key = blank ? base_name : /obj/item/card/id/advanced::name
+	var/prefix = blank ? base_name : declent_ru_initial(key)
+	if(!prefix || findtextEx(name, prefix) != 1)
+		ru_names_rename(null)
+		return
+	var/suffix = copytext(name, length(prefix) + 1)
+	ru_names_rename(ru_names_toml(key, suffix = suffix, override_base = base_name))
+	name = declent_ru(NOMINATIVE)
 
 /// Credentials valid only within the diner.
 /datum/id_trim/diner
