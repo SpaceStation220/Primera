@@ -429,6 +429,7 @@
 	force = FALSE,
 	silent = FALSE,
 	drop_item_inventory = TRUE,
+	animate_drop = TRUE,
 )
 	SEND_SIGNAL(src, COMSIG_MOB_DROPPING_ITEM)
 	if(!doUnEquip(to_transfer, force, new_loc, no_move = FALSE, invdrop = drop_item_inventory, silent = silent))
@@ -437,7 +438,8 @@
 		return FALSE
 	to_transfer.pixel_x = to_transfer.base_pixel_x + x_offset
 	to_transfer.pixel_y = to_transfer.base_pixel_y + y_offset
-	to_transfer.do_drop_animation(src)
+	if(animate_drop)
+		to_transfer.do_drop_animation(src)
 	return TRUE
 
 //for when the item will be immediately placed in a loc other than the ground

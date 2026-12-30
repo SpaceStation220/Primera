@@ -1,0 +1,5 @@
+glass_slide_02.ogg, glass_slide_03.ogg, glass_slide_04.ogg
+Source: user-supplied recording, 1541838831_moving-glass-on-wooden-surface_fkpl7b4d.mp3.
+Source MP3 metadata title: 02410_glass_brawl_wood_bar_table.
+Edited into individual mono Vorbis clips.
+Original author and redistribution license not verified; confirm permission before public distribution.

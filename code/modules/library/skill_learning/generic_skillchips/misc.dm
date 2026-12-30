@@ -125,10 +125,11 @@
 	desc = "A skillchip reeking of alcohol, said to improve one's fighting prowess while inebriated, as if that will save you from liver cirrhosis."
 	auto_traits = list(TRAIT_DRUNKEN_BRAWLER)
 	skill_name = "Drunken Unarmed Proficiency"
-	skill_description = "When intoxicated, you gain increased unarmed effectiveness."
+	skill_description = "When intoxicated, you gain increased unarmed effectiveness. You can also slide liquid containers along tables."
 	skill_icon = "wine-bottle"
 	activate_message = span_notice("You honestly could do with a drink. Never know when someone might try and jump you around here.")
 	deactivate_message = span_notice("You suddenly feel a lot safer going around the station sober... ")
+	actions_types = list(/datum/action/cooldown/bartender_slide)
 
 /obj/item/skillchip/master_angler
 	name = "Mast-Angl-Er skillchip"
