@@ -199,3 +199,260 @@
     }
   }
 }
+
+
+.Paper__DinerReceiptStage {
+  --diner-receipt-desk: hsl(from var(--color-base) 198 47% 13%);
+  --diner-receipt-desk-light: hsl(from var(--diner-receipt-desk) h 36% 24%);
+
+  // The scroll surface remains the coordinate origin for stored stamps.
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 0.25rem,
+      hsl(from var(--diner-receipt-desk) h s 8% / 0.17) 0.25rem 0.34rem
+    ),
+    radial-gradient(ellipse at 50% 12%, var(--diner-receipt-desk-light), var(--diner-receipt-desk));
+}
+
+.Paper__DinerReceipt {
+  --diner-receipt-face: hsl(from var(--color-white) 40 77% 92%);
+  --diner-receipt-ink: hsl(from var(--color-black) 22 39% 17%);
+  --diner-receipt-accent: hsl(from var(--color-bad) 6 54% 34%);
+  --diner-receipt-carbon: hsl(from var(--color-good) 172 23% 82%);
+  --diner-receipt-carbon-ink: hsl(from var(--color-good) 179 56% 21%);
+  --diner-receipt-rule: hsl(from var(--diner-receipt-ink) h s l / 0.33);
+  --diner-receipt-inset: clamp(1.05rem, 5vw, 2rem);
+  --diner-receipt-type: Consolas, 'Courier New', monospace;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(calc(100% - 2.7rem), 32rem);
+  min-height: 23rem;
+  margin: 1.65rem auto 1.95rem;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 0.24rem,
+      hsl(from var(--diner-receipt-ink) h s l / 0.025) 0.24rem 0.32rem
+    ),
+    var(--diner-receipt-face);
+  color: var(--diner-receipt-ink);
+  box-shadow: 0 0.65rem 1.6rem hsl(from var(--color-black) h s l / 0.45);
+  font: 1.08rem/1.45 var(--diner-receipt-type);
+  isolation: isolate;
+
+  // Small irregularities from the thermal printer's serrated cutter.
+  &::before,
+  &::after {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    height: 0.35rem;
+    pointer-events: none;
+    content: '';
+    background-color: var(--diner-receipt-face);
+    mask: conic-gradient(from -45deg at bottom, black 0 90deg, transparent 90deg)
+      50% 100% / 0.7rem 100% repeat-x;
+  }
+
+  &::before {
+    bottom: calc(100% - 0.05rem);
+  }
+
+  &::after {
+    top: calc(100% - 0.05rem);
+    transform: rotate(180deg);
+  }
+
+  &--whole::after {
+    background-color: var(--diner-receipt-carbon);
+  }
+
+  &--kitchen {
+    --diner-receipt-face: var(--diner-receipt-carbon);
+    --diner-receipt-ink: var(--diner-receipt-carbon-ink);
+    --diner-receipt-accent: var(--diner-receipt-carbon-ink);
+  }
+
+  &Header {
+    position: relative;
+    padding: 1.4rem var(--diner-receipt-inset) 0;
+    background:
+      repeating-linear-gradient(
+        110deg,
+        var(--diner-receipt-accent) 0 0.35rem,
+        transparent 0.35rem 0.57rem
+      ) 0 0 / 100% 0.24rem no-repeat;
+  }
+
+  &Logo {
+    width: min(100%, 22rem);
+    aspect-ratio: 424 / 64;
+    margin: 0 auto 0.85rem;
+    background: var(--diner-sign) center / contain no-repeat;
+    image-rendering: pixelated;
+    filter: grayscale(1) sepia(0.55) contrast(1.12) brightness(0.57);
+    mix-blend-mode: multiply;
+  }
+
+  &Role {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--diner-receipt-accent);
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-align: center;
+    text-transform: uppercase;
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.55;
+    }
+  }
+
+  &--kitchen &Role {
+    display: block;
+    padding: 0.25rem 0;
+    background: var(--diner-receipt-accent);
+    color: var(--diner-receipt-face);
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  &Text {
+    position: relative;
+    z-index: 1;
+    flex: 1 0 auto;
+    padding: 0.9rem var(--diner-receipt-inset) 2.15rem;
+
+    .paper-text > span:first-child {
+      display: block;
+
+      > :is(h2, p, table) {
+        color: var(--diner-receipt-ink);
+        font-family: var(--diner-receipt-type);
+      }
+
+      > h2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+        margin: 0.1rem 0 0.2rem;
+        > span[data-takeaway] { font-size: 1.26rem; }
+        font-size: 2rem;
+        line-height: 1.05;
+        letter-spacing: -0.035em;
+      }
+
+      > p {
+        margin: 0.25rem 0 0.75rem;
+      }
+
+      > table {
+        width: 100%;
+        border-block: 1px dashed var(--diner-receipt-rule);
+        margin: 0.9rem 0 0.6rem;
+        border-spacing: 0;
+      }
+
+      > table td {
+        padding: 0.4rem 0;
+        vertical-align: baseline;
+      }
+
+      > table td + td {
+        padding-inline-start: 0.8rem;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      > table tr + tr td {
+        border-top: 1px dotted var(--diner-receipt-rule);
+      }
+
+      > p:last-child:has(> b) {
+        margin-bottom: 0;
+        text-align: right;
+      }
+    }
+
+    .paper-text > span + span {
+      display: block;
+      margin-top: 0.6rem;
+    }
+  }
+
+  &Counterfoil {
+    position: relative;
+    min-height: 3.5rem;
+    padding: 0.95rem 6rem 0.7rem var(--diner-receipt-inset);
+    border-top: 1px dashed var(--diner-receipt-carbon-ink);
+    background-color: var(--diner-receipt-carbon);
+    color: var(--diner-receipt-carbon-ink);
+    font-size: 0.91rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    &::before {
+      inset: -0.45rem 0 auto;
+      height: 0.9rem;
+      background:
+        radial-gradient(circle at 0 50%, var(--diner-receipt-desk-light) 0.42rem, transparent 0.47rem),
+        radial-gradient(circle at 100% 50%, var(--diner-receipt-desk-light) 0.42rem, transparent 0.47rem);
+    }
+
+    &::after {
+      inset: 0.25rem 0.75rem 0.25rem auto;
+      width: 5.2rem;
+      background: var(--diner-planet) center / contain no-repeat;
+      image-rendering: pixelated;
+      filter: grayscale(1) brightness(0.58);
+      mix-blend-mode: multiply;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .Paper__DinerReceipt {
+    animation: diner-receipt-feed 320ms cubic-bezier(0.2, 0.72, 0.32, 1);
+  }
+}
+
+@keyframes diner-receipt-feed {
+  from {
+    opacity: 0.65;
+    transform: translateY(-0.75rem);
+  }
+
+  75% {
+    opacity: 1;
+    transform: translateY(0.1rem);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}

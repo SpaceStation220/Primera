@@ -1,0 +1,1223 @@
+.Diner {
+  &.Diner--packer .Diner__work {
+    padding: 0.75rem;
+  }
+
+  &__packing {
+    --pack-black: #0a1a23;
+    --pack-lamp: #89ffce;
+    --pack-chrome: linear-gradient(#c0d8c8, #78999a 28%, #324e5a 34%, #152e39 61%, #426672 76%, #a4c4bf);
+    display: grid;
+    grid-template-rows: 5.2rem minmax(0, 1fr) 7.5rem;
+    height: 100%;
+    gap: 0.55rem;
+    color: var(--pack-cream);
+    --pack-key: #374e59;
+    --pack-rail: #384a52;
+    --pack-steel: #7d9092;
+    --pack-cream: #fff2db;
+
+    .Button:not(.Diner__primary) {
+      --button-background-disabled: var(--pack-rail);
+      margin: 0;
+      padding-inline: 0.6rem;
+      border: 0.09rem solid #789695;
+      border-radius: 0.35rem;
+      color: var(--pack-cream);
+      background: var(--pack-key);
+      box-shadow: inset 0 0.09rem #c3ddd480, 0 0 0 0.1rem #112732, 0 0.18rem #081c25;
+      font: bold 1.06rem/2.2rem 'Trebuchet MS', Arial, sans-serif;
+      &:hover:not(.Button--disabled) { filter: brightness(1.19); }
+      &:active:not(.Button--disabled) { transform: translateY(0.12rem); }
+      &:focus-visible { outline: var(--border-thickness-small) solid var(--diner-amber); outline-offset: -0.2rem; }
+      &.Button--selected:not(.Button--disabled) {
+        background: #f0bb68;
+        border-color: #ffda92;
+        color: var(--pack-black);
+      }
+    }
+
+    .Diner__packRail, .Diner__packOutput, .Diner__packDrawer {
+      border: 0.13rem solid #10232c;
+    }
+
+    .Diner__packRail {
+      display: grid;
+      grid-template-columns: 0.96rem repeat(2, minmax(0, 1fr)) 0.96rem;
+      align-items: stretch;
+      gap: 0.75rem;
+      padding: 5px 0.48rem 15px;
+      background: var(--cabinet-rail);
+      border-radius: 4px;
+      box-shadow: inset 0 1px #fff5d5, 0 0 0 2px #0d1a21, 0 2px 0 1px #43525a;
+
+      &::before, &::after {
+        content: '';
+        align-self: center;
+        height: 0.96rem;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle, transparent 4px, #132d37 4px 5px, #a7bca9 5px 5.5px, transparent 6px),
+          linear-gradient(-38deg, #193747, #87a7a5 40%, #1b3338 44% 54%, #b4cbc1 58%, #456467);
+      }
+    }
+    .Diner__packLoad {
+      position: relative;
+      overflow: hidden;
+      border: 0.15rem solid #172c33;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 0 0.6rem;
+      min-width: 0;
+      padding: 0.15rem 0.8rem 0.44rem;
+      color: #ffcd7d;
+      text-shadow: 0 0 0.45rem #ff942c80;
+      font: bold 1.42rem/1 Consolas, monospace;
+      white-space: nowrap;
+      background: repeating-linear-gradient(#14302a 0 2px, #18372f 2px 3px);
+      border-radius: 2px;
+      box-shadow: inset 0 2px 4px #071416, 0 1px #abaf9e;
+      b {
+        color: var(--pack-lamp);
+        font: bold 0.92rem/1 var(--diner-type);
+        text-shadow: 0 0 0.5rem #60f7c476;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+      progress {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        appearance: none;
+        display: block;
+        width: 100%;
+        height: 0.82rem;
+        border: 0;
+        overflow: hidden;
+        border-radius: 0.12rem;
+        mask: repeating-linear-gradient(90deg, black 0 calc(3.125% - 0.12rem), transparent calc(3.125% - 0.12rem) 3.125%);
+        &::-webkit-progress-bar { background: #355253; }
+        &::-webkit-progress-value {
+          background: linear-gradient(#ffeda5, #ffa547);
+          transition: width 180ms ease-out;
+        }
+      }
+    }
+    .Diner__packStatus {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      padding-inline: 0.7rem;
+      border: 0.16rem solid #0e222c;
+      color: var(--pack-lamp);
+      font-size: 1.13rem;
+      font-weight: bold;
+      white-space: nowrap;
+      background: repeating-linear-gradient(#14302a 0 2px, #18372f 2px 3px);
+      border-radius: 2px;
+      box-shadow: inset 0 2px 4px #071416, 0 1px #abaf9e;
+      b {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--pack-cream);
+      }
+      strong { font: bold 1.42rem/1 Consolas, monospace; color: #ffcd7d; }
+      .Button { flex: none; }
+      &[data-locked="true"] {
+        color: #f3d9ac;
+      }
+    }
+
+    .Diner__packPress {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      min-height: 0;
+    }
+    .Diner__packStation {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 0.35rem;
+      border: var(--border-thickness-small) solid var(--pack-steel);
+      background: var(--cabinet-face);
+      border-radius: 2px;
+      box-shadow: var(--cabinet-case);
+    }
+    .Diner__packStationHead {
+      display: flex;
+      flex: 0 0 3.15rem;
+      min-width: 0;
+      gap: 0.4rem;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.15rem 0.4rem 0.45rem;
+      h2 {
+        font: italic 900 1.27rem / 1 var(--diner-type);
+        text-shadow: 0 0.13rem #102029;
+        text-transform: uppercase;
+        letter-spacing: 0.085em;
+        margin: 0;
+      }
+    }
+    .Diner__packControls { display: flex; flex-wrap: wrap; gap: 0.48rem; justify-content: end; }
+    .Diner__packControls .Button:first-child:not(:last-child) .Button__content {
+      min-width: 6.5rem;
+      text-align: center;
+    }
+    .Diner__packScroll {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow: auto;
+      position: relative;
+      scrollbar-width: thin;
+      scrollbar-color: var(--pack-steel) transparent;
+      border-radius: 0.28rem;
+      border: var(--border-thickness-tiny) solid var(--pack-steel);
+      box-shadow: inset 0 0.38rem 0.62rem var(--pack-black);
+      padding: 0.42rem;
+    }
+    .Diner__packStation--intake .Diner__packScroll {
+      background:
+        linear-gradient(90deg, #0c161cd9 0%, transparent 6% 94%, #0c161cd9 100%),
+        repeating-linear-gradient(#182830 0 3px, #40545b 3px 6px, #364950 6px 15px, #2a3a43 15px 19px, #18252b 19px 21px);
+    }
+    .Diner__packStation--tickets {
+      --slip-ink: #134a4c;
+      --slip-line: #75a8a4;
+      --slip-paper: repeating-linear-gradient(#c9dedb 0 0.24rem, #c4dbd8 0.24rem 0.32rem);
+    }
+    .Diner__packStep {
+      color: #b6d2cf;
+      text-shadow: 0 0.12rem #12272f;
+      font: bold 1.09rem/1.15 'Trebuchet MS', Arial, sans-serif;
+      &[data-active="true"] { color: #ffce75; }
+      .Icon { margin-right: 0.52rem; }
+    }
+    .Diner__packStation--tickets .Diner__packScroll {
+      padding-inline: 0.66rem;
+      background:
+        radial-gradient(ellipse at 50% 0, var(--pack-rail), transparent 78%),
+        var(--pack-black);
+    }
+    .Diner__packEmpty {
+      min-height: 100%;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 0.65rem;
+      color: var(--diner-light);
+      font: 1.12rem Consolas, monospace;
+      i { opacity: 0.73; font-size: 1.8rem; color: var(--pack-lamp); }
+    }
+
+    [data-stub-tone="0"] { --stub-color: var(--diner-amber); }
+    [data-stub-tone="1"] { --stub-color: hsl(from var(--diner-cyan) h 65% 64%); }
+    [data-stub-tone="2"] { --stub-color: hsl(from var(--diner-pink) h 86% 76%); }
+    [data-stub-tone="3"] { --stub-color: hsl(from var(--diner-light) 253 87% 83%); }
+    .Diner__orderStub {
+      display: grid;
+      place-items: center;
+      width: 3.15rem;
+      height: 2.1rem;
+      position: relative;
+      background: linear-gradient(170deg, #fff4, transparent 70%), var(--stub-color);
+      color: #182f39;
+      font: bold 1.42rem/1 Consolas, monospace;
+      letter-spacing: 0.03em;
+      clip-path: polygon(0 0, 100% 0, 100% 39%, 92% 50%, 100% 61%, 100% 100%, 0 100%, 0 61%, 8% 50%, 0 39%);
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0.17rem 0.31rem;
+        border-block: 1px dashed #10233269;
+      }
+    }
+    .Diner__packPick .Diner__orderStub {
+      transform: rotate(-4deg);
+      &[data-preview="true"] {
+        background: transparent;
+        outline: 1px dashed var(--stub-color);
+        outline-offset: -2px;
+        color: var(--stub-color);
+        font-size: 1.04rem;
+        transform: none;
+        &::before { display: none; }
+      }
+    }
+
+    .Diner__packItem {
+      --pick: var(--pack-lamp);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.2rem;
+      min-width: 0;
+      min-height: 3.37rem;
+      position: relative;
+      margin-bottom: 0.4rem;
+      padding: 0.23rem 0.3rem 0.23rem 0.12rem;
+      border: var(--border-thickness-tiny) solid #436370;
+      background: linear-gradient(#304d59, #203b48);
+      box-shadow: inset 0 -0.22rem var(--pack-black), 0 0.22rem var(--pack-black);
+      animation: dinerPackFeed 260ms cubic-bezier(0.18, 0.6, 0.29, 1.2) both;
+      border-radius: 2px;
+      &[data-linked="true"] {
+        --pick: var(--stub-color);
+        .Diner__packItemText b { color: var(--pick); }
+      }
+      &[data-selected="true"] {
+        background:
+          linear-gradient(90deg, var(--pick) 0 0.26rem, transparent 0.26rem),
+          linear-gradient(#294d56, #132f3d);
+        border-color: #588088;
+        border-left-color: var(--pick);
+      }
+      &[data-attachable="true"]:hover { border-color: var(--stub-color); }
+      &[data-focus="true"] {
+        border-color: var(--stub-color);
+        box-shadow: inset 0 0 0 0.11rem var(--stub-color), 0 0.22rem var(--pack-black);
+        background: linear-gradient(90deg, hsl(from var(--stub-color) h 30% 29%), #15313c);
+      }
+    }
+    .Diner__packPick.Button, .Diner__packPick--plain {
+      padding: 0;
+      background: transparent;
+      color: var(--pack-cream);
+      border: 0;
+      min-width: 0;
+      box-shadow: none;
+      height: auto;
+      line-height: 1.15;
+    }
+    .Diner__packPick .Button__content, .Diner__packPick--plain {
+      display: grid;
+      grid-template-columns: 3.4rem minmax(0, 1fr);
+      gap: 0.5rem;
+      align-items: center;
+      text-align: left;
+      white-space: normal;
+    }
+    .Diner__packPick .Button__content {
+      grid-template-columns: 1.65rem 3.4rem minmax(0, 1fr) auto;
+      padding-inline: 0.53rem 0.38rem;
+      gap: 0.4rem;
+    }
+    .Diner__packCheck {
+      display: grid;
+      place-items: center;
+      width: 1.54rem;
+      height: 1.54rem;
+      background: linear-gradient(#0b1c25, #18333f);
+      border: 0.13rem solid #90abae;
+      box-shadow: inset 0 0.14rem 0.2rem #07161b, 0 0.1rem #071d28;
+      border-radius: 2px;
+    }
+    .Diner__packPick.Button:hover:not(.Button--disabled) .Diner__packCheck { border-color: var(--pack-cream); }
+    .Diner__packPick.Button--disabled {
+      opacity: 0.78;
+      .Diner__packCheck { opacity: 0.38; }
+    }
+    .Diner__packItem[data-selected="true"] .Diner__packCheck {
+      border-color: var(--pick);
+      background: var(--pick);
+      box-shadow: 0 0 0 0.11rem #102c37, inset 0 0.12rem #fffff683, inset 0 -0.16rem #0a233629;
+      &::after {
+        content: '';
+        width: 0.82rem;
+        height: 0.46rem;
+        border-left: 0.23rem solid #0a252b;
+        border-bottom: 0.23rem solid #0a252b;
+        transform: translateY(-0.09rem) rotate(-45deg);
+      }
+    }
+    .Diner__packFood {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      overflow: clip;
+      aspect-ratio: 1.12;
+      color: var(--pack-lamp);
+      background: radial-gradient(ellipse, #38606a, #0b212d 73%);
+      border-radius: 0.28rem;
+      margin: 0 0.2rem;
+      img {
+        image-rendering: pixelated;
+        width: 32px;
+        height: 32px;
+        max-width: 3rem;
+        max-height: 3rem;
+      }
+    }
+    .Diner__packItemText {
+      display: grid;
+      gap: 0.18rem;
+      overflow-wrap: anywhere;
+      b { font-size: 1.2rem; }
+      span { color: #b6d0cc; font: 1.04rem/1.13 'Trebuchet MS', Arial, sans-serif; }
+    }
+    .Diner__packEject.Button {
+      width: 2.35rem;
+      height: 2.35rem;
+      padding: 0;
+      margin-right: 0.23rem;
+      text-align: center;
+      font: bold 1.08rem/2rem 'Trebuchet MS', Arial, sans-serif;
+      color: #d1e4dc;
+      background: linear-gradient(#486a70, #203945);
+      border-color: #66878b;
+      flex: none;
+      border-radius: 2px;
+      &:hover, &:focus-visible { color: #ffc677; }
+    }
+
+    .Diner__packTicket {
+      color: var(--slip-ink);
+      overflow: clip;
+      padding: 0.4rem 0.5rem 0.66rem 0.72rem;
+      margin: 0.1rem 0 0.46rem;
+      border: var(--border-thickness-tiny) solid var(--slip-line);
+      border-radius: 0.1rem;
+      mask: linear-gradient(var(--color-base) 0 0) top / 100% calc(100% - 0.27rem) no-repeat,
+        conic-gradient(from 135deg at top, transparent 90deg, var(--color-base) 0) bottom / 0.75rem 0.3rem repeat-x;
+      font: 1.08rem / 1.24 Consolas, monospace;
+      --slip-paper: var(--thermal);
+      --slip-line: #a39680;
+      --slip-ink: #283439;
+      background: #b9ccc6;
+      &[data-current="true"] {
+        outline: 0.12rem solid var(--diner-amber);
+        animation: dinerPackReceipt 230ms cubic-bezier(0.16, 0.85, 0.4, 1) both;
+        background: linear-gradient(90deg, #aa4339 0 4px, transparent 4px), var(--thermal);
+      }
+      .Diner__packEject.Button {
+        color: #364d50;
+        background: #f7e9c9;
+        border-color: #a58d6e;
+        box-shadow: inset 0 0.12rem #ffffed, 0 0.14rem #81664f;
+        &:hover, &:focus-visible { color: #9c2c31; }
+      }
+    }
+    .Diner__packTicketHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 0;
+      gap: 0.45rem;
+      padding-bottom: 0.25rem;
+    }
+    @container diner (min-height: 43rem) and (min-width: 52rem) {
+      .Diner__packTicket[data-current="true"] .Diner__packTicketHead {
+        position: sticky;
+        top: -0.45rem;
+        z-index: 1;
+        margin-top: -0.4rem;
+        padding-top: 0.4rem;
+        background: var(--slip-paper);
+        box-shadow: 0 1px var(--slip-line);
+      }
+      .Diner__packLine.Button { scroll-margin-block-start: 5rem; }
+    }
+    .Diner__packIdentity {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.22rem 0.45rem;
+      font: bold 1.24rem/1.1 Consolas, monospace;
+      overflow-wrap: anywhere;
+      .Diner__packGuest {
+        width: 100%;
+        font: bold 1.1rem/1.15 'Trebuchet MS', Arial, sans-serif;
+      }
+    }
+    .Diner__packTicketPick.Button {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      padding: 0;
+      border: 0;
+      color: var(--slip-ink);
+      background: transparent;
+      box-shadow: none;
+      height: auto;
+      .Button__content {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        &::before {
+          content: '';
+          flex: 0 0 1.21rem;
+          height: 1.21rem;
+          border: 0.15rem solid var(--slip-ink);
+          border-radius: 50%;
+        }
+      }
+      &:hover:not(.Button--disabled) { color: #9c2c31; }
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .Diner__packTicket[data-current="true"] .Diner__packTicketPick .Button__content::before {
+      border-color: #9f2829;
+      background: radial-gradient(circle, #9f2829 0.3rem, transparent 0.34rem);
+    }
+    .Diner__packPrint, .Diner__packTotal {
+      padding: 0.18rem 0.32rem;
+      overflow-wrap: anywhere;
+    }
+    .Diner__packTotal {
+      border-top: var(--border-thickness-tiny) dashed var(--slip-line);
+      font-weight: bold;
+      text-align: right;
+      margin-top: 0.25rem;
+      font-size: 1.18rem;
+      padding-top: 0.45rem;
+    }
+    .Diner__packLine.Button {
+      display: block;
+      width: 100%;
+      color: var(--slip-ink);
+      background: transparent;
+      border: 0;
+      border-top: var(--border-thickness-tiny) dotted var(--slip-line);
+      box-shadow: none;
+      border-radius: 0;
+      line-height: 1.19;
+      padding: 0.4rem 0.15rem;
+      font-size: 1.13rem;
+      height: auto;
+      white-space: normal;
+      text-align: left;
+      &:hover:not(.Button--disabled) { background: #e7f2e7; filter: none; }
+      &.Button--selected:not(.Button--disabled) {
+        background: hsl(from var(--diner-amber) h s 83%);
+        box-shadow: inset 0.22rem 0 var(--diner-red);
+      }
+      &[data-focus="true"]:not(.Button--selected) {
+        background: hsl(from var(--stub-color) h 90% 86%);
+        box-shadow: inset 0.2rem 0 var(--stub-color);
+      }
+      .Button__content {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        gap: 0.55rem;
+        align-items: center;
+        overflow-wrap: anywhere;
+        > span:last-child { min-width: 4rem; text-align: right; }
+        > span:nth-child(2) { font: bold 1.16rem/1.1 'Trebuchet MS', Arial, sans-serif; }
+      }
+    }
+    .Diner__portionStamp {
+      font: bold 1.16rem/1.2 Consolas, monospace;
+      color: #9a3024;
+      padding: 0.09rem 0.27rem;
+      border: 0.1rem solid;
+      border-radius: 0.18rem;
+      &[data-complete="true"] { color: #185448; border-color: transparent; }
+    }
+
+    .Diner__packOutput {
+      position: relative;
+      display: grid;
+      gap: 0.9rem;
+      grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.63fr);
+      padding: 0.75rem 0.96rem 0.9rem;
+      background: var(--cabinet-face);
+      border-radius: 2px;
+      box-shadow: var(--cabinet-case);
+    }
+    .Diner__packCarriers {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1rem;
+    }
+    .Diner__packModes {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 0.54rem;
+      min-width: 0;
+      .Button {
+        display: grid;
+        padding: 0 0.56rem;
+        align-items: center;
+        font-size: 1.16rem;
+        border-radius: 2px;
+      }
+      .Button__content {
+        display: grid;
+        grid-template-columns: 1.62rem auto 1fr;
+        align-items: center;
+        gap: 0.32rem;
+      }
+    }
+    .Diner__packStock {
+      display: flex;
+      width: 87px;
+      height: 21px;
+      gap: 9px;
+      justify-self: end;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 4px;
+    }
+    .Diner__packRoll {
+      position: relative;
+      display: block;
+      width: 60px;
+      height: 20px;
+      overflow: hidden;
+      border: 1px solid #071519;
+      border-radius: 1px;
+      background: #13242c;
+      box-shadow: inset 0 2px #0e171c, 0 1px #889696;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 2px 4px 1px;
+        border-radius: 0;
+        box-shadow: none;
+        clip-path: none;
+        background: repeating-linear-gradient(0deg, #1d3740 0 1px, #678d91 1px 3px, #c3d6c9 3px 4px, #8abab6 4px 5px);
+      }
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(90deg, #152731 2px, #445561 2px 4px, #101a2366 4px 7px, transparent 7px calc(100% - 7px), #101a2366 calc(100% - 7px) calc(100% - 4px), #445561 calc(100% - 4px) calc(100% - 2px), #152731 calc(100% - 2px));
+      }
+    }
+    .Diner__packSensor {
+      display: block;
+      width: 9px;
+      height: 9px;
+      border-radius: 0;
+      background: #427d68;
+      box-shadow: inset 0 2px #85bf9d, 0 0 0 2px #152731;
+    }
+    .Diner__packStock[data-medium='paper'] .Diner__packRoll::before {
+      border-radius: 0;
+      box-shadow: none;
+      clip-path: none;
+      background: repeating-linear-gradient(0deg, #49362f 0 1px, #b58352 1px 3px, #fde9bc 3px 4px, #d8b27f 4px 5px);
+    }
+    .Diner__packStock[data-feed='low'] {
+      .Diner__packRoll::before { transform: translateY(11px); }
+      .Diner__packSensor { background: #eba749; box-shadow: inset 0 2px #ffdf97, 0 0 0 2px #253239; }
+    }
+    .Diner__packStock[data-feed='out'] .Diner__packRoll::before {
+      inset: 6px 6px 5px;
+    }
+    .Diner__packStock[data-feed='missing'] .Diner__packRoll::before {
+      display: none;
+    }
+    .Diner__packSelector { min-width: 0; }
+    .Diner__packSwatch.Button {
+      display: grid;
+      align-items: center;
+      height: 100%;
+      padding-inline: 0.68rem;
+      border-radius: 2px;
+      background: #29424e;
+      box-shadow: var(--cap);
+      .Button__content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        gap: 0.47rem;
+        min-width: 0;
+
+        > span {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.58rem;
+        }
+      }
+      small {
+        display: flex;
+        align-items: center;
+        gap: 0.68rem;
+        color: #bddbd7;
+        font: bold 1rem/1 var(--diner-type);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        &::before, &::after {
+          content: '';
+          flex: 1;
+          height: 0.1rem;
+          background: #17333f;
+          box-shadow: 0 0.1rem #709095;
+        }
+      }
+      b {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        font-size: 1.24rem;
+        line-height: 1.1;
+        white-space: normal;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+      .Icon {
+        flex: none;
+        color: var(--diner-amber);
+        text-shadow: 0 0.11rem #0a1a23;
+      }
+      &[aria-expanded="true"] { border-color: #ffd183; background: #1b303a; box-shadow: var(--recess); }
+    }
+    .Diner__packDrawer {
+      position: absolute;
+      bottom: calc(100% + 0.34rem);
+      left: 0;
+      right: 0;
+      z-index: 4;
+      max-height: min(45vh, 23rem);
+      display: flex;
+      flex-direction: column;
+      padding: 0.45rem 0.67rem 0.67rem;
+      animation: dinerPackDrawer 175ms ease-out;
+      background: var(--cabinet-face);
+      border-radius: 2px;
+      box-shadow: var(--cabinet-case);
+      .Diner__packStationHead { flex-basis: 3rem; padding-inline: 0.31rem; }
+    }
+    .Diner__packCoats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(max(11rem, 22%), 1fr));
+      grid-auto-rows: max-content;
+      align-content: start;
+      min-width: 0;
+      overflow-y: auto;
+      gap: 0.58rem;
+      padding: 0.62rem;
+      border: 0.13rem solid #567d7f;
+      background: #0c202a;
+      scrollbar-color: #9ab9aa #11242f;
+      border-radius: 2px;
+    }
+    .Diner__packCoat.Button {
+      display: grid;
+      min-height: 6.6rem;
+      align-items: center;
+      min-width: 0;
+      position: relative;
+      padding: 0.15rem 0.45rem 0.5rem;
+      line-height: 1.1;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font-weight: bold;
+      border-radius: 2px;
+      .Button__content {
+        display: grid;
+        align-self: center;
+        justify-items: center;
+        gap: 0.14rem;
+        text-align: center;
+      }
+      &.Button--disabled {
+        opacity: 1;
+        color: #bfcbbe;
+        border-color: #365259;
+        background:
+          repeating-linear-gradient(130deg, #1d353f 0 0.44rem, #213b44 0.44rem 0.84rem);
+      }
+      &.Button--disabled .Diner__packSprite { filter: saturate(0.7) brightness(0.8); }
+    }
+    .Diner__packSprite, .Diner__packSpriteFallback {
+      display: block;
+      object-fit: contain;
+      width: 4.33rem;
+      height: 4.33rem;
+      image-rendering: pixelated;
+    }
+    .Diner__packSpriteFallback { font-size: 1.75rem; line-height: 3rem; text-align: center; }
+    .Diner__packCoatLock {
+      position: absolute;
+      top: 0.52rem;
+      right: 0.55rem;
+      background: var(--diner-lock) center / contain no-repeat;
+      color: transparent;
+    }
+    .Diner__packExit {
+      display: grid;
+      grid-template-columns: minmax(5.9rem, 0.45fr) minmax(0, 1fr);
+      align-items: stretch;
+      gap: 0.78rem;
+      min-width: 0;
+      .Diner__primary.Button {
+        display: grid;
+        align-items: center;
+        padding-inline: 0.32rem;
+        text-align: center;
+        font: 900 1.16rem/1.15 var(--diner-type);
+        letter-spacing: 0.016em;
+        background: linear-gradient(#ffab81, #df5242 10%, #bb2c33 44%, #a62232 51%, #ca3b37 84%, #7e1723 87%);
+        border-radius: 0.72rem;
+        border: 0.16rem solid #341c27;
+        box-shadow: inset 0 0.15rem #ffa97e, inset 0 -0.26rem #6c1825,
+          0 0 0 0.12rem #7b9996, 0 0.22rem #0d2127;
+        color: #fff3d4;
+        text-shadow: 0 0.1rem #6e2022;
+        .Button__content {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.45rem;
+          white-space: normal;
+          flex-wrap: wrap;
+          align-content: center;
+        }
+        &:not(.Button--disabled):hover { filter: brightness(1.17); }
+        &:not(.Button--disabled):active { transform: translateY(0.12rem); }
+        &.Button--disabled {
+          filter: saturate(0.47);
+          opacity: 0.82;
+          text-wrap: balance;
+          font-size: 1.05rem;
+          .Button__content { gap: 0.2rem; }
+        }
+      }
+    }
+
+    &:has(.Diner__packProof) { min-height: 33rem; }
+    @container (max-width: 54rem) {
+      .Diner__packControls .Button { padding-inline: 0.3rem; }
+      .Diner__packControls .Button--hasIcon .Icon { display: none; }
+      .Diner__packItem { margin-bottom: 0.24rem; padding-block: 0.09rem; }
+      .Diner__packLine.Button { padding-block: 0.23rem; }
+      .Diner__packEject.Button { margin-right: 0; width: 2.12rem; }
+      .Diner__packStatus { gap: 0.4rem; padding-inline: 0.45rem; }
+    }
+    @container (max-width: 50rem) {
+      .Diner__packOutput { grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.54fr); gap: 0.6rem; padding-inline: 0.68rem; }
+      .Diner__packCarriers { gap: 0.6rem; grid-template-columns: minmax(0, 1fr) 10.5rem; }
+      .Diner__packStock { width: min(100%, 87px); min-width: 0; }
+      .Diner__packSensor { flex: none; }
+      .Diner__packSwatch.Button { padding-inline: 0.55rem; }
+      .Diner__packRail {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+        &::before, &::after { display: none; }
+      }
+    }
+    @container (max-width: 46rem) {
+      .Diner__packPress { gap: 0.4rem; }
+      .Diner__packExit .Diner__primary.Button--disabled { text-transform: none; }
+      .Diner__packStation--intake .Diner__packStationHead {
+        gap: 0.28rem;
+        padding-inline: 0.15rem;
+        h2 { font-size: 1.1rem; letter-spacing: 0; }
+      }
+      .Diner__packControls {
+        gap: 0.25rem;
+        .Button { padding-inline: 0.15rem; }
+      }
+      .Diner__orderStub { width: 2.4rem; height: 1.9rem; font-size: 1.18rem; }
+      .Diner__packPick .Diner__orderStub { grid-area: 1 / 3 / span 2; }
+      .Diner__packLine.Button .Button__content {
+        gap: 0.23rem;
+        > span:last-child { min-width: 0; }
+      }
+      .Diner__packStep .Icon { display: none; }
+      .Diner__packSwatch.Button b { font-size: 1.13rem; }
+      .Diner__packCoats { grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr)); }
+      .Diner__packStation--tickets .Diner__packScroll { padding: 0.3rem; }
+      .Diner__packTicket { padding: 0.3rem 0.33rem 0.56rem 0.6rem; }
+      .Diner__packIdentity b > span { display: none; }
+      .Diner__packStep { text-align: right; line-height: 1.08; }
+      .Diner__serveStamp { font-size: 1rem; min-width: 6.5em; }
+      .Diner__packModes .Button__content { grid-template-columns: auto minmax(0, 1fr); }
+      .Diner__packModes .Icon { display: none; }
+      .Diner__packStock { gap: 0.42rem; padding: 0; }
+      .Diner__packPick .Button__content {
+        grid-template-columns: 1.65rem minmax(0, 1fr) auto;
+        gap: 0.25rem;
+        padding-block: 0.3rem;
+        padding-right: 0.15rem;
+      }
+      .Diner__packCheck, .Diner__packPick.Button .Diner__packFood { grid-column: 1; }
+      .Diner__packPick.Button .Diner__packItemText { grid-area: 1 / 2 / span 2; }
+      .Diner__packPick.Button .Diner__packFood { aspect-ratio: 1; margin: 0; }
+      .Diner__packPick.Button .Diner__packFood img { max-width: 1.65rem; max-height: 1.65rem; }
+      .Diner__packShutter .Diner__packSeal .Icon { display: none; }
+    }
+    .Diner__packSlot {
+      position: relative;
+      display: grid;
+      overflow: hidden;
+      place-items: center;
+      border: 0.11rem solid var(--pack-steel);
+      --gripper: linear-gradient(#a8b7b6 0 21%, #697879 21% 68%, #425058 68%);
+      --tooth: linear-gradient(#e3dcc7 0 14%, #a7a5a0 14% 73%, #5d6162 73%);
+      --piston: linear-gradient(#dccfb5 0 29%, #8c8981 29% 56%, #555c62 56%);
+      --throw: 0px;
+      background:
+        linear-gradient(#ffefd2 2px, #d2c8b4 2px 6px, #978777 6px 8px, #232932 8px 11px) top / 100% 11px no-repeat,
+        linear-gradient(#a5afb0 2px, #dbd4c4 2px 5px, #908473 5px) bottom / 100% 7px no-repeat,
+        linear-gradient(90deg, #19262d 4%, #7e8887 4% 7%, #26323a 7% 10%, #14232bab 10%, #14232b55 21% 79%, #14232bab 90%, #26323a 90% 93%, #7e8887 93% 96%, #19262d 96%),
+        repeating-linear-gradient(#24323b 0 3px, #9ea6a1 3px 5px, #6d8184 5px 9px, #394c56 9px 13px);
+      border-radius: 2px;
+      border-color: #18232b;
+      box-shadow: 0 1px #98a19b, 0 -1px #101e22;
+      .Diner__packSprite { width: 4.85rem; height: 4.85rem; }
+    }
+    .Diner__packExit[data-ready="true"] .Diner__packSlot { --throw: 4px; }
+    .Diner__packCarriage { z-index: 2; pointer-events: none; }
+    .Diner__packSlotArt {
+      animation: dinerPackCarrier 230ms cubic-bezier(0.17, 0.72, 0.32, 1.23) both;
+      position: relative;
+      margin-top: 4px;
+    }
+    .Diner__packQuantity {
+      padding: 0.12rem 0.35rem;
+      border-radius: 0.24rem;
+      color: var(--pack-cream);
+      background: var(--pack-black);
+      font: bold 1.15rem / 1 Consolas, monospace;
+      text-shadow: none;
+    }
+    .Diner__packStrike {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      i {
+        position: absolute;
+        z-index: 1;
+        left: 47%;
+        bottom: 38%;
+        width: 0.18rem;
+        height: 0.66rem;
+        background: var(--diner-amber);
+        box-shadow: 0 0 0.45rem var(--diner-amber);
+        --part: -1.3rem;
+        --tilt: -42deg;
+        animation: dinerPackSpark 640ms 90ms ease-out both;
+        &:nth-child(2) { --part: 0.1rem; --tilt: 13deg; }
+        &:nth-child(3) { --part: 1.5rem; --tilt: 51deg; }
+      }
+    }
+
+    .Diner__packProof {
+      display: grid;
+      grid-template-columns: 6rem 1fr auto;
+      align-items: center;
+      gap: 0.8rem;
+      margin-top: 0.46rem;
+      padding: 0.44rem 1.03rem 0.65rem 0.75rem;
+      flex: none;
+      border: 0.13rem solid #0e222c;
+      border-radius: 0.38rem;
+      color: #bad1cf;
+      font: bold 1.03rem/1.38 'Trebuchet MS', Arial, sans-serif;
+      background:
+        repeating-linear-gradient(132deg, #926e4a 0 0.32rem, #172933 0.32rem 0.67rem) bottom / 100% 0.34rem no-repeat,
+        repeating-linear-gradient(0deg, #223640 0 0.4rem, #2e444c 0.4rem 0.49rem);
+      box-shadow: inset 0 0.14rem #638184, 0 0.12rem #638184;
+      text-shadow: 0 0.12rem #102029;
+      strong { display: block; color: var(--pack-cream); font-size: 1.12rem; }
+      .Icon { font-size: 1.4rem; }
+    }
+    .Diner__packCopies {
+      position: relative;
+      height: 3.65rem;
+      border-bottom: 0.32rem solid #0a202b;
+      border-radius: 0.22rem;
+      box-shadow: 0 0.09rem #6d8d8e;
+      overflow: hidden;
+      i {
+        position: absolute;
+        bottom: -0.5rem;
+        width: 3.17rem;
+        height: 3.6rem;
+        border: 0.12rem solid #112935;
+        border-radius: 0.14rem;
+        box-shadow: 0 0 0.29rem #0a1a23;
+        background:
+          radial-gradient(circle at 0.64rem 1.15rem, #ffa43e 0.19rem, var(--slip-ink) 0.2rem 0.29rem, transparent 0.31rem),
+          radial-gradient(circle at 0.64rem 1.99rem, #47c9c0 0.19rem, var(--slip-ink) 0.2rem 0.29rem, transparent 0.31rem),
+          linear-gradient(var(--slip-ink) 0 0) 50% 0.33rem / 75% 0.3rem no-repeat,
+          repeating-linear-gradient(#578987 0 0.18rem, transparent 0.18rem 0.84rem) 1.14rem 1.05rem / 1.47rem 1.5rem no-repeat,
+          var(--slip-paper);
+        &:first-child { left: 0.37rem; transform: rotate(-14deg); }
+        &:nth-child(2) { right: 0.37rem; transform: rotate(14deg); }
+        &:last-child { left: 1.41rem; bottom: -0.33rem; }
+      }
+    }
+    .Diner__packStation--intake .Diner__packScroll:has(.Diner__packIdle) {
+      padding: 0;
+      background:
+        linear-gradient(90deg, #0b1c25, transparent 9% 91%, #0b1c25),
+        repeating-linear-gradient(#304d57 0 2.1rem, #46646b 2.1rem 2.21rem, #122e39 2.21rem 2.4rem);
+    }
+    .Diner__packIdle {
+      position: relative;
+      display: grid;
+      place-items: center;
+      height: 100%;
+      background: linear-gradient(#081923c9, transparent 27% 78%, #071920bd);
+      container-type: size;
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        inset: 0.43rem 0.4rem auto;
+        height: 1.28rem;
+        border-radius: 0.34rem;
+        border: 0.14rem solid #0a1e27;
+        box-shadow: 0 0.23rem 0.5rem #091d28;
+        background:
+          linear-gradient(90deg, #0f2631 0.7rem, #668c90 0.72rem 0.87rem, transparent 0.9rem calc(100% - 0.9rem), #668c90 calc(100% - 0.87rem) calc(100% - 0.72rem), #0f2631 calc(100% - 0.7rem)),
+          var(--pack-chrome);
+      }
+      &::after { top: auto; bottom: 0.38rem; }
+    }
+    .Diner__packIdleMark {
+      display: grid;
+      justify-items: center;
+      gap: 0.55rem;
+      padding: 0.9rem 1.55rem;
+      color: #b6d2cf;
+      background: #223f4a;
+      border: 0.12rem solid #49646c;
+      border-radius: 0.45rem;
+      box-shadow: inset 0 0.15rem 0.23rem #142e39;
+      font: italic 900 1.21rem/1 var(--diner-type);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-shadow: 0 0.13rem #102632;
+      svg { width: 3.2rem; fill: #91b6b5; }
+    }
+    .Diner__packShutter {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      border: 0.24rem solid #54777e;
+      box-shadow: inset 0 0.13rem #a7c7c3, inset 0 -0.26rem #0c212a;
+      background:
+        linear-gradient(90deg, #182731 0 5px, #566a72 5px 7px, transparent 7px calc(100% - 7px), #566a72 calc(100% - 7px) calc(100% - 5px), #182731 calc(100% - 5px)),
+        repeating-linear-gradient(#182830 0 2px, #526770 2px 4px, #3c515c 4px 12px, #2d3f49 12px 14px);
+    }
+    .Diner__packSeal {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.84rem;
+      padding: 0.63rem 1.86rem;
+      font: bold 1.02rem/1.35 Verdana, sans-serif;
+      background: #ebdfc3;
+      color: #4c352a;
+      border-radius: 1px;
+      border: 2px solid #fff3d4;
+      box-shadow: 0 2px #101c24;
+      transform: none;
+
+      strong {
+        display: block;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: #812f2a;
+      }
+      .Icon {
+        display: block;
+        font-size: 1.2rem;
+        image-rendering: pixelated;
+        width: clamp(20px, 4.2cqw, 30px);
+        height: clamp(20px, 4.2cqw, 30px);
+      }
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 1rem;
+      }
+      &::after { left: auto; right: 0; background: repeating-linear-gradient(-45deg, #ad4439 0 5px, transparent 5px 10px); }
+    }
+
+    @container diner (max-height: 31rem) {
+      grid-template-rows: 5rem minmax(0, 1fr) 6.42rem;
+      &:has(.Diner__packProof) { min-height: 26.35rem; }
+      .Diner__packProof {
+        margin-top: 0.24rem;
+        padding: 0.18rem 0.52rem 0.42rem;
+        grid-template-columns: 4.65rem 1fr auto;
+        gap: 0.44rem;
+        line-height: 1.13;
+      }
+      .Diner__packCopies {
+        height: 2.64rem;
+        i { height: 2.72rem; width: 2.3rem; }
+      }
+      .Diner__packSeal {
+        width: 98%;
+        padding: 0.25rem 1.32rem;
+        line-height: 1.11;
+        strong { letter-spacing: 0.025em; }
+      }
+      .Diner__packOutput { padding-block: 0.45rem 0.53rem; }
+      .Diner__packModes { gap: 0.3rem; }
+      .Diner__packModes .Button { line-height: 1.82rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .Diner__packStrike { display: none; }
+      .Button:active:not(.Button--disabled) { transform: none; }
+    }
+
+    .Diner__packModes .Button.Button--selected:not(.Button--disabled) {
+      color: #372717;
+      text-shadow: none;
+      box-shadow: var(--yellow-cap);
+    }
+    .Diner__packLoad strong { color: var(--readout); text-shadow: none; }
+    .Diner__packExit .Diner__primary:not(.Button--disabled) {
+      background: #b4453f;
+      color: #fff9e6;
+      box-shadow: var(--red-cap);
+      border-radius: 2px;
+    }
+    .Diner__packStationHead > strong { text-shadow: none; }
+    .Diner__packItem:not([data-selected='true']) { background: #2b404a; }
+    .Diner__packSlot::before, .Diner__packSlot::after {
+      content: '';
+      position: absolute;
+      top: calc(50% - 9px);
+      left: -3px;
+      width: calc(50% - 16px);
+      height: 22px;
+      background:
+        var(--tooth) right center / 5px 20px no-repeat,
+        linear-gradient(#d76455 40%, #933732 40%) 7px center / 9px 7px no-repeat, var(--gripper) 0 center / 20px 19px no-repeat, var(--piston) 0 center / 100% 8px no-repeat;
+      filter: drop-shadow(0 2px #111922) drop-shadow(0 -1px #172129);
+      translate: var(--throw) 0;
+      transition: translate 0.18s steps(3);
+      z-index: 1;
+    }
+    .Diner__packSlot::after {
+      translate: calc(-1 * var(--throw)) 0;
+      left: auto;
+      right: -3px;
+      scale: -1 1;
+    }
+    .Diner__packExit:has(.Diner__primary:not(.Button--disabled):hover) .Diner__packSlot { --throw: 7px; }
+    .Diner__packSeal::before { background: repeating-linear-gradient(-45deg, #ad4439 0 5px, transparent 5px 10px); }
+    .Diner__packSeal .Icon::before { display: none; }
+    .Diner__packControls .Button { border-radius: 2px; }
+    .Diner__packModes .Button:not(.Button--selected, .Button--disabled),
+    .Diner__packCoat.Button:not(.Button--disabled, .Button--selected),
+    .Diner__packControls .Button:not(.Button--disabled) { background: var(--keys); box-shadow: var(--cap); }
+    .Diner__packCoat.Button.Button--selected { box-shadow: var(--yellow-cap); }
+    .Diner__packStock:is([data-feed='missing'], [data-feed='out']) .Diner__packSensor { background: #db4940; box-shadow: inset 0 2px #f99668, 0 0 0 2px #2b2023; }
+
+    @container diner (min-width: 56rem) {
+      .Diner__packOutput { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0.7rem; }
+      .Diner__packCarriers { gap: 0.7rem; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+      .Diner__packExit { grid-template-columns: minmax(0, 1fr) minmax(14rem, 1.24fr); }
+      .Diner__packStock { width: auto; gap: 6px; }
+      .Diner__packStock::before { content: attr(data-stock); font: 700 1.12rem/1 Consolas, monospace; }
+    }
+
+    @container diner (min-height: 40rem) and (min-width: 56rem) {
+      grid-template-rows: 5.2rem minmax(0, 1fr) 8.95rem;
+      .Diner__packSlot .Diner__packSprite { width: 6.5rem; height: 6.5rem; }
+      &:has(.Diner__packTicket[data-current='true']) .Diner__packSlotArt::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        right: calc(50% + 28px);
+        width: 23px;
+        height: 23px;
+        background:
+          linear-gradient(#b9473c, #b9473c) 0 3px / 100% 4px no-repeat,
+          linear-gradient(#42515b, #42515b) 3px 10px / 16px 2px no-repeat,
+          linear-gradient(#42515b, #42515b) 3px 15px / 10px 2px no-repeat, #b1dbd6;
+        box-shadow: 0 2px #15212b, 2px 0 #15212b, -2px 0 #15212b;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .Diner__packSlot[data-sealing='true']::before { animation: diner-left-jaw 760ms steps(5); }
+      .Diner__packSlot[data-sealing='true']::after { animation: diner-right-jaw 760ms steps(5); }
+      .Diner__packSlot[data-sealing='true'] .Diner__packCarriage { animation: diner-roll-out 760ms steps(7); }
+    }
+
+    @container (height < 10rem) {
+      .Diner__packIdleMark { padding: 0.3rem 0.6rem; font-size: 1.04rem; }
+      .Diner__packIdleMark svg { display: none; }
+    }
+
+    @container diner (max-width: 56rem) {
+      .Diner__packModes .Button .Button__content { grid-template-columns: auto minmax(0, 1fr); gap: 0.32rem; }
+      .Diner__packModes .Button .Icon { display: none; }
+      .Diner__packStock {
+        min-width: 0;
+        max-width: 100%;
+        gap: 0.36rem;
+        padding: 0;
+      }
+      .Diner__packRoll { min-width: 0; }
+      .Diner__packModes .Button { padding-inline: 0.36rem; }
+      .Diner__packSlot .Diner__packSprite { width: 4.2rem; height: 4.2rem; }
+      .Diner__packSlot::before, .Diner__packSlot::after { width: calc(50% - 13px); }
+      .Diner__packExit .Diner__primary .Button__content { font-size: 1.02rem; }
+    }
+
+    @container diner (max-width: 47rem) {
+      .Diner__packOutput { grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); }
+      .Diner__packCarriers { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .Diner__packStation--intake .Diner__packStationHead h2 { font-size: 1.05rem; }
+      .Diner__packControls .Button { font-size: 1rem; }
+      .Diner__packControls .Button .Icon { display: none; }
+      .Diner__packControls { flex-wrap: nowrap; }
+    }
+
+    @keyframes diner-left-jaw {
+      23%, 42% { translate: 8px 0; }
+      55%, 80% { translate: -9px 0; }
+    }
+
+    @keyframes diner-right-jaw {
+      23%, 42% { translate: -8px 0; }
+      55%, 80% { translate: 9px 0; }
+    }
+
+    @keyframes diner-roll-out {
+      0%, 35% { translate: 0 0; }
+      65% { translate: 0 95%; opacity: 1; }
+      66% { translate: 0 -80%; opacity: 0; }
+      100% { translate: 0 0; opacity: 1; }
+    }
+  }
+
+  @keyframes dinerPackFeed {
+    from { transform: translateX(-0.7rem); opacity: 0.45; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes dinerPackReceipt {
+    from { transform: translateY(-0.32rem); filter: brightness(1.17); }
+    to { transform: translateY(0); filter: brightness(1); }
+  }
+  @keyframes dinerPackCarrier {
+    from { transform: translateY(-0.55rem) scale(0.91); opacity: 0.55; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  @keyframes dinerPackSpark {
+    0%, 19% { transform: translate(0, 0) rotate(0); opacity: 0; }
+    30% { opacity: 1; }
+    100% { transform: translate(var(--part), -2.05rem) rotate(var(--tilt)); opacity: 0; }
+  }
+  @keyframes dinerPackDrawer {
+    from { transform: translateY(0.68rem); opacity: 0.8; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+}
