@@ -16,6 +16,8 @@
 	var/list/ship_names = list()
 	/// Whether a lobby player can launch a new hull by requesting a vacancy.
 	var/allow_latejoin_launch = TRUE
+	/// Only one NT patrol hull may win the automatic roundstart draw.
+	var/is_nt_patrol = FALSE
 	/// Already provided by the starting fleet, independent of the random ship quota.
 	var/resident_ship = FALSE
 
@@ -37,6 +39,7 @@
 	name = /datum/roundstart_away_mission/diner::name
 
 /datum/roundstart_away_mission/nt_patrol
+	is_nt_patrol = TRUE
 	name = "Патрульный эсминец НТ"
 	map_path = "_maps/map_files/overmap_ships/nt_patrol_destroyer.dmm"
 	commander_job = /datum/job/away_mission/nt_patrol_commander
@@ -130,10 +133,13 @@
 	for(var/datum/dynamic_ruleset/roundstart/ruleset as anything in SSdynamic.queued_rulesets | SSdynamic.antag_token_rulesets)
 		antagonist_minds |= ruleset.selected_minds
 	var/list/optional_assignments = list()
+	var/datum/roundstart_away_mission/selected_patrol = forced_roundstart_mission?.is_nt_patrol ? forced_roundstart_mission : null
 	for(var/datum/roundstart_away_mission/mission as anything in mission_pool)
 		if(!allow_all && popcap_reached())
 			break
 		if(!mission.fixed_site_area && !mission.resident_ship && !missions_remaining)
+			continue
+		if(automatic && mission.is_nt_patrol && selected_patrol && mission != selected_patrol)
 			continue
 		var/list/candidates = mission.find_crew(antagonist_minds)
 		if(!candidates)
@@ -156,6 +162,8 @@
 		if(!vessel)
 			continue
 		log_game("Roundstart away mission staffed: [mission.name] ([vessel.shuttle_id])")
+		if(mission.is_nt_patrol)
+			selected_patrol = mission
 		if(!mission.resident_ship)
 			missions_remaining--
 	// Offer other destinations a crew before assigning the remaining volunteers to extra seats.
