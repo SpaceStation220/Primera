@@ -1,4 +1,9 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/obj/structure/table/reinforced,
+/obj/machinery/diner/menu,
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "ab" = (
 /turf/open/space/basic,
 /area/space)
@@ -118,6 +123,21 @@
 	dir = 1
 	},
 /turf/open/floor/wood,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"as" = (
+/obj/structure/table/reinforced,
+/obj/machinery/diner/register{
+	dir = 1
+	},
+/turf/open/floor/iron/kitchen/small,
+/area/ruin/space/has_grav/allamericandiner/operational)
+"av" = (
+/obj/effect/turf_decal/bot,
+/obj/structure/closet/secure_closet/freezer/empty/open{
+	name = "холодильник";
+	req_access = list("kitchen")
+	},
+/turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "aA" = (
 /obj/effect/turf_decal/trimline/dark_green/filled/line{
@@ -250,11 +270,9 @@
 /turf/open/floor/plating,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "fV" = (
-/obj/structure/closet/secure_closet/freezer/meat/open,
-/obj/item/food/meat/slab/monkey,
-/obj/item/food/meat/slab/monkey,
-/obj/item/food/meat/slab/monkey,
-/obj/item/food/meat/slab/monkey,
+/obj/structure/closet/secure_closet/freezer/empty/open{
+	name = "холодильник для мяса"
+	},
 /obj/effect/turf_decal/bot/left,
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -333,6 +351,7 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "kL" = (
 /obj/structure/table,
+/obj/machinery/diner/supply,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "lf" = (
@@ -418,9 +437,9 @@
 /turf/open/floor/plating,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "oh" = (
-/obj/structure/closet/secure_closet/freezer/meat/open,
-/obj/item/food/meat/slab/monkey,
-/obj/item/food/meat/slab/monkey,
+/obj/structure/closet/secure_closet/freezer/empty/open{
+	name = "холодильник для мяса"
+	},
 /obj/item/food/meat/slab/monkey,
 /obj/item/food/meat/slab/monkey,
 /obj/effect/turf_decal/bot,
@@ -575,7 +594,7 @@
 /obj/structure/table/reinforced,
 /obj/effect/decal/cleanable/dirt,
 /obj/effect/decal/cleanable/dirt,
-/obj/item/storage/box/cups,
+/obj/item/storage/box/cups/diner,
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "wC" = (
@@ -685,10 +704,10 @@
 /turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Bl" = (
-/obj/structure/closet/secure_closet/freezer/meat/open,
+/obj/structure/closet/secure_closet/freezer/empty/open{
+	name = "холодильник для мяса"
+	},
 /obj/effect/turf_decal/bot,
-/obj/item/food/meat/slab/monkey,
-/obj/item/food/meat/slab/monkey,
 /obj/item/food/meat/slab/monkey,
 /obj/item/food/meat/slab/monkey,
 /turf/open/floor/iron/freezer,
@@ -809,13 +828,11 @@
 "GX" = (
 /obj/item/reagent_containers/condiment/soymilk,
 /obj/item/reagent_containers/condiment/milk,
-/obj/item/reagent_containers/condiment/milk,
-/obj/item/storage/fancy/egg_box,
 /obj/item/storage/fancy/egg_box,
 /obj/effect/turf_decal/bot,
-/obj/item/storage/fancy/egg_box,
-/obj/structure/closet/secure_closet/freezer/fridge{
-	locked = 0
+/obj/structure/closet/secure_closet/freezer/empty/open{
+	name = "холодильник";
+	req_access = list("kitchen")
 	},
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -846,11 +863,9 @@
 /turf/open/floor/plating,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Hz" = (
-/obj/structure/closet/secure_closet/freezer/meat/open,
-/obj/item/food/meat/slab/monkey,
-/obj/item/food/meat/slab/monkey,
-/obj/item/food/meat/slab/monkey,
-/obj/item/food/meat/slab/monkey,
+/obj/structure/closet/secure_closet/freezer/empty/open{
+	name = "холодильник для мяса"
+	},
 /obj/effect/turf_decal/bot/right,
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -952,10 +967,10 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "KT" = (
 /obj/item/reagent_containers/condiment/flour,
-/obj/item/reagent_containers/condiment/flour,
 /obj/effect/turf_decal/bot,
-/obj/structure/closet/secure_closet/freezer/fridge{
-	locked = 0
+/obj/structure/closet/secure_closet/freezer/empty/open{
+	name = "холодильник";
+	req_access = list("kitchen")
 	},
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -1029,7 +1044,7 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "NC" = (
 /obj/structure/table,
-/obj/item/storage/bag/tray,
+/obj/item/storage/bag/tray/diner,
 /obj/item/kitchen/rollingpin,
 /obj/item/knife/kitchen,
 /obj/effect/decal/cleanable/dirt,
@@ -1190,12 +1205,6 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "UM" = (
 /obj/structure/table,
-/obj/item/storage/box/monkeycubes{
-	pixel_x = -4
-	},
-/obj/item/storage/box/monkeycubes{
-	pixel_x = 6
-	},
 /obj/effect/turf_decal/bot,
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -1214,7 +1223,7 @@
 "Vq" = (
 /obj/structure/table/reinforced,
 /obj/machinery/light/dim/directional/east,
-/obj/machinery/chem_dispenser/drinks/fullupgrade{
+/obj/machinery/chem_dispenser/drinks/fullupgrade/diner{
 	dir = 1
 	},
 /obj/structure/window/spawner/directional/south,
@@ -1346,20 +1355,15 @@
 /obj/item/food/bun,
 /obj/item/food/bun,
 /obj/item/food/bun,
-/obj/item/food/bun,
-/obj/item/food/bun,
 /obj/item/food/raw_patty,
 /obj/item/food/raw_patty,
 /obj/item/food/raw_patty,
 /obj/item/food/raw_patty,
-/obj/item/food/raw_patty,
-/obj/item/food/raw_patty,
-/obj/item/storage/box/ingredients/american,
-/obj/item/storage/box/ingredients/american,
 /obj/item/storage/box/ingredients/american,
 /obj/effect/turf_decal/bot,
-/obj/structure/closet/secure_closet/freezer/fridge{
-	locked = 0
+/obj/structure/closet/secure_closet/freezer/empty/open{
+	name = "холодильник";
+	req_access = list("kitchen")
 	},
 /turf/open/floor/iron/freezer,
 /area/ruin/space/has_grav/allamericandiner/operational)
@@ -1780,7 +1784,7 @@ EK
 pa
 Is
 DZ
-Xw
+aa
 Du
 FB
 PW
@@ -2009,7 +2013,7 @@ ui
 Fr
 NC
 Fr
-Xw
+as
 rG
 rd
 Qu
@@ -2288,7 +2292,7 @@ EK
 uP
 Al
 rV
-ZS
+av
 EK
 Xj
 Fr
@@ -2402,7 +2406,7 @@ EK
 fV
 uy
 KT
-GX
+av
 EK
 ej
 jZ

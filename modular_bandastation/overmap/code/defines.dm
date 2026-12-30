@@ -1,3 +1,6 @@
+/// Sent by the site after a successful recipe book or tap purchase.
+#define COMSIG_DINER_SODA_UPGRADE "diner_soda_upgrade"
+
 /// Astronomical units per sector unit, for crew-facing distances.
 #define OVERMAP_SPACE_AU_SCALE 0.001
 /// Refresh interval for the gunnery chart and maximum age of shared chart data.
