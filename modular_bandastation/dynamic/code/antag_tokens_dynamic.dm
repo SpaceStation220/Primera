@@ -121,6 +121,8 @@
 		return FALSE
 	if(istype(ruleset, /datum/dynamic_ruleset/roundstart/vampire) && !player.dna.species.is_vampire_compatible())
 		return FALSE
+	if(ruleset.is_species_blacklisted(player.dna?.species?.type))
+		return FALSE
 	return TRUE
 
 /** Crew token roles go first. The ninja selects targets once ordinary antagonists also have their roles. */

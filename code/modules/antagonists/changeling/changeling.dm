@@ -123,6 +123,12 @@
 	current_profile = null
 	return ..()
 
+/datum/antagonist/changeling/can_be_owned(datum/mind/new_owner)
+	var/datum/mind/tested = new_owner || owner
+	if(is_species(tested?.current, /datum/species/ipc))
+		return FALSE
+	return ..()
+
 /datum/antagonist/changeling/on_gain()
 	generate_name()
 	create_emporium()

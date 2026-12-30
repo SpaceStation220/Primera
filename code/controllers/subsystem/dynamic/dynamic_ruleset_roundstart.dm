@@ -14,7 +14,20 @@
 	for(var/datum/dynamic_ruleset/roundstart/ruleset as anything in SSdynamic.queued_rulesets)
 		if(candidate.mind in ruleset.selected_minds)
 			return FALSE
-	return ..()
+	if(!..())
+		return FALSE
+	// If a body already exists, the parent checked its actual species.
+	if(ishuman(candidate) || !length(get_blacklisted_species()))
+		return TRUE
+	var/datum/preferences/preferences = candidate_client.prefs
+	if(!is_species_blacklisted(preferences.read_preference(/datum/preference/choiced/species)))
+		return TRUE
+	// Job-specific profiles can select a different species; the antagonist checks the actual body after spawning.
+	if(!preferences.read_preference(/datum/preference/toggle/round_start_always_join_current_slot) && (length(preferences.job_assigned_profiles) || length(preferences.pref_job_slots)))
+		return TRUE
+	if(preferences.read_preference(/datum/preference/choiced/random_body) != RANDOM_DISABLED && preferences.should_randomize(GLOB.preference_entries[/datum/preference/choiced/species], TRUE))
+		return TRUE
+	return FALSE
 
 /// Helpful proc - to use if your ruleset forces a job - which ensures a candidate can play the passed job typepath
 /datum/dynamic_ruleset/roundstart/proc/ruleset_forced_job_check(mob/candidate, client/candidate_client, datum/job/job_typepath)
@@ -134,6 +147,9 @@
 	weight = 3
 	min_pop = 15
 	max_antag_cap = list("denominator" = 29)
+
+/datum/dynamic_ruleset/roundstart/changeling/get_blacklisted_species()
+	return ..() | list(/datum/species/ipc)
 
 /datum/dynamic_ruleset/roundstart/changeling/assign_role(datum/mind/candidate)
 	candidate.add_antag_datum(/datum/antagonist/changeling)
