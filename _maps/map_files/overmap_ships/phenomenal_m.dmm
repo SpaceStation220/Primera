@@ -1,0 +1,2002 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/turf/open/space/basic,
+/area/space)
+"ab" = (
+/turf/closed/wall/mineral/plastitanium,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ac" = (
+/obj/machinery/door/airlock/overmap_docking/ship{
+	dir = 8
+	},
+/obj/effect/mapping_helpers/airlock/autoname,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ad" = (
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ae" = (
+/obj/structure/closet/crate/secure/radiation,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"af" = (
+/obj/item/radio/intercom/directional/west,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ag" = (
+/obj/machinery/light/warm/directional/west,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ah" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 2;
+	initialize_directions = 3
+	},
+/obj/machinery/airalarm/directional/west,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ai" = (
+/obj/structure/closet/wall/emergency/directional/west,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"aj" = (
+/obj/machinery/power/apc/auto_name/directional/west,
+/obj/effect/mapping_helpers/apc/full_charge,
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 6;
+	initialize_directions = 6
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ak" = (
+/obj/effect/turf_decal/arrows/white{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"al" = (
+/obj/machinery/light/warm/directional/west,
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 1
+	},
+/obj/machinery/ship_engine/thruster/directional/west,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"am" = (
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"an" = (
+/obj/structure/closet/crate/engineering,
+/obj/item/storage/toolbox/electrical,
+/obj/item/stack/cable_coil,
+/obj/item/stock_parts/capacitor,
+/obj/item/stock_parts/servo,
+/obj/item/stock_parts/scanning_module,
+/obj/item/flashlight,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ao" = (
+/obj/structure/rack,
+/obj/item/storage/toolbox/emergency,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ap" = (
+/obj/effect/turf_decal/box/white,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"aq" = (
+/obj/structure/cable,
+/obj/effect/turf_decal/box/white,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ar" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 4
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"as" = (
+/obj/effect/turf_decal/box/white,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/effect/spawner/random/trash/mess,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"at" = (
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"au" = (
+/obj/machinery/firealarm/directional/south,
+/obj/effect/spawner/random/trash/mess,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"av" = (
+/obj/structure/rack,
+/obj/item/storage/toolbox/mechanical,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"aw" = (
+/obj/effect/turf_decal/delivery/white,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ax" = (
+/obj/structure/cable,
+/obj/machinery/portable_atmospherics/canister/nitrogen,
+/obj/effect/turf_decal/delivery/white,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"ay" = (
+/obj/structure/cable,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"az" = (
+/obj/structure/cable,
+/obj/machinery/portable_atmospherics/canister/tritium,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 9;
+	initialize_directions = 9
+	},
+/obj/effect/turf_decal/delivery/white,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"aA" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 6;
+	initialize_directions = 6
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"aB" = (
+/obj/structure/cable,
+/obj/machinery/ship_engine/thruster/directional/north,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"aC" = (
+/obj/structure/cable,
+/obj/machinery/door/airlock{
+	name = "Cargo"
+	},
+/obj/machinery/door/firedoor,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"aD" = (
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aE" = (
+/obj/machinery/computer/overmap_transponder/phenomenal{
+	dir = 4
+	},
+/obj/structure/cable,
+/obj/machinery/firealarm/directional/west,
+/obj/machinery/airalarm/directional/south,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"aF" = (
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aG" = (
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aH" = (
+/obj/effect/spawner/structure/window/reinforced/plasma,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aI" = (
+/turf/closed/wall/mineral/plastitanium,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aJ" = (
+/obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"aK" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 2;
+	initialize_directions = 3
+	},
+/obj/machinery/light/directional/east,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"aL" = (
+/obj/machinery/door/airlock/external/ruin,
+/obj/effect/mapping_helpers/airlock/cyclelink_helper{
+	dir = 8
+	},
+/obj/effect/mapping_helpers/airlock/autoname,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"aM" = (
+/obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"aN" = (
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"aO" = (
+/obj/structure/rack,
+/obj/item/wrench,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"aP" = (
+/obj/structure/cable,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"aQ" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aR" = (
+/obj/machinery/light/cold/directional/west,
+/obj/effect/turf_decal/stripes/corner{
+	dir = 6
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 6;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 6;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/structure/cable,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aS" = (
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/structure/cable,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aT" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"aU" = (
+/obj/machinery/light/cold/directional/west,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aV" = (
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 5;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 5;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aW" = (
+/turf/open/floor/engine/airless,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aX" = (
+/obj/machinery/power/shuttle_engine/huge/standard{
+	dir = 2
+	},
+/turf/open/floor/engine/airless,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"aY" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 4
+	},
+/obj/machinery/light/cold/dim/directional/west,
+/obj/structure/cable,
+/obj/machinery/ship_engine/thruster/directional/west,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"aZ" = (
+/obj/machinery/computer/overmap_planet_survey{
+	dir = 4
+	},
+/obj/structure/cable,
+/obj/item/radio/intercom/directional/west,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"ba" = (
+/obj/machinery/door/airlock/engineering{
+	name = "Fusion Chamber"
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bb" = (
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bc" = (
+/obj/machinery/telecomms/allinone/ship,
+/obj/effect/turf_decal/stripes/line{
+	dir = 6
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bd" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 2
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"be" = (
+/obj/item/clipboard,
+/obj/item/paper_bin,
+/obj/item/paper_bin/bundlenatural,
+/obj/structure/table/greyscale,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bf" = (
+/obj/structure/table/greyscale,
+/obj/machinery/fax,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bg" = (
+/obj/machinery/power/apc/auto_name/directional/north,
+/obj/effect/mapping_helpers/apc/full_charge,
+/obj/structure/cable,
+/obj/structure/rack,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bh" = (
+/obj/structure/sign/warning/radiation/directional/south,
+/obj/structure/cable,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bi" = (
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 1;
+	initialize_directions = 14
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bj" = (
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 1
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bk" = (
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bl" = (
+/obj/machinery/door/airlock/command/glass{
+	name = "Bridge"
+	},
+/obj/machinery/door/firedoor,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bm" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 2
+	},
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bn" = (
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 5;
+	initialize_directions = 5
+	},
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bo" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 8
+	},
+/obj/effect/turf_decal/tile/blue{
+	dir = 8
+	},
+/obj/structure/cable,
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bp" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 8
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bq" = (
+/obj/structure/sign/directions/command/directional/north,
+/obj/machinery/light/directional/north,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"br" = (
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bs" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 8
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bt" = (
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bu" = (
+/obj/structure/table/reinforced,
+/obj/machinery/light/cold/directional/north,
+/obj/structure/cable,
+/obj/machinery/recharger{
+	pixel_x = 10
+	},
+/obj/machinery/cell_charger{
+	pixel_x = -3;
+	pixel_y = 6
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bv" = (
+/obj/effect/turf_decal/caution/stand_clear,
+/obj/structure/cable,
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 2
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bw" = (
+/obj/machinery/computer/overmap_fusion_monitor{
+	dir = 1
+	},
+/obj/structure/cable,
+/obj/machinery/light/cold/directional/south,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"bx" = (
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/smart/simple{
+	dir = 6;
+	initialize_directions = 6
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"by" = (
+/obj/machinery/atmospherics/components/binary/overmap_fusion_core{
+	dir = 2
+	},
+/obj/structure/cable/layer1,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bz" = (
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold{
+	dir = 8;
+	initialize_directions = 7
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bA" = (
+/obj/machinery/atmospherics/components/unary/ship_engine_heater,
+/obj/structure/window/reinforced/plasma/spawner/directional/north,
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bB" = (
+/obj/machinery/computer/overmap_navigation{
+	dir = 2
+	},
+/obj/structure/cable,
+/turf/open/floor/carpet/royalblue,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bC" = (
+/obj/structure/chair/comfy/shuttle/tactical{
+	dir = 1
+	},
+/obj/structure/cable,
+/turf/open/floor/carpet/royalblue,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bD" = (
+/obj/structure/cable,
+/turf/open/floor/carpet/royalblue,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bE" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/open/floor/carpet/royalblue,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bF" = (
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 2
+	},
+/turf/open/floor/carpet/royalblue,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bG" = (
+/obj/structure/cable/layer1,
+/obj/structure/cable,
+/obj/machinery/atmospherics/components/tank/air/layer2{
+	dir = 4;
+	name = "Waste Gas";
+	starting_pressure_percent = 0
+	},
+/obj/effect/turf_decal/stripes/end{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"bH" = (
+/obj/docking_port/mobile/overmap_ship{
+	name = "Phenomenal";
+	shuttle_id = "phenomenal_reactor_v2";
+	preferred_direction = 1;
+	area_type = /area/shuttle/overmap_ship/phenomenal
+	},
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bI" = (
+/obj/item/radio/intercom/directional/south,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bJ" = (
+/obj/structure/cable,
+/obj/machinery/vending/coffee,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bK" = (
+/obj/effect/spawner/structure/window/reinforced/plasma,
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4{
+	dir = 1;
+	initialize_directions = 14
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bL" = (
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/smart/simple{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 1
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bM" = (
+/obj/structure/cable/layer1,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bN" = (
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 4;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/smart/simple{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bO" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 2
+	},
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bP" = (
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 5;
+	initialize_directions = 5
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 10;
+	initialize_directions = 10
+	},
+/turf/open/floor/carpet/black,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bQ" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 4
+	},
+/obj/effect/turf_decal/tile/blue,
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bR" = (
+/obj/machinery/power/apc/auto_name/directional/south,
+/obj/effect/mapping_helpers/apc/full_charge,
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/open/floor/iron/dark/textured,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bS" = (
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 6;
+	initialize_directions = 6
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"bT" = (
+/obj/machinery/light/directional/north,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/obj/machinery/atmospherics/components/unary/thermomachine/heater/on/layer4{
+	dir = 4;
+	target_temperature = 293.15
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 10
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bU" = (
+/obj/machinery/light/directional/north,
+/obj/machinery/atmospherics/components/unary/airlock_pump/unbolt_only{
+	dir = 8
+	},
+/obj/effect/turf_decal/stripes/box,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bV" = (
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bW" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bX" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"bY" = (
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 13
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"bZ" = (
+/obj/structure/window/reinforced/plasma/spawner/directional/east,
+/obj/machinery/light/cold/directional/north,
+/obj/effect/turf_decal/stripes/corner{
+	dir = 10
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 10;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 10;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/smart/simple{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"ca" = (
+/obj/structure/window/reinforced/plasma/spawner/directional/east,
+/obj/machinery/atmospherics/pipe/heat_exchanging/manifold/layer2{
+	dir = 8;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/manifold/layer4{
+	dir = 8;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"cb" = (
+/obj/structure/window/reinforced/plasma/spawner/directional/east,
+/obj/structure/cable/layer1,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"cc" = (
+/obj/structure/window/reinforced/plasma/spawner/directional/east,
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"cd" = (
+/obj/structure/window/reinforced/plasma/spawner/directional/east,
+/obj/effect/turf_decal/stripes/corner{
+	dir = 9
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 9;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 9;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/smart/simple{
+	dir = 10;
+	initialize_directions = 10
+	},
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"ce" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 8
+	},
+/obj/machinery/light/cold/dim/directional/east,
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10;
+	initialize_directions = 10
+	},
+/obj/machinery/ship_engine/thruster/directional/east,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"cf" = (
+/obj/machinery/computer/overmap_bluespace{
+	dir = 8
+	},
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"cg" = (
+/obj/structure/table/reinforced,
+/obj/item/binoculars,
+/obj/structure/cable,
+/obj/machinery/light/warm/dim/directional/east,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 2;
+	initialize_directions = 3
+	},
+/obj/machinery/recharger{
+	pixel_x = -5;
+	pixel_y = 7
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"ch" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 9;
+	initialize_directions = 9
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/bridge)
+"ci" = (
+/obj/machinery/overmap_bluespace_drive,
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 11
+	},
+/obj/effect/turf_decal/stripes/line,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"cj" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10;
+	initialize_directions = 10
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"ck" = (
+/obj/machinery/firealarm/directional/north,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"cl" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 11
+	},
+/obj/machinery/airalarm/directional/east,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"cm" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"cn" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4{
+	dir = 2;
+	initialize_directions = 13
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"co" = (
+/obj/machinery/atmospherics/components/unary/portables_connector/visible{
+	dir = 8
+	},
+/obj/machinery/portable_atmospherics/canister/tritium,
+/obj/structure/cable,
+/obj/effect/turf_decal/stripes/line{
+	dir = 6
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cp" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/heat_exchanging/junction/layer2{
+	dir = 8;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/junction/layer4{
+	dir = 8;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cq" = (
+/obj/machinery/power/smes/engineering,
+/obj/structure/cable,
+/obj/item/radio/intercom/directional/south,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cr" = (
+/obj/structure/chair/comfy/shuttle/tactical{
+	dir = 2
+	},
+/obj/effect/turf_decal/tile/blue,
+/obj/structure/cable,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cs" = (
+/obj/machinery/power/terminal{
+	dir = 2;
+	cable_layer = 1
+	},
+/obj/structure/cable/layer1,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 5;
+	initialize_directions = 5
+	},
+/obj/machinery/firealarm/directional/east,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 5;
+	initialize_directions = 5
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"ct" = (
+/obj/machinery/computer/monitor{
+	dir = 2
+	},
+/obj/structure/cable,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"cu" = (
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 2
+	},
+/obj/structure/cable,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"cv" = (
+/obj/structure/cable/layer1,
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 2
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 10;
+	initialize_directions = 10
+	},
+/obj/effect/decal/cleanable/greenglow,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cw" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cx" = (
+/obj/machinery/atmospherics/pipe/layer_manifold/cyan/visible{
+	dir = 4
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cy" = (
+/obj/machinery/door/airlock/engineering{
+	name = "Reactor Control"
+	},
+/obj/machinery/door/firedoor,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 1;
+	initialize_directions = 14
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cz" = (
+/obj/machinery/atmospherics/components/tank/air/layer4{
+	dir = 1
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 9
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/cyan/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cA" = (
+/obj/machinery/atmospherics/pipe/smart/simple/cyan/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 6;
+	initialize_directions = 6
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cB" = (
+/turf/closed/wall/mineral/plastitanium,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cC" = (
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cD" = (
+/obj/machinery/power/port_gen/pacman/pre_loaded{
+	anchored = 1
+	},
+/obj/structure/cable,
+/obj/structure/closet/wall/engineering/directional/north,
+/obj/item/stack/sheet/mineral/plasma/fifty,
+/obj/effect/turf_decal/stripes/line{
+	dir = 10
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cE" = (
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cF" = (
+/obj/structure/cable,
+/obj/machinery/door/airlock/medical{
+	name = "Medbay"
+	},
+/obj/machinery/door/firedoor,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cG" = (
+/obj/machinery/atmospherics/components/unary/thermomachine/freezer/on/layer2{
+	dir = 1;
+	target_temperature = 200
+	},
+/obj/structure/cable,
+/obj/machinery/airalarm/directional/east,
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/cyan/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cH" = (
+/obj/structure/cable,
+/obj/machinery/power/apc/auto_name/directional/east,
+/obj/machinery/atmospherics/components/binary/pump/on/layer4{
+	dir = 4;
+	target_pressure = 506.625
+	},
+/obj/machinery/atmospherics/components/binary/pump/on/cyan/visible/layer2,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cI" = (
+/obj/structure/cable,
+/obj/machinery/ship_engine/thruster/directional/north,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cJ" = (
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cK" = (
+/turf/closed/wall/mineral/plastitanium,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cL" = (
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 9;
+	initialize_directions = 9
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 9;
+	initialize_directions = 9
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cM" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 12
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cN" = (
+/obj/structure/cable,
+/obj/machinery/portable_atmospherics/canister/nitrogen,
+/obj/machinery/atmospherics/components/unary/portables_connector/visible/layer2{
+	dir = 2
+	},
+/obj/machinery/light/cold/directional/north,
+/obj/effect/turf_decal/stripes/line,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cO" = (
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4{
+	dir = 8;
+	initialize_directions = 7
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cP" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4{
+	dir = 4;
+	initialize_directions = 11
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cQ" = (
+/obj/machinery/firealarm/directional/north,
+/obj/effect/turf_decal/stripes/white/corner{
+	dir = 4
+	},
+/obj/effect/turf_decal/stripes/white/corner,
+/obj/structure/sign/departments/medbay/directional/south,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cR" = (
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 2;
+	initialize_directions = 3
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cS" = (
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 10;
+	initialize_directions = 10
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold/scrubbers/hidden/layer2{
+	dir = 1;
+	initialize_directions = 14
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/engineering)
+"cT" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
+	},
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cU" = (
+/obj/structure/cable,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cV" = (
+/obj/machinery/iv_drip,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cW" = (
+/obj/structure/closet/wall/medical/directional/west,
+/obj/item/reagent_containers/blood/universal,
+/obj/item/storage/box/medipens,
+/obj/item/storage/box/syringes,
+/obj/effect/spawner/random/trash/mess,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cX" = (
+/obj/machinery/sleeper{
+	dir = 4
+	},
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cY" = (
+/obj/structure/bed/medical/anchored,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 4;
+	initialize_directions = 12
+	},
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"cZ" = (
+/obj/structure/table/reinforced,
+/obj/item/storage/medkit/regular,
+/obj/item/healthanalyzer,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"da" = (
+/obj/structure/cable,
+/obj/machinery/airalarm/directional/east,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"db" = (
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/obj/effect/turf_decal/arrows/white{
+	dir = 4
+	},
+/obj/effect/turf_decal/stripes/white/line,
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"dc" = (
+/obj/structure/rack,
+/obj/item/storage/box/medigels,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"dd" = (
+/obj/structure/table/reinforced,
+/obj/item/defibrillator/loaded,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"de" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 2
+	},
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"df" = (
+/obj/machinery/light/cold/directional/east,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"dh" = (
+/obj/structure/closet/wall/medical/directional/east,
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 9;
+	initialize_directions = 9
+	},
+/obj/item/storage/medkit/brute,
+/obj/item/stack/medical/suture,
+/obj/item/stack/medical/wrap/gauze,
+/obj/item/stack/medical/mesh,
+/obj/item/stack/medical/ointment,
+/obj/effect/spawner/random/trash/mess,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"di" = (
+/obj/machinery/power/apc/auto_name/directional/east,
+/obj/effect/mapping_helpers/apc/full_charge,
+/obj/structure/cable,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"dk" = (
+/obj/machinery/light/cold/directional/east,
+/obj/machinery/ship_engine/thruster/directional/east,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"dl" = (
+/obj/item/radio/intercom/directional/east,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"dm" = (
+/obj/structure/table/reinforced,
+/obj/item/storage/medkit/fire,
+/turf/open/floor/iron/white,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"dn" = (
+/obj/machinery/door/airlock/overmap_docking/ship{
+	dir = 4
+	},
+/obj/effect/mapping_helpers/airlock/autoname,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"mM" = (
+/obj/effect/turf_decal/box/white,
+/obj/effect/spawner/random/trash/mess,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"qd" = (
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer2{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/machinery/atmospherics/pipe/heat_exchanging/simple/layer4{
+	dir = 1;
+	pipe_color = "#00FFFF";
+	color = "#00FFFF"
+	},
+/obj/structure/cable,
+/obj/machinery/power/apc/auto_name/directional/west,
+/turf/open/floor/engine,
+/area/shuttle/overmap_ship/phenomenal/reactor)
+"ry" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"Ax" = (
+/obj/machinery/door/airlock/external/ruin,
+/obj/effect/mapping_helpers/airlock/cyclelink_helper{
+	dir = 4
+	},
+/obj/structure/cable,
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/machinery/atmospherics/pipe/smart/manifold/supply/hidden/layer4{
+	dir = 8;
+	initialize_directions = 7
+	},
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2{
+	initialize_directions = 15
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"Db" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"GH" = (
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 1
+	},
+/obj/effect/turf_decal/stripes/white/line,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/medical)
+"Hr" = (
+/obj/effect/turf_decal/box/white,
+/obj/structure/closet/crate/secure,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/phenomenal/cargo)
+"Kt" = (
+/obj/structure/cable,
+/obj/effect/spawner/random/trash/mess,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/phenomenal/hall)
+"Za" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 5;
+	initialize_directions = 5
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
+	dir = 2;
+	initialize_directions = 3
+	},
+/turf/closed/wall/mineral/plastitanium/nodiagonal,
+/area/shuttle/overmap_ship/phenomenal/hall)
+
+(1,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+ab
+ab
+ab
+ab
+ac
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+aa
+aa
+aa
+"}
+(2,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+ab
+ad
+ae
+af
+ag
+ak
+ai
+aj
+ah
+al
+aT
+an
+ab
+aa
+aa
+aa
+"}
+(3,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+ab
+ad
+ao
+ap
+ap
+Db
+Hr
+as
+aq
+mM
+av
+ad
+ab
+aa
+aa
+aa
+"}
+(4,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+ab
+ab
+ad
+ad
+ck
+ar
+at
+ay
+am
+ad
+ab
+aa
+aa
+aa
+aa
+"}
+(5,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+ad
+aB
+aA
+az
+ax
+aw
+ad
+aa
+aa
+aa
+aa
+aa
+"}
+(6,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+ab
+ad
+aC
+aF
+aG
+aH
+aG
+aG
+aG
+aI
+aa
+aa
+aa
+"}
+(7,1,1) = {"
+aa
+aa
+aa
+aJ
+bb
+bb
+bb
+bb
+aN
+aM
+aM
+aN
+aN
+aO
+aP
+aQ
+aR
+aS
+qd
+aU
+aV
+aG
+aW
+aW
+aX
+"}
+(8,1,1) = {"
+aa
+aa
+aJ
+aJ
+aY
+aZ
+aE
+bb
+bc
+bd
+be
+bf
+aN
+bg
+bh
+bi
+bj
+bk
+bk
+bk
+aD
+aG
+aW
+aW
+aW
+"}
+(9,1,1) = {"
+aJ
+aJ
+aJ
+bm
+bn
+bo
+bp
+bb
+bq
+bt
+bs
+au
+aN
+bu
+bv
+ba
+bx
+bk
+by
+bk
+bz
+bA
+aW
+aW
+aW
+"}
+(10,1,1) = {"
+aJ
+bB
+bC
+bD
+bE
+bD
+bF
+bl
+bH
+br
+br
+bI
+aN
+bJ
+Kt
+bK
+bL
+bk
+bM
+bk
+bN
+aG
+aG
+aG
+aG
+"}
+(11,1,1) = {"
+aJ
+aJ
+aJ
+bO
+bP
+bQ
+bR
+bS
+Ax
+Za
+bT
+ry
+bV
+bX
+bX
+bY
+bZ
+ca
+cb
+cc
+cd
+bA
+aW
+aW
+aX
+"}
+(12,1,1) = {"
+aa
+aa
+aJ
+aJ
+ce
+cf
+cg
+ch
+bU
+cj
+ci
+cl
+aK
+bW
+cm
+cn
+co
+cp
+bG
+cr
+bw
+cJ
+aW
+aW
+aW
+"}
+(13,1,1) = {"
+aa
+aa
+aa
+aJ
+bb
+bb
+bb
+bb
+aL
+aN
+aN
+aN
+aN
+ct
+cu
+cy
+cw
+cx
+cv
+cs
+cq
+cJ
+aW
+aW
+aW
+"}
+(14,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+cB
+cC
+cF
+cE
+cD
+cA
+cz
+cE
+cJ
+cK
+aa
+aa
+aa
+"}
+(15,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+cC
+cI
+cM
+cN
+cH
+cG
+cE
+aa
+aa
+aa
+aa
+aa
+"}
+(16,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+cB
+cB
+cB
+cC
+cQ
+cS
+cR
+cP
+cO
+cL
+cB
+aa
+aa
+aa
+aa
+"}
+(17,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+cB
+cC
+cV
+cW
+cX
+GH
+cY
+cZ
+cU
+cT
+dc
+cC
+cB
+aa
+aa
+aa
+"}
+(18,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+cB
+cC
+dd
+de
+df
+db
+dh
+di
+da
+dk
+dl
+dm
+cB
+aa
+aa
+aa
+"}
+(19,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+cB
+cB
+cB
+cB
+dn
+cB
+cB
+cB
+cB
+cB
+cB
+cB
+aa
+aa
+aa
+"}
