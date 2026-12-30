@@ -274,6 +274,9 @@
 	return SHUTTLE_CAN_DOCK
 
 /obj/docking_port/mobile/proc/check_dock(obj/docking_port/stationary/S, silent = FALSE)
+	// Native docking checks again after preflight, which can sleep after reading the destination coordinates.
+	if(QDELETED(S) || (S == assigned_transit && !assigned_transit.is_valid_for(src)))
+		return FALSE
 	var/status = canDock(S)
 	if(status == SHUTTLE_CAN_DOCK)
 		return TRUE
@@ -518,9 +521,15 @@
 
 /obj/docking_port/mobile/proc/check_transit_zone()
 	if(assigned_transit)
-		return TRANSIT_READY
-	else
-		SSshuttle.request_transit_dock(src)
+		if(assigned_transit.is_valid_for(src))
+			return TRANSIT_READY
+		// Never release another shuttle's reservation or reclaim a dock while it is occupied.
+		if(assigned_transit.owner == src)
+			if(assigned_transit.get_docked())
+				return
+			qdel(assigned_transit, force = TRUE)
+		assigned_transit = null
+	SSshuttle.request_transit_dock(src)
 
 /obj/docking_port/mobile/proc/setTimer(wait)
 	timer = world.time + wait

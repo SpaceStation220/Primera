@@ -50,6 +50,20 @@
 	. = ..()
 	SSshuttle.transit_docking_ports += src
 
+/// Transit docks can be reused between trips and bypass the normal docking checks.
+/obj/docking_port/stationary/transit/proc/is_valid_for(obj/docking_port/mobile/shuttle)
+	if(owner != shuttle || QDELETED(reserved_area) || !is_reserved_level(z))
+		return FALSE
+	if(x != initial_x || y != initial_y || z != initial_z)
+		return FALSE
+	var/turf/anchor = get_turf(src)
+	if(SSmapping.get_reservation_from_turf(anchor) != reserved_area)
+		return FALSE
+	var/obj/docking_port/mobile/occupant = get_docked()
+	if(occupant)
+		return occupant == shuttle
+	return get_area(anchor) == assigned_area && istype(anchor, /turf/open/space/transit)
+
 /obj/docking_port/stationary/transit/Destroy(force=FALSE)
 	if(force)
 		if(get_docked())
