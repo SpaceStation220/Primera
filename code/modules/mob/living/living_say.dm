@@ -321,8 +321,13 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 			message_mods[WHISPER_MODE] = MODE_WHISPER
 			message_mods[SAY_MOD_VERB] = say_mod(message, message_mods)
 
+	var/atom/movable/speech_origin = get_speech_origin()
+	if(speech_origin != src)
+		message_mods = message_mods.Copy()
+		message_mods[MODE_SPEECH_ORIGIN] = speech_origin
+
 	//No screams in space, unless you're next to someone.
-	var/turf/T = get_turf(src)
+	var/turf/T = get_turf(speech_origin)
 	var/datum/gas_mixture/environment = T.return_air()
 	var/pressure = (environment)? environment.return_pressure() : 0
 	if(pressure < SOUND_MINIMUM_PRESSURE && !HAS_TRAIT(src, TRAIT_SIGN_LANG))
@@ -331,13 +336,16 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 	if(pressure < ONE_ATMOSPHERE * (HAS_TRAIT(src, TRAIT_SPEECH_BOOSTER) ? 0.1 : 0.4)) //Thin air, let's italicise the message unless we have a loud low pressure speech trait and not in vacuum
 		spans |= SPAN_ITALICS
 
-	send_speech(message, message_range, src, bubble_type, spans, language, message_mods, forced = forced, tts_message = tts_message, tts_filter = tts_filter)//roughly 58% of living/say()'s total cost
+	send_speech(message, message_range, speech_origin, bubble_type, spans, language, message_mods, forced = forced, tts_message = tts_message, tts_filter = tts_filter)
 	if(succumbed)
 		succumb(TRUE)
 		to_chat(src, compose_message(src, language, message, null, null, null, spans, message_mods))
 
 	return TRUE
 
+
+/mob/living/proc/get_speech_origin()
+	return src
 
 /mob/living/Hear(atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, list/spans, list/message_mods = list(), message_range=0)
 	if((SEND_SIGNAL(src, COMSIG_MOVABLE_PRE_HEAR, args) & COMSIG_MOVABLE_CANCEL_HEARING) || !GET_CLIENT(src))
@@ -371,13 +379,14 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 
 	var/message = ""
 	var/speaker_name = span_name("[message_mods[MODE_SPEAKER_NAME_OVERRIDE] || speaker]")
+	var/atom/movable/speech_origin = radio_freq ? speaker : (message_mods[MODE_SPEECH_ORIGIN] || speaker)
 
 	// Infinite range implies something like telecomms, ie something that should never be distance modified
 	if(message_range != INFINITY && !HAS_TRAIT(src, TRAIT_GOOD_HEARING))
-		var/raw_dist = get_dist(speaker, src)
+		var/raw_dist = speaker == src ? 0 : get_dist(speech_origin, src)
 		// Check for projected whispers, calculate distance from the projected tile if so
 		if(message_mods[WHISPER_MODE])
-			var/turf/in_front = get_step(speaker, speaker.dir)
+			var/turf/in_front = get_step(speech_origin, speech_origin.dir)
 			if(in_front && HAS_TRAIT(in_front, TRAIT_TURF_PROJECTS_WHISPERS))
 				raw_dist = min(raw_dist, get_dist(in_front, src))
 
@@ -389,7 +398,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 			if(is_blind() || HAS_TRAIT(speaker, TRAIT_INVISIBLE_MAN))
 				return FALSE
 			// If they're inside of something, probably can't see them speak. No message
-			if(!isturf(speaker.loc))
+			if(!isturf(speech_origin.loc))
 				return FALSE
 
 			// But we can still see them speak
@@ -459,9 +468,9 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 	// Create map text prior to modifying message for goonchat
 	if (use_runechat && !HAS_TRAIT(src, TRAIT_DEAF))
 		if (is_custom_emote)
-			create_chat_message(speaker, null, message_mods[MODE_CUSTOM_SAY_EMOTE], spans, EMOTE_MESSAGE)
+			create_chat_message(speech_origin, null, message_mods[MODE_CUSTOM_SAY_EMOTE], spans, EMOTE_MESSAGE)
 		else
-			create_chat_message(speaker, message_language, raw_message, spans)
+			create_chat_message(speech_origin, message_language, raw_message, spans)
 
 	// Recompose message for AI hrefs, language incomprehension.
 	message = compose_message(speaker, message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, spans, message_mods)
@@ -476,6 +485,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 		speaker.cast_tts(
 			src,
 			message_to_tts,
+			location = message_mods[MODE_SPEECH_ORIGIN],
 			is_local = (message_range != INFINITY),
 			is_radio = !!radio_freq,
 			effects = LAZYACCESS(message_mods, MODE_TTS_FILTERS),
@@ -500,7 +510,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 	var/list/listening = get_hearers_in_range(message_range + whisper_range, source)
 
 	if(is_speaker_whispering)
-		var/turf/in_front = get_step(src, dir)
+		var/turf/in_front = get_step(source, source.dir)
 		if(in_front && HAS_TRAIT(in_front, TRAIT_TURF_PROJECTS_WHISPERS))
 			in_view |= get_hearers_in_view(message_range + whisper_range, in_front)
 			listening |= get_hearers_in_range(message_range + whisper_range, in_front)
@@ -510,6 +520,8 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 		if(!(listening_movable in in_view) && !HAS_TRAIT(listening_movable, TRAIT_XRAY_HEARING))
 			listening.Remove(listening_movable)
 
+	if(source != src)
+		listening |= src
 	SEND_SIGNAL(src, COMSIG_LIVING_SEND_SPEECH, listening, message_mods, message_range, source)
 
 	if(imaginary_group)
@@ -521,7 +533,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 				continue //Remove if underlying cause (likely byond issue) is fixed. See TG PR #49004.
 			if(player_mob.stat != DEAD) //not dead, not important
 				continue
-			if(player_mob.z != z || get_dist(player_mob, src) > 7) //they're out of range of normal hearing
+			if(player_mob.z != source.z || get_dist(player_mob, source) > 7) //they're out of range of normal hearing
 				if(is_speaker_whispering)
 					if(!(get_chat_toggles(player_mob.client) & CHAT_GHOSTWHISPER)) //they're whispering and we have hearing whispers at any range off
 						continue
@@ -544,7 +556,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 
 	do_tts_message(tts_message_to_use, message_language, message_mods, tts_filter, listened)
 	// BANDASTATION ADDITION START - Cabin speech keeps its delivery without preparing an unused speech bubble.
-	if(istype(loc, /obj/vehicle/sealed/spacepod))
+	if(source != src || istype(loc, /obj/vehicle/sealed/spacepod))
 		return
 	// BANDASTATION ADDITION END
 

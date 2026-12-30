@@ -1,3 +1,10 @@
+/mob/living/silicon/pai/get_speech_origin()
+	var/obj/vehicle/sealed/mecha/golden_gardren_base/carrier = card?.loc
+	if(!istype(carrier) || carrier.pai_link?.pai != src || loc != card)
+		return ..()
+	var/datum/golden_gardren_pai/link = carrier.pai_link
+	return link.controlled && link.flags_for(link.controlled, src) ? link.controlled : carrier
+
 /datum/golden_gardren_pai
 	var/obj/item/pai_card/card
 	var/mob/living/silicon/pai/pai
@@ -15,6 +22,7 @@
 	var/revision = 0
 	var/online = FALSE
 	var/transferring = FALSE
+	var/pairing = FALSE
 	var/datum/action/innate/golden_gardren_pai/select_controls
 	var/list/control_actions
 
@@ -144,6 +152,10 @@
 		to_chat(pai, span_notice("Управление передано вам: [target.name][target == combined ? (flags & VEHICLE_CONTROL_DRIVE ? " — пилот" : " — стрелок") : ""]."))
 	if(!QDELETED(previous))
 		previous.drop_unmanned_systems()
+		if(previous != controlled)
+			previous.update_appearance(UPDATE_ICON)
+	if(controlled && controlled != previous)
+		controlled.update_appearance(UPDATE_ICON)
 	update_eye()
 
 /datum/golden_gardren_pai/proc/update_eye()
@@ -202,8 +214,9 @@
 
 /datum/golden_gardren_pai/proc/on_say(datum/source, list/speech_args)
 	SIGNAL_HANDLER
-	if(!QDELETED(host))
-		host.display_speech_bubble(source, speech_args)
+	var/obj/vehicle/sealed/mecha/golden_gardren_base/speaker = pai.get_speech_origin()
+	if(istype(speaker) && !QDELETED(speaker))
+		speaker.display_speech_bubble(source, speech_args)
 
 /datum/golden_gardren_pai/proc/on_click(datum/source, atom/target, list/modifiers)
 	SIGNAL_HANDLER
@@ -247,6 +260,66 @@
 	qdel(src)
 	if(was_installed && !QDELETED(ejected) && drop_turf)
 		ejected.forceMove(drop_turf)
+
+/datum/golden_gardren_pai/proc/can_pair_with(obj/vehicle/sealed/mecha/golden_gardren_base/neighbor, mob/living/user, automatic)
+	if(QDELETED(src) || QDELETED(host) || host.pai_link != src || combined || transferring || (golden && gardren) || (automatic && !usable()))
+		return FALSE
+	if(QDELETED(neighbor) || neighbor.pai_link || !istype(neighbor, golden ? /obj/vehicle/sealed/mecha/gardren : /obj/vehicle/sealed/mecha/golden))
+		return FALSE
+	if(!istype(user) || QDELETED(user) || user.incapacitated || !host.Adjacent(neighbor))
+		return FALSE
+	if(!host.is_occupant(user) && (!host.Adjacent(user) || (!automatic && !neighbor.Adjacent(user))))
+		return FALSE
+	for(var/obj/vehicle/sealed/mecha/golden_gardren_base/mech as anything in list(host, neighbor))
+		if(!isturf(mech.loc) || mech.completely_disabled || mech.get_integrity() <= 0 || !mech.can_access_pai_port(user))
+			return FALSE
+		if(mech.is_currently_ejecting || golden_gardren_is_ejecting(mech) || (mech in GLOB.golden_gardren_busy))
+			return FALSE
+	return !neighbor.occupant_amount() || golden_gardren_pilot_ready(neighbor, neighbor.find_seat_occupant(VEHICLE_CONTROL_DRIVE))
+
+/datum/golden_gardren_pai/proc/choose_neighbor(mob/living/user)
+	var/list/choices = list()
+	var/static/list/directions = list("↑", "↗", "→", "↘", "↓", "↙", "←", "↖")
+	for(var/obj/vehicle/sealed/mecha/golden_gardren_base/neighbor in orange(1, host))
+		if(!can_pair_with(neighbor, user, automatic = TRUE))
+			continue
+		var/direction = directions[1 + dir2angle(get_dir(host, neighbor)) / 45]
+		choices["[direction] [neighbor.declent_ru(NOMINATIVE)] — [neighbor.occupant_amount() ? "с пилотом" : "свободен"] (№[length(choices) + 1])"] = neighbor
+	if(!length(choices))
+		to_chat(user, span_notice("Подходящего меха рядом нет. Позже можно перетащить соседний мех на мех с кубом пИИ."))
+		return null
+	if(length(choices) == 1)
+		return choices[choices[1]]
+	var/choice = tgui_input_list(user, "Выберите мех для привязки. Стрелка указывает направление от меха с кубом.", "Привязка пИИ", choices, timeout = 15 SECONDS)
+	return choice ? choices[choice] : null
+
+/datum/golden_gardren_pai/proc/request_pair(mob/living/user, obj/vehicle/sealed/mecha/golden_gardren_base/neighbor)
+	if(QDELETED(src) || pairing || combined || (golden && gardren))
+		return
+	var/automatic = isnull(neighbor)
+	if(automatic)
+		pairing = TRUE
+		neighbor = choose_neighbor(user)
+		pairing = FALSE
+		if(!neighbor)
+			return
+	if(!can_pair_with(neighbor, user, automatic))
+		if(!QDELETED(host) && !QDELETED(user))
+			host.balloon_alert(user, "привязка недоступна")
+		return
+	var/mob/living/pilot = neighbor.find_seat_occupant(VEHICLE_CONTROL_DRIVE)
+	if(pilot)
+		pairing = TRUE
+		var/answer = tgui_alert(pilot, "[user] запрашивает привязку пИИ [pai] из [host.declent_ru(GENITIVE)]. ПИИ сможет управлять вашим мехом, если вы выйдете или потеряете сознание.", "Привязка пИИ", list("Разрешить", "Отказать"), timeout = 15 SECONDS)
+		pairing = FALSE
+		if(answer != "Разрешить" || !can_pair_with(neighbor, user, automatic) || QDELETED(pilot) || neighbor.find_seat_occupant(VEHICLE_CONTROL_DRIVE) != pilot)
+			if(!QDELETED(host) && !QDELETED(user))
+				host.balloon_alert(user, "привязка отменена")
+			return
+	if(!connect_pair(golden || neighbor, gardren || neighbor))
+		return
+	host.balloon_alert(user, "мехи связаны")
+	to_chat(pai, span_notice("Мехи связаны. Выберите свободное место через «Резервное управление»."))
 
 /datum/golden_gardren_pai/proc/can_connect_pair(obj/vehicle/sealed/mecha/golden/left, obj/vehicle/sealed/mecha/gardren/right)
 	return (!golden || golden == left) && (!gardren || gardren == right) && (!left.pai_link || left.pai_link == src) && (!right.pai_link || right.pai_link == src)

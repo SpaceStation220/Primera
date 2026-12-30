@@ -47,9 +47,17 @@
 	RegisterSignal(src, COMSIG_CLICK_ALT_SECONDARY, PROC_REF(on_crew_eject_pai))
 	RegisterSignal(src, COMSIG_MOUSEDROPPED_ONTO, PROC_REF(on_crew_link_pai))
 
+/obj/vehicle/sealed/mecha/golden_gardren_base/get_runechat_dimensions()
+	return get_icon_dimensions(icon)
+
+/obj/vehicle/sealed/mecha/golden_gardren_base/get_mecha_occupancy_state()
+	if(pai_link?.controlled == src)
+		return base_icon_state
+	return ..()
+
 /obj/vehicle/sealed/mecha/golden_gardren_base/update_overlays()
 	. = ..()
-	if(length(occupants) && COOLDOWN_FINISHED(src, transformation_cooldown))
+	if(icon_state == base_icon_state && COOLDOWN_FINISHED(src, transformation_cooldown))
 		. += emissive_appearance(icon, "[base_icon_state]-glow", src, alpha = src.alpha)
 	if(summon_jets_active)
 		var/mutable_appearance/jets = mutable_appearance('modular_bandastation/golden_gardren/icons/summon_jets.dmi', base_icon_state)
@@ -208,8 +216,10 @@
 		return ITEM_INTERACT_BLOCKING
 	if(!user.transferItemToLoc(card, src))
 		return ITEM_INTERACT_BLOCKING
-	new /datum/golden_gardren_pai(src, card)
+	var/datum/golden_gardren_pai/link = new(src, card)
 	balloon_alert(user, "куб пИИ установлен")
+	if(!link.combined)
+		INVOKE_ASYNC(link, TYPE_PROC_REF(/datum/golden_gardren_pai, request_pair), user)
 	return ITEM_INTERACT_SUCCESS
 
 /// Handle the cockpit control before the generic Alt-click mobility check.
@@ -234,36 +244,20 @@
 	if(pai_link?.host == src)
 		. += span_notice("В разъёме установлен куб пИИ. Alt + ПКМ извлечёт куб.")
 		if(!pai_link.combined && (!pai_link.golden || !pai_link.gardren))
-			. += span_notice("Перетащите свободный соседний мех другой модели на этот, чтобы связать пару.")
+			. += span_notice("Для привязки перетащите соседний мех другой модели на этот. Если в нём есть пилот, потребуется его согласие.")
 
 /// Only an occupant pairing another chassis may use the cockpit instead of free hands.
 /obj/vehicle/sealed/mecha/golden_gardren_base/proc/on_crew_link_pai(datum/source, obj/vehicle/sealed/mecha/golden_gardren_base/neighbor, mob/living/user)
 	SIGNAL_HANDLER
 	if(!istype(neighbor) || pai_link?.host != src || pai_link.combined || !is_occupant(user))
 		return NONE
-	try_link_pai(neighbor, user)
+	INVOKE_ASYNC(pai_link, TYPE_PROC_REF(/datum/golden_gardren_pai, request_pair), user, neighbor)
 	return COMPONENT_CANCEL_MOUSEDROPPED_ONTO
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/mouse_drop_receive(atom/dropping, mob/living/user, params)
 	if(!istype(dropping, /obj/vehicle/sealed/mecha/golden_gardren_base) || pai_link?.host != src || pai_link.combined)
 		return ..()
-	try_link_pai(dropping, user)
-
-/// Both cockpit and external pairing require an adjacent, empty chassis accessible to the operator.
-/obj/vehicle/sealed/mecha/golden_gardren_base/proc/try_link_pai(obj/vehicle/sealed/mecha/golden_gardren_base/neighbor, mob/living/user)
-	if(!istype(user) || user.incapacitated || neighbor == src || !isturf(loc) || !isturf(neighbor.loc) || completely_disabled || neighbor.completely_disabled || !Adjacent(neighbor))
-		return
-	if(!can_access_pai_port(user) || (!is_occupant(user) && (!Adjacent(user) || !neighbor.Adjacent(user))))
-		return
-	if(!neighbor.can_access_pai_port(user) || neighbor.occupant_amount())
-		balloon_alert(user, "для привязки нужен доступ к пустому меху")
-		return
-	var/obj/vehicle/sealed/mecha/golden/golden = istype(src, /obj/vehicle/sealed/mecha/golden) ? src : neighbor
-	var/obj/vehicle/sealed/mecha/gardren/gardren = istype(src, /obj/vehicle/sealed/mecha/gardren) ? src : neighbor
-	if(!istype(golden) || !istype(gardren) || !pai_link.connect_pair(golden, gardren))
-		balloon_alert(user, "нужен свободный мех другой модели")
-		return
-	balloon_alert(user, "мехи связаны")
+	INVOKE_ASYNC(pai_link, TYPE_PROC_REF(/datum/golden_gardren_pai, request_pair), user, dropping)
 
 /obj/vehicle/sealed/mecha/golden_gardren_base/ui_status(mob/user, datum/ui_state/state)
 	if(ispAI(user) && !mecha_control_flags(user))

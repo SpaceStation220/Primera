@@ -77,12 +77,13 @@
 			to_follow = V.source
 	var/link = FOLLOW_LINK(src, to_follow)
 	var/is_custom_emote = message_mods[MODE_CUSTOM_SAY_ERASE_INPUT]
+	var/atom/movable/speech_origin = radio_freq ? speaker : (message_mods[MODE_SPEECH_ORIGIN] || speaker)
 	// Create map text prior to modifying message for goonchat
 	if (safe_read_pref(client, /datum/preference/toggle/enable_runechat) && (safe_read_pref(client, /datum/preference/toggle/enable_runechat_non_mobs) || ismob(speaker)))
 		if(is_custom_emote)
-			create_chat_message(speaker, null, message_mods[MODE_CUSTOM_SAY_EMOTE], spans, EMOTE_MESSAGE)
+			create_chat_message(speech_origin, null, message_mods[MODE_CUSTOM_SAY_EMOTE], spans, EMOTE_MESSAGE)
 		else
-			create_chat_message(speaker, message_language, raw_message, spans)
+			create_chat_message(speech_origin, message_language, raw_message, spans)
 	// Recompose the message, because it's scrambled by default
 	var/message = compose_message(speaker, message_language, raw_message, radio_freq, radio_freq_name, radio_freq_color, spans, message_mods)
 	to_chat(src,
@@ -95,6 +96,7 @@
 		speaker.cast_tts(
 			src,
 			tts_message,
+			location = message_mods[MODE_SPEECH_ORIGIN],
 			is_radio = !!radio_freq,
 			tts_seed_override = LAZYACCESS(message_mods, MODE_TTS_SEED_OVERRIDE),
 			channel_override = radio_freq ? CHANNEL_TTS_RADIO : null

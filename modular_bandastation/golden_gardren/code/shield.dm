@@ -8,9 +8,8 @@
 	var/active = FALSE
 	var/charge
 	var/max_charge
-	var/overlay_scale = 1
-	var/overlay_offset_w = 0
-	var/overlay_offset_z = 4
+	var/mutable_appearance/forward_grid
+	var/mutable_appearance/rear_grid
 	COOLDOWN_DECLARE(toggle_cooldown)
 	COOLDOWN_DECLARE(recharge_cooldown)
 
@@ -19,15 +18,26 @@
 		return COMPONENT_INCOMPATIBLE
 	charge = capacity
 	max_charge = capacity
-	src.overlay_scale = overlay_scale
-	src.overlay_offset_w = overlay_offset_w
-	src.overlay_offset_z = overlay_offset_z
+	forward_grid = mutable_appearance('icons/mob/effects/durand_shield.dmi', "shield")
+	forward_grid.transform = matrix().Scale(overlay_scale)
+	forward_grid.pixel_w = overlay_offset_w
+	forward_grid.pixel_z = overlay_offset_z
+
+	var/static/icon/full_grid = icon('icons/mob/effects/durand_shield.dmi', "shield", SOUTH)
+	rear_grid = mutable_appearance(full_grid)
+	rear_grid.transform = matrix().Scale(overlay_scale, overlay_scale * 38 / 32)
+	rear_grid.pixel_w = overlay_offset_w
+	rear_grid.pixel_z = overlay_offset_z + round(6 * overlay_scale)
 
 /datum/component/golden_gardren_shield/RegisterWithParent()
 	RegisterSignal(parent, COMSIG_ATOM_UPDATE_OVERLAYS, PROC_REF(on_update_overlays))
+	RegisterSignal(parent, COMSIG_ATOM_POST_DIR_CHANGE, PROC_REF(on_turn))
 
 /datum/component/golden_gardren_shield/UnregisterFromParent()
-	UnregisterSignal(parent, COMSIG_ATOM_UPDATE_OVERLAYS)
+	UnregisterSignal(parent, list(COMSIG_ATOM_UPDATE_OVERLAYS, COMSIG_ATOM_POST_DIR_CHANGE))
+	if(active && !QDELETED(parent))
+		active = FALSE
+		update_grid()
 
 /datum/component/golden_gardren_shield/Destroy(force)
 	STOP_PROCESSING(SSobj, src)
@@ -105,18 +115,25 @@
 		to_chat(mech.occupants, collapsed ? span_danger("Щит пробит!") : span_notice("Щит опущен."))
 	mech.log_message("Shield [active ? "raised" : "lowered"][collapsed ? " (collapsed)" : ""], charge [charge].", LOG_MECHA)
 	golden_gardren_update_buttons(mech, /datum/action/vehicle/sealed/mecha/golden_gardren_shield)
+	update_grid()
+
+/datum/component/golden_gardren_shield/proc/on_turn(atom/source, old_dir, new_dir)
+	SIGNAL_HANDLER
+	if(active && old_dir != new_dir && (old_dir == NORTH || new_dir == NORTH))
+		update_grid()
+
+/datum/component/golden_gardren_shield/proc/update_grid()
+	var/atom/mech = parent
+	if(active && mech.dir == NORTH)
+		mech.underlays += rear_grid
+	else
+		mech.underlays -= rear_grid
 	mech.update_appearance(UPDATE_OVERLAYS)
 
 /datum/component/golden_gardren_shield/proc/on_update_overlays(atom/source, list/overlays)
 	SIGNAL_HANDLER
-	if(!active)
-		return
-	var/mutable_appearance/glow = mutable_appearance('icons/mob/effects/durand_shield.dmi', "shield")
-	if(overlay_scale != 1)
-		glow.transform = matrix().Scale(overlay_scale)
-	glow.pixel_w = overlay_offset_w
-	glow.pixel_z = overlay_offset_z
-	overlays += glow
+	if(active && source.dir != NORTH)
+		overlays += forward_grid
 
 /datum/action/vehicle/sealed/mecha/golden_gardren_shield
 	name = "Щит"

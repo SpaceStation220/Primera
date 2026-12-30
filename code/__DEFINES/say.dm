@@ -88,6 +88,7 @@
 #define MODE_SPEAKER_NAME_OVERRIDE "speaker_name_override"
 /// Override the mob's gender
 #define MODE_SPEAKER_GENDER_OVERRIDE "speaker_gender_override"
+#define MODE_SPEECH_ORIGIN "speech_origin"
 
 // BANDASTATION ADDITION START - TTS
 #define MODE_TTS_FILTERS "tts_filters"

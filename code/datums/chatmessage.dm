@@ -214,7 +214,9 @@
 	finish_callback = null
 	var/rough_time = REALTIMEOFDAY
 	approx_lines = max(1, mheight / CHAT_MESSAGE_APPROX_LHEIGHT)
-	var/starting_height = target.maptext_height
+	var/list/anchor = target.get_runechat_dimensions()
+	var/starting_height = anchor?["height"] || target.maptext_height
+	var/anchor_width = anchor?["width"] || owner.bound_width
 	// Translate any existing messages upwards, apply exponential decay factors to timers
 	message_loc = isturf(target) ? target : get_atom_on_turf(target)
 	if (owned_by && owned_by.seen_messages)
@@ -283,7 +285,7 @@
 	message.pixel_w = -message_loc.base_pixel_w
 	message.maptext_width = CHAT_MESSAGE_WIDTH
 	message.maptext_height = mheight * 1.25 // We add extra because some characters are superscript, like actions
-	message.maptext_x = (CHAT_MESSAGE_WIDTH - owner.bound_width) * -0.5
+	message.maptext_x = (anchor_width - CHAT_MESSAGE_WIDTH) * 0.5
 	message.maptext = MAPTEXT(complete_text)
 
 	animate_start = rough_time
@@ -319,6 +321,9 @@
 /datum/chatmessage/proc/loc_z_changed(datum/source, turf/old_turf, turf/new_turf, same_z_layer)
 	SIGNAL_HANDLER
 	SET_PLANE(message, RUNECHAT_PLANE, new_turf)
+
+/atom/proc/get_runechat_dimensions()
+	return null
 
 /**
  * Creates a message overlay at a defined location for a given speaker
