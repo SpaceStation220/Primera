@@ -344,7 +344,8 @@
 			ai.eyeobj.relay_speech = TRUE //surveillance upgrade. the ai gets cybernetics too.
 		return
 	var/obj/item/organ/cybernetic = new cybernetic_type()
-	cybernetic.Insert(spawned, special = TRUE, movement_flags = DELETE_IF_REPLACED)
+	// This is an upgrade to the same body, not a transfer of the player into the removed organ.
+	cybernetic.Insert(spawned, special = TRUE, movement_flags = DELETE_IF_REPLACED | NO_ID_TRANSFER)
 
 /datum/station_trait/luxury_escape_pods
 	name = "Роскошные спасательные капсулы"
