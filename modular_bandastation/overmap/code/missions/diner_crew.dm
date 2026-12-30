@@ -168,7 +168,7 @@
 	jobtype = /datum/job/away_mission/diner/waiter
 	id_trim = /datum/id_trim/diner/waiter
 	uniform = /obj/item/clothing/under/misc/assistantformal/diner
-	belt = /obj/item/storage/bag/tray
+	belt = /obj/item/storage/bag/tray/diner
 
 /datum/outfit/job/diner/guard
 	name = /datum/job/away_mission/diner/guard::title
