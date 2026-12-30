@@ -68,3 +68,58 @@
 	var/icon/custom_mask = wear_female_version("jumpskirt", colored_file, FEMALE_UNIFORM_FULL, palette, /datum/female_uniform/turtleneck)
 	if(full_pixels == icon2base64(custom_mask))
 		TEST_FAIL("A custom female mask reused an image cropped with the default mask.")
+
+/datum/unit_test/vulpkanin_hide_profile/Run()
+	var/mob/living/carbon/human/donor = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left)
+	donor.set_species(/datum/species/vulpkanin)
+	var/obj/item/bodypart/head/head = donor.get_bodypart(BODY_ZONE_HEAD)
+	TEST_ASSERT_NOTNULL(head, "Vulpkanin has no head.")
+	var/list/features = donor.dna.features
+	head.species_color = "#AD825B"
+	features[FEATURE_MUTANT_COLOR] = "#AD825B"
+	features[FEATURE_VULPKANIN_BODY_MARKINGS_COLOR] = "#EED5A6"
+	features[FEATURE_VULPKANIN_HEAD_MARKINGS_COLOR] = "#7C523A"
+	features[FEATURE_VULPKANIN_FACIAL_HAIR_COLOR] = "#E6D9BF"
+	features[FEATURE_VULPKANIN_TAIL_MARKINGS_COLOR] = "#4C3831"
+	features[FEATURE_VULPKANIN_CHEST_MARKINGS] = "Foxbelly"
+	features[FEATURE_VULPKANIN_HEAD_MARKINGS] = "Vulpkanin Muzzle"
+	features[FEATURE_VULPKANIN_FACIAL_HAIR] = "Blaze"
+	features[FEATURE_VULPKANIN_TAIL_MARKINGS] = "Tail Tip"
+	var/full_profile = head.get_vulpkanin_hide_profile()
+	TEST_ASSERT_EQUAL(material_color_profile_gags(full_profile), "#AD825B#EED5A6#7C523A#E6D9BF#4C3831", "All five color channels must be inherited.")
+
+	features[FEATURE_VULPKANIN_CHEST_MARKINGS] = SPRITE_ACCESSORY_NONE
+	features[FEATURE_VULPKANIN_LIMB_MARKINGS] = SPRITE_ACCESSORY_NONE
+	features[FEATURE_VULPKANIN_FACIAL_HAIR] = SPRITE_ACCESSORY_NONE
+	var/fallback_profile = head.get_vulpkanin_hide_profile()
+	TEST_ASSERT_EQUAL(material_color_profile_gags(fallback_profile), "#AD825B#AD825B#7C523A#AD825B#4C3831", "Absent markings must render with the base color.")
+	TEST_ASSERT_EQUAL(material_color_profile_channel(fallback_profile, 2), "#EED5A6", "Fallback must not overwrite the original channel.")
+	TEST_ASSERT(!material_color_profile_has_channel(fallback_profile, 2), "Absent body markings must be recorded.")
+
+	head.drop_limb(special = TRUE)
+	features[FEATURE_VULPKANIN_HEAD_MARKINGS_COLOR] = "#FFFFFF"
+	TEST_ASSERT_EQUAL(head.get_vulpkanin_hide_profile(), fallback_profile, "A removed head must retain its snapshot independently of the donor.")
+	qdel(head)
+
+/datum/unit_test/vulpkanin_hide_stack/Run()
+	var/profile = make_material_color_profile(list("#AD825B", "#EED5A6", "#7C523A", "#E6D9BF", "#4C3831"))
+	var/other_profile = make_material_color_profile(list("#AD825B", "#EED5A6", "#7C523A", "#E6D9BF", "#4C3831"), list(TRUE, FALSE, TRUE, TRUE, TRUE))
+	var/obj/item/stack/sheet/animalhide/carbon/vulpkanin/source = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left, 3, FALSE, null, 1, null, profile)
+	var/obj/item/stack/sheet/animalhide/carbon/vulpkanin/different = allocate(__IMPLIED_TYPE__, run_loc_floor_bottom_left, 1, FALSE, null, 1, null, other_profile)
+	TEST_ASSERT_EQUAL(source.color_profile, profile, "Constructor must preserve the profile.")
+	TEST_ASSERT_EQUAL(source.greyscale_colors, "#AD825B#EED5A6#7C523A#E6D9BF#4C3831", "The GAGS palette must use the profile.")
+	TEST_ASSERT_EQUAL(source.icon_state, "sheet-vulpkanin_unfolded", "A hide on the floor must be unfolded.")
+	TEST_ASSERT(!source.can_merge(different), "Stacks with different profiles must not merge.")
+	source.merge(different)
+	TEST_ASSERT_EQUAL(source.amount, 3, "Direct merge must not remove incompatible hides.")
+	TEST_ASSERT_EQUAL(different.amount, 1, "Direct merge must not add incompatible hides.")
+
+	var/obj/item/stack/sheet/animalhide/carbon/vulpkanin/separated = source.split_stack(1)
+	TEST_ASSERT_NOTNULL(separated, "Splitting must create a stack.")
+	TEST_ASSERT_EQUAL(separated.color_profile, source.color_profile, "Split must copy the full color profile.")
+	TEST_ASSERT_EQUAL(separated.icon_state, "sheet-vulpkanin_folded", "A hide outside a turf must use the folded state.")
+	TEST_ASSERT_EQUAL(source.amount, 2, "Split must conserve amount.")
+	TEST_ASSERT(source.can_merge(separated), "Identical profiles must remain mergeable.")
+	separated.merge(source)
+	TEST_ASSERT_EQUAL(source.amount, 3, "Merging matching profiles must conserve amount.")
+	TEST_ASSERT_EQUAL(source.color_profile, profile, "Merging must preserve the profile.")

@@ -1,0 +1,49 @@
+{
+  "sheet-vulpkanin_inhand": [
+    {
+      "type": "icon_state",
+      "icon_state": "sheet-vulpkanin_inhand_c1",
+      "blend_mode": "overlay",
+      "color_ids": [
+        1
+      ]
+    },
+    {
+      "type": "icon_state",
+      "icon_state": "sheet-vulpkanin_inhand_c2",
+      "blend_mode": "overlay",
+      "color_ids": [
+        2
+      ]
+    },
+    {
+      "type": "icon_state",
+      "icon_state": "sheet-vulpkanin_inhand_c3",
+      "blend_mode": "overlay",
+      "color_ids": [
+        3
+      ]
+    },
+    {
+      "type": "icon_state",
+      "icon_state": "sheet-vulpkanin_inhand_c4",
+      "blend_mode": "overlay",
+      "color_ids": [
+        4
+      ]
+    },
+    {
+      "type": "icon_state",
+      "icon_state": "sheet-vulpkanin_inhand_c5",
+      "blend_mode": "overlay",
+      "color_ids": [
+        5
+      ]
+    },
+    {
+      "type": "icon_state",
+      "icon_state": "sheet-vulpkanin_inhand_base",
+      "blend_mode": "overlay"
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 	name = "\improper Вульпканин"
 	plural_form = "Вульпкане"
 	id = SPECIES_VULPKANIN
+	skinned_type = /obj/item/stack/sheet/animalhide/carbon/vulpkanin
 	primitive_form = /datum/species/monkey/wolpin
 	inherent_traits = list(
 		TRAIT_MUTANT_COLORS

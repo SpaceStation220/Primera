@@ -253,7 +253,9 @@ GAME_VERB_SRC(/obj/machinery/gibber, eject, oview(1), "Empty gibber", null)
 				continue
 
 			if (ispath(drop_type, /obj/item/stack))
-				if (ispath(drop_type, /obj/item/stack/sheet/animalhide/carbon))
+				if (ispath(drop_type, /obj/item/stack/sheet/animalhide/carbon/vulpkanin))
+					results += new drop_type(src, amount, TRUE, null, 1, limb.species_color, limb.get_vulpkanin_hide_profile())
+				else if (ispath(drop_type, /obj/item/stack/sheet/animalhide/carbon))
 					results += new drop_type(src, amount, /*merge = */TRUE, /*mat_override = */null, /*mat_amount = */1, limb.skin_tone || limb.species_color)
 				else
 					results += new drop_type(src, amount)

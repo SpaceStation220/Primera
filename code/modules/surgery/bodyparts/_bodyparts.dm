@@ -113,6 +113,8 @@
 	//Coloring and proper item icon update
 	var/skin_tone = ""
 	var/species_color = ""
+	/// Snapshot of the fur palette of a detached vulpkanin head or chest.
+	var/detached_hide_color_profile
 	///Limbs need this information as a back-up incase they are generated outside of a carbon (limbgrower)
 	var/should_draw_greyscale = TRUE
 	/// An assoc list of priority (as a string because byond) -> color, used to override draw_color.
@@ -1026,6 +1028,9 @@
 /// Run all necessary procs to remove a limbs ownership and remove the appropriate signals and traits
 /obj/item/bodypart/proc/clear_ownership(mob/living/carbon/old_owner)
 	SHOULD_CALL_PARENT(TRUE)
+
+	if((species_id || limb_id) == SPECIES_VULPKANIN && (body_zone == BODY_ZONE_HEAD || body_zone == BODY_ZONE_CHEST))
+		detached_hide_color_profile = get_vulpkanin_hide_profile()
 
 	owner = null
 
