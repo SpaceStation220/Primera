@@ -1,0 +1,1376 @@
+// The operator deck uses the same fixed pixel grid as the 232 x 174 glass.
+.DinerSodaOperator.Layout__content {
+  --ink: #101d24;
+  --rim: inset 0 1px #597781, inset 0 -2px #14272e, 0 0 0 1px var(--ink);
+  --push: inset 0 1px #75939a, inset 0 -3px #1a3039, 0 0 0 1px var(--ink);
+  background: #141c21;
+  color: #fff4d7;
+  font: 14px var(--font-family, Verdana), sans-serif;
+  overflow: auto;
+  user-select: none;
+  h2,
+  h3,
+  h4 {
+    padding: 0;
+  }
+  .machine {
+    justify-content: safe center;
+    align-items: safe center;
+    min-height: 100%;
+  }
+  .machine:has(aside:not([hidden])) {
+    min-width: 1013px;
+  }
+  .machine > aside {
+    flex-shrink: 0;
+  }
+  .dose button {
+    min-width: 25px;
+  }
+  .dose {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .dose strong {
+    flex: none;
+  }
+  article,
+  aside {
+    height: 668px;
+    background: #243f49;
+    border-radius: 6px;
+    box-shadow:
+      inset 0 2px #fff4d9,
+      inset 0 7px #d1c9b5,
+      inset 0 -3px #101e26,
+      inset 0 -6px #475b60;
+  }
+  article {
+    padding: 9px 10px 11px;
+    display: grid;
+    grid-template-rows: 66px 45px 186px 40px 1fr 47px;
+    gap: 6px;
+    width: 682px;
+    flex-shrink: 0;
+  }
+  footer,
+  .dock {
+    display: grid;
+    grid-template-columns: 96px 232px 96px 1fr;
+    gap: 6px;
+    min-height: 0;
+  }
+  footer {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .console,
+  .tools {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .bay {
+    position: relative;
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    grid-template-rows: 1fr 174px;
+    gap: 9px;
+    min-height: 0;
+  }
+  .well {
+    overflow: hidden;
+    position: relative;
+    background: #112733;
+    border-radius: 2px;
+    box-shadow:
+      0 0 0 1px #0a161c,
+      0 1px 0 1px #699191;
+  }
+  .console {
+    min-width: 0;
+    min-height: 0;
+    padding: 7px;
+  }
+  .lcd,
+  .power,
+  .cupSlot span {
+    background: repeating-linear-gradient(#112926 0 2px, #15302b 2px 3px);
+    box-shadow:
+      inset 0 2px #0e2225,
+      inset 0 0 0 1px #0c2123,
+      0 1px #748e86;
+    border-radius: 2px;
+  }
+  .lcd {
+    height: 100%;
+    padding: 6px 8px 5px;
+    display: flex;
+    flex-direction: column;
+    color: #b0f2c8;
+    font: bold 15px Consolas;
+    min-height: 0;
+  }
+  .lcd h3 {
+    margin: 0 0 2px;
+    display: flex;
+    align-items: center;
+    font: bold 13px 'Trebuchet MS';
+    color: #ffdc91;
+    letter-spacing: 0.3px;
+    line-height: 20px;
+  }
+  .lcd h3 span {
+    margin-left: auto;
+    font: bold 18px Consolas;
+    letter-spacing: 0;
+    line-height: 20px;
+    order: 1;
+  }
+  .bar {
+    height: 6px;
+    display: flex;
+    gap: 1px;
+    background: #35514c;
+    mask: repeating-linear-gradient(90deg, black 0 8px, transparent 8px 10px);
+    flex: none;
+    margin-block: 2px;
+  }
+  .mix {
+    display: grid;
+    grid-auto-rows: minmax(23px, auto);
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    margin-top: 3px;
+    flex: 1;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #4c8180 #102422;
+
+    > div {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      line-height: 1;
+
+      & + div {
+        border-top: 1px solid #aceccc1c;
+      }
+    }
+    .name {
+      font: 700 13px 'Trebuchet MS';
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    i {
+      flex: none;
+      width: 8px;
+      height: 8px;
+      box-shadow: 0 0 0 1px #ffffff60;
+      margin-right: 6px;
+    }
+    b {
+      padding-left: 4px;
+      margin-left: auto;
+    }
+  }
+
+  // The two slots straddle a single 232 x 174 pouring well.
+  .cupRack {
+    position: relative;
+    min-height: 0;
+    grid-row: 1;
+    grid-column: 1 / 4;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 0 4px;
+    background: #223b45;
+    box-shadow: var(--rim);
+    border-radius: 3px;
+
+    .sealedCover {
+      width: 96px;
+      border-radius: 3px;
+      -webkit-box-reflect: right 244px;
+    }
+    .labelSeal {
+      width: 78px;
+      padding: 3px 0;
+      justify-content: center;
+      transform: translateY(22px);
+    }
+  }
+
+  button.cupSlot {
+    position: relative;
+    flex: none;
+    width: 88px;
+    height: 234px;
+    border-radius: 2px;
+    background: url('tgui/assets/diner-soda-cups.svg') 0 60px / 792px 348px no-repeat;
+    background-clip: content-box;
+    padding: 60px 0 0;
+    box-sizing: border-box;
+    image-rendering: pixelated;
+
+    &[data-kind='glass'] {
+      background-position-y: -114px;
+    }
+    span {
+      position: absolute;
+      inset: 7px 0 auto;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font: 700 13px/18px 'Trebuchet MS';
+      color: #ffe0a2;
+      border-radius: 3px;
+    }
+    &:enabled {
+      cursor: grab;
+    }
+    &:enabled:hover,
+    &:enabled:focus-visible {
+      filter: brightness(1.1);
+      outline: 2px solid #ffc777;
+      outline-offset: 0;
+    }
+    &:enabled:active {
+      filter: brightness(0.85);
+      transform: none;
+      cursor: grabbing;
+    }
+  }
+  .mixPages {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    padding-top: 3px;
+
+    button {
+      background: #1a5557;
+      border-radius: 3px;
+      color: #c8fff0;
+      box-shadow: inset 0 0 0 1px #67b4a599;
+      font: bold 18px/20px 'Trebuchet MS', sans-serif;
+      width: 38px;
+    }
+    button:disabled {
+      opacity: 0.4;
+    }
+  }
+  .saved .row small {
+    display: block;
+    color: #654d3f;
+    font: 12px 'Trebuchet MS';
+  }
+
+  button {
+    color: inherit;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+    font-weight: bold;
+    transition: filter 0.1s;
+  }
+  button:hover:enabled {
+    filter: brightness(1.13) saturate(1.15);
+  }
+  button:active:enabled {
+    transform: translateY(1px);
+    filter: brightness(0.93);
+  }
+  button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+    z-index: 5;
+  }
+  button:disabled {
+    cursor: default;
+  }
+
+  nav,
+  .dose {
+    align-items: stretch;
+    background: #c9c4b5;
+    border-radius: 3px;
+    box-shadow:
+      inset 0 1px #fff4d9,
+      inset 0 -2px #8f8878,
+      0 0 0 1px var(--ink);
+    position: relative;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(5, 120px);
+    gap: 8px;
+    padding: 5px 15px 6px;
+  }
+  .dose {
+    display: flex;
+    gap: 5px;
+    padding: 5px 15px;
+  }
+  nav:before,
+  nav:after,
+  .dose:before,
+  .dose:after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    top: calc(50% - 4px);
+    left: 4px;
+    border-radius: 50%;
+    background: linear-gradient(
+      135deg,
+      #dce2d2,
+      #587679 42%,
+      #173441 44%,
+      #09232d 56%,
+      #b4cebf 58%,
+      #42575f
+    );
+    box-shadow:
+      0 0 0 1px #2c484b,
+      0 2px #fffce7;
+  }
+  nav:after,
+  .dose:after {
+    left: auto;
+    right: 4px;
+  }
+  nav button {
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 13px 'Trebuchet MS';
+    color: #fffbef;
+    background: #283d48;
+    box-shadow:
+      0 0 0 1px #182730,
+      inset 0 4px var(--lamp),
+      inset 0 -3px #12262f;
+    padding: 2px 2px 0;
+    border-radius: 3px;
+    gap: 5px;
+  }
+  nav button:nth-child(1) { --lamp: #db6455; }
+  nav button:nth-child(2) { --lamp: #f1ac4b; }
+  nav button:nth-child(3) { --lamp: #72b87b; }
+  nav button:nth-child(4) { --lamp: #65a6c2; }
+  nav button:nth-child(5) {
+    --lamp: #d87398;
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
+  nav button.on {
+    background: color-mix(in srgb, var(--lamp) 72%, #fff5dc);
+    box-shadow:
+      0 0 0 1px #182730,
+      inset 0 3px #0005,
+      inset 0 -2px #fff7;
+    color: #18242b;
+  }
+  nav button.on:not(:last-child) {
+    text-shadow: 0 1px #ffe0ac;
+  }
+  nav button.suggest:not(.on),
+  nav button.lit:not(.on) {
+    color: #abffed;
+    box-shadow:
+      0 0 0 1px #182730,
+      inset 0 4px var(--lamp),
+      inset 0 -3px #65ddbf;
+  }
+  nav svg,
+  .act svg,
+  .pickup svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+  }
+  .dose button,
+  .act button,
+  .tools button,
+  .savedRecipes button,
+  aside button {
+    background: #355967;
+    box-shadow: var(--push);
+    border-radius: 3px;
+    color: #f0f3eb;
+  }
+  .dose button.on,
+  .tools .guide.on,
+  aside button.on,
+  .savedRecipes button.on,
+  .act button.pickup:enabled {
+    background: #f6bc63;
+    color: #35271e;
+    box-shadow:
+      inset 0 1px #ffe4a0,
+      inset 0 -3px #b37040,
+      0 0 0 1px var(--ink);
+  }
+  .dose button.on {
+    box-shadow:
+      inset 0 2px #c4853a,
+      inset 0 -2px #ffe9ae,
+      0 0 0 1px var(--ink);
+  }
+  .panel {
+    box-shadow: var(--rim);
+    background: #294b55;
+    border-radius: 3px;
+  }
+  .board {
+    background: #182d36;
+    position: relative;
+    overflow: hidden;
+  }
+  .keys {
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 8px 7px;
+    padding: 8px 9px 11px;
+  }
+  .key {
+    position: relative;
+    border-radius: 3px;
+    height: 100%;
+    min-width: 0;
+    background: #e2dccc;
+    box-shadow:
+      inset 0 1px #fff9e3,
+      inset 0 -2px #bab19e,
+      0 2px #827d76,
+      0 0 0 1px #0e191f,
+      0 2px 0 1px #0e191f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    color: #1e3039;
+  }
+  .drinkIcon {
+    display: block;
+    flex: none;
+    background: url('tgui/assets/diner-soda-drinks.svg') no-repeat;
+    image-rendering: pixelated;
+  }
+  .key .drinkIcon {
+    width: 60px;
+    height: 60px;
+    image-rendering: pixelated;
+    position: absolute;
+    top: 2px;
+  }
+  .key span {
+    overflow-wrap: anywhere;
+    position: relative;
+    font: 700 13px/13px 'Trebuchet MS';
+    height: 30px;
+    display: grid;
+    align-items: center;
+    margin: 0 2px 4px;
+  }
+  .key:before {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: calc(50% - 18px);
+    width: 36px;
+    height: 28px;
+    border-radius: 100%;
+    background: radial-gradient(var(--t), transparent 76%);
+    opacity: 0.12;
+  }
+  .key:hover:enabled {
+    background: #f5dc9e;
+    filter: none;
+  }
+  .key:disabled {
+    filter: saturate(0.6) brightness(0.78);
+  }
+  .hole {
+    box-shadow: inset 0 1px 5px #0006;
+    border-radius: 3px;
+    background: repeating-linear-gradient(#20353f 0 4px, #192d36 4px 6px);
+  }
+
+  .dose strong {
+    color: #403738;
+    align-self: center;
+    text-align: center;
+    padding: 0 9px 0 5px;
+    font: 700 12px var(--font-family);
+  }
+  .dose button {
+    flex: 1;
+    font: 700 16px Consolas;
+  }
+  .dose button:disabled {
+    filter: grayscale(0.45) brightness(0.71);
+  }
+
+  .well canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .dock .panel {
+    gap: 8px;
+    padding: 5px 5px 7px;
+  }
+  .act {
+    display: grid;
+    grid-column: 1 / 4;
+    grid-row: 1;
+    grid-template-columns: 1fr 1fr;
+  }
+  .act button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font: 700 13px var(--font-family);
+    white-space: nowrap;
+  }
+  .act .drain,
+  .savedRecipes .saved .row button.del {
+    background: #914547;
+    box-shadow:
+      inset 0 1px #ce8178,
+      inset 0 -3px #5d3034,
+      0 0 0 1px var(--ink);
+  }
+  .act button:disabled {
+    filter: saturate(0.32) brightness(0.77);
+  }
+  .sign {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    border-radius: 1px;
+    padding: 0 38px;
+    gap: 9px;
+    border-bottom: 4px solid #c45348;
+    background: #142e3b;
+    box-shadow: inset 0 -1px #102530;
+  }
+  .brand {
+    position: relative;
+    width: 266px;
+    aspect-ratio: 424/64;
+    flex: none;
+    background: var(--diner-sign) left center / contain no-repeat;
+    font: bold 8.6px/1 'Trebuchet MS';
+    text-transform: uppercase;
+    letter-spacing: 0.31em;
+  }
+  .brand span {
+    position: absolute;
+    bottom: 0;
+    left: 28%;
+  }
+  .planet {
+    flex: 1 1 173px;
+    min-width: 0;
+    height: 100%;
+    container-type: size;
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: radial-gradient(
+      ellipse 52% 72%,
+      #d6785559,
+      #4085883d 57%,
+      transparent 95%
+    );
+  }
+  .planet:before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--diner-stars) center/232px 76px repeat;
+    mask-image: linear-gradient(90deg, transparent, black 13% 87%, transparent);
+  }
+  .planet:after {
+    content: '';
+    width: min(100cqw, 210.526cqh, 168px);
+    aspect-ratio: 80/38;
+    image-rendering: pixelated;
+    background: var(--diner-planet) 0 0/100% 9600% no-repeat;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .planet:before {
+      animation: diner-star-drift 32s steps(116) infinite;
+    }
+    .planet:after {
+      animation: diner-planet-spin 9.6s steps(96) infinite;
+    }
+  }
+
+  .sign strong {
+    font:
+      italic 900 16px/1 'Arial Black',
+      Arial;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding-right: 6px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+
+  .machine {
+    display: flex;
+    gap: 5px;
+  }
+
+  .tools {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .tools button,
+  .savedRecipes button,
+  aside button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 26px;
+    padding: 3px 9px;
+  }
+  .tools button {
+    gap: 6px;
+    font: 700 13px var(--font-family);
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  .tools svg,
+  aside svg,
+  .savedRecipes svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+    flex: none;
+  }
+  .tools button:disabled,
+  aside button:disabled,
+  .savedRecipes button:disabled {
+    opacity: 0.55;
+  }
+  .savedRecipes {
+    height: 100%;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .savedRecipes .controlrow {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+  }
+  .savedRecipes .controlrow button {
+    flex: none;
+    padding: 5px 12px;
+  }
+  .savedRecipes .controlrow button:last-child {
+    margin-left: auto;
+  }
+  input {
+    font: inherit;
+    min-width: 0;
+    user-select: text;
+    padding: 6px 9px;
+    background: #10292e;
+    color: #b1ffed;
+    border-radius: 2px;
+    border: none;
+    box-shadow:
+      inset 0 2px 5px #030e17,
+      0 1px #678586;
+  }
+  input::placeholder {
+    color: #abd2c8;
+  }
+  input:focus-visible {
+    outline: 2px solid #7affee;
+  }
+  .scroll {
+    overflow-y: auto;
+    min-height: 0;
+    scrollbar-color: #77a19c #162f39;
+    scrollbar-width: thin;
+  }
+  .savedRecipes .saved,
+  aside .paper {
+    background: #eee8d7;
+    border-radius: 2px;
+    scrollbar-color: #a89f89 #e4dcc8;
+    box-shadow: inset 0 1px #fff7df, 0 0 0 1px #0b1c22;
+    flex: 1;
+  }
+  .savedRecipes .saved {
+    color: #213d44;
+  }
+  .saved .row {
+    display: flex;
+    align-items: center;
+    padding: 6px 8px;
+    gap: 8px;
+    border-bottom: 1px solid #c9beab;
+  }
+  .saved .row div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .saved .row button {
+    flex: none;
+  }
+  .empty {
+    display: grid;
+    place-content: center;
+    text-align: center;
+    padding: 18px 10px;
+    color: #7a5341;
+    line-height: 1.55;
+  }
+  .saved .empty {
+    height: 100%;
+  }
+  .lcd.writing h3 {
+    color: #ffb784;
+  }
+  .lcd.writing {
+    background: #32252a;
+    color: #ffe8bc;
+  }
+  .lcd.writing .bar {
+    background-color: #764634;
+  }
+  .well em {
+    position: absolute;
+    bottom: 7px;
+    left: 8px;
+    right: 8px;
+    display: block;
+    padding: 4px;
+    background: #55222c;
+    color: #ffe4b9;
+    text-align: center;
+    font: bold 13px 'Trebuchet MS';
+    border-radius: 1px;
+    box-shadow: 0 0 0 1px #170f18;
+  }
+  .board .key.marked {
+    background: #dcf4db;
+    box-shadow:
+      inset 0 0 0 2px #399882,
+      0 2px #2c806c,
+      0 0 0 1px #b2ffe5;
+  }
+  .board .key.marked:after {
+    content: '';
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    width: 9px;
+    height: 9px;
+    background: #15715c;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+  .board .key.marked:hover:enabled {
+    background: #fff3bf;
+  }
+
+  aside {
+    width: 326px;
+    padding: 10px 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  aside .cap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 15px;
+    border-bottom: 3px solid #c45348;
+    background: #163341;
+    border-radius: 1px;
+    box-shadow: inset 0 -1px #102530;
+    padding: 5px 7px 5px 10px;
+  }
+  .cap strong {
+    flex: 1;
+  }
+  aside button.close {
+    font: 900 19px/19px Arial;
+    padding: 2px 7px;
+  }
+  aside .search,
+  .filters,
+  .line,
+  .alt,
+  .ingredient,
+  .pair,
+  .trail {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  aside input {
+    flex: 1;
+    font-size: 14px;
+  }
+  aside .filters {
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 1px 1px 3px;
+  }
+  aside .filters button {
+    min-height: 23px;
+    font: 700 12px 'Trebuchet MS';
+    padding: 3px 6px;
+  }
+  aside .paper {
+    color: #163740;
+  }
+  aside .paper button {
+    font-size: 13px;
+  }
+  aside .group {
+    border-bottom: 1px solid #c9beab;
+    overflow-wrap: anywhere;
+  }
+  aside .line {
+    padding: 3px 6px;
+    min-height: 37px;
+    gap: 3px;
+  }
+  aside .line:has(.expanded),
+  aside .line:hover {
+    background: #e8c992;
+  }
+  aside .plain {
+    background: none;
+    border-radius: 4px;
+    box-shadow: none;
+    text-shadow: none;
+    color: inherit;
+    text-align: left;
+    justify-content: start;
+    padding: 2px 4px;
+    gap: 7px;
+  }
+  aside .link {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+  }
+  aside .link span {
+    flex: 1;
+    line-height: 1.15;
+  }
+  aside .sample {
+    height: 13px;
+    width: 13px;
+    border: 1px solid #67333450;
+    box-shadow: 0 1px 0 #fff;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  aside .art {
+    width: 32px;
+    height: 32px;
+    transform: scale(1.38);
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+  aside .dotwrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+  }
+  aside .plain.pin {
+    padding: 3px 6px;
+    color: #84604b;
+  }
+  aside .plain.pin.chosen {
+    color: #b42631;
+    background: #ffe5ba;
+  }
+  aside .sheet {
+    background: #fff7e2;
+    padding: 7px 10px 10px;
+    overflow-wrap: anywhere;
+    box-shadow: inset 0 1px #e2bd97;
+  }
+  aside .sheet p {
+    margin: 1px 0 6px;
+    font-size: 12px;
+    line-height: 1.28;
+    color: #654d3f;
+    white-space: pre-line;
+  }
+  aside h4 {
+    margin: 8px 0 3px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #963824;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  aside h4:after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #d3ad89;
+  }
+  aside .ingredient {
+    min-height: 27px;
+    padding: 2px 0;
+  }
+  aside .ingredient span {
+    flex: 1;
+    min-width: 0;
+  }
+  aside .ingredient b {
+    font: bold 14px Consolas;
+    color: #983b28;
+    min-width: 18px;
+    text-align: right;
+  }
+  aside .ingredient .touch {
+    flex: 1;
+    min-width: 0;
+    color: #0f6463;
+    padding-left: 1px;
+    font-weight: bold;
+  }
+  aside .ingredient .touch:hover {
+    text-decoration: underline;
+  }
+  aside button.tap {
+    font-size: 12px;
+    flex: none;
+    padding: 2px 7px;
+    min-height: 23px;
+    background: #25615d;
+  }
+  aside button.tap svg {
+    height: 12px;
+    width: 12px;
+  }
+  aside .pair {
+    justify-content: space-between;
+    margin-top: 3px;
+  }
+  aside .pair b {
+    font: 700 13px Consolas;
+    text-align: right;
+    color: #713d2d;
+  }
+  aside .alt,
+  .trail {
+    justify-content: space-between;
+    gap: 5px;
+    font-weight: bold;
+  }
+  aside .alt {
+    padding: 2px 0 6px;
+    color: #983b28;
+  }
+  aside .alt button {
+    min-height: 22px;
+  }
+  aside .trail {
+    margin-bottom: 5px;
+  }
+  aside .trail b {
+    margin-right: 3px;
+    min-width: 0;
+  }
+  aside button.chosen {
+    font-weight: bold;
+    color: #8c3022;
+  }
+  aside .link .small {
+    color: #814130;
+    font: 700 12px Consolas;
+  }
+  aside .paper .empty button {
+    margin: 8px auto 0;
+  }
+  aside .flags {
+    max-height: 138px;
+    flex: none;
+  }
+  aside .count {
+    margin-left: auto;
+    font: 700 12px Consolas;
+    color: #b5eddd;
+  }
+
+  .savedRecipes .saved .row button {
+    flex: none;
+    min-width: 105px;
+  }
+  .savedRecipes .saved .row button.del {
+    min-width: 28px;
+    max-width: 28px;
+    font-size: 17px;
+  }
+  .savedRecipes .saved .row small {
+    font-size: 13px;
+  }
+  .savedRecipes .saved .row {
+    min-height: 44px;
+  }
+  .savedRecipes .controlrow .on {
+    flex: none;
+  }
+  aside .scroll {
+    overscroll-behavior: contain;
+  }
+  .board .key.marked:disabled {
+    filter: brightness(0.85);
+  }
+  .tools .guide.sealed:not(.on) {
+    color: #ffe1ab;
+    background:
+      repeating-linear-gradient(-50deg, #a88554 0 4px, #112837 4px 8px) left
+        bottom/100% 4px no-repeat,
+      linear-gradient(#36525c, #1c343d);
+  }
+
+  aside .current .line,
+  aside .current .sheet {
+    box-shadow: inset 4px 0 #357c71;
+  }
+  aside .ingredient small {
+    font-size: 12px;
+    color: #24564e;
+  }
+  aside #matchGlass {
+    flex: none;
+  }
+  .recess,
+  .sealedTray {
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 2px #101e28, inset 0 0 0 4px #41535c;
+    background: linear-gradient(
+      90deg,
+      #121f27 0 10px,
+      #405660 10px 12px,
+      #1c2b34 12px 19px,
+      #293940 19px 21px,
+      #202d37 21px calc(100% - 21px),
+      #293940 calc(100% - 21px) calc(100% - 19px),
+      #1c2b34 calc(100% - 19px) calc(100% - 12px),
+      #405660 calc(100% - 12px) calc(100% - 10px),
+      #121f27 calc(100% - 10px)
+    );
+  }
+  .recess {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 1;
+    overflow: hidden;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 12px;
+    }
+    &::before {
+      top: 8px;
+      background: linear-gradient(
+        #ebe6ce 0 2px,
+        #c3bcab 2px 6px,
+        #b3483f 6px 9px,
+        #703733 9px 10px,
+        #0f202a 10px
+      );
+    }
+    &::after {
+      bottom: 8px;
+      background: linear-gradient(
+        #9ba6a4 0 2px,
+        #646e75 2px 7px,
+        #39454d 7px 10px,
+        #111f27 10px
+      );
+    }
+    .sealedCover {
+      z-index: 1;
+    }
+    .labelSeal {
+      transform: translateY(172px);
+    }
+  }
+  .binder {
+    width: 218px;
+    height: 333px;
+    position: relative;
+    transform: translateY(-13px);
+    border: 2px solid #0a1c24;
+    border-radius: 3px;
+    box-shadow:
+      inset 0 2px #49847a,
+      inset 0 -3px #0c343e,
+      0 2px #e6d5ab,
+      0 4px #b19d7f,
+      0 6px #f4e4bc,
+      0 8px #a38b73,
+      0 12px #863937,
+      0 15px #101e26;
+    background: linear-gradient(
+      90deg,
+      #7a302e 0 4px,
+      #c85944 4px 8px,
+      #a13f36 8px 18px,
+      #692e2e 18px 22px,
+      #0d3439 22px 26px,
+      #31786c 26px 28px,
+      #185052 28px
+    );
+  }
+  .binder::before {
+    content: '';
+    position: absolute;
+    top: 9px;
+    left: 32px;
+    width: 176px;
+    height: 312px;
+    image-rendering: pixelated;
+    background: url('tgui/assets/diner-soda-book.svg') center / contain no-repeat;
+  }
+  .ring {
+    position: absolute;
+    height: 12px;
+    left: -10px;
+    width: 43px;
+    top: 37px;
+    border-radius: 2px;
+    border: 1px solid #061522;
+    box-shadow: 0 2px #132630;
+    background: linear-gradient(
+      #acc1b9 0 2px,
+      #d8dacf 2px 4px,
+      #8d9b9b 4px 8px,
+      #4c5c61 8px
+    );
+  }
+  .ring:nth-last-child(2) {
+    top: 158px;
+  }
+  .ring:last-child {
+    top: 276px;
+  }
+  // The till protects its pagers with the same glass and paper seal.
+  .sealedCover {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 2px;
+    border: 2px solid #6f8589;
+    box-shadow: inset 0 2px #9eada8, inset 0 -2px #0f202a;
+    background: linear-gradient(
+      119deg,
+      transparent 11%,
+      #e0efe916 11% 15%,
+      transparent 15% 16%,
+      #e0efe90e 16% 22%,
+      transparent 22% 78%,
+      #e0efe90e 78% 84%,
+      transparent 84%
+    );
+  }
+  .labelSeal {
+    border-radius: 1px;
+    position: relative;
+    background: #ebdfc3;
+    color: #47342c;
+    border: 2px solid #faf0d4;
+    box-shadow: 0 2px #131c22, inset 0 0 0 1px #b9a784;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-shadow: none;
+    text-align: left;
+    padding: 8px 22px;
+    font:
+      bold 12px/1.35 Verdana,
+      sans-serif;
+  }
+  .labelSeal:before,
+  .labelSeal:after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 12px;
+    background: repeating-linear-gradient(
+      135deg,
+      #ad4439 0 5px,
+      transparent 5px 10px
+    );
+  }
+  .labelSeal:after {
+    left: auto;
+    right: 0;
+  }
+  .labelSeal strong {
+    display: block;
+    color: #812f2a;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 13px;
+  }
+  .stamp {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    display: block;
+    background: var(--diner-lock) center / 20px 20px no-repeat;
+    image-rendering: pixelated;
+  }
+  .sealedTray {
+    display: grid;
+    place-items: center;
+    flex: none;
+    padding: 12px 0;
+    border: 2px solid #61777c;
+
+    .labelSeal {
+      padding-inline: 16px;
+      gap: 8px;
+
+      &::before,
+      &::after {
+        width: 10px;
+      }
+    }
+  }
+
+  .well canvas {
+    image-rendering: pixelated;
+  }
+
+  .power {
+    margin: 7px 7px 0;
+    padding: 6px 10px 4px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 21px 6px;
+    align-items: center;
+    gap: 3px;
+    color: #ffdc91;
+    font: 700 13px Consolas;
+  }
+  .power span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font: 700 13px 'Trebuchet MS';
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .power span:before {
+    content: '';
+    width: 10px;
+    height: 14px;
+    background: #ffca73;
+    clip-path: polygon(
+      48% 0,
+      100% 0,
+      65% 40%,
+      98% 40%,
+      16% 100%,
+      36% 56%,
+      0 56%
+    );
+  }
+  .power i {
+    grid-column: span 2;
+    grid-row: 2;
+    height: 6px;
+    background: linear-gradient(
+      90deg,
+      #74d8b7 var(--reserve),
+      #36514d var(--reserve)
+    );
+    mask: repeating-linear-gradient(90deg, black 0 5px, transparent 5px 7px);
+  }
+  .power b {
+    justify-self: end;
+    font-size: 17px;
+    color: #ffdd9c;
+  }
+  .power.alarm,
+  .power.alarm b {
+    color: #ffb1a3;
+  }
+  .power.alarm i {
+    visibility: hidden;
+  }
+  .power.alarm span:before {
+    background: #ff8268;
+  }
+  .well .warning {
+    position: absolute;
+    inset: auto 9px 9px;
+    color: #ffe9cf;
+    text-align: center;
+    padding: 5px;
+    background: #7d2c2d;
+    border: 1px solid #efae91;
+    font-weight: bold;
+    border-radius: 1px;
+  }
+  .mix div.active {
+    color: #fff3b1;
+  }
+  .mix div.active i {
+    box-shadow: 0 0 0 1px #fff3cc;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button {
+      transition: none;
+    }
+  }
+}
