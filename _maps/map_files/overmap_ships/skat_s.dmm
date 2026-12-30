@@ -1,0 +1,251 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/turf/open/space/basic,
+/area/space)
+"ab" = (
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/skat_s)
+"ad" = (
+/turf/closed/wall/mineral/titanium/interior,
+/area/shuttle/overmap_ship/skat_s)
+"ag" = (
+/obj/structure/cable,
+/obj/machinery/atmospherics/components/binary/pump/on/layer4{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/skat_s)
+"ah" = (
+/obj/machinery/button/door{
+	id = "skat_s_windows";
+	name = "Exterior Windows";
+	pixel_x = 7;
+	pixel_y = -7
+	},
+/turf/closed/wall/mineral/titanium/nodiagonal,
+/area/shuttle/overmap_ship/skat_s)
+"ai" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 1
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/skat_s)
+"aj" = (
+/obj/structure/chair/comfy/shuttle{
+	dir = 1
+	},
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/light/directional/west,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/skat_s)
+"ak" = (
+/obj/effect/mapping_helpers/airlock/autoname,
+/obj/machinery/door/airlock/overmap_docking/ship{
+	dir = 8
+	},
+/turf/open/floor/plating/airless,
+/area/shuttle/overmap_ship/skat_s)
+"an" = (
+/obj/structure/closet/wall/engineering/directional/west,
+/obj/item/stack/sheet/mineral/plasma/thirty,
+/obj/item/stack/sheet/mineral/plasma/fifty,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/skat_s)
+"ao" = (
+/obj/structure/cable,
+/obj/effect/spawner/random/trash/mess,
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 8
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/skat_s)
+"ap" = (
+/obj/machinery/atmospherics/components/tank/air/layer4{
+	dir = 1
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/skat_s)
+"aq" = (
+/obj/machinery/power/shuttle_engine/propulsion,
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/skat_s)
+"at" = (
+/obj/machinery/power/port_gen/pacman/ship{
+	active = 1;
+	anchored = 1;
+	sheets = 40
+	},
+/obj/structure/cable,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/skat_s)
+"au" = (
+/obj/docking_port/mobile/overmap_ship{
+	name = "Скат";
+	shuttle_id = "overmap_skat_s";
+	ship_class = "small";
+	area_type = /area/shuttle/overmap_ship/skat_s;
+	spawn_sector_x = 280;
+	spawn_sector_y = 80
+	},
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/skat_s)
+"av" = (
+/obj/structure/cable,
+/obj/machinery/power/apc/auto_name/directional/east,
+/obj/structure/table/greyscale,
+/obj/item/storage/toolbox/mechanical{
+	pixel_x = 6;
+	pixel_y = 10
+	},
+/obj/item/storage/toolbox/electrical{
+	pixel_x = 3
+	},
+/obj/machinery/recharger{
+	pixel_x = -10;
+	pixel_y = 8
+	},
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/skat_s)
+"ax" = (
+/obj/structure/cable,
+/obj/machinery/ship_engine/thruster/directional/east{
+	pixel_x = 39
+	},
+/obj/machinery/power/smes/ship,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/skat_s)
+"aA" = (
+/obj/machinery/computer/overmap_navigation{
+	dir = 2
+	},
+/obj/machinery/ship_engine/thruster/directional/west{
+	pixel_x = -39
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/skat_s)
+"aC" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "skat_s_windows";
+	dir = 8
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/skat_s)
+"aD" = (
+/obj/machinery/holopad/ship,
+/turf/open/floor/iron,
+/area/shuttle/overmap_ship/skat_s)
+"kL" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "skat_s_windows"
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/skat_s)
+"oB" = (
+/obj/structure/cable,
+/obj/machinery/light/directional/east,
+/obj/effect/turf_decal/box/white,
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/skat_s)
+"th" = (
+/obj/effect/spawner/structure/window/reinforced/shuttle,
+/obj/machinery/door/poddoor/shutters/preopen{
+	id = "skat_s_windows";
+	dir = 4
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/skat_s)
+"uT" = (
+/obj/machinery/computer/overmap_transponder/skat_s,
+/obj/machinery/ship_engine/thruster/directional/east{
+	pixel_x = 39
+	},
+/turf/open/floor/plating,
+/area/shuttle/overmap_ship/skat_s)
+"Ap" = (
+/obj/machinery/ship_engine/thruster/directional/north{
+	pixel_y = -5
+	},
+/turf/closed/wall/mineral/titanium/interior,
+/area/shuttle/overmap_ship/skat_s)
+"LV" = (
+/obj/machinery/ship_engine/thruster/directional/west{
+	pixel_x = -39
+	},
+/obj/machinery/atmospherics/components/tank/air/layer2{
+	dir = 4;
+	name = "waste gas tank";
+	starting_pressure_percent = 0
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/overmap_ship/skat_s)
+
+(1,1,1) = {"
+aa
+aa
+Ap
+ak
+ab
+ab
+ad
+aa
+aa
+"}
+(2,1,1) = {"
+aC
+ab
+ah
+au
+ab
+LV
+ad
+ad
+aa
+"}
+(3,1,1) = {"
+kL
+aA
+aj
+aD
+an
+ao
+at
+ab
+aq
+"}
+(4,1,1) = {"
+kL
+uT
+ai
+av
+oB
+ag
+ap
+ab
+aq
+"}
+(5,1,1) = {"
+th
+ab
+th
+ad
+ab
+ax
+ad
+ad
+aa
+"}
+(6,1,1) = {"
+aa
+aa
+aa
+aa
+Ap
+ad
+ad
+aa
+aa
+"}
