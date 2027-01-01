@@ -16,6 +16,8 @@
 	icon_screen = "shuttle"
 	circuit = /obj/item/circuitboard/computer/overmap_dispatch
 	req_one_access = list(ACCESS_COMMAND, ACCESS_EXPLORER)
+	/// Terminals only serve the matching installation and payment policy.
+	var/supply_type = /datum/overmap/shuttle_supply
 	/// Optional mapped berth shown first in the list.
 	var/site_id
 
@@ -26,7 +28,10 @@
 
 /obj/machinery/computer/overmap_dispatch/proc/supply_for(mob/user, allow_observer = FALSE)
 	RETURN_TYPE(/datum/overmap/shuttle_supply)
-	return can_operate(user, allow_observer) ? SSovermap.station_at(src)?.shuttle_supply : null
+	if(!can_operate(user, allow_observer))
+		return null
+	var/datum/overmap/shuttle_supply/supply = SSovermap.station_at(src)?.shuttle_supply
+	return supply?.type == supply_type ? supply : null
 
 /obj/machinery/computer/overmap_dispatch/ui_interact(mob/user, datum/tgui/ui)
 	. = ..()
@@ -40,10 +45,7 @@
 		return UI_CLOSE
 	return overmap_console_status(user, ..())
 
-/obj/machinery/computer/overmap_dispatch/ui_data(mob/user)
-	var/datum/overmap/shuttle_supply/supply = supply_for(user, allow_observer = TRUE)
-	if(!supply)
-		return list("available" = FALSE)
+/obj/machinery/computer/overmap_dispatch/proc/payment_options(mob/user)
 	var/datum/command_tablet_service/tablets = GLOB.command_tablets
 	var/role = user.uses_patrol_budget() ? null : tablets.authenticated_role(user)
 	var/list/budgets = list()
@@ -56,6 +58,19 @@
 				"name" = account.account_holder,
 				"available" = max(0, account.account_balance),
 			))
+	return budgets
+
+/obj/machinery/computer/overmap_dispatch/proc/payment_account(mob/user, budget_id) as /datum/bank_account
+	var/datum/command_tablet_service/tablets = GLOB.command_tablets
+	if(istext(budget_id) && tablets.can_spend(tablets.authenticated_role(user), budget_id))
+		return SSeconomy.get_dep_account(budget_id)
+	return null
+
+/obj/machinery/computer/overmap_dispatch/ui_data(mob/user)
+	var/datum/overmap/shuttle_supply/supply = supply_for(user, allow_observer = TRUE)
+	if(!supply)
+		return list("available" = FALSE)
+	var/list/budgets = payment_options(user)
 	var/list/catalog = supply.shuttle_offers()
 	var/list/offers = list()
 	for(var/offer_id in catalog)
@@ -97,11 +112,7 @@
 	var/datum/overmap/shuttle_supply/supply = supply_for(ui.user)
 	if(!supply)
 		return FALSE
-	var/datum/bank_account/department/payer
-	var/budget_id = params["budget_id"]
-	var/datum/command_tablet_service/tablets = GLOB.command_tablets
-	if(istext(budget_id) && tablets.can_spend(tablets.authenticated_role(ui.user), budget_id))
-		payer = SSeconomy.get_dep_account(budget_id)
+	var/datum/bank_account/payer = payment_account(ui.user, params["budget_id"])
 	var/error = supply.order_shuttle(ui.user, params["offer_id"], params["dock_id"], params["expected_price"], payer)
 	var/message = error || "Заказ принят. Причал зарезервирован до прибытия корабля."
 	to_chat(ui.user, error ? span_warning(message) : span_notice(message))

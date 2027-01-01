@@ -28,6 +28,7 @@
 #include "code/ships/carrier_movement.dm"
 #include "code/navigation/terminals.dm"
 #include "code/docking/shuttle_orders.dm"
+#include "code/docking/diner_dispatch.dm"
 #include "code/docking/station_traffic.dm"
 #include "code/docking/station_traffic_console.dm"
 #include "code/sensors/station_radar.dm"

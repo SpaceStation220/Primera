@@ -478,11 +478,10 @@
 /turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "ri" = (
-/obj/machinery/door/window/left/directional/south{
-	name = "Trash Dumpster"
+/obj/machinery/door/airlock/overmap_docking/wall{
+	dir = 4
 	},
-/obj/structure/plasticflaps,
-/turf/open/floor/plating,
+/turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "rG" = (
 /obj/structure/chair/stool/bar/directional/north,
@@ -579,16 +578,14 @@
 /turf/open/floor/iron/kitchen/small,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "wC" = (
-/obj/structure/closet{
-	desc = "Why leave the chairs in a locker?";
-	name = "CHAIRS"
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 4
 	},
-/obj/item/chair/plastic,
-/obj/item/chair/plastic,
-/obj/item/chair/plastic,
-/obj/item/chair/plastic,
-/turf/open/misc/asteroid/airless,
-/area/ruin/space)
+/obj/machinery/computer/overmap_dispatch/diner{
+	dir = 8
+	},
+/turf/open/floor/iron,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "wJ" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/table/wood,
@@ -906,6 +903,7 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "JC" = (
 /obj/machinery/light/small/directional/south,
+/obj/structure/closet/crate/trashcart/filled,
 /turf/open/misc/asteroid/airless,
 /area/ruin/space)
 "JD" = (
@@ -916,14 +914,6 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
-"JH" = (
-/obj/structure/table/wood,
-/obj/effect/spawner/random/food_or_drink/booze{
-	pixel_y = 3;
-	pixel_x = 5
-	},
-/turf/open/misc/asteroid/airless,
-/area/ruin/space)
 "Ka" = (
 /obj/structure/chair/stool/bar/directional/north,
 /obj/effect/decal/cleanable/dirt,
@@ -1070,6 +1060,10 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/iron/kitchen,
 /area/ruin/space/has_grav/allamericandiner/operational)
+"Qi" = (
+/obj/machinery/light/directional/west,
+/turf/open/floor/iron,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "Qn" = (
 /obj/structure/table,
 /obj/item/reagent_containers/condiment/soysauce{
@@ -1123,14 +1117,18 @@
 /turf/open/floor/iron,
 /area/ruin/space/has_grav/allamericandiner/operational)
 "Ty" = (
-/obj/structure/table/wood,
-/turf/open/misc/asteroid/airless,
-/area/ruin/space)
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 4
+	},
+/obj/machinery/computer/overmap_dock_controller/diner_skat,
+/turf/open/floor/iron,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "TD" = (
-/obj/structure/table/wood,
-/obj/item/pizzabox,
-/turf/open/misc/asteroid/airless,
-/area/ruin/space)
+/obj/effect/turf_decal/stripes/white/line{
+	dir = 4
+	},
+/turf/open/floor/iron,
+/area/ruin/space/has_grav/allamericandiner/operational)
 "TF" = (
 /obj/machinery/light/directional/west,
 /turf/open/floor/iron/grimy,
@@ -1252,9 +1250,13 @@
 /area/ruin/space/has_grav/allamericandiner/operational)
 "WT" = (
 /obj/structure/table/wood,
-/obj/effect/spawner/random/food_or_drink/booze{
-	pixel_x = -6;
-	pixel_y = 3
+/obj/item/reagent_containers/cup/glass/bottle/beer{
+	pixel_x = -5;
+	pixel_y = 5
+	},
+/obj/item/reagent_containers/cup/glass/bottle/beer{
+	pixel_x = 5;
+	pixel_y = 7
 	},
 /turf/open/misc/asteroid/airless,
 /area/ruin/space)
@@ -2735,10 +2737,10 @@ ab
 (25,1,1) = {"
 ab
 ab
-ab
-ab
-oN
-oN
+EK
+EK
+EK
+EK
 EK
 EK
 EK
@@ -2792,16 +2794,16 @@ ab
 (26,1,1) = {"
 ab
 ab
-ab
-ab
-ab
-oN
-Bn
-Bn
-wC
-qB
-qB
-ri
+EK
+Qi
+WS
+WS
+WS
+WS
+Qi
+WS
+WS
+Lu
 ck
 fz
 vA
@@ -2849,15 +2851,15 @@ ab
 (27,1,1) = {"
 ab
 ab
-ab
-ab
-ab
-Bn
-Bn
-Bn
-Bn
-Bn
-Bn
+EK
+WS
+WS
+wC
+Ty
+TD
+TD
+WS
+WS
 EK
 lf
 MS
@@ -2906,15 +2908,15 @@ ab
 (28,1,1) = {"
 ab
 ab
-ab
-ab
-ab
-Bn
-Bn
-WT
-TD
-Bn
-Bn
+EK
+ri
+EK
+wW
+wW
+wW
+wW
+EK
+EK
 EK
 Nx
 UR
@@ -2966,11 +2968,11 @@ ab
 ab
 ab
 ab
-Bn
-Bn
-Ty
-JH
-Bn
+ab
+ab
+ab
+ab
+qB
 JC
 EK
 Vy
@@ -3024,9 +3026,9 @@ ab
 ab
 ab
 ab
-Bn
-Bn
-Bn
+ab
+ab
+ab
 Bn
 Bn
 EK
@@ -3082,9 +3084,9 @@ ab
 ab
 ab
 ab
-Bn
-Bn
-Bn
+ab
+ab
+WT
 oN
 oN
 oN
@@ -3140,7 +3142,7 @@ ab
 ab
 ab
 ab
-Bn
+ab
 oN
 oN
 oN

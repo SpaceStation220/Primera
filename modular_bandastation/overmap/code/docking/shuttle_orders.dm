@@ -57,8 +57,16 @@
 		return overmap_standard_dock_problem(get_turf(slot), slot.dir, slot.width, slot.height, slot)
 	return null
 
+/datum/overmap/shuttle_supply/proc/order_dock_problem(datum/overmap/site/space/site)
+	return site.shuttle_order_dock_problem()
+
+/datum/overmap/shuttle_supply/proc/payment_problem(mob/user, datum/bank_account/payer)
+	if(QDELETED(payer) || !istype(payer, /datum/bank_account/department) || user?.uses_patrol_budget())
+		return "Счёт оплаты недоступен. Используйте личную ID и бюджет, которым вам поручено управлять."
+	return null
+
 /** Accept the exact quote with the account authorized by the terminal, then reserve the dock. */
-/datum/overmap/shuttle_supply/proc/order_shuttle(mob/user, offer_id, dock_id, expected_price, datum/bank_account/department/payer)
+/datum/overmap/shuttle_supply/proc/order_shuttle(mob/user, offer_id, dock_id, expected_price, datum/bank_account/payer)
 	if(!istext(offer_id) || !istext(dock_id) || !isnum(expected_price))
 		return "Выберите корабль и причал заново."
 	var/list/offers = shuttle_offers()
@@ -73,9 +81,11 @@
 	var/price = shuttle_price(offer_id, offer)
 	if(price != expected_price)
 		return "Цена изменилась. Проверьте стоимость перед заказом."
-	if(price && (QDELETED(payer) || user?.uses_patrol_budget()))
-		return "Счёт оплаты недоступен. Используйте личную ID и бюджет, которым вам поручено управлять."
-	var/problem = site.shuttle_order_dock_problem()
+	if(price)
+		var/payment_issue = payment_problem(user, payer)
+		if(payment_issue)
+			return payment_issue
+	var/problem = order_dock_problem(site)
 	if(problem)
 		return problem
 	var/ship_name = offer["name"]
@@ -88,7 +98,8 @@
 	if(!order.reservation)
 		qdel(order)
 		return "Причал больше не свободен. Выберите другой причал."
-	var/payment = price ? "for [price] credits from [payer.department_id]" : "using the station allowance"
+	var/datum/bank_account/department/department = payer
+	var/payment = price ? "for [price] credits from [istype(department) ? department.department_id : payer.account_holder]" : "using the station allowance"
 	site.berth.investigate_log("Shuttle dispatch: [key_name(user)] ordered [ship_name] to [site.id] [payment].", INVESTIGATE_CARGO)
 	return null
 
@@ -103,7 +114,7 @@
 	/// Amount withdrawn, or zero for the round-start Raven.
 	var/price
 	/// Account to refund if the delivery fails.
-	var/datum/bank_account/department/account
+	var/datum/bank_account/account
 	/// Operator receives the outcome even if the console was closed.
 	var/datum/weakref/operator_ref
 	/// Name recorded at purchase, including for refunds after the operator leaves.
@@ -115,7 +126,7 @@
 	/// The hull is physically docked and payment is final.
 	var/delivered = FALSE
 
-/datum/overmap/shuttle_order/New(datum/overmap/shuttle_supply/owner, datum/overmap/site/space/destination, list/ordered_offer, amount, datum/bank_account/department/payer, mob/operator)
+/datum/overmap/shuttle_order/New(datum/overmap/shuttle_supply/owner, datum/overmap/site/space/destination, list/ordered_offer, amount, datum/bank_account/payer, mob/operator)
 	. = ..()
 	supply = owner
 	RegisterSignal(supply, COMSIG_QDELETING, PROC_REF(cancel_order))
@@ -172,7 +183,7 @@
 	if(QDELETED(src))
 		return FALSE
 	var/obj/docking_port/mobile/overmap_ship/vessel
-	if(can_deliver() && !site.shuttle_order_dock_problem())
+	if(can_deliver() && !supply.order_dock_problem(site))
 		try
 			vessel = SSovermap.create_ship_from_template(offer["map"], attach_to_sector = TRUE, place_ship = CALLBACK(src, PROC_REF(dock_ordered_ship)), destination_sector_id = supply.station.sector.id)
 		catch(var/exception/failure)

@@ -32,6 +32,7 @@ type Budget = {
 
 type Data = {
   available: BooleanLike;
+  payment_hint?: string;
   budgets: Budget[];
   delivery_seconds: number;
   offers: Offer[];
@@ -77,6 +78,11 @@ const profiles: Record<string, { hull: string; deck: string; lights: string }> =
       deck: 'M19 13H25L28 17H36L39 13H45M24 15V24L26 27V42L24 45V54M40 15V24L38 27V42L40 45V54M10 22H24M40 22H54M12 30H22V40H12M52 30H42V40H52M12 47H24M40 47H52M26 28H38M26 42H38M29 32H35V38H29ZM17 14V19M47 14V19',
       lights:
         'M21 10L25 5H39L43 10L38 8H26ZM16 59H22V62H16ZM25 59H28V61H25ZM36 59H39V61H36ZM42 59H48V62H42Z',
+    },
+    skat: {
+      hull: 'M20 4H44V28H50V46H44V52H38V58H26V52H20V46H14V16H20Z',
+      deck: 'M20 10H44M26 10V16H38V10M20 22H44M20 22V28M14 28H50M20 34H26V40H20ZM38 34H44V40H38ZM26 28V46M38 28V46M20 46H44M26 46V52M38 46V52M14 22H20M44 32H50',
+      lights: 'M23 6H41V9H23ZM27 54H31V58H27ZM33 54H37V58H33Z',
     },
     pocketrocket: {
       hull: 'M17 7L21 3H33V11H29V18H36V10H45V27H50V55H45V59H37V55H25V59H19V22H15V7Z',
@@ -151,6 +157,7 @@ function orderBlocker(
   freeDocks: Dock[],
   budget: Budget | undefined,
   hasBudgets: boolean,
+  paymentHint?: string,
 ) {
   if (!offer) {
     return 'Выберите корабль.';
@@ -162,7 +169,8 @@ function orderBlocker(
     if (!budget) {
       return hasBudgets
         ? 'Выберите счёт оплаты.'
-        : 'Для платного заказа нужна личная ID и назначение на управление бюджетом.';
+        : (paymentHint ??
+            'Для платного заказа нужна личная ID и назначение на управление бюджетом.');
     }
     if (budget.available < offer.price) {
       return `На выбранном счёте не хватает ${credits(offer.price - budget.available)}`;
@@ -212,6 +220,7 @@ export function StationShuttleDispatch() {
     freeDocks,
     budget,
     budgets.length > 0,
+    data.payment_hint,
   );
 
   return (
