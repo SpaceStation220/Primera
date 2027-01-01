@@ -183,10 +183,7 @@
 /obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
 	dir = 1
 	},
-/obj/machinery/power/apc/auto_name/directional/west{
-	pixel_y = -1;
-	pixel_x = -31
-	},
+/obj/machinery/power/apc/auto_name/directional/west,
 /obj/structure/cable,
 /obj/machinery/button/door{
 	id = "shuttersontos";
