@@ -49,6 +49,8 @@
 /datum/overmap/sector/space/proc/register_docking_berth(datum/overmap/site/space/site, target_id, target_name, station_type)
 	if(!is_station_berth(site))
 		return FALSE
+	if(station_type == /datum/overmap/station && trade_outpost_names?["[site.berth.z]"] == /datum/roundstart_away_mission/diner::name)
+		station_type = /datum/overmap/station/diner
 	var/datum/overmap/station/station = stations[target_id]
 	if(site.host && (station || station_type))
 		return FALSE

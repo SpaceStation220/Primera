@@ -196,5 +196,25 @@
 	backpack_contents = list(/obj/item/reagent_containers/spray/cleaner = 1)
 	skillchips = list(/obj/item/skillchip/job/janitor)
 
+/// Unpaid diner staff do not receive the station accounts normally created by on_job_equipping.
+/// Establish the two office roles' wallets before the parent outfit links the initial ID card.
+/datum/outfit/job/diner/post_equip(mob/living/carbon/human/equipped, visuals_only = FALSE)
+	if(!visuals_only && !equipped.account_id && (jobtype == /datum/job/away_mission/diner/manager || jobtype == /datum/job/away_mission/diner/chef))
+		var/datum/job/role = SSjob.get_job_type(jobtype)
+		if(role)
+			var/datum/bank_account/diner/account = new(equipped.real_name, role)
+			account.replaceable = FALSE
+			equipped.account_id = account.account_id
+			equipped.add_mob_memory(/datum/memory/key/account, remembered_id = account.account_id)
+	return ..()
+
+/// Receives deposits and transfers under normal bank rules, but never draws a station wage.
+/datum/bank_account/diner/payday(amount_of_paychecks, free = FALSE, skippable = FALSE, event)
+	return FALSE
+
+/// Shares the diner office access with the manager and chef.
+/obj/machinery/computer/overmap_dispatch/diner
+	req_one_access = list(ACCESS_DINER_OFFICE)
+
 #undef ACCESS_DINER_STAFF
 #undef ACCESS_DINER_OFFICE
