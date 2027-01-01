@@ -16,6 +16,10 @@
 	var/voucher_type = /obj/item/equipment_voucher
 	/// Optional map of product typepath to claim group key. Unlisted products form their own group.
 	var/list/claim_groups = list()
+	/// Titles in display order, keyed by claim group.
+	var/list/claim_group_titles = list()
+	/// Optional short labels, summaries and descriptions for the vending UI, keyed by product type.
+	var/list/product_ui = list()
 
 /// Returns the claim group a product belongs to.
 /obj/machinery/vending/equipment/proc/get_claim_group(product_path)
@@ -102,3 +106,45 @@
 		var/group_blocked = length(vouchers) && !can_claim_group(vouchers, group)
 		stock_entry["claimed"] = group_blocked && is_product_claimed(vouchers, group, record.product_path)
 		stock_entry["unavailable"] = group_blocked && !stock_entry["claimed"]
+
+/obj/machinery/vending/equipment/ui_static_data(mob/user)
+	. = ..()
+	var/list/products_by_key = list()
+	var/list/group_products = list()
+	for(var/list/record_list in list(.["product_records"], .["coin_records"], .["hidden_records"]))
+		for(var/list/product as anything in record_list)
+			products_by_key[product["path"]] = product
+
+	for(var/datum/data/vending_product/record as anything in product_records + coin_records + hidden_records)
+		var/group = get_claim_group(record.product_path)
+		var/product_key = get_product_ui_key(record.product_path)
+		if(!group_products[group])
+			group_products[group] = list()
+		group_products[group] += product_key
+		var/list/product = products_by_key[product_key]
+		if(!islist(product))
+			continue
+		var/list/details = product_ui[record.product_path]
+		if(details)
+			product["short_name"] = details["short_name"]
+			product["summary"] = details["summary"]
+			product["note"] = details["note"]
+
+	var/list/ordered_groups = list()
+	for(var/group in claim_group_titles)
+		ordered_groups += group
+	for(var/group in group_products)
+		ordered_groups |= group
+
+	var/list/choice_groups = list()
+	for(var/group in ordered_groups)
+		var/list/products = group_products[group]
+		if(length(products) < 2)
+			continue
+		choice_groups += list(list(
+			"id" = "[group]",
+			"title" = claim_group_titles[group] || "Вариант на выбор",
+			"products" = products,
+		))
+	.["choice_groups"] = choice_groups
+	return .
